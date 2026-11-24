@@ -37,7 +37,9 @@ blocked-by: —
   путём; `pnpm install --frozen-lockfile --lockfile-only --offline` сверяет lock с `package.json` за 0,3 с и
   дерево не меняет; `msw` отдаёт `getResponse` — обработчики mock-слоя отвечают и вне браузера. `noSkippedTests`
   Biome ловит `describe.skip`, `it.skip` и `xit`, но не `todo`; V31 гейт сейчас ловит случайно — `describe.skip`
-  снимает все тесты `invariant`, и ветки падают ниже порога.
+  снимает все тесты `invariant`, и ветки падают ниже порога. Комментарий в `biome.json` — ошибка разбора, их
+  принимает `biome.jsonc`; `noDocumentCookie` ловит запись `document.cookie` в любой форме — три `biome-ignore`
+  в `client.test.ts` и предупреждение в `scenarios/index.ts` снимает блок конфига S7.
 - **Границы.** Трек `harden-runtime` (образ и выпуск) идёт параллельно, его файлы — `docker/`, `.dockerignore`,
   `.claude/skills/release/`, `docs/reference/deployment.md`, `SECURITY.md`, скрипт `prepare`. Версии зависимостей
   не меняются: тесты пишутся на текущем lock-файле, из него только уходят `vitest-axe` и
@@ -268,8 +270,9 @@ blocked-by: —
   блоки мутаций; `validate-plan.sh` и `guard-bash.sh` сверить с сайтом и бэкендом.
 
 ## Где мы сейчас
-Этап A: S1–S3 сделаны, валидатор вернул FAIL (`M/validation-harden-gate-A.md`) — замечания чинятся коммитами
-`fix(...)`, затем перепроверка тем же валидатором. В репо 24 тест-файла и 130 тестов — образец на каждый вид кода
-эталона; `pnpm test` считает покрытие (пороги 99 / 96 / 99 / 99) и падает на `.only`, на тесте без проверки и на
-запросе без обработчика; все 45 мутаций аудита убиты шагом `test`. Следующий шаг после PASS — S4 (этап B): раннер
-мутаций `scripts/mutate.mjs`, спецификация `scripts/mutants.txt` и шаг гейта `mutate:check`.
+Этап A: S1–S3 сделаны, замечания валидатора (`M/validation-harden-gate-A.md`) исправлены коммитами `fix(...)`,
+кроме подавлений в `client.test.ts` — их снимает S7; этап ждёт перепроверки. В репо 24 тест-файла и 130 тестов —
+образец на каждый вид кода эталона; `pnpm test` считает покрытие (пороги 99 / 96 / 99 / 99) и падает на `.only`,
+на тесте без проверки и на запросе без обработчика; все 45 мутаций аудита убиты шагом `test`. Следующий шаг после
+PASS — S4 (этап B): раннер мутаций `scripts/mutate.mjs`, спецификация `scripts/mutants.txt` и шаг гейта
+`mutate:check`.
