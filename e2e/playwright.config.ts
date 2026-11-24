@@ -9,10 +9,13 @@ export default defineConfig({
   // Один повтор: на машине с Docker Chromium рвёт запросы страницы (net::ERR_NETWORK_CHANGED), когда меняются
   // сетевые интерфейсы, — тест падает не по своей причине.
   retries: 1,
+  // Тест дыма идёт секунды: зависшая страница стоит гейту 15 с на попытку, а не 30 по умолчанию.
+  timeout: 15_000,
   workers: 4,
   reporter: 'list',
   use: {
-    trace: 'on-first-retry',
+    // Трасса — у каждой упавшей попытки: флак, который прошёл повтором, разбирается по ней.
+    trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],

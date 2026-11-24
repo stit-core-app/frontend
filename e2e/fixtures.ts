@@ -120,7 +120,7 @@ interface MockApi {
 // Второй аргумент фикстуры — provide, а не use из документации Playwright: use правило хуков React принимает за хук.
 export const test = base.extend<{ server: Server; api: MockApi }, { dist: string }>({
   dist: [resolve(import.meta.dirname, '../dist'), { scope: 'worker' }],
-  // Сервер на тест: своя база и свой порт — тесты не делят состояние и идут параллельно.
+  // Сервер на тест: чистая база и свой порт — тесты не делят состояние и идут параллельно.
   server: async ({ dist }, provide) => {
     const server = await startServer(dist)
     await provide(server)
