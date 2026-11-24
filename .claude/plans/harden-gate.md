@@ -151,11 +151,13 @@ blocked-by: —
   - Проверка: `driver.sh --only V01,V02,V03,V04,V05,V06,V08,V09,V52` → пойманы; реэкспорт вверх относительным путём → `pnpm lint` красный · Закрывает: AC2 · Зависит от: S7
   - Сделано: `eslint-plugin-boundaries` снят (`pnpm remove`, lock потерял только его ветку), `no-restricted-imports` —
     тоже; плагин `biome-plugins/reexport-own-dir.grit` по `src/`. 9 из 9 пойманы (`M/harden-gate/C/enf-S9*/`)
-- [ ] **S10** — Контуры TypeScript и правила с типами: `tsconfig` разведён на app, test и node — Node и глобалы
+- [x] **S10** — Контуры TypeScript и правила с типами: `tsconfig` разведён на app, test и node — Node и глобалы
   Vitest не видны коду кабинета; `strictImportMetaEnv` и флаги `noImplicitReturns`, `erasableSyntaxOnly`,
   `noUncheckedSideEffectImports`; `globals.node` — только конфигам; приведение ответа API вместо разбора схемой и
   кнопка без доступного имени — ошибки ESLint (COD-14, TST-11, ENF-09, ENF-10, ENF-14, ENF-21, UIX-14)
   - Проверка: `driver.sh --only V25,V29,V41,V43,V53,V54` → пойманы; `pnpm check` → зелёный · Закрывает: AC2 · Зависит от: S7
+  - Сделано: `tsconfig.{app,test,node}.json`, `typecheck` — `tsc -b`, флаги и `strictImportMetaEnv`; в ESLint — два
+    правила и `globals.node` конфигам; локаль темы — `LocaleSchema.parse`. 6 из 6 пойманы (`M/harden-gate/C/enf-S10/`)
 - [ ] **S11** — Сгенерированное и lock-файл — первые шаги гейта: `gen:check` сверяет `routeTree.gen.ts` со свежей
   генерацией и `mockServiceWorker.js` с пакетом и дерево не меняет; сборка и тесты дерево маршрутов не пишут;
   опции роутера — только в `tsr.config.json`; тест рядом со страницей — не маршрут; `deps:check` сверяет lock с
@@ -248,6 +250,9 @@ blocked-by: —
   эталон P5 приходит со своими блоками.
 - Свои синтаксические правила — плагины GritQL в `biome-plugins/`; `noSecrets` в тестах — off: детектор энтропии
   принимает русское имя теста за ключ. `noRestrictedGlobals` не видит обход через `window.` и `globalThis.`.
+- Контуры типов — `tsconfig.json` со ссылками на app, test и node; тестам типы Node не видны: они идут в
+  happy-dom, как браузер. Ссылки сборка образа читает все — `tsconfig.*.json` в `.dockerignore` (без них образ
+  не собирается). Приведение типа ESLint запрещает коду кабинета, mock-слой и тесты вне правила.
 - Граница линтеров — по решению программы: синтаксические правила — Biome (свои — плагином GritQL), правила с
   типами и правила компилятора — ESLint; одно правило судит один линтер.
 - Импорты между слоями судит один Steiger: он видит все формы, кроме реэкспорта; на реэкспорт — отдельное правило
@@ -277,7 +282,8 @@ blocked-by: —
 - Трек `harden-runtime`, этап B: `pnpm mutate --strict` в скрипте релиза (TST-09), сверка runtime-ключей env со
   схемой `shared/config` (V29), `prepare` вне git, версии тестового контура (STK-08), knip (V45), бюджет по
   замыканию и защита лимитов (V36, V37, V46), `engine-strict`; строки матрицы вернуть в `fail` с именем правила;
-  `.dockerignore` и `deployment.md`: `vitest.setup.ts` — не вход сборки, `tsc -b` в `build` нет.
+  `.dockerignore` и `deployment.md`: `vitest.setup.ts` — не вход сборки (`tsc -b` в `build` нет), контекст — с
+  `tsconfig.*.json`.
 - P3 `backend-contract`: API-заглушку дыма заменить заглушкой по спеке; mock-ручки — id и форма ошибок.
 - P4 `ui-foundation`: V10, V11, V22, V24, V51 — в `fail` с именем правила; исключение Base UI в запрете UI-китов;
   `noSecrets` на русских строках каталогов — блок `biome.jsonc`.
@@ -288,7 +294,6 @@ blocked-by: —
   блоки мутаций; `validate-plan.sh` и `guard-bash.sh` сверить с сайтом и бэкендом.
 
 ## Где мы сейчас
-Этапы A и B приняты валидатором (`M/validation-harden-gate-A.md`, `M/validation-harden-gate-B.md`) и влиты в `main`;
-AC1 и AC4 подтверждены. Идёт этап C (S7–S11) — правила в машину: хвосты приёмки A и B закрыты; S7 — гейт без
-предупреждений, подавление в коде — ошибка `pnpm lint`; S8 — синтаксические правила списка судит Biome; S9 —
-FSD-граф держит Steiger, реэкспорт — плагин Biome. Следующий шаг — S10: контуры TypeScript и правила с типами.
+Этапы A и B приняты (`M/validation-harden-gate-A.md`, `-B.md`) и влиты в `main`; AC1 и AC4 подтверждены. Этап C:
+хвосты приёмки закрыты, S7–S10 сделаны — гейт без предупреждений и подавлений, синтаксис судит Biome, FSD-граф —
+Steiger и плагин на реэкспорт, три контура типов. Следующий шаг — S11: `deps:check` и `gen:check` в гейте.

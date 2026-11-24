@@ -30,7 +30,7 @@ status: draft
 
 - `.nvmrc`
 - `package.json#engines`
-- `tsconfig.json#target` / `vite.config.ts#build.target`
+- `tsconfig.app.json#target` / `vite.config.ts#build.target`
 
 ## Открытые вопросы
 

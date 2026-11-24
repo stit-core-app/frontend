@@ -1,8 +1,10 @@
+import { z } from 'zod'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
 export type Scheme = 'light' | 'dark'
-export type Locale = 'ru' | 'en'
+export const LocaleSchema = z.enum(['ru', 'en'])
+export type Locale = z.infer<typeof LocaleSchema>
 
 interface ThemeState {
   scheme: Scheme

@@ -1,0 +1,10 @@
+{
+  // Тесты и их опора: глобалы Vitest и матчеры jest-dom — только здесь.
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "node_modules/.cache/tsbuildinfo.test.json",
+    "types": ["vite/client", "vitest/globals", "@testing-library/jest-dom"]
+  },
+  "include": ["src/**/*.test.ts", "src/**/*.test.tsx", "src/**/testing", "vitest.setup.ts"],
+  "exclude": []
+}

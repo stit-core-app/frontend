@@ -36,7 +36,7 @@ FSD-карты и продуктового контекста в соседне�
 **Обязательные секции**: `Node`, `Browser`, `React`, `Generates`.
 
 **Generates содержит**: `.nvmrc`/`engines`, `build.target` в `vite.config.ts`
-и `tsconfig.json#target`, React Compiler mode в `vite.config.ts`.
+и `tsconfig.app.json#target`, React Compiler mode в `vite.config.ts`.
 
 **Cross-kind**: browser target ↔ `styling.md` (Tailwind target).
 

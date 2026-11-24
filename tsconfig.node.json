@@ -1,0 +1,10 @@
+{
+  // Конфиги инструментов, окружение Vitest и дым Playwright идут в Node.
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "node_modules/.cache/tsbuildinfo.node.json",
+    "types": ["node"]
+  },
+  "include": ["*.config.ts", "vitest.environment.ts", "e2e"],
+  "exclude": []
+}

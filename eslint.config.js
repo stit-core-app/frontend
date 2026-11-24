@@ -24,7 +24,7 @@ export default tseslint.config(
   ...tseslint.configs.recommendedTypeChecked,
   {
     languageOptions: {
-      globals: { ...globals.browser, ...globals.node },
+      globals: globals.browser,
       parserOptions: {
         projectService: true,
         tsconfigRootDir: import.meta.dirname,
@@ -67,6 +67,36 @@ export default tseslint.config(
         'error',
         { terms: ['biome-ignore', 'v8 ignore', 'c8 ignore', 'istanbul ignore'], location: 'start' },
       ],
+      // Кнопка и ссылка без доступного имени (иконка без подписи) — ошибка: экранный диктор их не назовёт.
+      // Набор — strict-вариант jsx-a11y.
+      'jsx-a11y/control-has-associated-label': [
+        'error',
+        {
+          ignoreElements: ['audio', 'canvas', 'embed', 'input', 'textarea', 'tr', 'video'],
+          ignoreRoles: [
+            'grid',
+            'listbox',
+            'menu',
+            'menubar',
+            'radiogroup',
+            'row',
+            'tablist',
+            'toolbar',
+            'tree',
+            'treegrid',
+          ],
+          includeRoles: ['alert', 'dialog'],
+        },
+      ],
+    },
+  },
+  {
+    // Код кабинета: ответ API и чужой ввод разбираются схемой, а не приводятся к типу. Mock-слой — заглушка
+    // сервера: тело запроса и снимок базы он берёт как есть; тесты собирают фикстуры приведением.
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/**/*.test.{ts,tsx}', 'src/**/testing/**', 'src/shared/api/mock/**'],
+    rules: {
+      '@typescript-eslint/no-unsafe-type-assertion': 'error',
     },
   },
   {
@@ -88,6 +118,11 @@ export default tseslint.config(
     rules: {
       '@typescript-eslint/only-throw-error': 'off',
     },
+  },
+  {
+    // Конфиги, скрипты и дым идут в Node: глобалы Node видны только им.
+    files: ['*.{js,mjs,cjs,ts}', 'scripts/**', 'e2e/**'],
+    languageOptions: { globals: globals.node },
   },
   {
     files: ['*.config.{ts,js}', 'vite.config.ts', 'vitest.config.ts'],

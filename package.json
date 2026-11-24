@@ -11,7 +11,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc -b",
     "lint": "biome check --error-on-warnings . && eslint --max-warnings 0 .",
     "lint:fix": "biome check --write . && eslint --fix .",
     "format": "biome format --write .",

@@ -16,6 +16,9 @@ paths: [".env*", "src/shared/config/**", "docker/**", "vite.config.ts"]
 в runtime config. Всё, что **меняет поведение шаблонной сборки** (mock vs real
 в dev) — build-time.
 
+Build-time ключ объявляется в `src/shared/config/env.d.ts` (`ImportMetaEnv`):
+ключ вне списка — ошибка типов (`strictImportMetaEnv`).
+
 ## .env-файлы
 
 - `.env.example` — **закоммичен**, описывает build-time env с дефолтами

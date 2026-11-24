@@ -81,7 +81,7 @@ kind + slug. Артефакты платформы — локальные `docs/
 |---|---|
 | `plan:check` | форму планов в `.claude/plans/` |
 | `mutate:check` | якоря спецификации мутаций `scripts/mutants.txt`: «было» каждого блока — на месте в коде |
-| `typecheck` | типы: `src`, `e2e`, конфиги |
+| `typecheck` | типы трёх контуров (`tsc -b`): код кабинета без глобалов Node и Vitest, тесты, Node — конфиги и дым |
 | `lint` | Biome — формат, порядок импортов, правила; ESLint — правила с типами, правила компилятора React, доступность; предупреждение и подавление в коде — ошибка |
 | `test` | Vitest: упавший тест, `.only`, тест без проверки, покрытие ниже порогов `vitest.config.ts` |
 | `steiger` | слои FSD, public API, сегменты |
@@ -110,7 +110,9 @@ kind + slug. Артефакты платформы — локальные `docs/
 
 - **Biome formatter** + **ESLint flat config** обязательны (`pnpm lint`)
 - **TypeScript strict** (`verbatimModuleSyntax`, `noUncheckedIndexedAccess`, …) —
-  без `as any`
+  без `as any`; три контура — `tsconfig.app.json` (кабинет), `tsconfig.test.json`,
+  `tsconfig.node.json`; в коде кабинета ответ API и чужой ввод разбираются схемой Zod,
+  а не приводятся к типу (ESLint `no-unsafe-type-assertion`)
 - **Подавлений в коде нет**: директива линтера, TypeScript или покрытия (`eslint-disable`,
   `biome-ignore`, `@ts-expect-error`, `v8 ignore`) — ошибка `pnpm lint`; исключение из
   правила — блок `biome.jsonc` или `eslint.config.js` с причиной

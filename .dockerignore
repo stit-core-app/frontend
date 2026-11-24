@@ -1,11 +1,14 @@
 # Контекст сборки — только входы `pnpm build` и рантайм-стадии; остальное (docs, .claude, e2e,
 # конфиги линтеров и тестов, .env*) в образ не попадает и кеш сборки не сбрасывает.
-# vitest.setup.ts — типы матчеров для тестов в src/: их проверяет tsc -b сборки.
+# tsconfig.*.json — контуры из ссылок tsconfig.json: сборка читает их все, чтобы найти настройки файла.
 *
 !package.json
 !pnpm-lock.yaml
 !.npmrc
 !tsconfig.json
+!tsconfig.app.json
+!tsconfig.test.json
+!tsconfig.node.json
 !tsr.config.json
 !vite.config.ts
 !vitest.setup.ts

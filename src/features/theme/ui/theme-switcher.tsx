@@ -1,4 +1,4 @@
-import { useThemeStore } from '../model/store'
+import { LocaleSchema, useThemeStore } from '../model/store'
 
 export function ThemeSwitcher() {
   const { scheme, locale, setScheme, setLocale } = useThemeStore()
@@ -15,7 +15,7 @@ export function ThemeSwitcher() {
       </button>
       <select
         value={locale}
-        onChange={(e) => setLocale(e.target.value as 'ru' | 'en')}
+        onChange={(e) => setLocale(LocaleSchema.parse(e.target.value))}
         aria-label="Язык интерфейса"
         className="px-2 py-1 rounded-control border border-divider"
       >
