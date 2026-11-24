@@ -85,9 +85,9 @@ Steiger ловит `insignificant-slice`.
 ## Тесты
 
 - Unit/component — рядом со слайсом (`*.test.tsx`)
-- E2E — отдельный `e2e/` (Playwright) вне FSD-графа
+- E2E — `e2e/` (Playwright) вне FSD-графа: браузерный дым по prod-сборке против API-заглушки
 - A11y — `axe-core` на компонент-уровне (`expectNoA11yViolations` из `@/shared/lib/testing`),
-  `@axe-core/playwright` на критичных flow
+  `@axe-core/playwright` в дыме — на каждой его странице в обеих схемах
 
 ## Gate `pnpm check`
 

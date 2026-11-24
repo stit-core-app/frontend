@@ -72,7 +72,7 @@ Reference-слайсы (`features/auth`, `pages/profile`, …) — учебны�
 pnpm dev              # Vite dev (mock-режим)
 pnpm build            # typecheck + Vite prod build
 pnpm test             # Vitest с покрытием
-pnpm test:e2e         # Playwright
+pnpm test:e2e         # браузерный дым по prod-сборке (после pnpm build)
 pnpm mutate           # мутационный прогон по scripts/mutants.txt (вне гейта)
 pnpm lint             # Biome + ESLint
 pnpm steiger          # FSD-линтер

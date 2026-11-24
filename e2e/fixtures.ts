@@ -1,0 +1,142 @@
+import { existsSync, readFileSync, statSync } from 'node:fs'
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
+import { extname, resolve, sep } from 'node:path'
+import { test as base, expect } from '@playwright/test'
+import { getResponse, type RequestHandler } from 'msw'
+import { db } from '../src/shared/api/mock/db'
+import { buildHandlers } from '../src/shared/api/mock/handlers'
+import { loadScenario, type Scenario } from '../src/shared/api/mock/scenarios'
+
+const TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.json': 'application/json',
+  '.map': 'application/json',
+  '.woff2': 'font/woff2',
+  '.png': 'image/png',
+}
+
+interface Server {
+  origin: string
+  scenario: (name: Scenario) => void
+  unhandled: string[]
+  close: () => Promise<void>
+}
+
+// Сервер дыма — как кабинет за edge: статика prod-сборки (адрес вне её файлов — index.html для клиентского
+// роутера), /api того же origin — обработчики и сценарии mock-слоя, база — в памяти сервера. Порт даёт система.
+async function startServer(dist: string): Promise<Server> {
+  if (!existsSync(resolve(dist, 'index.html'))) {
+    throw new Error(`нет ${dist}/index.html — дым идёт по prod-сборке: сначала pnpm build`)
+  }
+  let handlers: RequestHandler[] = []
+  const unhandled: string[] = []
+  const scenario = (name: Scenario) => {
+    loadScenario(db, name)
+    handlers = buildHandlers(db, name === 'error')
+  }
+  scenario('empty')
+
+  async function api(request: IncomingMessage, response: ServerResponse, url: URL) {
+    const headers = new Headers()
+    for (const [name, value] of Object.entries(request.headers)) {
+      for (const item of [value ?? []].flat()) headers.append(name, item)
+    }
+    const chunks: Buffer[] = []
+    for await (const chunk of request) chunks.push(chunk as Buffer)
+    const method = request.method ?? 'GET'
+    const body = method === 'GET' || method === 'HEAD' ? null : Buffer.concat(chunks).toString()
+    const mocked = await getResponse(handlers, new Request(url, { method, headers, body }), {
+      baseUrl: url.origin,
+    })
+    if (!mocked) {
+      unhandled.push(`${method} ${url.pathname}`)
+      response.writeHead(404).end()
+      return
+    }
+    const cookies = mocked.headers.getSetCookie()
+    response.writeHead(mocked.status, {
+      ...Object.fromEntries([...mocked.headers].filter(([name]) => name !== 'set-cookie')),
+      ...(cookies.length > 0 && { 'set-cookie': cookies }),
+    })
+    response.end(Buffer.from(await mocked.arrayBuffer()))
+  }
+
+  function file(response: ServerResponse, url: URL) {
+    const path = resolve(dist, `.${decodeURIComponent(url.pathname)}`)
+    const found = path.startsWith(`${dist}${sep}`) && existsSync(path) && statSync(path).isFile()
+    if (!found && url.pathname.startsWith('/assets/')) {
+      response.writeHead(404).end()
+      return
+    }
+    const served = found ? path : resolve(dist, 'index.html')
+    response.writeHead(200, {
+      'content-type': TYPES[extname(served)] ?? 'application/octet-stream',
+    })
+    response.end(readFileSync(served))
+  }
+
+  async function respond(request: IncomingMessage, response: ServerResponse) {
+    const url = new URL(request.url ?? '/', `http://${request.headers.host}`)
+    if (url.pathname.startsWith('/api/')) await api(request, response, url)
+    else file(response, url)
+  }
+
+  const server = createServer((request, response) => {
+    respond(request, response).catch((error: unknown) => {
+      if (!response.headersSent) response.writeHead(500)
+      response.end(String(error))
+    })
+  })
+  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
+  const address = server.address()
+  if (address === null || typeof address === 'string')
+    throw new Error('сервер дыма не получил порт')
+  return {
+    origin: `http://127.0.0.1:${address.port}`,
+    scenario,
+    unhandled,
+    close: () =>
+      new Promise((done) => {
+        server.closeAllConnections()
+        server.close(() => done())
+      }),
+  }
+}
+
+interface MockApi {
+  // Сценарий mock-слоя на сервере; сессию сценария браузер получает cookie — как в mock-режиме.
+  scenario: (name: Scenario) => Promise<void>
+}
+
+// Второй аргумент фикстуры — provide, а не use из документации Playwright: use правило хуков React принимает за хук.
+export const test = base.extend<{ server: Server; api: MockApi }, { dist: string }>({
+  dist: [resolve(import.meta.dirname, '../dist'), { scope: 'worker' }],
+  // Сервер на тест: своя база и свой порт — тесты не делят состояние и идут параллельно.
+  server: async ({ dist }, provide) => {
+    const server = await startServer(dist)
+    await provide(server)
+    await server.close()
+    expect(server.unhandled, 'запросы к API без обработчика').toEqual([])
+  },
+  baseURL: async ({ server }, provide) => {
+    await provide(server.origin)
+  },
+  api: async ({ server, context }, provide) => {
+    await provide({
+      scenario: async (name) => {
+        server.scenario(name)
+        // Имя cookie — то, что читают обработчики mock-слоя (handlers/auth.ts, handlers/todos.ts).
+        await context.addCookies(
+          db.session
+            .getAll()
+            .map((session) => ({ name: 'app_session', value: session.id, url: server.origin })),
+        )
+      },
+    })
+  },
+})
+
+export { expect }
