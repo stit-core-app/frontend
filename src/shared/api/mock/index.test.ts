@@ -1,12 +1,21 @@
+import { getResponse, type RequestHandler } from 'msw'
 import { db } from './db'
 import { startMockWorker, switchScenario } from './index'
 
 const config = vi.hoisted(() => ({ MOCK_SCENARIO: 'authenticated', MOCK_DEVTOOLS: false }))
 const worker = vi.hoisted(() => ({ start: vi.fn(() => Promise.resolve()), resetHandlers: vi.fn() }))
-const browser = vi.hoisted(() => ({ setupWorker: vi.fn((..._handlers: unknown[]) => worker) }))
+const browser = vi.hoisted(() => ({
+  setupWorker: vi.fn((..._handlers: RequestHandler[]) => worker),
+}))
 
 vi.mock('@/shared/config', () => ({ runtimeConfig: config }))
 vi.mock('msw/browser', () => browser)
+
+// Код ответа ручек, с которыми стартовал worker, на запрос кабинета.
+async function workerStatus(path: string) {
+  const handlers = browser.setupWorker.mock.calls[0] ?? []
+  return (await getResponse(handlers, new Request(new URL(path, location.href))))?.status
+}
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -23,8 +32,9 @@ describe('startMockWorker', () => {
     await startMockWorker()
 
     expect([db.user.count(), db.session.count(), db.todo.count()]).toEqual([1, 1, 3])
-    // Восемь — все ручки эталона: вход, выход, сессия, профиль и четыре ручки задач.
-    expect(browser.setupWorker.mock.calls[0]).toHaveLength(8)
+    // Worker отвечает ручками mock-слоя на данных сценария: профиль вошедшего — из базы.
+    const me = db.user.findFirst({ where: { email: { equals: 'me@example.com' } } })
+    expect(await workerStatus(`/api/v1/users/${me?.id}`)).toBe(200)
     expect(worker.start).toHaveBeenCalledWith({
       onUnhandledRequest: 'bypass',
       serviceWorker: { url: '/mockServiceWorker.js' },
@@ -45,12 +55,13 @@ describe('startMockWorker', () => {
     expect([db.user.count(), db.session.count(), db.todo.count()]).toEqual([1, 1, 0])
   })
 
-  it('сценарий error — один обработчик на все ручки', async () => {
+  it('сценарий error — ручки worker отвечают 500', async () => {
     config.MOCK_SCENARIO = 'error'
 
     await startMockWorker()
 
-    expect(browser.setupWorker.mock.calls[0]).toHaveLength(1)
+    expect(await workerStatus('/api/v1/session')).toBe(500)
+    expect(await workerStatus('/api/v1/todos')).toBe(500)
   })
 
   it('с MOCK_DEVTOOLS показывает панель; выбор сценария пересеивает базу и перезагружает страницу', async () => {
