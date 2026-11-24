@@ -146,9 +146,7 @@ window.__APP_CONFIG__ = {
 
 В шаблонах форматов нет кавычки, обратной косой черты, `<` и пробела: значение не выходит из своей
 строки и не исполняется. Других ключей скрипт не читает: адрес API — `/api` своего адреса, режим
-API — `real` (умолчание prod-сборки), mock-режим из env не включается. Новый ключ — строки `check`
-и `config.js` в скрипте, `ENV` в `docker/Dockerfile`, строка таблицы «Контракт образа» и его
-значения в `scripts/accept-image.sh`.
+API — `real` (умолчание prod-сборки), mock-режим из env не включается.
 
 `index.html` подгружает `/config.js` **до** основного бандла:
 
@@ -159,6 +157,15 @@ API — `real` (умолчание prod-сборки), mock-режим из env 
 
 `src/shared/config/index.ts` валидирует через Zod и кладёт в типизированный
 `runtimeConfig`. Любой слой может его читать.
+
+Новый ключ ложится во все места сразу; на этот список ссылаются `/de-template` и
+`/stack-deep-dive`:
+
+- поле Zod-схемы в `src/shared/config/index.ts`;
+- строка `check` с шаблоном формата и строка `config.js` в `docker/nginx-entrypoint.sh`;
+- `ENV` с умолчанием в `docker/Dockerfile`;
+- строка таблицы env § Контракт образа;
+- имя в `KEYS` и значения по формату и вне его в `scripts/accept-image.sh`.
 
 ## nginx.conf
 

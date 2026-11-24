@@ -75,9 +75,8 @@ pnpm exec playwright install chromium
 2. **`/stack-deep-dive`** — добивает `docs/stack/{service,runtime,config,routing,api,styling,observability,dependencies}.md`
    поверх базовых выборов шаблона.
 3. После stable (stack + записи FSD-карты) запускает **`/de-template`** —
-   переименование пакета, обновление README, runtime config (Zod-схема,
-   nginx-entrypoint, `ENV` образа), свои слайсы через `/scaffold`, затем
-   удаление reference-слайсов.
+   переименование пакета, обновление README, runtime config, свои слайсы
+   через `/scaffold`, затем удаление reference-слайсов.
 
 ## Шаг 3: разработка
 

@@ -51,8 +51,8 @@ FSD-карты и продуктового контекста в соседне�
 **Обязательные секции**: `Runtime config keys`, `Build-time env (VITE_*)`,
 `Секреты`, `Generates`.
 
-**Generates содержит**: `shared/config` Zod-схема, `nginx-entrypoint.sh` →
-проверка формата и `config.js`, `ENV` образа, `.env.example`.
+**Generates содержит**: каждое место runtime-ключа из списка
+`docs/reference/deployment.md § Runtime config`, `.env.example`.
 
 **Cross-kind (роллап)**: каждый env/DSN, объявленный любым kind'ом, обязан быть
 здесь. `Runtime config keys` — ровно ключи входного скрипта образа, их читает

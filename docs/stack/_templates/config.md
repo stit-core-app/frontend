@@ -40,7 +40,7 @@ DSN Sentry public-by-design, безопасно в бандле.
 - `docker/nginx-entrypoint.sh` — проверка формата и строка `config.js` каждого runtime key
 - `docker/Dockerfile` — `ENV` с дефолтами runtime keys
 - `docs/reference/deployment.md § Контракт образа` — таблица env для хаба
-- `scripts/accept-image.sh` — значения каждого runtime key в приёмке образа
+- `scripts/accept-image.sh` — `KEYS` и значения каждого runtime key в приёмке образа
 - `src/shared/config/index.ts` — Zod-схема `RuntimeConfig`
 
 ## Открытые вопросы

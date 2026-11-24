@@ -68,10 +68,8 @@ pnpm install
 ### A.3 Runtime config
 
 Новые ключи из `docs/stack/config.md § Runtime config keys` с дефолтами проекта
-ложатся в места контракта: Zod-схема `src/shared/config/index.ts`, строки `check`
-и `config.js` в `docker/nginx-entrypoint.sh`, блок `ENV` в `docker/Dockerfile`,
-таблица env `docs/reference/deployment.md § Контракт образа` и значения ключа в
-`scripts/accept-image.sh`. `public/config.js` остаётся пустой dev-заглушкой — в dev
+ложатся в каждое место нового ключа — список в `docs/reference/deployment.md
+§ Runtime config`. `public/config.js` остаётся пустой dev-заглушкой — в dev
 работают дефолты схемы.
 
 ### A.4 Strip шаблонной меты
