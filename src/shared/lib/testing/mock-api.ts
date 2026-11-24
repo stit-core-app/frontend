@@ -16,6 +16,9 @@ server.events.on('request:unhandled', ({ request }) => {
   unhandled.push(`${request.method} ${new URL(request.url).pathname}`)
 })
 
+// Таймер взят до тестов: vi.useFakeTimers в тесте не остановит проверку после него.
+const nextTask = globalThis.setImmediate
+
 // Подключает MSW к тестам файла: перед каждым тестом — чистая база в сценарии и обработчики эталона.
 // Ошибку запроса без обработчика глотают Query и формы — тест роняет проверка после него.
 export function setupMockApi(scenario: Scenario = 'authenticated'): void {
@@ -23,10 +26,13 @@ export function setupMockApi(scenario: Scenario = 'authenticated'): void {
   beforeEach(() => {
     loadScenario(db, scenario)
     server.resetHandlers(...buildHandlers(db, scenario === 'error'))
-  })
-  afterEach(() => {
-    const seen = unhandled.splice(0)
-    if (seen.length > 0) throw new Error(`Запрос без обработчика: ${seen.join(', ')}`)
+    // После afterEach и очистки Testing Library, через задачу цикла событий: обработчик MSW ищет за
+    // микрозадачи — запрос, которого тест не дождался, роняет свой тест, а не следующий.
+    onTestFinished(async () => {
+      await new Promise((resolve) => nextTask(resolve))
+      const seen = unhandled.splice(0)
+      if (seen.length > 0) throw new Error(`Запрос без обработчика: ${seen.join(', ')}`)
+    })
   })
   afterAll(() => server.close())
 }
