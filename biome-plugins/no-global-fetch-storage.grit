@@ -1,0 +1,12 @@
+// noRestrictedGlobals видит голое имя, а `window.fetch` и `globalThis.localStorage` ходят мимо apiClient и обёрток
+// хранилища так же: обращение через объект глобалов — та же ошибка.
+language js
+
+or { `$global.$name`, `$global[$name]` } as $access where {
+  $global <: or { `window`, `globalThis`, `self` },
+  $name <: r"^['\"]?(?:fetch|XMLHttpRequest|localStorage|sessionStorage)['\"]?$",
+  register_diagnostic(
+    span = $access,
+    message = "Сеть — через apiClient из @/shared/api, хранилище — через обёртку: через window, globalThis и self — тоже."
+  )
+}

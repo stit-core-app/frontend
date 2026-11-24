@@ -91,10 +91,11 @@ paths: ["src/**/*.test.{ts,tsx}", "src/**/*.spec.{ts,tsx}", "src/**/testing/**",
 
 `pnpm test` — шаг гейта `pnpm check` (состав — `CLAUDE.md` § Гейт). Его роняют упавший тест,
 забытый `.only` (`allowOnly: false`), тест без единой проверки (`requireAssertions`) и покрытие ниже
-порогов. Тест, который не идёт, — `.only`, `.skip`, `.todo`, `.skipIf`, `.runIf` — раньше роняет `pnpm lint`
-(Biome и плагин `biome-plugins/no-disabled-tests.grit`). Дым `pnpm test:e2e` — шаг гейта после `build` и `size`, идёт по их сборке; его роняют упавший
-сценарий, `test.only` (`forbidOnly`) и запрос к API без обработчика. Chromium Playwright ставится один
-раз — быстрый старт `README.md`.
+порогов. Тест, который не идёт, раньше роняет `pnpm lint`: `.only` — Biome, `.skip`, `.todo`, `.skipIf`,
+`.runIf` в любом месте цепочки (`test.skip.each`) — плагин `biome-plugins/no-disabled-tests.grit`. Дым
+`pnpm test:e2e` — шаг гейта после `build` и `size`, идёт по их сборке; его роняют упавший сценарий,
+`test.only` (`forbidOnly`) и запрос к API без обработчика. Chromium Playwright ставится один раз —
+быстрый старт `README.md`.
 
 ## Mocks в тестах
 

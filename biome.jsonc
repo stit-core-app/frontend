@@ -82,9 +82,10 @@
           "level": "error",
           "options": {
             "paths": {
+              // Пространство имён и default — тоже: через `React.useMemo` мемоизация шла бы мимо запрета имён.
               "react": {
-                "importNames": ["memo", "useMemo", "useCallback"],
-                "message": "Мемоизацию делает React Compiler: ручные memo, useMemo и useCallback не нужны."
+                "importNames": ["memo", "useMemo", "useCallback", "*", "default"],
+                "message": "Мемоизацию делает React Compiler: memo, useMemo и useCallback не нужны, React — именованным импортом."
               }
             },
             "patterns": [
@@ -122,7 +123,8 @@
         "noExplicitAny": "error",
         "noConsole": { "level": "error", "options": { "allow": ["warn", "error", "info"] } },
         "noFocusedTests": "error",
-        "noSkippedTests": "error",
+        // Пропуск судит плагин no-disabled-tests: он видит цепочку целиком (`test.skip.each`), правило — нет.
+        "noSkippedTests": "off",
         // Директивы в комментариях судит ESLint: ban-ts-comment запрещает все формы, а не одну @ts-ignore.
         "noTsIgnore": "off"
       }
@@ -138,8 +140,17 @@
     },
     {
       // Сеть — только через apiClient (CSRF-заголовок, ApiError, адрес API), хранилище — только через обёртки:
-      // токен и данные пользователя в нём не живут (rule env-local).
-      "includes": ["src/**"],
+      // токен и данные пользователя в нём не живут (rule env-local). Голое имя судит noRestrictedGlobals,
+      // обращение через window, globalThis и self — плагин. Сами клиент и снимок mock-базы — те места, через
+      // которые идут сеть и хранилище; тест смотрит на них со стороны.
+      "includes": [
+        "src/**",
+        "!src/shared/api/client.ts",
+        "!src/shared/api/mock/persist.ts",
+        "!src/**/*.test.ts",
+        "!src/**/*.test.tsx"
+      ],
+      "plugins": ["./biome-plugins/no-global-fetch-storage.grit"],
       "linter": {
         "rules": {
           "style": {
@@ -157,17 +168,6 @@
           }
         }
       }
-    },
-    {
-      // Сами клиент и снимок mock-базы — те места, через которые идут сеть и хранилище; тест смотрит на них
-      // со стороны.
-      "includes": [
-        "src/shared/api/client.ts",
-        "src/shared/api/mock/persist.ts",
-        "src/**/*.test.ts",
-        "src/**/*.test.tsx"
-      ],
-      "linter": { "rules": { "style": { "noRestrictedGlobals": "off" } } }
     },
     {
       // Имя теста — фраза по-русски, а детектор энтропии noSecrets принимает её за ключ; ключей в тестах нет —

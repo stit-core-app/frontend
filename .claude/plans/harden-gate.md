@@ -13,13 +13,11 @@ blocked-by: —
 программы — первой P2 этап B.
 
 ## Контекст
-- **Программа** — `audit-program.md`, фаза P1; правила исполнителя — `M/prompts.md` (`M` =
-  `~/git/stit-core/local/spa-audit`). Трек: ветка `audit/harden-gate`, worktree `M/wt-harden-gate`; эксперименты и
-  прогоны драйвера — в `M/wt-harden-gate-exp`; тяжёлое — под `M/heavy.sh`, занятые порты и Docker — под
-  `M/exclusive.sh`.
-- **Находки** — `M/reports/tests.md` (TST-01…11) и `enforcement.md` (ENF-01…21) целиком; по ID — HAR-01
-  (`harness.md`), DOG-09, DOG-13, DOG-15, DOG-16 (`dogfood.md`), UIX-14 (`ui.md`), STK-08 (`stack.md`), COD-14
-  (`code.md`).
+- **Программа** — `audit-program.md`, фаза P1; `M` = `~/git/stit-core/local/spa-audit`, правила исполнителя —
+  `M/prompts.md`. Трек: ветка `audit/harden-gate`, worktree `M/wt-harden-gate`; эксперименты и прогоны драйвера —
+  в `M/wt-harden-gate-exp`; тяжёлое — под `M/heavy.sh`, занятые порты и Docker — под `M/exclusive.sh`.
+- **Находки** — `M/reports/tests.md` (TST-01…11) и `enforcement.md` (ENF-01…21) целиком; по ID — HAR-01 (`harness.md`),
+  DOG-09, DOG-13, DOG-15, DOG-16 (`dogfood.md`), UIX-14 (`ui.md`), STK-08 (`stack.md`), COD-14 (`code.md`).
 - **Приёмочные наборы.** `M/tests/`: 45 мутаций (`mutations/`), раннер `run_mutations.py`, прототипы тестов
   `prototypes/` (24 файла, 126 тестов, `reference.patch`; рецепт — `README.md`). `M/enforcement/`: `matrix.txt`
   (60 строк: `fail` — гейт обязан упасть названным правилом, `prose` — строка не судится, причина — комментарием
@@ -141,8 +139,8 @@ blocked-by: —
   клиента и обёрток, секрет строкой, `export *`, default export и имя файла, `it.only`, `skip` и `todo`, ручная
   мемоизация, UI-киты, `console.log`, `!`, `any` (ENF-08, ENF-09, ENF-10, ENF-11, UIX-14)
   - Проверка: `driver.sh --only V07,V12,V16,V18,V19,V20,V21,V30,V31,V35,V38,V44` → пойманы названным правилом · Закрывает: AC2 · Зависит от: S7
-  - Сделано: правила списка — error в `biome.jsonc`, `.todo`, `.skipIf`, `.runIf` — плагин `biome-plugins/`; `any` в
-    ESLint — off. 12 строк из 12 и V13 пойманы правилом Biome (`M/harden-gate/C/enf-S8/`); гейт зелёный
+  - Сделано: правила списка — error в `biome.jsonc`, свои — плагины `biome-plugins/`; `any` в ESLint — off. 12 строк
+    из 12, V13 и формы валидатора P20–P25 пойманы правилом Biome (`M/harden-gate/C/enf-S8/`, `C-fix/`)
 - [x] **S9** — FSD-граф держат Steiger и одно правило на реэкспорт: удалены `eslint-plugin-boundaries` (не
   срабатывает ни на одной форме) и `no-restricted-imports` на deep-импорт (дубль Steiger
   `no-public-api-sidestep`); реэкспорт — только из своего каталога или пакета (ENF-05; V52)
@@ -250,7 +248,9 @@ blocked-by: —
   эквивалентная, которую убили). Файлы кода без блоков раннер не судит: у эталона их два десятка, а новый
   эталон P5 приходит со своими блоками.
 - Свои синтаксические правила — плагины GritQL в `biome-plugins/`; `noSecrets` в тестах — off: детектор энтропии
-  принимает русское имя теста за ключ. `noRestrictedGlobals` не видит обход через `window.` и `globalThis.`.
+  принимает русское имя теста за ключ. Нарушение судится во всех формах: сеть и хранилище через `window`,
+  `globalThis` и `self` — плагин рядом с `noRestrictedGlobals`; пропуск теста в любом месте цепочки — плагин, а не
+  `noSkippedTests`; `react` — только по именам: `React.useMemo` идёт мимо запрета имён.
 - Контуры типов — `tsconfig.json` со ссылками на app, test и node; тестам типы Node не видны: они идут в
   happy-dom, как браузер. Ссылки сборка образа читает все — `tsconfig.*.json` в `.dockerignore` (без них образ
   не собирается). Приведение типа ESLint запрещает коду кабинета, mock-слой и тесты вне правила.
@@ -297,4 +297,4 @@ blocked-by: —
 
 ## Где мы сейчас
 Этапы A и B приняты и влиты в `main`; AC1 и AC4 подтверждены. Этап C (S7–S11) сделан, валидатор — FAIL
-(`M/validation-harden-gate-C.md`); фиксы: B1 закрыт. Дальше — B2, B3, B4, неблокирующие; перепроверка; этап D.
+(`M/validation-harden-gate-C.md`); фиксы: B1 и B2 закрыты. Дальше — B3, B4, неблокирующие; перепроверка; этап D.

@@ -120,8 +120,8 @@ kind + slug. Артефакты платформы — локальные `docs/
   `pnpm lint`; исключение из правила — блок `biome.jsonc` или `eslint.config.js` с причиной.
   Директиву Biome в CSS гейт не видит — исключение для CSS тоже только блоком `biome.jsonc`
 - **React Compiler 1.0** (`compilationMode: infer`) — код пишется без ручных
-  `useMemo`/`useCallback`/`memo`: их импорт из `react` — ошибка Biome (compiler-правила
-  `eslint-plugin-react-hooks` ловят нарушения Rules of React)
+  `useMemo`/`useCallback`/`memo`: их импорт, как и `import * as React`, — ошибка Biome
+  (compiler-правила `eslint-plugin-react-hooks` ловят нарушения Rules of React)
 - **FSD-импорты** строго нисходящие и только через public API — без deep-import
   `@/<layer>/<slice>/<segment>/…` (Steiger); реэкспорт — только из своего каталога
   или пакета (плагин Biome `biome-plugins/reexport-own-dir.grit`)
