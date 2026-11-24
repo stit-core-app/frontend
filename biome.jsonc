@@ -223,9 +223,22 @@
       "linter": { "rules": { "security": { "noSecrets": "off" } } }
     },
     {
-      // Конфиги инструментов и окружение Vitest инструменты читают как default export.
-      "includes": ["**/*.config.ts", "**/*.config.js", "vitest.environment.ts"],
+      // Конфиги инструментов и окружение Vitest инструменты читают как default export; объявление модуля в
+      // `.d.ts` описывает чужой default export (`declare module '*.svg'`).
+      "includes": [
+        "**/*.config.ts",
+        "**/*.config.js",
+        "**/*.config.mjs",
+        "vitest.environment.ts",
+        "**/*.d.ts"
+      ],
       "linter": { "rules": { "style": { "noDefaultExport": "off" } } }
+    },
+    {
+      // Имя файла маршрута — адрес по грамматике TanStack Router (`todos.$todoId.tsx`, `_layout.tsx`): его
+      // задаёт карта экранов, а не правило имён модулей.
+      "includes": ["src/pages/**"],
+      "linter": { "rules": { "style": { "useFilenamingConvention": "off" } } }
     },
     {
       // Запись document.cookie — вход кода: клиент API читает CSRF-токен из cookie документа, mock-режим ставит
