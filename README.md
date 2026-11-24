@@ -38,6 +38,7 @@ nvm use && corepack enable && corepack prepare pnpm@10 --activate
 pnpm install
 pnpm prepare         # lefthook git-hooks
 pnpm gen:msw         # init Service Worker для MSW в public/
+pnpm exec playwright install chromium   # браузер дыма — шаг гейта pnpm check
 
 pnpm dev             # mock-режим по умолчанию → http://localhost:5173
 ```

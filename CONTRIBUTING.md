@@ -15,6 +15,7 @@
   pnpm install
   pnpm prepare        # lefthook git-hooks
   pnpm gen:msw        # Service Worker для MSW
+  pnpm exec playwright install chromium   # браузер дыма — шаг гейта pnpm check
   pnpm dev            # mock-режим → http://localhost:5173
   ```
 

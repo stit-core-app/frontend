@@ -64,7 +64,7 @@ kind + slug. Артефакты платформы — локальные `docs/
 | `pnpm dev` | Vite dev-server, mock-режим по умолчанию |
 | `pnpm build` | typecheck + Vite prod build |
 | `pnpm test` | Vitest с покрытием |
-| `pnpm test:e2e` | браузерный дым Playwright по prod-сборке — после `pnpm build` |
+| `pnpm test:e2e` | браузерный дым Playwright по prod-сборке — после `pnpm build`; шаг гейта |
 | `pnpm mutate` | мутационный прогон по `scripts/mutants.txt`, вне гейта; новая логика — свои блоки тем же коммитом (rule `tests-pipeline`) |
 | `pnpm steiger` | архитектурный линтер FSD |
 | `pnpm gen` | route-tree (TanStack Router CLI) |
@@ -88,8 +88,7 @@ kind + slug. Артефакты платформы — локальные `docs/
 | `steiger` | слои FSD, public API, сегменты |
 | `build` | prod-сборку |
 | `size` | бюджеты размера `.size-limit.cjs` |
-
-E2E (`pnpm test:e2e`) — отдельный запуск.
+| `test:e2e` | браузерный дым по сборке шага `build`: вход, охрана, задачи после перезагрузки, выход, ошибка сервера, axe в обеих схемах; нужен Chromium Playwright |
 
 ## Карта: где что
 

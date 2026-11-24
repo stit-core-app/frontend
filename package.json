@@ -26,7 +26,7 @@
     "plan:check": "bash scripts/validate-plan.sh",
     "mutate": "node scripts/mutate.mjs",
     "mutate:check": "node scripts/mutate.mjs --check",
-    "check": "pnpm plan:check && pnpm mutate:check && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm steiger && pnpm build && pnpm size",
+    "check": "pnpm plan:check && pnpm mutate:check && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm steiger && pnpm build && pnpm size && pnpm test:e2e",
     "analyze": "vite build --mode analyze",
     "prepare": "lefthook install"
   },

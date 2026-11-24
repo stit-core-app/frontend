@@ -88,7 +88,9 @@ paths: ["src/**/*.test.{ts,tsx}", "src/**/*.spec.{ts,tsx}", "src/**/testing/**",
 
 `pnpm test` — шаг гейта `pnpm check` (состав — `CLAUDE.md` § Гейт). Его роняют упавший тест,
 забытый `.only` (`allowOnly: false`), тест без единой проверки (`requireAssertions`) и покрытие ниже
-порогов. E2E (`pnpm test:e2e`) — отдельный запуск.
+порогов. Дым `pnpm test:e2e` — шаг гейта после `build` и `size`, идёт по их сборке; его роняют упавший
+сценарий, `test.only` (`forbidOnly`) и запрос к API без обработчика. Chromium Playwright ставится один
+раз — быстрый старт `README.md`.
 
 ## Mocks в тестах
 

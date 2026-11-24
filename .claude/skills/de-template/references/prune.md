@@ -50,6 +50,8 @@
   переписать под свои маршруты тем же проходом.
 - `src/shared/api/mock/handlers.test.ts`, `index.test.ts`, `persist.test.ts` проверяют ручки, сценарии
   и снимок базы эталона — переписать вместе с mock-слоем.
+- `e2e/smoke.spec.ts` проходит страницы и данные эталона — переписать под свои маршруты тем же проходом;
+  сервер дыма `e2e/fixtures.ts` берёт обработчики и сценарии mock-слоя — переписать вместе с ними.
 - Остаются как есть: тесты `shared/api/client`, `shared/config`, `shared/i18n`, `shared/lib`,
   `shared/observability`, `shared/ui`, `app/init`, `app/providers` и сам набор `@/shared/lib/testing`.
 - Блоки мутаций `scripts/mutants.txt` идут за своим кодом: блоки удалённых файлов снимаются, переписанных —
@@ -68,4 +70,5 @@ pnpm test            # тесты собственных слайсов прох
 pnpm mutate:check    # якоря блоков мутаций — на месте
 pnpm mutate          # блоки мутаций убиты
 pnpm build           # бандл собирается
+pnpm test:e2e        # дым проходит свои страницы
 ```

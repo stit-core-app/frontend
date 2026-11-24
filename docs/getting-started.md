@@ -47,6 +47,9 @@ pnpm install
 
 # Git-хуки
 pnpm prepare   # lefthook install
+
+# Браузер дыма — шаг гейта pnpm check
+pnpm exec playwright install chromium
 ```
 
 ## Шаг 1: смартдев
