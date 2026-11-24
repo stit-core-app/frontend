@@ -139,8 +139,7 @@ blocked-by: —
   клиента и обёрток, секрет строкой, `export *`, default export и имя файла, `it.only`, `skip` и `todo`, ручная
   мемоизация, UI-киты, `console.log`, `!`, `any` (ENF-08, ENF-09, ENF-10, ENF-11, UIX-14)
   - Проверка: `driver.sh --only V07,V12,V16,V18,V19,V20,V21,V30,V31,V35,V38,V44` → пойманы названным правилом · Закрывает: AC2 · Зависит от: S7
-  - Сделано: правила списка — error в `biome.jsonc`, свои — плагины `biome-plugins/`; `any` в ESLint — off. 12 строк
-    из 12, V13 и формы валидатора P20–P25 пойманы правилом Biome (`M/harden-gate/C/enf-S8/`, `C-fix/`)
+  - Сделано: правила — error в `biome.jsonc` и плагинах; 12 из 12, V13 и P20–P25 пойманы Biome (`M/harden-gate/C*/`)
 - [x] **S9** — FSD-граф держат Steiger и одно правило на реэкспорт: удалены `eslint-plugin-boundaries` (не
   срабатывает ни на одной форме) и `no-restricted-imports` на deep-импорт (дубль Steiger
   `no-public-api-sidestep`); реэкспорт — только из своего каталога или пакета (ENF-05; V52)
@@ -149,11 +148,11 @@ blocked-by: —
     тоже; плагин `biome-plugins/reexport-own-dir.grit` по `src/`. 9 из 9 пойманы, `@x`-файл P39 проходит (`C-fix/`)
 - [x] **S10** — Контуры TypeScript и правила с типами: `tsconfig` разведён на app, test и node — Node и глобалы
   Vitest не видны коду кабинета; `strictImportMetaEnv` и флаги `noImplicitReturns`, `erasableSyntaxOnly`,
-  `noUncheckedSideEffectImports`; `globals.node` — только конфигам; приведение ответа API вместо разбора схемой и
-  кнопка без доступного имени — ошибки ESLint (COD-14, TST-11, ENF-09, ENF-10, ENF-14, ENF-21, UIX-14)
+  `noUncheckedSideEffectImports`; приведение ответа API вместо разбора схемой и кнопка без доступного имени — ошибки
+  ESLint (COD-14, TST-11, ENF-09, ENF-10, ENF-14, ENF-21, UIX-14)
   - Проверка: `driver.sh --only V25,V29,V41,V43,V53,V54` → пойманы; `pnpm check` → зелёный · Закрывает: AC2 · Зависит от: S7
   - Сделано: `tsconfig.{app,test,node}.json`, `typecheck` — `tsc -b`, флаги и `strictImportMetaEnv`; в ESLint — два
-    правила и `globals.node` конфигам; локаль темы — `LocaleSchema.parse`. 6 из 6 пойманы (`M/harden-gate/C/enf-S10/`)
+    правила; локаль темы — `LocaleSchema.parse`. 6 из 6 пойманы (`M/harden-gate/C/enf-S10/`)
 - [x] **S11** — Сгенерированное и lock-файл — первые шаги гейта: `gen:check` сверяет `routeTree.gen.ts` со свежей
   генерацией и `mockServiceWorker.js` с пакетом и дерево не меняет; сборка и тесты дерево маршрутов не пишут;
   опции роутера — только в `tsr.config.json`; тест рядом со страницей — не маршрут; `deps:check` сверяет lock с
@@ -253,8 +252,9 @@ blocked-by: —
 - Контуры типов — `tsconfig.json` со ссылками на app, test и node; тестам типы Node не видны: они идут в
   happy-dom, как браузер. Ссылки сборка образа читает все — `tsconfig.*.json` в `.dockerignore` (без них образ
   не собирается). Приведение типа ESLint запрещает коду кабинета, mock-слой и тесты вне правила.
-- Граница линтеров — по решению программы: синтаксические правила — Biome (свои — плагином GritQL), правила с
-  типами и правила компилятора — ESLint; одно правило судит один линтер.
+- Граница линтеров — по решению программы, одно правило — один судья: синтаксические правила — Biome (recommended, у
+  info — error, и вне его то, что держит гейт), ESLint — `recommendedTypeCheckedOnly`, правила компилятора React и
+  то, чего у Biome нет; наборы с правилами Biome в ESLint не подключаются, `eslint-plugin-react` снят.
 - Импорты между слоями судит один Steiger: он видит все формы, кроме реэкспорта; на реэкспорт — отдельное правило
   «только из своего каталога или пакета», оно закрывает и алиас, и относительный путь. `@x`-файл сущности плагин
   узнаёт по пути (`$filename`): ему можно `../` своего слайса, выше и `@/` — нет.
@@ -297,4 +297,4 @@ blocked-by: —
 
 ## Где мы сейчас
 Этапы A и B приняты и влиты в `main`; AC1 и AC4 подтверждены. Этап C (S7–S11) сделан, валидатор — FAIL
-(`M/validation-harden-gate-C.md`); фиксы: B1–B3 и info-правила закрыты. Дальше — B4, остальные; перепроверка; D.
+(`M/validation-harden-gate-C.md`); фиксы: B1–B4 и info-правила закрыты. Дальше — остальные; перепроверка; этап D.

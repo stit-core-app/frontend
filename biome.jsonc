@@ -47,7 +47,9 @@
       "tailwindDirectives": true
     }
   },
-  // Синтаксические правила судит Biome, правила с типами и компилятора React — ESLint: одно правило — один судья.
+  // Граница линтеров: синтаксические правила судит Biome, правила с типами и компилятора React — ESLint
+  // (eslint.config.js); одно правило — один судья. Правила вне recommended в группах ниже — синтаксические
+  // проверки, которые держит гейт: по границе их судит Biome.
   "plugins": ["./biome-plugins/no-disabled-tests.grit"],
   "linter": {
     "enabled": true,
@@ -55,6 +57,9 @@
       // Правило recommended уровня info Biome печатает, а гейт не роняет: `--error-on-warnings` поднимает только
       // warn. Такие правила — error поштучно, как остальные: диагностика в гейте одна — ошибка.
       "preset": "recommended",
+      "a11y": {
+        "noNoninteractiveElementInteractions": "error"
+      },
       "complexity": {
         "noBannedTypes": "error",
         "noExtraBooleanCast": "error",
@@ -90,10 +95,14 @@
         "noSecrets": "error"
       },
       "style": {
+        "noNamespace": "error",
         "useArrayLiterals": "error",
+        "useAsConstAssertion": "error",
+        "useErrorCause": "error",
         "useExponentiationOperator": "error",
         "useNodejsImportProtocol": "error",
         "useShorthandFunctionType": "error",
+        "useSpreadOverApply": "error",
         "useImportType": "error",
         "useExportType": "error",
         "useTemplate": "error",
@@ -146,8 +155,13 @@
         }
       },
       "suspicious": {
+        "noConstantBinaryExpressions": "error",
         "noDuplicateFields": "error",
+        "noEmptyBlockStatements": "error",
         "noQuickfixBiome": "error",
+        "noUnassignedVariables": "error",
+        "noUnusedExpressions": "error",
+        "noVar": "error",
         "noExplicitAny": "error",
         "noConsole": { "level": "error", "options": { "allow": ["warn", "error", "info"] } },
         "noFocusedTests": "error",
@@ -196,6 +210,11 @@
           }
         }
       }
+    },
+    {
+      // JS идёт без проверки типов: необъявленное имя в нём ловит Biome, в TypeScript — типы.
+      "includes": ["**/*.js", "**/*.mjs", "**/*.cjs"],
+      "linter": { "rules": { "correctness": { "noUndeclaredVariables": "error" } } }
     },
     {
       // Имя теста — фраза по-русски, а детектор энтропии noSecrets принимает её за ключ; ключей в тестах нет —

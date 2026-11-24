@@ -1,11 +1,11 @@
-import js from '@eslint/js'
 import jsxA11y from 'eslint-plugin-jsx-a11y'
-import react from 'eslint-plugin-react'
 import reactHooks from 'eslint-plugin-react-hooks'
 import testingLibrary from 'eslint-plugin-testing-library'
-import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
+// Граница линтеров: синтаксические правила судит Biome (biome.jsonc), здесь — правила с типами, правила
+// компилятора React и то, чего у Biome нет: директивы в комментариях, подпись элемента управления,
+// testing-library. Одно правило — один судья: набор, в котором есть правила Biome, сюда не подключается.
 export default tseslint.config(
   {
     ignores: [
@@ -20,43 +20,34 @@ export default tseslint.config(
   // Правило выключается только блоком этого файла — с причиной. Комментарий-директива в коде не
   // действует, а её предупреждение роняет `pnpm lint` (`--max-warnings 0`).
   { linterOptions: { noInlineConfig: true } },
-  js.configs.recommended,
-  ...tseslint.configs.recommendedTypeChecked,
+  ...tseslint.configs.recommendedTypeCheckedOnly,
   {
     languageOptions: {
-      globals: globals.browser,
       parserOptions: {
         projectService: true,
         tsconfigRootDir: import.meta.dirname,
       },
     },
     plugins: {
-      react,
       'react-hooks': reactHooks,
       'jsx-a11y': jsxA11y,
-      'testing-library': testingLibrary,
-    },
-    settings: {
-      react: { version: 'detect' },
     },
     rules: {
-      // recommended у react-hooks@7 включает compiler-powered правила
-      // (purity, immutability, refs, …) — отдельный плагин компилятора не нужен.
-      ...react.configs.recommended.rules,
+      // Синтаксическую часть набора typescript-eslint судит Biome: noVar, useConst, noArguments,
+      // useSpreadOverApply.
+      'no-var': 'off',
+      'prefer-const': 'off',
+      'prefer-rest-params': 'off',
+      'prefer-spread': 'off',
+      // Правила компилятора React (purity, immutability, refs, …) — recommended у react-hooks@7. Порядок хуков
+      // и зависимости эффекта судит Biome: useHookAtTopLevel, useExhaustiveDependencies.
       ...reactHooks.configs.recommended.rules,
-      ...jsxA11y.configs.recommended.rules,
-      'react/react-in-jsx-scope': 'off',
-      'react/prop-types': 'off',
-      '@typescript-eslint/consistent-type-imports': [
-        'error',
-        { prefer: 'type-imports', fixStyle: 'separate-type-imports' },
-      ],
-      '@typescript-eslint/no-unused-vars': [
-        'error',
-        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
-      ],
-      // any судит Biome noExplicitAny: одно правило — один судья.
-      '@typescript-eslint/no-explicit-any': 'off',
+      'react-hooks/rules-of-hooks': 'off',
+      'react-hooks/exhaustive-deps': 'off',
+      // Синтаксические правила, которых у Biome нет: присваивание, которое никто не читает, и регулярное
+      // выражение, которое не разбирается.
+      'no-useless-assignment': 'error',
+      'no-invalid-regexp': 'error',
       // Подавление в коде — ошибка: директивы TypeScript, Biome и покрытия. Комментарии GritQL-плагинам
       // Biome не видны, поэтому его директивы судит это правило — в любом месте комментария: Biome и
       // покрытие читают и JSDoc-форму, а начало и конец участка покрытие ищет посреди строки.
@@ -78,7 +69,7 @@ export default tseslint.config(
         },
       ],
       // Кнопка и ссылка без доступного имени (иконка без подписи) — ошибка: экранный диктор их не назовёт.
-      // Набор — strict-вариант jsx-a11y.
+      // Набор — strict-вариант jsx-a11y; у Biome такого правила нет.
       'jsx-a11y/control-has-associated-label': [
         'error',
         {
@@ -128,11 +119,6 @@ export default tseslint.config(
     rules: {
       '@typescript-eslint/only-throw-error': 'off',
     },
-  },
-  {
-    // Конфиги, скрипты и дым идут в Node: глобалы Node видны только им.
-    files: ['*.{js,mjs,cjs,ts}', 'scripts/**', 'e2e/**'],
-    languageOptions: { globals: globals.node },
   },
   {
     files: ['*.config.{ts,js}', 'vite.config.ts', 'vitest.config.ts'],

@@ -84,7 +84,7 @@ kind + slug. Артефакты платформы — локальные `docs/
 | `gen:check` | дерево маршрутов и worker MSW совпадают со свежей генерацией; гейт их не пишет |
 | `mutate:check` | якоря спецификации мутаций `scripts/mutants.txt`: «было» каждого блока — на месте в коде |
 | `typecheck` | типы трёх контуров (`tsc -b`): код кабинета без глобалов Node и Vitest, тесты, Node — конфиги и дым |
-| `lint` | Biome — формат, порядок импортов, правила; ESLint — правила с типами, правила компилятора React, доступность; предупреждение и подавление в коде — ошибка, кроме директивы Biome в CSS |
+| `lint` | Biome — формат, порядок импортов, синтаксические правила; ESLint — правила с типами, правила компилятора React, подпись элемента управления, testing-library, директивы в комментариях; предупреждение и подавление в коде — ошибка, кроме директивы Biome в CSS |
 | `test` | Vitest: упавший тест, `.only`, тест без проверки, покрытие ниже порогов `vitest.config.ts` |
 | `steiger` | слои FSD, public API, сегменты |
 | `build` | prod-сборку |
@@ -110,7 +110,9 @@ kind + slug. Артефакты платформы — локальные `docs/
 
 ## Стиль кода (инварианты)
 
-- **Biome formatter** + **ESLint flat config** обязательны (`pnpm lint`)
+- **Biome formatter** + **ESLint flat config** обязательны (`pnpm lint`); одно правило — один
+  судья: синтаксическое правило — в `biome.jsonc` (своё — плагином GritQL в `biome-plugins/`),
+  правило с типами или компилятора React — в `eslint.config.js`
 - **TypeScript strict** (`verbatimModuleSyntax`, `noUncheckedIndexedAccess`, …) —
   без `as any`; три контура — `tsconfig.app.json` (кабинет), `tsconfig.test.json`,
   `tsconfig.node.json`; в коде кабинета ответ API и чужой ввод разбираются схемой Zod,
