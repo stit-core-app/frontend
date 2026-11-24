@@ -52,13 +52,35 @@
   "linter": {
     "enabled": true,
     "rules": {
+      // Правило recommended уровня info Biome печатает, а гейт не роняет: `--error-on-warnings` поднимает только
+      // warn. Такие правила — error поштучно, как остальные: диагностика в гейте одна — ошибка.
       "preset": "recommended",
       "complexity": {
         "noBannedTypes": "error",
-        "noUselessTypeConstraint": "error"
+        "noExtraBooleanCast": "error",
+        "noFlatMapIdentity": "error",
+        "noUselessCatch": "error",
+        "noUselessConstructor": "error",
+        "noUselessContinue": "error",
+        "noUselessEmptyExport": "error",
+        "noUselessEscapeInRegex": "error",
+        "noUselessFragments": "error",
+        "noUselessLabel": "error",
+        "noUselessLoneBlockStatements": "error",
+        "noUselessRename": "error",
+        "noUselessStringRaw": "error",
+        "noUselessSwitchCase": "error",
+        "noUselessTernary": "error",
+        "noUselessThisAlias": "error",
+        "noUselessTypeConstraint": "error",
+        "noUselessUndefinedInitialization": "error",
+        "useFlatMap": "error",
+        "useIndexOf": "error",
+        "useLiteralKeys": "error"
       },
       "correctness": {
-        "noUnusedVariables": "error"
+        "noUnusedVariables": "error",
+        "useParseIntRadix": "error"
       },
       "performance": {
         // Public API — явные реэкспорты: `export *` выносит наружу всё содержимое модуля.
@@ -68,6 +90,10 @@
         "noSecrets": "error"
       },
       "style": {
+        "useArrayLiterals": "error",
+        "useExponentiationOperator": "error",
+        "useNodejsImportProtocol": "error",
+        "useShorthandFunctionType": "error",
         "useImportType": "error",
         "useExportType": "error",
         "useTemplate": "error",
@@ -120,6 +146,8 @@
         }
       },
       "suspicious": {
+        "noDuplicateFields": "error",
+        "noQuickfixBiome": "error",
         "noExplicitAny": "error",
         "noConsole": { "level": "error", "options": { "allow": ["warn", "error", "info"] } },
         "noFocusedTests": "error",
