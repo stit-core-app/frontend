@@ -29,6 +29,28 @@ mock-режима в образе нет.
 | профиль | `read_only: true`, `tmpfs: [/tmp]`, `cap_drop: [ALL]`, `security_opt: [no-new-privileges:true]`; процесс — uid 101, пишет только в `/tmp` |
 | остановка | `SIGQUIT` — сигнал образа: nginx доотдаёт ответы в полёте |
 | тег | `<registry>/<org>/frontend:vX.Y.Z`; `:latest` и `:edge` не выпускаются |
+| сервис хаба | имя репо: у форка `<org>/frontend` — `frontend`, выкатка — `make bump SVC=frontend TAG=vX.Y.Z` (`FRONTEND_TAG`) |
+
+### Маршрут к API
+
+Кабинет ходит на `/api` своего адреса — `https://app.<домен>/api/…`: один origin, CORS не нужен,
+CSP — `connect-src 'self'`. Edge ведёт `/api` хоста кабинета на сервис `backend`; бэкенду —
+`HTTP_CORS_ORIGINS=https://app.<домен>`: по нему он сверяет `Origin` изменяющих запросов с cookie
+сессии. Запрос к `/api`, дошедший до образа, — ошибка маршрута edge: образ отвечает 404 любым
+методом, а не страницей приложения.
+
+### Заголовки
+
+| заголовок | кто ставит | что |
+|---|---|---|
+| `Content-Security-Policy` | образ, на каждом ответе | политика `docker/csp.txt`; `connect-src` — плюс origin приёмника из `SENTRY_DSN` |
+| `Cache-Control` | образ | `no-cache` — страница и файлы корня; `public, max-age=31536000, immutable` — найденный ассет; `no-store` — `config.js` |
+| `Content-Encoding`, `Vary` | образ | gzip — готовые `.gz` сборки; edge ответ не пережимает |
+| `Strict-Transport-Security`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` | edge | канон заголовков хаба |
+| `X-Frame-Options` | никто | встраивание закрывает `frame-ancestors 'none'` |
+
+Что из контракта держит образ, проверяет `pnpm accept:image` (§ Приёмка образа) — на каждом выпуске
+до тега.
 
 ## Образ
 
@@ -141,8 +163,7 @@ API — `real` (умолчание prod-сборки), mock-режим из env 
   (`absolute_redirect off`)
 - CSP — на уровне `server`, на каждом ответе: `add_header_inherit merge` (nginx ≥ 1.29.3) доносит
   заголовок и до `location` со своими `add_header`; строку `include /tmp/runtime/csp.conf` пишет
-  входной скрипт. Из заголовков безопасности образ ставит только CSP — остальные ставит edge хаба;
-  `X-Frame-Options` не ставит никто: встраивание закрывает `frame-ancestors 'none'`
+  входной скрипт. Кто ставит остальные заголовки — § Контракт образа, «Заголовки»
 - `location /` — `try_files $uri /index.html`: всё, что не файл, — страница приложения, адрес
   разбирает клиентский роутер; без `$uri/` каталог не уводит редиректом. `Cache-Control: no-cache` —
   `index.html` и файлы корня сверяются с сервером на каждой загрузке
