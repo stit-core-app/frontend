@@ -25,7 +25,7 @@ paths: ["src/**/*.test.{ts,tsx}", "src/**/*.spec.{ts,tsx}", "src/**/testing/**",
 | API-клиент | адрес, cookie сессии, CSRF, тело, коды → `ApiError`, 204, отмена | `msw/node`, свои обработчики | `shared/api/client.test.ts` |
 | запрос и мутация | данные по контракту и ошибка разбора; оптимистичная запись, пока ответа нет; инвалидация; откат при ошибке | `renderHook` + `setupMockApi` | `entities/todo/api/queries.test.tsx`, `entities/session/api/queries.test.tsx` |
 | компонент | роли и имена, колбэки с аргументами, варианты пропсов, axe | Testing Library | `entities/todo/ui/todo-item.test.tsx`, `entities/user/ui/user-card.test.tsx`, `shared/ui/page-header/page-header.test.tsx` |
-| форма | ошибки полей и `aria-invalid`, запрос не уходит; успех — кеш и переход; отказ сервера — `role=alert`; ожидание ответа; axe | `userEvent` + `renderWithProviders` + `setupMockApi` | `features/auth/ui/login-form.test.tsx`, `features/create-todo/ui/create-todo-form.test.tsx` |
+| форма | ошибки полей и `aria-invalid`, запрос не уходит; успех — кеш и переход; отказ сервера — `role=alert`; ожидание ответа; axe | `userEvent` + `renderWithProviders` + `setupMockApi` | `features/auth/ui/login-form.test.tsx` |
 | страница-маршрут, widget | охрана для гостя и вошедшего, данные, пустое состояние, основной сценарий, шапка, выход | `renderApp(path)` + `setupMockApi` | `app/router/routes.test.tsx` |
 | store | значения по умолчанию, действия, ключ хранилища, подъём сохранённого | `vi.resetModules` | `features/theme/model/store.test.ts` |
 | хук с эффектом | результат на DOM и в i18n — через компонент-обвязку | Testing Library | `features/theme/ui/theme-switcher.test.tsx` |
