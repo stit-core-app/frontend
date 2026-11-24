@@ -17,8 +17,7 @@ server.events.on('request:unhandled', ({ request }) => {
 })
 
 // Подключает MSW к тестам файла: перед каждым тестом — чистая база в сценарии и обработчики эталона.
-// Запрос без обработчика MSW обрывает, не пуская в сеть, но его ошибку глотают Query и формы — тест
-// роняет проверка после него.
+// Ошибку запроса без обработчика глотают Query и формы — тест роняет проверка после него.
 export function setupMockApi(scenario: Scenario = 'authenticated'): void {
   beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
   beforeEach(() => {
