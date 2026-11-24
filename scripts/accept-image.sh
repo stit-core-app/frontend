@@ -296,8 +296,8 @@ else
   css=$(curl -s "$BASE/" | grep -o '/assets/index-[A-Za-z0-9_-]*\.css' | head -n 1)
   [ -n "$entry" ] && [ -n "$css" ] || fail "index.html не называет entry-чанк и CSS сборки"
 
-  # Все виды ответа: страница, запасной маршрут, ассет, 404, config.js, healthz, /api, dot-путь.
-  kinds="/ /index.html /some/deep/route $entry /assets/nope.js /config.js /healthz /favicon.svg /api/v1/session /.env"
+  # Все виды ответа: страница, запасной маршрут, ассет, 404, config.js, healthz, /api, dot-путь, /.well-known/.
+  kinds="/ /index.html /some/deep/route $entry /assets/nope.js /config.js /healthz /favicon.svg /api/v1/session /.env /.well-known/nope"
   policy=$(field "$(head_of /)" content-security-policy)
   other=
   edge=
@@ -307,7 +307,8 @@ else
     printf '%s\n' "$h" | grep -qE "^($EDGE_HEADERS):" && edge="$edge $path"
   done
   case $policy in
-  "" | *"$nl"*) fail "CSP страницы — не один заголовок: «$policy»" ;;
+  "") fail "у страницы нет CSP" ;;
+  *"$nl"*) fail "CSP страницы — не один заголовок: «$policy»" ;;
   *) [ -z "$other" ] && ok "CSP — один заголовок, одна политика на каждом виде ответа: $kinds" ||
     fail "CSP не та, что у страницы, или её нет:$other" ;;
   esac
@@ -351,10 +352,10 @@ else
   page /api/v1/session && api="$api тело-страница"
   [ -z "$api" ] && ok "/api и /api/… любым методом — 404, а не страница" || fail "/api:$api"
   dots=
-  for path in /.env /.git/config /assets/.hidden; do
+  for path in /.env /.git/config /assets/.hidden /.well-known /.well-known/ /.well-known/nope; do
     [ "$(code_of "$(head_of "$path")")" = 404 ] || dots="$dots $path"
   done
-  [ -z "$dots" ] && ok "dot-пути — 404" || fail "dot-пути не 404:$dots"
+  [ -z "$dots" ] && ok "dot-пути и /.well-known/ без файла — 404, а не страница" || fail "не 404:$dots"
 
   h=$(head_of /assets)
   evil=$(field "$(head_of /assets -H 'Host: evil.example')" location)
