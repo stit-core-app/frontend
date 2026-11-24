@@ -24,7 +24,9 @@
     "gen": "tsr generate",
     "gen:msw": "msw init public/ --save",
     "plan:check": "bash scripts/validate-plan.sh",
-    "check": "pnpm plan:check && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm steiger && pnpm build && pnpm size",
+    "mutate": "node scripts/mutate.mjs",
+    "mutate:check": "node scripts/mutate.mjs --check",
+    "check": "pnpm plan:check && pnpm mutate:check && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm steiger && pnpm build && pnpm size",
     "analyze": "vite build --mode analyze",
     "prepare": "lefthook install"
   },

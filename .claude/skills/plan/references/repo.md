@@ -8,8 +8,8 @@
   меняется `.claude/plans/`).
 - **Сводка планов:** `pnpm plan:check --summary`.
 - **Типовые проверки шагов:** `pnpm vitest run <путь>` → passed · `pnpm test` → passed ·
-  `pnpm steiger` → без нарушений · `pnpm build` → собрано · `pnpm test:e2e` → passed ·
-  `pnpm check` → зелёный.
+  `pnpm mutate <id> …` → убиты · `pnpm steiger` → без нарушений · `pnpm build` → собрано ·
+  `pnpm test:e2e` → passed · `pnpm check` → зелёный.
 - **Handoff:** в хаб `<org>/infra` — новый образ и новые runtime-ключи env (их печатает `/release`);
   в `<org>/strategy` — расхождение с FSD-картой (карта правится только там, её скиллами).
 - **Разбор падений:** отдельного скилла нет — сначала воспроизводящий тест, потом фикс.

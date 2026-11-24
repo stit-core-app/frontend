@@ -93,8 +93,8 @@ export default tseslint.config(
     },
   },
   {
-    // js/cjs-конфиги вне ts-программы — линтим без type-aware правил.
-    files: ['**/*.{js,cjs}'],
+    // JS вне ts-программы (конфиги, скрипты) — без type-aware правил.
+    files: ['**/*.{js,mjs,cjs}'],
     extends: [tseslint.configs.disableTypeChecked],
   },
   {

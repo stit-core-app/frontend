@@ -1,0 +1,309 @@
+# Мутации pnpm mutate (scripts/mutate.mjs, rule tests-pipeline § Мутации): правки «было → стало» по тексту кода,
+# без номеров строк. Формат — как у scripts/tools/mutants.txt бэкенда, плюс строка «@». Блок мутации:
+#
+#   ## <id> <вид кода> — <что ломает>
+#   @ unit                              кто обязан убить: unit — упавший тест Vitest
+#   = <почему тесты её не видят>        только у известной эквивалентной
+#   <файл от корня репо>
+#   - <строка «было»>                   «было» — подряд идущие строки ровно одного места файла, пробелы не важны
+#   + <строка «стало»>                  нет строк «+» — место удаляется
+#
+# Несколько файлов — несколько групп «файл, -, +». Правка кода, которая убрала «было», делает якорь устаревшим:
+# шаг гейта mutate:check называет блок — его переписывают под код тем же коммитом. Правка «стало» проходит
+# typecheck и lint: мутация меряет тесты, а не компилятор, — последнее использование импорта, переменной или
+# параметра остаётся в выражении. Строки «#» — комментарии.
+
+# --- API-клиент: коды ответа, разбор ошибок, cookie-сессия и CSRF
+
+## A01 api-client — ответ 4xx не считается ошибкой: 401/403/404 уходят в разбор как данные
+@ unit
+src/shared/api/client.ts
+-   if (!response.ok) throw new ApiError(response.status, url)
++   if (response.status >= 500) throw new ApiError(response.status, url)
+
+## A02 api-client — 204 No Content разбирается как JSON: удаление и выход падают с SyntaxError
+@ unit
+src/shared/api/client.ts
+-   if (response.status === 204) return undefined
++   if (response.status === 205) return undefined
+
+## A03 api-client — cookie сессии не уходит с запросом
+@ unit
+src/shared/api/client.ts
+-     credentials: 'include',
++     credentials: 'omit',
+
+## A04 api-client — CSRF-токен уходит не тем заголовком: бэкенд отвергает каждую мутацию
+@ unit
+src/shared/api/client.ts
+-     if (csrf) headers.set('X-CSRF-Token', csrf)
++     if (csrf) headers.set('X-CSRF', csrf)
+
+## A05 api-client — ApiError теряет код ответа: 401 сессии и входа не отличить от сбоя
+@ unit
+src/shared/api/client.ts
+-     this.status = status
++     this.status = 0
+
+## A06 api-client — тело запроса уходит в обёртке { body: … }, а не как есть
+@ unit
+src/shared/api/client.ts
+-     body: options.body !== undefined ? JSON.stringify(options.body) : null,
++     body: options.body !== undefined ? JSON.stringify({ body: options.body }) : null,
+
+# --- Zod-схемы: контракт API и ввод форм
+
+## S01 schema — TodoSchema: пустой заголовок из API принимается
+@ unit
+src/entities/todo/model/schema.ts
+-   title: z.string().min(1).max(200),
++   title: z.string().max(200),
+
+## S02 schema — NewTodoSchema: заголовок ровно в 200 символов отвергнут (граница)
+@ unit
+src/entities/todo/model/schema.ts
+-   title: z.string().trim().min(1, { message: 'Заголовок обязателен' }).max(200),
++   title: z.string().trim().min(1, { message: 'Заголовок обязателен' }).max(199),
+
+## S03 schema — UserSchema: пользователь без аватара (avatarUrl: null) не проходит разбор, профиль падает
+@ unit
+src/entities/user/model/schema.ts
+-   avatarUrl: z.string().url().nullable(),
++   avatarUrl: z.string().url(),
+
+## S04 schema — LoginSchema: пароль из одного символа проходит проверку формы
+@ unit
+src/features/auth/model/schema.ts
+-   password: z.string().min(6, { message: 'Минимум 6 символов' }),
++   password: z.string().min(1, { message: 'Минимум 6 символов' }),
+
+# --- Запросы и мутации TanStack Query: ключи, пути, инвалидация, перевод ошибок
+
+## Q01 query — список задач читает другой ключ: оптимистичная запись и инвалидация идут мимо списка
+@ unit
+src/entities/todo/api/queries.ts
+-   queryKey: todosQueryKey,
++   queryKey: ['todo-list'] as const,
+
+## Q02 mutation — создание задачи не обновляет список с сервера: в списке остаётся запись с выдуманным id
+@ unit
+src/entities/todo/api/queries.ts
+-       if (ctx?.previous) qc.setQueryData(todosQueryKey, ctx.previous)
+-     },
+-     onSettled: () => qc.invalidateQueries({ queryKey: todosQueryKey }),
++       if (ctx?.previous) qc.setQueryData(todosQueryKey, ctx.previous)
++     },
++     onSettled: () => qc.cancelQueries({ queryKey: todosQueryKey }),
+
+## Q03 mutation — создание задачи шлёт запрос не на тот путь: задача не сохраняется
+@ unit
+src/entities/todo/api/queries.ts
+-       TodoSchema.parse(await apiClient.post('/v1/todos', { body: input })),
++       TodoSchema.parse(await apiClient.post('/v1/todo', { body: input })),
+
+## Q04 query — сессия: 401 перестал значить «не вошёл» — гость получает ошибку вместо входа
+@ unit
+src/entities/session/api/queries.ts
+-       if (error instanceof ApiError && error.status === 401) return null
++       if (error instanceof ApiError && error.status === 403) return null
+
+## Q05 mutation — выход не сбрасывает кеш запросов: данные прежнего пользователя остаются свежими
+@ unit
+src/entities/session/api/queries.ts
+-       void qc.invalidateQueries()
+
+## Q06 mutation — вход не кладёт сессию в кеш: после входа охрана маршрута возвращает на /login
+@ unit
+src/features/auth/api/login.ts
+-       qc.setQueryData(sessionQueryKey, session)
++       qc.setQueryData([...sessionQueryKey, session.userId], session)
+
+## Q07 mutation — вход: 401 не переводится в «Неверный email или пароль», пользователь видит «API 401: …»
+@ unit
+src/features/auth/api/login.ts
+-         if (error instanceof ApiError && error.status === 401) {
++         if (error instanceof ApiError && error.status === 400) {
+
+# --- Формы TanStack Form: отправка, ошибки поля и сервера, состояние после отправки
+
+## F01 form — после входа форма ведёт не в кабинет, а обратно на /login
+@ unit
+src/features/auth/ui/login-form.tsx
+-       await navigate({ to: '/profile' })
++       await navigate({ to: '/login' })
+
+## F02 form — вместо текста ошибки входа показано её имя («Error»)
+@ unit
+src/features/auth/ui/login-form.tsx
+-           {login.error.message}
++           {login.error.name}
+
+## F03 form — поле email не помечается aria-invalid при ошибке
+@ unit
+src/features/auth/ui/login-form.tsx
+-               autoComplete="email"
+-               value={field.state.value}
+-               onBlur={field.handleBlur}
+-               onChange={(e) => field.handleChange(e.target.value)}
+-               aria-invalid={field.state.meta.errors.length > 0}
++               autoComplete="email"
++               value={field.state.value}
++               onBlur={field.handleBlur}
++               onChange={(e) => field.handleChange(e.target.value)}
++               aria-invalid={field.state.meta.errors.length > 1}
+
+## F04 form — поле задачи не очищается после добавления
+@ unit
+src/features/create-todo/ui/create-todo-form.tsx
+-       formApi.reset()
++       formApi.setFieldValue('title', value.title)
+
+## F05 form — отправка формы задачи не отменяет нативный submit: страница перезагружается
+@ unit
+src/features/create-todo/ui/create-todo-form.tsx
+-         e.preventDefault()
++         e.stopPropagation()
+
+# --- Страницы-маршруты: охрана в beforeLoad, состояния экрана, связка страницы с мутациями
+
+## G01 route — /todos пускает гостя: вместо входа он получает экран ошибки
+@ unit
+src/pages/todos.tsx
+-     if (!session) throw redirect({ to: '/login' })
++     if (session === undefined) throw redirect({ to: '/login' })
+
+## G02 route — /profile отправляет гостя на главную, а не на вход
+@ unit
+src/pages/profile.tsx
+-     if (!session) throw redirect({ to: '/login' })
++     if (!session) throw redirect({ to: '/' })
+
+## G03 route — /login: охрана перевёрнута — вошедший видит форму входа, гость уходит в цикл редиректов
+@ unit
+src/pages/login.tsx
+-     if (session) throw redirect({ to: '/profile' })
++     if (!session) throw redirect({ to: '/profile' })
+
+## R01 route — /todos: пустое состояние показано при одной задаче и не показано при пустом списке
+@ unit
+src/pages/todos.tsx
+-   if (todos.length === 0) {
++   if (todos.length === 1) {
+
+# --- Store темы и хук применения, разбор runtime-конфига, i18n
+
+## T01 component — кнопка темы не переключает схему
+@ unit
+src/features/theme/ui/theme-switcher.tsx
+-         onClick={() => setScheme(scheme === 'light' ? 'dark' : 'light')}
++         onClick={() => setScheme(scheme === 'light' ? 'light' : 'dark')}
+
+## T02 store — ключ хранилища предпочтений сменился: тема и язык пользователя теряются после релиза
+@ unit
+src/features/theme/model/store.ts
+-     { name: 'app.theme.v1' },
++     { name: 'app.theme' },
+
+## T03 hook — схема пишется не в тот атрибут <html>: токены темы не переключаются
+@ unit
+src/features/theme/lib/use-theme-effect.ts
+-     document.documentElement.dataset.scheme = scheme
++     document.documentElement.dataset.theme = scheme
+
+## C01 config — prod-сборка без API_MODE стартует в mock-режиме (MSW вместо бэкенда)
+@ unit
+src/shared/config/index.ts
+-   API_MODE: z.enum(['mock', 'real']).default(import.meta.env.DEV ? 'mock' : 'real'),
++   API_MODE: z.enum(['mock', 'real']).default('mock'),
+
+## C02 config — build-time env перекрывает runtime-конфиг контейнера (window.__APP_CONFIG__)
+@ unit
+src/shared/config/index.ts
+-   return RuntimeConfigSchema.parse({ ...fromEnv, ...fromWindow })
++   return RuntimeConfigSchema.parse({ ...fromWindow, ...fromEnv })
+
+## C03 config — API_BASE_URL по умолчанию пустой: запросы идут мимо /api
+@ unit
+src/shared/config/index.ts
+-   API_BASE_URL: z.string().default('/api'),
++   API_BASE_URL: z.string().default(''),
+
+## I01 i18n — локаль en грузит русский каталог
+@ unit
+src/shared/i18n/index.ts
+-   en: () => import('./locales/en'),
++   en: () => import('./locales/ru'),
+
+## I02 i18n — ключи каталогов ru и en разошлись
+@ unit
+src/shared/i18n/locales/en.ts
+-   hello: 'Hello, world',
++   helo: 'Hello, world',
+
+# --- Mock-обработчики и сценарии MSW, app-shell и хук сессии, init и провайдеры, наблюдаемость, компоненты
+
+## H01 mock — GET /todos отдаёт задачи чужих пользователей вместо своих
+@ unit
+src/shared/api/mock/handlers/todos.ts
+-       const todos = db.todo.findMany({ where: { ownerId: { equals: session.userId } } })
++       const todos = db.todo.findMany({ where: { ownerId: { notEquals: session.userId } } })
+
+## H02 mock — PATCH /todos/:id не снимает отметку: done=false игнорируется
+@ unit
+src/shared/api/mock/handlers/todos.ts
+-           ...(body.done !== undefined && { done: body.done }),
++           ...(body.done && { done: body.done }),
+
+## H03 mock — сценарий authenticated не ставит cookie сессии: «уже вошёл» оказывается гостем
+@ unit
+src/shared/api/mock/scenarios/index.ts
+-   setSessionCookie(BOOTSTRAP_SESSION_ID)
++   setSessionCookie(null)
+
+## H04 mock — режим ошибок перевёрнут: обычные сценарии отвечают 500, сценарий error — данными
+@ unit
+src/shared/api/mock/handlers/index.ts
+-   if (errorMode) return errorHandlers()
++   if (!errorMode) return errorHandlers()
+
+## W01 widget — app-shell показывает разделы кабинета гостю и прячет от вошедшего
+@ unit
+src/widgets/app-shell/ui/app-shell.tsx
+-           {isAuthenticated && (
++           {!isAuthenticated && (
+
+## W02 hook — useSession: гость (session = null) считается вошедшим
+@ unit
+src/entities/session/lib/use-session.ts
+-     isAuthenticated: data != null,
++     isAuthenticated: data !== undefined,
+
+## P01 init — MSW стартует в real-режиме и не стартует в mock
+@ unit
+src/app/init.ts
+-   if (runtimeConfig.API_MODE === 'mock') {
++   if (runtimeConfig.API_MODE !== 'mock') {
+
+## P02 observability — Sentry включается без DSN и не включается с DSN
+@ unit
+src/shared/observability/index.ts
+-   if (runtimeConfig.SENTRY_DSN) {
++   if (!runtimeConfig.SENTRY_DSN) {
+
+## P03 provider — мутации повторяются при ошибке: неидемпотентный POST уходит до четырёх раз
+@ unit
+src/app/providers/query.tsx
+-     mutations: { retry: 0 },
++     mutations: { retry: 3 },
+
+## U01 component — TodoItem: чекбокс показывает обратное состояние задачи
+@ unit
+src/entities/todo/ui/todo-item.tsx
+-         checked={todo.done}
++         checked={!todo.done}
+
+## U02 component — PageHeader: заголовок страницы перестал быть h1
+@ unit
+src/shared/ui/page-header/page-header.tsx
+-         <h1 className="text-heading-lg font-semibold">{title}</h1>
++         <h2 className="text-heading-lg font-semibold">{title}</h2>

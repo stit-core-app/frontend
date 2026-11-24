@@ -73,6 +73,7 @@ pnpm dev              # Vite dev (mock-режим)
 pnpm build            # typecheck + Vite prod build
 pnpm test             # Vitest с покрытием
 pnpm test:e2e         # Playwright
+pnpm mutate           # мутационный прогон по scripts/mutants.txt (вне гейта)
 pnpm lint             # Biome + ESLint
 pnpm steiger          # FSD-линтер
 pnpm gen              # route-tree (TanStack Router CLI)

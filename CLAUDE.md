@@ -65,6 +65,7 @@ kind + slug. Артефакты платформы — локальные `docs/
 | `pnpm build` | typecheck + Vite prod build |
 | `pnpm test` | Vitest с покрытием |
 | `pnpm test:e2e` | Playwright |
+| `pnpm mutate` | мутационный прогон по `scripts/mutants.txt`, вне гейта; новая логика — свои блоки тем же коммитом (rule `tests-pipeline`) |
 | `pnpm steiger` | архитектурный линтер FSD |
 | `pnpm gen` | route-tree (TanStack Router CLI) |
 | `pnpm check` | **гейт** — состав ниже |
@@ -79,6 +80,7 @@ kind + slug. Артефакты платформы — локальные `docs/
 | шаг | что судит |
 |---|---|
 | `plan:check` | форму планов в `.claude/plans/` |
+| `mutate:check` | якоря спецификации мутаций `scripts/mutants.txt`: «было» каждого блока — на месте в коде |
 | `typecheck` | типы: `src`, `e2e`, конфиги |
 | `lint` | Biome — формат, порядок импортов, правила; ESLint — правила с типами, правила компилятора React, доступность |
 | `format:check` | формат |
