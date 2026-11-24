@@ -163,15 +163,16 @@ blocked-by: —
     тест; конфиг — без `webServer`, с `forbidOnly` и `retries: 1`; `e2e/smoke.spec.ts` — набор шага, axe с
     контрастом; rule, `CLAUDE.md`, README, `architecture.md` — по факту. ×10 → 10 зелёных, 7 тестов за 4–9 с, без
     повторов (`M/harden-gate/e2e-S5/`); два разом при занятом 5173 → оба зелёные; запрос мимо ручек, `test.only`,
-    нет `dist/`, prod-сборка в mock-режиме (C01) → красный; `pnpm check` → зелёный
+    нет `dist/` → красный; `pnpm check` → зелёный
 - [x] **S6** — Дым — шаг гейта после `build` и `size`; быстрый старт называет установку Chromium; rule, `prune.md`
   и состав гейта — по факту (TST-05, TST-06, ENF-03, HAR-01; V55)
   - Проверка: `pnpm check` → зелёный, идёт `test:e2e`; `driver.sh --only V55` → поймано · Закрывает: AC4 · Зависит от: S5
   - Сделано: `test:e2e` — последний шаг `check`; быстрый старт README, CONTRIBUTING и `getting-started.md` ставит
     Chromium (`pnpm exec playwright install chromium`); `CLAUDE.md` § Гейт, rule § Gate и `prune.md` (дым и его
     сервер идут за страницами и mock-слоем) — по факту; у V55 матрицы — правило `smoke\.spec\.ts`, исходник
-    матрицы — `M/enforcement/matrix.audit.txt`. `pnpm check` → зелёный, `test:e2e` — 7 тестов; `driver.sh --only
-    V55` → поймано шагами `test` и `test:e2e`, код 0 (`M/harden-gate/enf-S6/`)
+    матрицы — `M/enforcement/matrix.audit.txt`; сервер дыма отдаёт `config.js`, как образ, — режим real.
+    `pnpm check` → зелёный, `test:e2e` — 7 тестов; `driver.sh --only V55` → поймано шагами `test` и `test:e2e`, код 0
+    (`M/harden-gate/enf-S6/`); сборка с `.env.local` по образцу примера → дым зелёный (`M/harden-gate/e2e-S6/`)
 
 ### Этап C — правила в машину
 - [ ] **S7** — Ноль предупреждений и ни одного подавления в коде — директив линтеров и покрытия (`v8 ignore`):
@@ -255,6 +256,9 @@ blocked-by: —
   маршрутов эталона нет, его приносит P5.
 - V55 юнит-тест главной (`root.test.tsx`) ловит раньше дыма; правило строки матрицы — `smoke\.spec\.ts`: драйвер
   засчитывает её, только когда упал и дым.
+- `config.js` дыму отдаёт его сервер, как образ, — режим real: сборка гейта берёт `VITE_*` из локального `.env`,
+  и с `.env.local` по образцу примера (`VITE_API_MODE=mock`) кабинет ушёл бы в MSW браузера — дым краснел.
+  Prod-сборку, которая сама стартует в mock, ловит юнит-тест конфига (C01).
 - Зависимость снимается `pnpm remove` с сетью: в режиме offline pnpm 10 вычищает из lock-файла опциональные
   пакеты чужих платформ и необязательные peer-зависимости.
 - Отчёт покрытия — текстом в выводе `pnpm test`: файлы с дырами и сводка; html и lcov гейт не пишет. Тестовые

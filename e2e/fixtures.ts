@@ -18,6 +18,10 @@ const TYPES: Record<string, string> = {
   '.png': 'image/png',
 }
 
+// config.js на старте пишет образ, а не сборка: дым идёт в режиме real, даже когда сборка взяла VITE_API_MODE=mock
+// из локального .env.
+const RUNTIME_CONFIG = "window.__APP_CONFIG__ = { API_MODE: 'real' }\n"
+
 interface Server {
   origin: string
   scenario: (name: Scenario) => void
@@ -81,7 +85,9 @@ async function startServer(dist: string): Promise<Server> {
   async function respond(request: IncomingMessage, response: ServerResponse) {
     const url = new URL(request.url ?? '/', `http://${request.headers.host}`)
     if (url.pathname.startsWith('/api/')) await api(request, response, url)
-    else file(response, url)
+    else if (url.pathname === '/config.js') {
+      response.writeHead(200, { 'content-type': TYPES['.js'] }).end(RUNTIME_CONFIG)
+    } else file(response, url)
   }
 
   const server = createServer((request, response) => {
