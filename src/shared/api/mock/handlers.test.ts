@@ -70,6 +70,21 @@ describe('задачи', () => {
     )
   })
 
+  it('гостю POST отвечает 401 и задачу не создаёт', async () => {
+    setScenario('populated')
+
+    expect((await call('POST', '/todos', { title: 'Новая' })).status).toBe(401)
+    expect(db.todo.count()).toBe(5)
+  })
+
+  it('cookie осталась, а сессии на сервере уже нет — 401 на чтение и на создание', async () => {
+    db.session.deleteMany({ where: {} })
+
+    expect((await call('GET', '/todos')).status).toBe(401)
+    expect((await call('POST', '/todos', { title: 'Новая' })).status).toBe(401)
+    expect(db.todo.count()).toBe(3)
+  })
+
   it('PATCH ставит и снимает отметку, меняет заголовок; чужой id — 404', async () => {
     const id = db.todo.getAll()[0]?.id ?? ''
 

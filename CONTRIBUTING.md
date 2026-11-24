@@ -49,11 +49,10 @@
 ## Перед PR
 
 ```bash
-pnpm check    # gate: typecheck + lint + format:check + test + steiger + build + size
+pnpm check    # гейт: состав — CLAUDE.md § Гейт
 ```
 
-Зелёный `pnpm check` — gate пройден (его же гоняет `lefthook pre-push`). E2E
-(`pnpm test:e2e`) — отдельный stage, не в gate.
+Зелёный `pnpm check` — гейт пройден (его же гоняет `lefthook pre-push`).
 
 - **Conventional Commits** (commitlint): `<type>(<scope>)?: <subject>`, subject ≤72.
   Типы: `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `meta`, `perf`, `style`.

@@ -71,12 +71,12 @@ Reference-слайсы (`features/auth`, `pages/profile`, …) — учебны�
 ```bash
 pnpm dev              # Vite dev (mock-режим)
 pnpm build            # typecheck + Vite prod build
-pnpm test             # Vitest
+pnpm test             # Vitest с покрытием
 pnpm test:e2e         # Playwright
 pnpm lint             # Biome + ESLint
 pnpm steiger          # FSD-линтер
 pnpm gen              # route-tree (TanStack Router CLI)
-pnpm check            # gate: typecheck + lint + format:check + test + steiger + build + size
+pnpm check            # гейт: состав — CLAUDE.md § Гейт
 ```
 
 Перед claim «готово» / push — **`pnpm check`** (его же гоняет `lefthook pre-push`).

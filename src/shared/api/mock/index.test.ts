@@ -23,6 +23,7 @@ describe('startMockWorker', () => {
     await startMockWorker()
 
     expect([db.user.count(), db.session.count(), db.todo.count()]).toEqual([1, 1, 3])
+    // Восемь — все ручки эталона: вход, выход, сессия, профиль и четыре ручки задач.
     expect(browser.setupWorker.mock.calls[0]).toHaveLength(8)
     expect(worker.start).toHaveBeenCalledWith({
       onUnhandledRequest: 'bypass',
@@ -79,6 +80,15 @@ describe('startMockWorker', () => {
     expect(localStorage.getItem('app.mock.db.v1')).toBeNull()
     expect(reload).toHaveBeenCalledTimes(2)
     reload.mockRestore()
+  })
+
+  it('повторный старт не дублирует панель', async () => {
+    config.MOCK_DEVTOOLS = true
+
+    await startMockWorker()
+    await startMockWorker()
+
+    expect(document.querySelectorAll('#mock-devtools')).toHaveLength(1)
   })
 })
 

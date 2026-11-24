@@ -102,7 +102,7 @@ VITE_API_TARGET=https://api.dev.example.com
 ## Gate перед push
 
 ```bash
-pnpm check   # typecheck + lint + format:check + test + steiger + build + size
+pnpm check   # гейт: состав — CLAUDE.md § Гейт
 ```
 
 Lefthook `pre-push` запускает то же самое автоматически.

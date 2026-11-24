@@ -8,24 +8,33 @@ import { analyzer } from 'vite-bundle-analyzer'
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   const apiTarget = env.VITE_API_TARGET ?? 'http://localhost:8080'
+  // Тесты идут без компилятора и без плагина роутера: компилятор дописывает в компоненты кеш
+  // мемоизации — выражения и ветки, которых нет в исходнике, и счёт покрытия теряет смысл;
+  // плагин роутера на каждом прогоне переписывает дерево маршрутов. Код с компилятором держит e2e.
+  const isTest = mode === 'test'
 
   return {
     plugins: [
       // Роут-дерево генерится и здесь, и standalone через `pnpm gen`
       // (tsr читает tsr.config.json — держи оба конфига в синхроне).
-      tanstackRouter({
-        target: 'react',
-        routesDirectory: 'src/pages',
-        generatedRouteTree: 'src/app/router/routeTree.gen.ts',
-        routeFileIgnorePrefix: '-',
-      }),
-      react({
-        babel: {
-          // infer: компилируются все компоненты/хуки; режим 'all' ломает
-          // обычные функции (useMemoCache вне рендера, напр. в тест-хелперах).
-          plugins: [['babel-plugin-react-compiler', { compilationMode: 'infer' }]],
-        },
-      }),
+      !isTest &&
+        tanstackRouter({
+          target: 'react',
+          routesDirectory: 'src/pages',
+          generatedRouteTree: 'src/app/router/routeTree.gen.ts',
+          routeFileIgnorePrefix: '-',
+        }),
+      react(
+        isTest
+          ? {}
+          : {
+              babel: {
+                // infer: компилируются все компоненты/хуки; режим 'all' ломает
+                // обычные функции (useMemoCache вне рендера, напр. в тест-хелперах).
+                plugins: [['babel-plugin-react-compiler', { compilationMode: 'infer' }]],
+              },
+            },
+      ),
       tailwindcss(),
       mode === 'analyze' && analyzer(),
     ].filter(Boolean),

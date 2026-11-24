@@ -53,7 +53,8 @@
 - Остаются как есть: тесты `shared/api/client`, `shared/config`, `shared/i18n`, `shared/lib`,
   `shared/observability`, `shared/ui`, `app/init`, `app/providers` и сам набор `@/shared/lib/testing`.
 
-Какой тест положен каждому виду своего кода — таблица rule `tests-pipeline`.
+Какой тест положен каждому виду своего кода — таблица rule `tests-pipeline`. Пороги покрытия в
+`vitest.config.ts` после prune пересчитываются к факту своего кода (там же, § Покрытие).
 
 ## После prune
 

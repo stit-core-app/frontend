@@ -63,13 +63,31 @@ kind + slug. Артефакты платформы — локальные `docs/
 |---|---|
 | `pnpm dev` | Vite dev-server, mock-режим по умолчанию |
 | `pnpm build` | typecheck + Vite prod build |
-| `pnpm test` | Vitest (run) |
+| `pnpm test` | Vitest с покрытием |
 | `pnpm test:e2e` | Playwright |
 | `pnpm steiger` | архитектурный линтер FSD |
 | `pnpm gen` | route-tree (TanStack Router CLI) |
-| `pnpm check` | **gate**: typecheck + lint + format:check + test + steiger + build + size |
+| `pnpm check` | **гейт** — состав ниже |
 
 Перед claim «готово» / push — **`pnpm check`** (его же гоняет `lefthook pre-push`).
+
+### Гейт
+
+`pnpm check` идёт по шагам, первый красный шаг останавливает гейт. Состав описан только здесь —
+остальные тексты ссылаются на этот раздел.
+
+| шаг | что судит |
+|---|---|
+| `plan:check` | форму планов в `.claude/plans/` |
+| `typecheck` | типы: `src`, `e2e`, конфиги |
+| `lint` | Biome — формат, порядок импортов, правила; ESLint — правила с типами, правила компилятора React, доступность |
+| `format:check` | формат |
+| `test` | Vitest: упавший тест, `.only`, тест без проверки, покрытие ниже порогов `vitest.config.ts` |
+| `steiger` | слои FSD, public API, сегменты |
+| `build` | prod-сборку |
+| `size` | бюджеты размера `.size-limit.cjs` |
+
+E2E (`pnpm test:e2e`) — отдельный запуск.
 
 ## Карта: где что
 

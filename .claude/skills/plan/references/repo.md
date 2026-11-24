@@ -3,14 +3,13 @@
 - **Роль:** сервис — React SPA (`<org>/frontend`). Работа приходит из корня проекта — задачей или
   фазой программы хаба `<org>/infra` (`parent: infra:<slug>`) — или прямым заходом. Итог — образ в
   registry (`/release`); выкатка тега — только из хаба (`make bump`).
-- **Гейт перед «готово»:** `pnpm check` (plan:check + typecheck + lint + format:check + test +
-  steiger + build + size).
+- **Гейт перед «готово»:** `pnpm check` (состав — `CLAUDE.md` § Гейт).
 - **Проверка планов:** `pnpm plan:check` (входит в `pnpm check`; pre-commit проверяет, когда
   меняется `.claude/plans/`).
 - **Сводка планов:** `pnpm plan:check --summary`.
 - **Типовые проверки шагов:** `pnpm vitest run <путь>` → passed · `pnpm test` → passed ·
-  `pnpm steiger` → без нарушений · `pnpm build` → собрано · `pnpm test:e2e` → passed (отдельный
-  прогон, не в гейте) · `pnpm check` → зелёный.
+  `pnpm steiger` → без нарушений · `pnpm build` → собрано · `pnpm test:e2e` → passed ·
+  `pnpm check` → зелёный.
 - **Handoff:** в хаб `<org>/infra` — новый образ и новые runtime-ключи env (их печатает `/release`);
   в `<org>/strategy` — расхождение с FSD-картой (карта правится только там, её скиллами).
 - **Разбор падений:** отдельного скилла нет — сначала воспроизводящий тест, потом фикс.

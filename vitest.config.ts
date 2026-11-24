@@ -6,23 +6,28 @@ export default mergeConfig(
   defineConfig({
     test: {
       globals: true,
+      // `.only`, забытый в тесте, молча выключил бы остальные тесты файла — это ошибка прогона.
+      allowOnly: false,
       environment: './vitest.environment.ts',
       setupFiles: ['./vitest.setup.ts'],
+      // Тест без единой проверки зелёный всегда — он обязан что-то утверждать.
+      expect: { requireAssertions: true },
       coverage: {
         provider: 'v8',
-        reporter: ['text', 'html', 'lcov'],
+        // Весь код кабинета вместе с mock-слоем: файл без тестов виден строкой с нулём.
         include: ['src/**/*.{ts,tsx}'],
+        // Исключения — поштучно и с причиной; тестовые файлы Vitest исключает сам.
         exclude: [
-          'src/**/*.test.{ts,tsx}',
+          // Сгенерированное дерево маршрутов.
           'src/app/router/routeTree.gen.ts',
-          'src/shared/api/mock/**',
+          // Вход: top-level await bootstrap и createRoot исполняет только браузер — его держит e2e.
+          'src/app/main.tsx',
+          // Опора тестов, а не код кабинета.
+          'src/**/testing/**',
         ],
-        thresholds: {
-          lines: 60,
-          functions: 60,
-          branches: 60,
-          statements: 60,
-        },
+        reporter: [['text', { skipFull: true }]],
+        // Храповик (rule tests-pipeline): факт, округлённый вниз, но не выше 99.
+        thresholds: { statements: 99, branches: 96, functions: 99, lines: 99 },
       },
       include: ['src/**/*.{test,spec}.{ts,tsx}'],
       exclude: ['e2e/**', 'node_modules/**', 'dist/**'],

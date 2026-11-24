@@ -91,9 +91,4 @@ Steiger ловит `insignificant-slice`.
 
 ## Gate `pnpm check`
 
-```
-typecheck → lint → format:check → test → steiger → build → size
-```
-
-E2E (`pnpm test:e2e`) — отдельный запуск, не в gate (платформозависим: браузер и
-dev-сервер).
+Состав гейта — `CLAUDE.md` § Гейт.
