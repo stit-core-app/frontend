@@ -86,13 +86,10 @@ export default tseslint.config(
   },
   {
     // Только vitest-тесты: e2e (Playwright) — не testing-library.
-    files: ['src/**/*.test.{ts,tsx}', 'src/**/*.spec.{ts,tsx}', 'vitest.setup.ts'],
+    files: ['src/**/*.test.{ts,tsx}', 'src/**/*.spec.{ts,tsx}'],
     plugins: { 'testing-library': testingLibrary },
     rules: {
       ...testingLibrary.configs.react.rules,
-      '@typescript-eslint/no-explicit-any': 'off',
-      // Augmentation-паттерн: пустой interface extends в declare module.
-      '@typescript-eslint/no-empty-object-type': 'off',
     },
   },
   {
