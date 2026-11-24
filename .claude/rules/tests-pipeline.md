@@ -1,13 +1,14 @@
 ---
 description: Тестовая дисциплина — где живут тесты, что покрывают, что в gate.
-paths: ["src/**/*.test.{ts,tsx}", "src/**/*.spec.{ts,tsx}", "src/**/testing/**", "e2e/**", "vitest.*.ts", "scripts/mutate.mjs", "scripts/mutants.txt"]
+paths: ["src/**/*.test.{ts,tsx}", "src/**/testing/**", "e2e/**", "vitest.*.ts", "scripts/mutate.mjs", "scripts/mutants.txt"]
 ---
 
 # Тесты
 
 ## Расположение
 
-- **Unit/component** — рядом с модулем в слайсе: `entities/todo/ui/todo-item.test.tsx`
+- **Unit/component** — рядом с модулем в слайсе: `entities/todo/ui/todo-item.test.tsx`. Имя теста в `src/` —
+  `*.test.ts(x)`: его берут Vitest и контур типов тестов; `*.spec.ts` — имя дыма Playwright в `e2e/`
 - **Страницы и маршруты** — `src/app/router/routes.test.tsx`: тесту нужно дерево маршрутов из слоя `app`,
   а страница импортировать `app` не может
 - **E2E** (Playwright) — `e2e/`, вне FSD-графа: браузерный дым по prod-сборке. Сервер теста

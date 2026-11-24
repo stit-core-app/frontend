@@ -29,7 +29,7 @@ export default mergeConfig(
         // Храповик (rule tests-pipeline): факт, округлённый вниз, но не выше 99.
         thresholds: { statements: 99, branches: 96, functions: 99, lines: 99 },
       },
-      include: ['src/**/*.{test,spec}.{ts,tsx}'],
+      include: ['src/**/*.test.{ts,tsx}'],
       exclude: ['e2e/**', 'node_modules/**', 'dist/**'],
     },
   }),

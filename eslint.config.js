@@ -102,7 +102,7 @@ export default tseslint.config(
   },
   {
     // Только vitest-тесты: e2e (Playwright) — не testing-library.
-    files: ['src/**/*.test.{ts,tsx}', 'src/**/*.spec.{ts,tsx}'],
+    files: ['src/**/*.test.{ts,tsx}'],
     plugins: { 'testing-library': testingLibrary },
     rules: {
       ...testingLibrary.configs.react.rules,

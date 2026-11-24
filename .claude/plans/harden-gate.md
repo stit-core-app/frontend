@@ -152,7 +152,7 @@ blocked-by: —
   ESLint (COD-14, TST-11, ENF-09, ENF-10, ENF-14, ENF-21, UIX-14)
   - Проверка: `driver.sh --only V25,V29,V41,V43,V53,V54` → пойманы; `pnpm check` → зелёный · Закрывает: AC2 · Зависит от: S7
   - Сделано: `tsconfig.{app,test,node}.json`, `typecheck` — `tsc -b`, флаги и `strictImportMetaEnv`; в ESLint — два
-    правила; локаль темы — `LocaleSchema.parse`. 6 из 6 пойманы (`M/harden-gate/C/enf-S10/`)
+    правила; локаль темы — `LocaleSchema.parse`; имя теста — `*.test.*`. 6 из 6 пойманы (`M/harden-gate/C/enf-S10/`)
 - [x] **S11** — Сгенерированное и lock-файл — первые шаги гейта: `gen:check` сверяет `routeTree.gen.ts` со свежей
   генерацией и `mockServiceWorker.js` с пакетом и дерево не меняет; сборка и тесты дерево маршрутов не пишут;
   опции роутера — только в `tsr.config.json`; тест рядом со страницей — не маршрут; `deps:check` сверяет lock с
@@ -297,4 +297,4 @@ blocked-by: —
 
 ## Где мы сейчас
 Этапы A и B приняты и влиты в `main`; AC1 и AC4 подтверждены. Этап C (S7–S11) сделан, валидатор — FAIL
-(`M/validation-harden-gate-C.md`); фиксы: B1–B4, неблокирующие 1, 2 и 4 закрыты. Дальше — 3, 6; перепроверка; D.
+(`M/validation-harden-gate-C.md`); фиксы: B1–B4, неблокирующие 1–4 закрыты. Дальше — 6; перепроверка; этап D.
