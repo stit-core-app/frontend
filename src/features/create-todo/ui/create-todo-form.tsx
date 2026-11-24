@@ -8,7 +8,9 @@ export function CreateTodoForm() {
     defaultValues: { title: '' } satisfies NewTodo,
     validators: { onChange: NewTodoSchema },
     onSubmit: async ({ value, formApi }) => {
-      await create.mutateAsync(value)
+      // Без перехвата отказ сервера уходит в unhandled rejection; текст остаётся в поле для повтора.
+      const created = await create.mutateAsync(value).catch(() => null)
+      if (!created) return
       formApi.reset()
     },
   })

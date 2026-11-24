@@ -11,7 +11,9 @@ export function LoginForm() {
     defaultValues: { email: '', password: '' } satisfies LoginInput,
     validators: { onChange: LoginSchema },
     onSubmit: async ({ value }) => {
-      await login.mutateAsync(value)
+      // Ошибку показывает login.error; без перехвата отказ входа уходит в unhandled rejection.
+      const session = await login.mutateAsync(value).catch(() => null)
+      if (!session) return
       await navigate({ to: '/profile' })
     },
   })

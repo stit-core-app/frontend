@@ -43,9 +43,17 @@
 `src/shared/api/mock/scenarios/index.ts` — переписать `seedPopulated` /
 `seedAuthenticated` под свои сущности.
 
-## Тесты reference-слайсов
+## Тесты эталона
 
-Удалить `*.test.tsx` из удалённых слайсов. Свои тесты пишет `/scaffold`.
+- Тесты удалённых слайсов уходят вместе с ними.
+- `src/app/router/routes.test.tsx` и `src/app/root.test.tsx` проверяют страницы и шапку эталона —
+  переписать под свои маршруты тем же проходом.
+- `src/shared/api/mock/handlers.test.ts`, `index.test.ts`, `persist.test.ts` проверяют ручки, сценарии
+  и снимок базы эталона — переписать вместе с mock-слоем.
+- Остаются как есть: тесты `shared/api/client`, `shared/config`, `shared/i18n`, `shared/lib`,
+  `shared/observability`, `shared/ui`, `app/init`, `app/providers` и сам набор `@/shared/lib/testing`.
+
+Какой тест положен каждому виду своего кода — таблица rule `tests-pipeline`.
 
 ## После prune
 

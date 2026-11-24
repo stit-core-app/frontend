@@ -41,7 +41,14 @@ describe('NewTodoSchema', () => {
     expect(NewTodoSchema.safeParse({ title: '   ' }).success).toBe(false)
   })
 
-  it('отклоняет title длиннее 200 символов', () => {
+  it('граница длины: 200 символов принимает, 201 отклоняет', () => {
+    expect(NewTodoSchema.safeParse({ title: 'а'.repeat(200) }).success).toBe(true)
     expect(NewTodoSchema.safeParse({ title: 'а'.repeat(201) }).success).toBe(false)
+  })
+
+  it('пустой title — «Заголовок обязателен»', () => {
+    expect(NewTodoSchema.safeParse({ title: '' }).error?.issues[0]?.message).toBe(
+      'Заголовок обязателен',
+    )
   })
 })

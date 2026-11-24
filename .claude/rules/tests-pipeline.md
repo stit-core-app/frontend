@@ -8,6 +8,8 @@ paths: ["src/**/*.test.{ts,tsx}", "src/**/*.spec.{ts,tsx}", "src/**/testing/**",
 ## Расположение
 
 - **Unit/component** — рядом с модулем в слайсе: `entities/todo/ui/todo-item.test.tsx`
+- **Страницы и маршруты** — `src/app/router/routes.test.tsx`: тесту нужно дерево маршрутов из слоя `app`,
+  а файл рядом со страницей в `src/pages/` генератор роутера принял бы за маршрут
 - **E2E** (Playwright) — отдельный `e2e/`, вне FSD-графа
 - **Тестовые утилиты** — набор `@/shared/lib/testing` (`src/shared/lib/testing/`): mock-API, рендер с
   провайдерами, axe; `@/app/testing` — `renderApp(path)`: приложение целиком на адресе. Набор
@@ -15,12 +17,28 @@ paths: ["src/**/*.test.{ts,tsx}", "src/**/*.spec.{ts,tsx}", "src/**/testing/**",
 
 ## Что покрываем
 
-- `entities/<name>/model/schema.ts` — Zod-схема (valid/invalid)
-- `entities/<name>/api/queries.ts` — мутации (mock MSW) + invariants
-- `features/<name>/ui/*` — поведение формы / действия + axe-доступность
-- `widgets/<name>/ui/*` — рендер с разными состояниями + axe
-- `pages/*.tsx` — route guards, основной сценарий (e2e лучше)
-- `shared/lib/*` — pure-утилиты
+У каждого вида кода — свой тест; образец лежит в эталоне (пути — от `src/`).
+
+| вид кода | что проверяет тест | чем | образец |
+|---|---|---|---|
+| схема Zod | valid и invalid, границы литералами, тексты ошибок | Vitest | `entities/todo/model/schema.test.ts`, `features/auth/model/schema.test.ts` |
+| API-клиент | адрес, cookie сессии, CSRF, тело, коды → `ApiError`, 204, отмена | `msw/node`, свои обработчики | `shared/api/client.test.ts` |
+| запрос и мутация | данные по контракту и ошибка разбора; оптимистичная запись, пока ответа нет; инвалидация; откат при ошибке | `renderHook` + `setupMockApi` | `entities/todo/api/queries.test.tsx`, `entities/session/api/queries.test.tsx` |
+| компонент | роли и имена, колбэки с аргументами, варианты пропсов, axe | Testing Library | `entities/todo/ui/todo-item.test.tsx`, `entities/user/ui/user-card.test.tsx`, `shared/ui/page-header/page-header.test.tsx` |
+| форма | ошибки полей и `aria-invalid`, запрос не уходит; успех — кеш и переход; отказ сервера — `role=alert`; ожидание ответа; axe | `userEvent` + `renderWithProviders` + `setupMockApi` | `features/auth/ui/login-form.test.tsx`, `features/create-todo/ui/create-todo-form.test.tsx` |
+| страница-маршрут, widget | охрана для гостя и вошедшего, данные, пустое состояние, основной сценарий, шапка, выход | `renderApp(path)` + `setupMockApi` | `app/router/routes.test.tsx` |
+| store | значения по умолчанию, действия, ключ хранилища, подъём сохранённого | `vi.resetModules` | `features/theme/model/store.test.ts` |
+| хук с эффектом | результат на DOM и в i18n — через компонент-обвязку | Testing Library | `features/theme/ui/theme-switcher.test.tsx` |
+| конфиг | значения по умолчанию в dev и prod, приоритет источников, отказ с именем ключа | `vi.stubEnv`, `vi.resetModules` | `shared/config/index.test.ts` |
+| i18n | локаль по умолчанию, каталог своей локали, одинаковые ключи каталогов | Vitest | `shared/i18n/index.test.ts` |
+| наблюдаемость | без DSN — тишина, с DSN — один `init` со средой и релизом | `vi.mock` пакета | `shared/observability/index.test.ts` |
+| bootstrap, провайдеры, `App` | старт по режиму, настройки клиента запросов, сборка | `vi.mock` своих модулей | `app/init.test.ts`, `app/providers/providers.test.tsx`, `app/root.test.tsx` |
+| mock-обработчики | контракт ручек, владелец данных, сценарии, снимок базы, старт worker | `fetch` сквозь MSW | `shared/api/mock/handlers.test.ts`, `index.test.ts`, `persist.test.ts` |
+| `shared/lib` | чистая функция: вход → выход | Vitest | `shared/lib/cn.test.ts`, `shared/lib/invariant.test.ts` |
+
+Тест пишется по смыслу — исход и контракт (что увидит пользователь, что уйдёт на сервер, что ляжет в
+кеш), а не строки реализации: элементы ищутся по роли и имени, граница — литералом, а не константой
+модуля под тестом. Багфикс начинается с теста, который воспроизводит поломку.
 
 ## A11y
 
