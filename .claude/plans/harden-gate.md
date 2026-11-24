@@ -32,8 +32,7 @@ blocked-by: —
   `../project-infra-template-compose/docs/reference/project-root.md`.
 - **Что известно** (пробы к плану): Biome 2.5.7 плагином GritQL ловит реэкспорт из чужого слайса по алиасу и
   относительным путём; `pnpm install --frozen-lockfile --lockfile-only --offline` сверяет lock с `package.json` за
-  0,3 с и дерево не меняет; `noSkippedTests` Biome ловит `describe.skip`, `it.skip` и `xit`, но не `todo`, а V31
-  гейт ловит случайно — `describe.skip` снимает все тесты `invariant`, и ветки падают ниже порога.
+  0,3 с и дерево не меняет.
 - **Границы.** Трек `harden-runtime` (образ и выпуск): этап A влит в `main`, этап B идёт после этой фазы; его файлы —
   `docker/`, `.dockerignore`, `.claude/skills/release/`, `docs/reference/deployment.md`, `SECURITY.md`,
   `scripts/accept-image.sh`, `scripts/release.sh`, скрипт `prepare`; новый вход сборки образа — строкой в
@@ -139,13 +138,14 @@ blocked-by: —
   база без предупреждений; сняты дубли шагов — `format:check` (его делает `biome check`) и `tsc -b` в `build`
   (его делает `typecheck`) (ENF-08, ENF-21; V15)
   - Проверка: `pnpm check` → ни одного предупреждения; `driver.sh --only V13,V14,V15` → пойманы · Закрывает: AC2 · Зависит от: S3
-  - Сделано: флаги ноля предупреждений в `lint`; директивы — ESLint (`noInlineConfig`, `ban-ts-comment` всех форм,
-    `no-warning-comments`); `biome.jsonc` с блоком `noDocumentCookie`; Steiger без warn; `format:check`, `tsc -b`
-    сняты. Гейт — ни одного предупреждения; V13–V15 пойманы (`M/harden-gate/C/enf-S7/`); пробы директив — 6 из 6
-- [ ] **S8** — Синтаксические правила — в Biome уровнем error, один судья на правило: `fetch` и хранилище мимо
+  - Сделано: `lint` без предупреждений, директивы судит ESLint, `biome.jsonc`, Steiger без warn, дубли шагов сняты;
+    V13–V15 пойманы (`M/harden-gate/C/enf-S7/`), пробы директив — 6 из 6, гейт без единого предупреждения
+- [x] **S8** — Синтаксические правила — в Biome уровнем error, один судья на правило: `fetch` и хранилище мимо
   клиента и обёрток, секрет строкой, `export *`, default export и имя файла, `it.only`, `skip` и `todo`, ручная
   мемоизация, UI-киты, `console.log`, `!`, `any` (ENF-08, ENF-09, ENF-10, ENF-11, UIX-14)
   - Проверка: `driver.sh --only V07,V12,V16,V18,V19,V20,V21,V30,V31,V35,V38,V44` → пойманы названным правилом · Закрывает: AC2 · Зависит от: S7
+  - Сделано: правила списка — error в `biome.jsonc`, `.todo`, `.skipIf`, `.runIf` — плагин `biome-plugins/`; `any` в
+    ESLint — off. 12 строк из 12 и V13 пойманы правилом Biome (`M/harden-gate/C/enf-S8/`); гейт зелёный
 - [ ] **S9** — FSD-граф держат Steiger и одно правило на реэкспорт: удалены `eslint-plugin-boundaries` (не
   срабатывает ни на одной форме) и `no-restricted-imports` на deep-импорт (дубль Steiger
   `no-public-api-sidestep`); реэкспорт — только из своего каталога или пакета (ENF-05; V52)
@@ -245,6 +245,8 @@ blocked-by: —
   `--strict` — ещё на расхождении спецификации с кодом (устаревший якорь, правка, которая не разбирается,
   эквивалентная, которую убили). Файлы кода без блоков раннер не судит: у эталона их два десятка, а новый
   эталон P5 приходит со своими блоками.
+- Свои синтаксические правила — плагины GritQL в `biome-plugins/`; `noSecrets` в тестах — off: детектор энтропии
+  принимает русское имя теста за ключ. `noRestrictedGlobals` не видит обход через `window.` и `globalThis.`.
 - Граница линтеров — по решению программы: синтаксические правила — Biome (свои — плагином GritQL), правила с
   типами и правила компилятора — ESLint; одно правило судит один линтер.
 - Импорты между слоями судит один Steiger: он видит все формы, кроме реэкспорта; на реэкспорт — отдельное правило
@@ -276,14 +278,16 @@ blocked-by: —
   замыканию и защита лимитов (V36, V37, V46), `engine-strict`; строки матрицы вернуть в `fail` с именем правила;
   `.dockerignore` и `deployment.md`: `vitest.setup.ts` — не вход сборки, `tsc -b` в `build` нет.
 - P3 `backend-contract`: API-заглушку дыма заменить заглушкой по спеке; mock-ручки — id и форма ошибок.
-- P4 `ui-foundation`: V10, V11, V22, V24, V51 — в `fail` с именем правила; исключение Base UI в запрете UI-китов.
+- P4 `ui-foundation`: V10, V11, V22, V24, V51 — в `fail` с именем правила; исключение Base UI в запрете UI-китов;
+  `noSecrets` на русских строках каталогов — блок `biome.jsonc`.
 - P5 `reference-cabinet`: тесты, сценарии дыма и блоки мутаций `todo` и `profile` заменить набором нового эталона;
-  `insignificant-slice` решить заново; фабрика роутера и ленивые devtools.
+  `insignificant-slice` решить заново; фабрика роутера и ленивые devtools; имена файлов маршрутов с `$` и `-` —
+  блок `useFilenamingConvention` в `biome.jsonc`.
 - P7 `repair-harness`: V47, V48 и запись зависимости — `check:stack`, `check:prose`; `/scaffold` кладёт тест и
   блоки мутаций; `validate-plan.sh` и `guard-bash.sh` сверить с сайтом и бэкендом.
 
 ## Где мы сейчас
 Этапы A и B приняты валидатором (`M/validation-harden-gate-A.md`, `M/validation-harden-gate-B.md`) и влиты в `main`;
-AC1 и AC4 подтверждены. Идёт этап C (S7–S11) — правила в машину: хвосты приёмки A и B закрыты, S7 сделан — гейт
-без единого предупреждения, директива подавления в коде — ошибка `pnpm lint`, конфиг Biome — `biome.jsonc`.
-Следующий шаг — S8: синтаксические правила в Biome уровнем error, один судья на правило.
+AC1 и AC4 подтверждены. Идёт этап C (S7–S11) — правила в машину: хвосты приёмки A и B закрыты; S7 — гейт без
+предупреждений, подавление в коде — ошибка `pnpm lint`; S8 — синтаксические правила списка судит Biome уровнем
+error. Следующий шаг — S9: FSD-граф держат Steiger и одно правило на реэкспорт.

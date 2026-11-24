@@ -65,6 +65,8 @@ export default tseslint.config(
       ],
       // Подавление в коде — ошибка: директивы TypeScript, Biome и покрытия. Комментарии GritQL-плагинам
       // Biome не видны, поэтому его директивы судит это правило.
+      // any судит Biome noExplicitAny: одно правило — один судья.
+      '@typescript-eslint/no-explicit-any': 'off',
       '@typescript-eslint/ban-ts-comment': [
         'error',
         { 'ts-expect-error': true, 'ts-ignore': true, 'ts-nocheck': true },
@@ -120,7 +122,6 @@ export default tseslint.config(
   {
     files: ['*.config.{ts,js}', 'vite.config.ts', 'vitest.config.ts'],
     rules: {
-      'no-console': 'off',
       // Конфиги стыкуются с нестрого типизированными плагинами (steiger и т.п.).
       '@typescript-eslint/no-unsafe-argument': 'off',
       '@typescript-eslint/no-unsafe-assignment': 'off',

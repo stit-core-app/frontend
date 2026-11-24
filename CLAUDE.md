@@ -115,7 +115,7 @@ kind + slug. Артефакты платформы — локальные `docs/
   `biome-ignore`, `@ts-expect-error`, `v8 ignore`) — ошибка `pnpm lint`; исключение из
   правила — блок `biome.jsonc` или `eslint.config.js` с причиной
 - **React Compiler 1.0** (`compilationMode: infer`) — код пишется без ручных
-  `useMemo`/`useCallback`/`memo` кроме обоснованных случаев (compiler-правила
+  `useMemo`/`useCallback`/`memo`: их импорт из `react` — ошибка Biome (compiler-правила
   `eslint-plugin-react-hooks` ловят нарушения Rules of React)
 - **FSD-импорты** строго нисходящие и только через public API — без deep-import
   `@/<layer>/<slice>/<segment>/…` (Steiger + `eslint-plugin-boundaries` +

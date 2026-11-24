@@ -47,6 +47,8 @@
       "tailwindDirectives": true
     }
   },
+  // Синтаксические правила судит Biome, правила с типами и компилятора React — ESLint: одно правило — один судья.
+  "plugins": ["./biome-plugins/no-disabled-tests.grit"],
   "linter": {
     "enabled": true,
     "rules": {
@@ -58,15 +60,69 @@
       "correctness": {
         "noUnusedVariables": "error"
       },
+      "performance": {
+        // Public API — явные реэкспорты: `export *` выносит наружу всё содержимое модуля.
+        "noReExportAll": "error"
+      },
+      "security": {
+        "noSecrets": "error"
+      },
       "style": {
         "useImportType": "error",
         "useExportType": "error",
         "useTemplate": "error",
-        "useConst": "error"
+        "useConst": "error",
+        "noNonNullAssertion": "error",
+        "noDefaultExport": "error",
+        "useFilenamingConvention": {
+          "level": "error",
+          "options": { "filenameCases": ["kebab-case"], "requireAscii": true }
+        },
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "paths": {
+              "react": {
+                "importNames": ["memo", "useMemo", "useCallback"],
+                "message": "Мемоизацию делает React Compiler: ручные memo, useMemo и useCallback не нужны."
+              }
+            },
+            "patterns": [
+              {
+                // UI-киты и headless-библиотеки несут свои компоненты и токены мимо токен-слоя (rule shared-ui).
+                "group": [
+                  "@mui/*",
+                  "@chakra-ui/*",
+                  "antd",
+                  "@ant-design/*",
+                  "@mantine/*",
+                  "@radix-ui/*",
+                  "@headlessui/*",
+                  "@base-ui/*",
+                  "@base-ui-components/*",
+                  "@ariakit/*",
+                  "react-aria",
+                  "react-aria-components",
+                  "@react-aria/*",
+                  "react-bootstrap",
+                  "primereact",
+                  "@nextui-org/*",
+                  "@heroui/*",
+                  "@fluentui/*",
+                  "@blueprintjs/*",
+                  "semantic-ui-react"
+                ],
+                "message": "UI-кит не подключается: компонент пишется в проекте на токен-слое (rule shared-ui)."
+              }
+            ]
+          }
+        }
       },
       "suspicious": {
-        "noExplicitAny": "warn",
-        "noConsole": { "level": "warn", "options": { "allow": ["warn", "error", "info"] } },
+        "noExplicitAny": "error",
+        "noConsole": { "level": "error", "options": { "allow": ["warn", "error", "info"] } },
+        "noFocusedTests": "error",
+        "noSkippedTests": "error",
         // Директивы в комментариях судит ESLint: ban-ts-comment запрещает все формы, а не одну @ts-ignore.
         "noTsIgnore": "off"
       }
@@ -75,6 +131,50 @@
   // Правило выключается только блоком этого файла — с причиной. Подавление в коде (biome-ignore) — ошибка
   // `pnpm lint`: его ловит ESLint no-warning-comments.
   "overrides": [
+    {
+      // Сеть — только через apiClient (CSRF-заголовок, ApiError, адрес API), хранилище — только через обёртки:
+      // токен и данные пользователя в нём не живут (rule env-local).
+      "includes": ["src/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "fetch": "Сеть — через apiClient из @/shared/api.",
+                  "XMLHttpRequest": "Сеть — через apiClient из @/shared/api.",
+                  "localStorage": "Хранилище — через обёртку; токен доступа в нём не хранится.",
+                  "sessionStorage": "Хранилище — через обёртку; токен доступа в нём не хранится."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      // Сами клиент и снимок mock-базы — те места, через которые идут сеть и хранилище; тест смотрит на них
+      // со стороны.
+      "includes": [
+        "src/shared/api/client.ts",
+        "src/shared/api/mock/persist.ts",
+        "src/**/*.test.ts",
+        "src/**/*.test.tsx"
+      ],
+      "linter": { "rules": { "style": { "noRestrictedGlobals": "off" } } }
+    },
+    {
+      // Имя теста — фраза по-русски, а детектор энтропии noSecrets принимает её за ключ; ключей в тестах нет —
+      // фикстуры выдуманные.
+      "includes": ["src/**/*.test.ts", "src/**/*.test.tsx"],
+      "linter": { "rules": { "security": { "noSecrets": "off" } } }
+    },
+    {
+      // Конфиги инструментов и окружение Vitest инструменты читают как default export.
+      "includes": ["**/*.config.ts", "**/*.config.js", "vitest.environment.ts"],
+      "linter": { "rules": { "style": { "noDefaultExport": "off" } } }
+    },
     {
       // Запись document.cookie — вход кода: клиент API читает CSRF-токен из cookie документа, mock-режим ставит
       // в документ cookie сессии, как сервер. Cookie Store API в happy-dom нет.

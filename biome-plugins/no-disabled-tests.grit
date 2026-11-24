@@ -1,0 +1,12 @@
+// Тест, который не идёт, не проверяет ничего и проходит гейт зелёным. `.skip`, `.fixme` и `x…` ловит
+// noSkippedTests Biome, здесь — то, что он не видит: заглушка `.todo` и условный пропуск.
+language js
+
+`$runner.$modifier($...)` as $call where {
+  $runner <: or { `it`, `test`, `describe` },
+  $modifier <: or { `todo`, `skipIf`, `runIf` },
+  register_diagnostic(
+    span = $call,
+    message = "Тест не идёт: .todo, .skipIf и .runIf проходят гейт зелёными — напиши тест или убери его."
+  )
+}

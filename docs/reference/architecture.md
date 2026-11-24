@@ -78,7 +78,7 @@ features/<slice>/
 | инструмент | задача |
 |---|---|
 | TypeScript strict | типы (verbatimModuleSyntax, noUncheckedIndexedAccess, …) |
-| Biome 2 | format + базовые JS/TS правила |
+| Biome 2 | формат и синтаксические правила (свои — плагином GritQL, `biome-plugins/`) |
 | ESLint 9 flat | React, react-hooks (с compiler-правилами), jsx-a11y, testing-library, boundaries |
 | Steiger | архитектурный линтер FSD (forbidden-imports, public-api, slice-discipline) |
 | size-limit | бандл-бюджеты на entry-чанки |
