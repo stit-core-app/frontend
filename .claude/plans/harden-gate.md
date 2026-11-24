@@ -146,7 +146,7 @@ blocked-by: —
   `no-public-api-sidestep`); реэкспорт — только из своего каталога или пакета (ENF-05; V52)
   - Проверка: `driver.sh --only V01,V02,V03,V04,V05,V06,V08,V09,V52` → пойманы; реэкспорт вверх относительным путём → `pnpm lint` красный · Закрывает: AC2 · Зависит от: S7
   - Сделано: `eslint-plugin-boundaries` снят (`pnpm remove`, lock потерял только его ветку), `no-restricted-imports` —
-    тоже; плагин `biome-plugins/reexport-own-dir.grit` по `src/`. 9 из 9 пойманы (`M/harden-gate/C/enf-S9*/`)
+    тоже; плагин `biome-plugins/reexport-own-dir.grit` по `src/`. 9 из 9 пойманы, `@x`-файл P39 проходит (`C-fix/`)
 - [x] **S10** — Контуры TypeScript и правила с типами: `tsconfig` разведён на app, test и node — Node и глобалы
   Vitest не видны коду кабинета; `strictImportMetaEnv` и флаги `noImplicitReturns`, `erasableSyntaxOnly`,
   `noUncheckedSideEffectImports`; `globals.node` — только конфигам; приведение ответа API вместо разбора схемой и
@@ -164,10 +164,9 @@ blocked-by: —
 
 ### Этап D — периметр и гейт на гейт
 - [ ] **S12** — Гейт на гейт: `pnpm check:gate` — шаг гейта; негативные фикстуры `.gate-fixtures/` для Biome,
-  ESLint и Steiger с точным `expected.json` — и формы обхода из `M/validation-harden-gate-C.md`; пол порогов
-  покрытия, `allowOnly`, `requireAssertions`, `forbidOnly`; сценарии `gen:check`, раннера мутаций и запроса без
-  обработчика (ENF-15, ENF-05; V46)
-  - Проверка: `pnpm check:gate` → зелёный; правило выключено в конфиге → красный; `driver.sh --only V46` → поймано · Закрывает: AC3, AC6 · Зависит от: S8, S9, S10, S11
+  ESLint и Steiger с точным `expected.json`; пол порогов покрытия, `allowOnly`, `requireAssertions`, `forbidOnly`;
+  сценарии `gen:check`, раннера мутаций и запроса без обработчика (ENF-15, ENF-05; V46)
+  - Проверка: `pnpm check:gate` → зелёный; правило выключено в конфиге → красный; формы обхода и законные формы `M/validation-harden-gate-C.md` — в фикстурах; `driver.sh --only V46` → поймано · Закрывает: AC3, AC6 · Зависит от: S8, S9, S10, S11
 - [ ] **S13** — Хуки: `assert_lefthook_installed`; pre-commit — последовательно Biome, ESLint по glob `pnpm lint`,
   типы, Steiger, планы `.claude/plans/**`; pre-push — `scripts/pre-push.sh`: файлы секретов и сообщения каждого
   пушимого коммита, гейт на пушимом коммите в свежей рабочей копии с установкой из lock; в `.gitignore` — `*.pem`,
@@ -257,7 +256,8 @@ blocked-by: —
 - Граница линтеров — по решению программы: синтаксические правила — Biome (свои — плагином GritQL), правила с
   типами и правила компилятора — ESLint; одно правило судит один линтер.
 - Импорты между слоями судит один Steiger: он видит все формы, кроме реэкспорта; на реэкспорт — отдельное правило
-  «только из своего каталога или пакета», оно закрывает и алиас, и относительный путь.
+  «только из своего каталога или пакета», оно закрывает и алиас, и относительный путь. `@x`-файл сущности плагин
+  узнаёт по пути (`$filename`): ему можно `../` своего слайса, выше и `@/` — нет.
 - `insignificant-slice` — off до нового эталона: слайсы эталона нарушают его по природе, а предупреждений в гейте
   нет; P5 решает заново на страницах-слайсах.
 - Подавление в коде не действует: исключение из правила — блок `biome.jsonc` или `eslint.config.js` с причиной
@@ -297,4 +297,4 @@ blocked-by: —
 
 ## Где мы сейчас
 Этапы A и B приняты и влиты в `main`; AC1 и AC4 подтверждены. Этап C (S7–S11) сделан, валидатор — FAIL
-(`M/validation-harden-gate-C.md`); фиксы: B1 и B2 закрыты. Дальше — B3, B4, неблокирующие; перепроверка; этап D.
+(`M/validation-harden-gate-C.md`); фиксы: B1–B3 закрыты. Дальше — B4, неблокирующие; перепроверка; этап D.

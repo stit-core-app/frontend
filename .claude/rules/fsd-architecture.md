@@ -38,7 +38,8 @@ app → pages → widgets → features → entities → shared
 - Внутри слайса — относительные пути; снаружи — `@/<layer>/<slice>`
 - Deep-import (`@/<layer>/<slice>/ui/file`) — запрещён (Steiger `no-public-api-sidestep`)
 - Реэкспорт — только из своего каталога (`./…`) или пакета: `export … from` из `../` и `@/` Steiger
-  импортом не считает, его ловит плагин Biome `biome-plugins/reexport-own-dir.grit`
+  импортом не считает, его ловит плагин Biome `biome-plugins/reexport-own-dir.grit`. `@x`-файл сущности
+  (`entities/<слайс>/@x/<потребитель>.ts`) реэкспортирует свой слайс — из `../…`, но не выше и не через `@/`
 
 ## Размещение
 

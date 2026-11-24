@@ -124,7 +124,8 @@ kind + slug. Артефакты платформы — локальные `docs/
   (compiler-правила `eslint-plugin-react-hooks` ловят нарушения Rules of React)
 - **FSD-импорты** строго нисходящие и только через public API — без deep-import
   `@/<layer>/<slice>/<segment>/…` (Steiger); реэкспорт — только из своего каталога
-  или пакета (плагин Biome `biome-plugins/reexport-own-dir.grit`)
+  или пакета, у `@x`-файла сущности — из своего слайса (плагин Biome
+  `biome-plugins/reexport-own-dir.grit`)
 - **Public API** — `index.ts` на каждом слайсе/сегменте sliceless-слоя, explicit
   re-exports, без `export *`
 - **UI-компоненты пишутся в проекте** на собственном токен-слое
