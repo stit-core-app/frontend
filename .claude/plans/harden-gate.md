@@ -135,8 +135,8 @@ blocked-by: —
   база без предупреждений; сняты дубли шагов — `format:check` (его делает `biome check`) и `tsc -b` в `build`
   (его делает `typecheck`) (ENF-08, ENF-21; V15)
   - Проверка: `pnpm check` → ни одного предупреждения; `driver.sh --only V13,V14,V15` → пойманы · Закрывает: AC2 · Зависит от: S3
-  - Сделано: `lint` без предупреждений, директивы судит ESLint, `biome.jsonc`, Steiger без warn, дубли шагов сняты;
-    V13–V15 пойманы (`M/harden-gate/C/enf-S7/`), пробы директив — 6 из 6, гейт без единого предупреждения
+  - Сделано: `lint` без предупреждений, директивы в любом месте комментария судит ESLint, Steiger без warn, дубли
+    шагов сняты; V13–V15 и формы валидатора P04, Q01–Q05 пойманы (`M/harden-gate/C/enf-S7/`, `C-fix/`)
 - [x] **S8** — Синтаксические правила — в Biome уровнем error, один судья на правило: `fetch` и хранилище мимо
   клиента и обёрток, секрет строкой, `export *`, default export и имя файла, `it.only`, `skip` и `todo`, ручная
   мемоизация, UI-киты, `console.log`, `!`, `any` (ENF-08, ENF-09, ENF-10, ENF-11, UIX-14)
@@ -166,8 +166,9 @@ blocked-by: —
 
 ### Этап D — периметр и гейт на гейт
 - [ ] **S12** — Гейт на гейт: `pnpm check:gate` — шаг гейта; негативные фикстуры `.gate-fixtures/` для Biome,
-  ESLint и Steiger с точным `expected.json`; пол порогов покрытия, `allowOnly`, `requireAssertions`, `forbidOnly`;
-  сценарии `gen:check`, раннера мутаций и запроса без обработчика (ENF-15, ENF-05; V46)
+  ESLint и Steiger с точным `expected.json` — и формы обхода из `M/validation-harden-gate-C.md`; пол порогов
+  покрытия, `allowOnly`, `requireAssertions`, `forbidOnly`; сценарии `gen:check`, раннера мутаций и запроса без
+  обработчика (ENF-15, ENF-05; V46)
   - Проверка: `pnpm check:gate` → зелёный; правило выключено в конфиге → красный; `driver.sh --only V46` → поймано · Закрывает: AC3, AC6 · Зависит от: S8, S9, S10, S11
 - [ ] **S13** — Хуки: `assert_lefthook_installed`; pre-commit — последовательно Biome, ESLint по glob `pnpm lint`,
   типы, Steiger, планы `.claude/plans/**`; pre-push — `scripts/pre-push.sh`: файлы секретов и сообщения каждого
@@ -261,8 +262,8 @@ blocked-by: —
   нет; P5 решает заново на страницах-слайсах.
 - Подавление в коде не действует: исключение из правила — блок `biome.jsonc` или `eslint.config.js` с причиной
   рядом (решение дирижёра: в `biome.json` комментарий — ошибка разбора). Директивы судит ESLint — `noInlineConfig`,
-  `ban-ts-comment` всех форм, `no-warning-comments` для Biome и покрытия: GritQL комментарии не видит; `noTsIgnore`
-  Biome — off. Директиву Biome в CSS и JSON ESLint не читает. `build` — `vite build`: типы судит `typecheck`.
+  `ban-ts-comment` всех форм, `no-warning-comments` в любом месте комментария; `noTsIgnore` Biome — off. В CSS и
+  JSON директиву Biome гейт не видит (оговорка — `CLAUDE.md`, CSS — P4). `build` — `vite build`: типы — `typecheck`.
 - `check` остаётся цепочкой `&&` из скриптов pnpm: её читает человек и разворачивает драйвер аудита; параллельного
   раннера нет. Порядок — от дешёвых шагов к дорогим: `plan:check`, `deps:check`, `gen:check`, `mutate:check`,
   `typecheck`, `lint`, `test`, `steiger`, `check:gate`, `build`, `size`, `test:e2e`.
@@ -287,7 +288,7 @@ blocked-by: —
   роутера в `build` нет), контекст — с `tsconfig.*.json`.
 - P3 `backend-contract`: API-заглушку дыма заменить заглушкой по спеке; mock-ручки — id и форма ошибок.
 - P4 `ui-foundation`: V10, V11, V22, V24, V51 — в `fail` с именем правила; исключение Base UI в запрете UI-китов;
-  `noSecrets` на русских строках каталогов — блок `biome.jsonc`.
+  `noSecrets` на русских строках каталогов — блок `biome.jsonc`; директива Biome в CSS — в машину с правилами CSS.
 - P5 `reference-cabinet`: тесты, сценарии дыма и блоки мутаций `todo` и `profile` заменить набором нового эталона;
   `insignificant-slice` решить заново; фабрика роутера и ленивые devtools; имена файлов маршрутов с `$` и `-` —
   блок `useFilenamingConvention` в `biome.jsonc`.
@@ -295,6 +296,5 @@ blocked-by: —
   блоки мутаций; `validate-plan.sh` и `guard-bash.sh` сверить с сайтом и бэкендом.
 
 ## Где мы сейчас
-Этапы A и B приняты (`M/validation-harden-gate-A.md`, `-B.md`) и влиты в `main`; AC1 и AC4 подтверждены. Этап C
-(S7–S11) сделан: хвосты приёмки закрыты, гейт без предупреждений и подавлений, правила списка в машине, `deps:check`
-и `gen:check` — первые шаги. Дальше — валидатор этапа C, затем этап D: S12, гейт на гейт.
+Этапы A и B приняты и влиты в `main`; AC1 и AC4 подтверждены. Этап C (S7–S11) сделан, валидатор — FAIL
+(`M/validation-harden-gate-C.md`); фиксы: B1 закрыт. Дальше — B2, B3, B4, неблокирующие; перепроверка; этап D.

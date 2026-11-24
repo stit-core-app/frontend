@@ -58,14 +58,24 @@ export default tseslint.config(
       // any судит Biome noExplicitAny: одно правило — один судья.
       '@typescript-eslint/no-explicit-any': 'off',
       // Подавление в коде — ошибка: директивы TypeScript, Biome и покрытия. Комментарии GritQL-плагинам
-      // Biome не видны, поэтому его директивы судит это правило.
+      // Biome не видны, поэтому его директивы судит это правило — в любом месте комментария: Biome и
+      // покрытие читают и JSDoc-форму, а начало и конец участка покрытие ищет посреди строки.
       '@typescript-eslint/ban-ts-comment': [
         'error',
         { 'ts-expect-error': true, 'ts-ignore': true, 'ts-nocheck': true },
       ],
       'no-warning-comments': [
         'error',
-        { terms: ['biome-ignore', 'v8 ignore', 'c8 ignore', 'istanbul ignore'], location: 'start' },
+        {
+          terms: [
+            'biome-ignore',
+            'v8 ignore',
+            'c8 ignore',
+            'istanbul ignore',
+            'node:coverage ignore',
+          ],
+          location: 'anywhere',
+        },
       ],
       // Кнопка и ссылка без доступного имени (иконка без подписи) — ошибка: экранный диктор их не назовёт.
       // Набор — strict-вариант jsx-a11y.

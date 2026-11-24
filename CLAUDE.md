@@ -84,7 +84,7 @@ kind + slug. Артефакты платформы — локальные `docs/
 | `gen:check` | дерево маршрутов и worker MSW совпадают со свежей генерацией; гейт их не пишет |
 | `mutate:check` | якоря спецификации мутаций `scripts/mutants.txt`: «было» каждого блока — на месте в коде |
 | `typecheck` | типы трёх контуров (`tsc -b`): код кабинета без глобалов Node и Vitest, тесты, Node — конфиги и дым |
-| `lint` | Biome — формат, порядок импортов, правила; ESLint — правила с типами, правила компилятора React, доступность; предупреждение и подавление в коде — ошибка |
+| `lint` | Biome — формат, порядок импортов, правила; ESLint — правила с типами, правила компилятора React, доступность; предупреждение и подавление в коде — ошибка, кроме директивы Biome в CSS |
 | `test` | Vitest: упавший тест, `.only`, тест без проверки, покрытие ниже порогов `vitest.config.ts` |
 | `steiger` | слои FSD, public API, сегменты |
 | `build` | prod-сборку |
@@ -116,8 +116,9 @@ kind + slug. Артефакты платформы — локальные `docs/
   `tsconfig.node.json`; в коде кабинета ответ API и чужой ввод разбираются схемой Zod,
   а не приводятся к типу (ESLint `no-unsafe-type-assertion`)
 - **Подавлений в коде нет**: директива линтера, TypeScript или покрытия (`eslint-disable`,
-  `biome-ignore`, `@ts-expect-error`, `v8 ignore`) — ошибка `pnpm lint`; исключение из
-  правила — блок `biome.jsonc` или `eslint.config.js` с причиной
+  `biome-ignore`, `@ts-expect-error`, `v8 ignore`) в любом месте комментария — ошибка
+  `pnpm lint`; исключение из правила — блок `biome.jsonc` или `eslint.config.js` с причиной.
+  Директиву Biome в CSS гейт не видит — исключение для CSS тоже только блоком `biome.jsonc`
 - **React Compiler 1.0** (`compilationMode: infer`) — код пишется без ручных
   `useMemo`/`useCallback`/`memo`: их импорт из `react` — ошибка Biome (compiler-правила
   `eslint-plugin-react-hooks` ловят нарушения Rules of React)
