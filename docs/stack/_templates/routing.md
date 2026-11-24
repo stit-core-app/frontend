@@ -10,8 +10,8 @@ status: draft
 ## TanStack Router
 
 - Версия: `^1.95`
-- Mode: **file-based** через `@tanstack/router-plugin` (`tanstackRouter` в `vite.config.ts`;
-  standalone `pnpm gen` читает `tsr.config.json` — конфиги держатся в синхроне)
+- Mode: **file-based**: опции генератора — `tsr.config.json`; дерево пишут dev-сервер
+  (`tanstackRouter` в `vite.config.ts`) и `pnpm gen`, свежесть сверяет шаг гейта `gen:check`
 - Routes dir: `src/pages/`
 - Generated tree: `src/app/router/routeTree.gen.ts` (коммитится)
 - Default preload: `intent`
@@ -33,7 +33,7 @@ status: draft
 
 ## Generates
 
-- `vite.config.ts#plugins[tanstackRouter]` + `tsr.config.json`
+- `tsr.config.json` + `vite.config.ts#plugins[tanstackRouter]`
 - `src/app/router/index.ts` — `createRouter`
 - `src/pages/__root.tsx` — корневой layout
 

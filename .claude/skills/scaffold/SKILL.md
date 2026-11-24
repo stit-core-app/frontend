@@ -67,7 +67,7 @@ src/pages/<slug>.tsx       # TanStack Router file-based route
 
 `path` и `guard` — из записи карты; guard — в `beforeLoad` с `redirect`, не в
 рендере. Route-tree (`src/app/router/routeTree.gen.ts`) регенерирует vite-плагин
-на `pnpm dev`, без dev-сервера — `pnpm gen`. Тест page-уровня — кейсы в
+на `pnpm dev`, без dev-сервера — `pnpm gen`; устаревшее дерево роняет шаг гейта `gen:check`. Тест page-уровня — кейсы в
 `src/app/router/routes.test.tsx` на `renderApp(path)`: охрана для гостя и вошедшего,
 данные, пустое состояние, основной сценарий. Какой тест положен каждому виду кода и
 образцы — rule `tests-pipeline`.

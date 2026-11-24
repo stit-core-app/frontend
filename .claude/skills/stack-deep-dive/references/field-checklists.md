@@ -68,7 +68,7 @@ FSD-карты и продуктового контекста в соседне�
 
 **Обязательные секции**: `TanStack Router`, `Layouts`, `Guards`, `Generates`.
 
-**Generates содержит**: `routeTree.gen.ts` (vite-плагин), layout-роуты,
+**Generates содержит**: `routeTree.gen.ts` (`tsr.config.json`), layout-роуты,
 guard-обвязка.
 
 **Cross-kind**: guards ↔ `api.md § Auth scheme`; layouts ↔ `app.md` FSD-карты

@@ -67,7 +67,7 @@ kind + slug. Артефакты платформы — локальные `docs/
 | `pnpm test:e2e` | браузерный дым Playwright по prod-сборке — после `pnpm build`; шаг гейта |
 | `pnpm mutate` | мутационный прогон по `scripts/mutants.txt`, вне гейта; новая логика — свои блоки тем же коммитом (rule `tests-pipeline`) |
 | `pnpm steiger` | архитектурный линтер FSD |
-| `pnpm gen` | route-tree (TanStack Router CLI) |
+| `pnpm gen` | дерево маршрутов `src/app/router/routeTree.gen.ts` по `src/pages` (TanStack Router CLI) |
 | `pnpm check` | **гейт** — состав ниже |
 
 Перед claim «готово» / push — **`pnpm check`** (его же гоняет `lefthook pre-push`).
@@ -80,6 +80,8 @@ kind + slug. Артефакты платформы — локальные `docs/
 | шаг | что судит |
 |---|---|
 | `plan:check` | форму планов в `.claude/plans/` |
+| `deps:check` | lock-файл совпадает с `package.json` |
+| `gen:check` | дерево маршрутов и worker MSW совпадают со свежей генерацией; гейт их не пишет |
 | `mutate:check` | якоря спецификации мутаций `scripts/mutants.txt`: «было» каждого блока — на месте в коде |
 | `typecheck` | типы трёх контуров (`tsc -b`): код кабинета без глобалов Node и Vitest, тесты, Node — конфиги и дым |
 | `lint` | Biome — формат, порядок импортов, правила; ESLint — правила с типами, правила компилятора React, доступность; предупреждение и подавление в коде — ошибка |

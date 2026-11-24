@@ -30,8 +30,6 @@ blocked-by: —
   `.claude/hooks/guard-bash.sh`, `scripts/validate-plan.sh`, rule `tests-pipeline`. Бэкенд
   `../go-backend-template`: `scripts/git-hooks/pre-push`, `scripts/tools/mutate.py` и `mutants.txt`. Deny-набор —
   `../project-infra-template-compose/docs/reference/project-root.md`.
-- **Что известно** (пробы к плану): `pnpm install --frozen-lockfile --lockfile-only --offline` сверяет lock с
-  `package.json` за 0,3 с и дерево не меняет.
 - **Границы.** Трек `harden-runtime` (образ и выпуск): этап A влит в `main`, этап B идёт после этой фазы; его файлы —
   `docker/`, `.dockerignore`, `.claude/skills/release/`, `docs/reference/deployment.md`, `SECURITY.md`,
   `scripts/accept-image.sh`, `scripts/release.sh`, скрипт `prepare`; новый вход сборки образа — строкой в
@@ -158,11 +156,13 @@ blocked-by: —
   - Проверка: `driver.sh --only V25,V29,V41,V43,V53,V54` → пойманы; `pnpm check` → зелёный · Закрывает: AC2 · Зависит от: S7
   - Сделано: `tsconfig.{app,test,node}.json`, `typecheck` — `tsc -b`, флаги и `strictImportMetaEnv`; в ESLint — два
     правила и `globals.node` конфигам; локаль темы — `LocaleSchema.parse`. 6 из 6 пойманы (`M/harden-gate/C/enf-S10/`)
-- [ ] **S11** — Сгенерированное и lock-файл — первые шаги гейта: `gen:check` сверяет `routeTree.gen.ts` со свежей
+- [x] **S11** — Сгенерированное и lock-файл — первые шаги гейта: `gen:check` сверяет `routeTree.gen.ts` со свежей
   генерацией и `mockServiceWorker.js` с пакетом и дерево не меняет; сборка и тесты дерево маршрутов не пишут;
   опции роутера — только в `tsr.config.json`; тест рядом со страницей — не маршрут; `deps:check` сверяет lock с
   `package.json` (ENF-13, ENF-04, ENF-14, TST-10)
   - Проверка: `driver.sh --only V28,V32,V33,V34` → пойманы, дерево не изменено; `pnpm check` → `git status --porcelain` пуст · Закрывает: AC2 · Зависит от: S7
+  - Сделано: `deps:check` и `gen:check` (`scripts/gen-check.mjs`) — после `plan:check`; плагин роутера — только у
+    dev-сервера, опции — `tsr.config.json`. 4 из 4 пойманы, дерево не изменено (`M/harden-gate/C/enf-S11/`)
 
 ### Этап D — периметр и гейт на гейт
 - [ ] **S12** — Гейт на гейт: `pnpm check:gate` — шаг гейта; негативные фикстуры `.gate-fixtures/` для Biome,
@@ -268,7 +268,8 @@ blocked-by: —
   `typecheck`, `lint`, `test`, `steiger`, `check:gate`, `build`, `size`, `test:e2e`.
 - Lock-файл сверяет лист гейта `deps:check`, а не `verify-deps-before-run` в `.npmrc`: лист виден драйверу и не
   трогает файл из «Сначала спросить».
-- `gen:check` сравнивает файл со свежей генерацией и возвращает дерево как было: гейт ничего не чинит молча.
+- `gen:check` генерирует в копии входов и сравнивает с файлом репо, дерево не пишет: гейт ничего не чинит молча.
+  Сборка и тесты дерево маршрутов не пишут — плагин роутера идёт только у dev-сервера.
 - pre-push остаётся под lefthook и зовёт `scripts/pre-push.sh`: свежая рабочая копия на диске репо, установка из
   lock без скриптов, `pnpm check`; секреты и сообщения судятся по каждому пушимому коммиту.
 - «Гейт на гейт» — скрипт `check:gate` с фикстурами и точным `expected.json`, как у сайта, а не тесты Vitest: один
@@ -282,8 +283,8 @@ blocked-by: —
 - Трек `harden-runtime`, этап B: `pnpm mutate --strict` в скрипте релиза (TST-09), сверка runtime-ключей env со
   схемой `shared/config` (V29), `prepare` вне git, версии тестового контура (STK-08), knip (V45), бюджет по
   замыканию и защита лимитов (V36, V37, V46), `engine-strict`; строки матрицы вернуть в `fail` с именем правила;
-  `.dockerignore` и `deployment.md`: `vitest.setup.ts` — не вход сборки (`tsc -b` в `build` нет), контекст — с
-  `tsconfig.*.json`.
+  `.dockerignore` и `deployment.md`: `vitest.setup.ts` и `tsr.config.json` — не входы сборки (`tsc -b` и плагина
+  роутера в `build` нет), контекст — с `tsconfig.*.json`.
 - P3 `backend-contract`: API-заглушку дыма заменить заглушкой по спеке; mock-ручки — id и форма ошибок.
 - P4 `ui-foundation`: V10, V11, V22, V24, V51 — в `fail` с именем правила; исключение Base UI в запрете UI-китов;
   `noSecrets` на русских строках каталогов — блок `biome.jsonc`.
@@ -294,6 +295,6 @@ blocked-by: —
   блоки мутаций; `validate-plan.sh` и `guard-bash.sh` сверить с сайтом и бэкендом.
 
 ## Где мы сейчас
-Этапы A и B приняты (`M/validation-harden-gate-A.md`, `-B.md`) и влиты в `main`; AC1 и AC4 подтверждены. Этап C:
-хвосты приёмки закрыты, S7–S10 сделаны — гейт без предупреждений и подавлений, синтаксис судит Biome, FSD-граф —
-Steiger и плагин на реэкспорт, три контура типов. Следующий шаг — S11: `deps:check` и `gen:check` в гейте.
+Этапы A и B приняты (`M/validation-harden-gate-A.md`, `-B.md`) и влиты в `main`; AC1 и AC4 подтверждены. Этап C
+(S7–S11) сделан: хвосты приёмки закрыты, гейт без предупреждений и подавлений, правила списка в машине, `deps:check`
+и `gen:check` — первые шаги. Дальше — валидатор этапа C, затем этап D: S12, гейт на гейт.

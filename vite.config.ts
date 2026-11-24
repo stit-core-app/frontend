@@ -5,25 +5,18 @@ import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
 import { analyzer } from 'vite-bundle-analyzer'
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   const apiTarget = env.VITE_API_TARGET ?? 'http://localhost:8080'
-  // Тесты идут без компилятора и без плагина роутера: компилятор дописывает в компоненты кеш
-  // мемоизации — выражения и ветки, которых нет в исходнике, и счёт покрытия теряет смысл;
-  // плагин роутера на каждом прогоне переписывает дерево маршрутов. Код с компилятором держит e2e.
+  // Тесты идут без компилятора: он дописывает в компоненты кеш мемоизации — выражения и ветки,
+  // которых нет в исходнике, и счёт покрытия теряет смысл. Код с компилятором держит e2e.
   const isTest = mode === 'test'
 
   return {
     plugins: [
-      // Роут-дерево генерится и здесь, и standalone через `pnpm gen`
-      // (tsr читает tsr.config.json — держи оба конфига в синхроне).
-      !isTest &&
-        tanstackRouter({
-          target: 'react',
-          routesDirectory: 'src/pages',
-          generatedRouteTree: 'src/app/router/routeTree.gen.ts',
-          routeFileIgnorePrefix: '-',
-        }),
+      // Дерево маршрутов пишут dev-сервер и `pnpm gen`; сборка и тесты берут его из репо, свежесть
+      // сверяет шаг гейта gen:check. Опции генератора — только tsr.config.json.
+      command === 'serve' && !isTest && tanstackRouter(),
       react(
         isTest
           ? {}
