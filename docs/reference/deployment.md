@@ -30,37 +30,67 @@ mock-режима в образе нет.
 | остановка | `SIGQUIT` — сигнал образа: nginx доотдаёт ответы в полёте |
 | тег | `<registry>/<org>/frontend:vX.Y.Z`; `:latest` и `:edge` не выпускаются |
 
-## Docker image
+## Образ
 
-Один образ — любая среда. Конфиг приходит через env-переменные контейнера на
-старте, не через build-time.
-
-### Сборка
-
-Dockerfile лежит в `docker/`, поэтому `-f` обязателен; образ —
-`<registry>/<org>/frontend` (путь — `docs/stack/service.md § Идентичность`):
+Один образ — любая среда: сборка ничего не знает о среде, конфиг приходит env-переменными
+контейнера на старте.
 
 ```bash
 docker build -f docker/Dockerfile -t <registry>/<org>/frontend:<tag> .
-docker push <registry>/<org>/frontend:<tag>
 ```
 
-`pnpm install` в build-стадии монтирует необязательный BuildKit-секрет `npmrc`
-в `/root/.npmrc` — он нужен, только если зависимости тянутся из приватного
-npm-registry: `--secret id=npmrc,src=<путь к .npmrc>`. Без флага файла нет и
-пакеты ставятся из публичного registry.
+Dockerfile лежит в `docker/`, поэтому `-f` обязателен. Аргументы сборки:
 
-### Слои образа
+| аргумент | умолчание | что задаёт |
+|---|---|---|
+| `NODE_VERSION` | `24` | мажор Node стадии сборки; новый мажор проверяют сборкой с ним и `pnpm accept:image` |
+| `NGINX_IMAGE` | `nginx:stable-alpine-slim` | база рантайма — тег stable-ветки nginx |
+| `VERSION` | `dev` | версия выпуска: метка `org.opencontainers.image.version` и умолчание `RELEASE` |
+| `REVISION` | пусто | коммит сборки: метка `org.opencontainers.image.revision` |
 
-- **build stage**: `node:24-alpine` + corepack + pnpm install + `pnpm build`
-- **runtime stage**: `nginx:1.27-alpine` со скопированным `dist/`,
-  `docker/nginx.conf` и `docker/nginx-entrypoint.sh`
+`pnpm install` монтирует необязательный BuildKit-секрет `npmrc` в `/root/.npmrc` — он нужен,
+только если зависимости тянутся из приватного npm-registry: `--secret id=npmrc,src=<путь к .npmrc>`.
+Без флага файла нет и пакеты ставятся из публичного registry.
+
+Стадии `docker/Dockerfile`:
+
+- **build** — `node:${NODE_VERSION}-alpine`; pnpm ровно версии `packageManager` через
+  `npm install -g` (corepack не нужен — в Node ≥ 25 его нет); `pnpm install --frozen-lockfile
+  --ignore-scripts` (`prepare` → `lefthook install` требует git, скрипты зависимостей сборке не
+  нужны; стор — в `--mount=type=cache`); `pnpm build`; из `dist/` уходят карты исходников и
+  dev-заглушка `config.js`
+- **runtime** — `${NGINX_IMAGE}` без заглушек сайта, конфига сервера и скриптов старта базы: свои
+  `docker/nginx.conf` (`/etc/nginx/nginx.conf`) и `docker/nginx-entrypoint.sh` (`ENTRYPOINT`),
+  `dist/` в `/usr/share/nginx/html`; метки версии, коммита и базы; `USER 101:101`,
+  `EXPOSE 8080`, `HEALTHCHECK` на `/healthz` (первая проба — через секунду после старта; флаг
+  `--start-interval` знают Docker Engine ≥ 25 и его сборщик)
+
+В контекст сборки попадают только входы `pnpm build` и рантайм-стадии — список `.dockerignore`:
+`package.json`, `pnpm-lock.yaml`, `.npmrc`, `tsconfig.json`, `tsr.config.json`, `vite.config.ts`,
+`vitest.setup.ts` (типы матчеров тестов, которые проверяет `tsc -b`), `index.html`, `src/`,
+`public/`, `docker/nginx.conf`, `docker/nginx-entrypoint.sh`. Новый вход сборки дописывается
+туда же — без него образ не соберётся.
+
+## Приёмка образа
+
+```bash
+pnpm accept:image <image> [port]
+```
+
+`scripts/accept-image.sh` (sh, curl, node; порт по умолчанию — 4380) поднимает собранный образ и
+проверяет:
+
+- **образ** — процесс не root, версия выпуска в метке, nginx stable-ветки (чётный минор), в корне
+  сайта нет карт исходников, заглушек базы и `config.js`, `index.html` сборки грузит `/config.js`
+- **запуск** — в профиле контракта (`--read-only --tmpfs /tmp --cap-drop ALL --security-opt
+  no-new-privileges`) `/healthz` отвечает 200, `HEALTHCHECK` даёт `healthy`, процессы — не root,
+  слушает только 8080, `RELEASE` конфига — версия образа, `docker stop` — выход 0 за доли секунды
+  (сигнал дошёл до nginx); без профиля образ тоже поднимается
 
 ## Runtime config
 
-`docker/nginx-entrypoint.sh` запускается nginx-base-образом из
-`/docker-entrypoint.d/` перед стартом nginx. Генерирует
-`/usr/share/nginx/html/config.js` из env-переменных контейнера:
+`docker/nginx-entrypoint.sh` — `ENTRYPOINT` образа: пишет `/tmp/runtime/config.js` из env
+контейнера и отдаёт процесс nginx (`exec`), а тот отдаёт этот файл по `/config.js`:
 
 ```js
 window.__APP_CONFIG__ = {
@@ -87,17 +117,14 @@ window.__APP_CONFIG__ = {
 
 ## nginx.conf
 
+- основной конфиг nginx: два воркера, pid и временные каталоги — в `/tmp`, порт 8080
 - `try_files $uri $uri/ /index.html` — SPA fallback
 - `location /assets/` — `Cache-Control: public, immutable; expires 1y`
   (Vite хеширует имена)
-- `location = /config.js` — `Cache-Control: no-store` (всегда свежий)
+- `location = /config.js` — файл входного скрипта из `/tmp/runtime`, `Cache-Control: no-store`
 - `location = /healthz` — `200 ok\n` для liveness/readiness
 - gzip + basic security headers (X-Frame-Options, X-Content-Type-Options,
   Referrer-Policy)
-
-## Healthcheck
-
-`HEALTHCHECK CMD wget -qO- http://127.0.0.1:8080/healthz` в Dockerfile.
 
 ## Release handoff
 

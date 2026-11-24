@@ -1,16 +1,16 @@
-node_modules
-dist
-coverage
-.git
-.vite
-.vitest-attachments
-test-results
-playwright-report
-.playwright
-*.log
-.env
-.env.*
-!.env.example
-!.env.local.example
-.DS_Store
-docker/Dockerfile
+# Контекст сборки — только входы `pnpm build` и рантайм-стадии; остальное (docs, .claude, e2e,
+# конфиги линтеров и тестов, .env*) в образ не попадает и кеш сборки не сбрасывает.
+# vitest.setup.ts — типы матчеров для тестов в src/: их проверяет tsc -b сборки.
+*
+!package.json
+!pnpm-lock.yaml
+!.npmrc
+!tsconfig.json
+!tsr.config.json
+!vite.config.ts
+!vitest.setup.ts
+!index.html
+!src
+!public
+!docker/nginx.conf
+!docker/nginx-entrypoint.sh
