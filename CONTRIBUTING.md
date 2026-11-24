@@ -26,8 +26,8 @@
 ## Принципы
 
 - **FSD строго нисходяще** — `app → pages → widgets → features → entities → shared`.
-  Между слайсами одного слоя импорт запрещён; только вниз через public API. Steiger +
-  `eslint-plugin-boundaries` enforce'ят.
+  Между слайсами одного слоя импорт запрещён; только вниз через public API. Держит Steiger,
+  реэкспорт мимо своего каталога — плагин Biome.
 - **Public API** — `index.ts` на каждом слайсе/сегменте, explicit re-exports (не `export *`).
 - **UI-компоненты пишутся в проекте.** Они опираются только на собственный
   токен-слой (`src/app/styles/index.css`, тема через `data-scheme`), вендорные

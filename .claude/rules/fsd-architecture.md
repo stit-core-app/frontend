@@ -36,8 +36,9 @@ app → pages → widgets → features → entities → shared
 - `index.ts` на каждом **слайсе** и **сегменте sliceless-слоя**
 - **Explicit re-exports** — `export { foo } from './foo'`, не `export *`
 - Внутри слайса — относительные пути; снаружи — `@/<layer>/<slice>`
-- Deep-import (`@/<layer>/<slice>/ui/file`) — запрещён
-  (`no-restricted-imports` + Steiger `no-public-api-sidestep`)
+- Deep-import (`@/<layer>/<slice>/ui/file`) — запрещён (Steiger `no-public-api-sidestep`)
+- Реэкспорт — только из своего каталога (`./…`) или пакета: `export … from` из `../` и `@/` Steiger
+  импортом не считает, его ловит плагин Biome `biome-plugins/reexport-own-dir.grit`
 
 ## Размещение
 

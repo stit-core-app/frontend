@@ -30,14 +30,13 @@ blocked-by: —
   `.claude/hooks/guard-bash.sh`, `scripts/validate-plan.sh`, rule `tests-pipeline`. Бэкенд
   `../go-backend-template`: `scripts/git-hooks/pre-push`, `scripts/tools/mutate.py` и `mutants.txt`. Deny-набор —
   `../project-infra-template-compose/docs/reference/project-root.md`.
-- **Что известно** (пробы к плану): Biome 2.5.7 плагином GritQL ловит реэкспорт из чужого слайса по алиасу и
-  относительным путём; `pnpm install --frozen-lockfile --lockfile-only --offline` сверяет lock с `package.json` за
-  0,3 с и дерево не меняет.
+- **Что известно** (пробы к плану): `pnpm install --frozen-lockfile --lockfile-only --offline` сверяет lock с
+  `package.json` за 0,3 с и дерево не меняет.
 - **Границы.** Трек `harden-runtime` (образ и выпуск): этап A влит в `main`, этап B идёт после этой фазы; его файлы —
   `docker/`, `.dockerignore`, `.claude/skills/release/`, `docs/reference/deployment.md`, `SECURITY.md`,
   `scripts/accept-image.sh`, `scripts/release.sh`, скрипт `prepare`; новый вход сборки образа — строкой в
-  `.dockerignore` с записью в «Решения». Версии зависимостей не меняются: тесты пишутся на текущем lock-файле, из
-  него уходит только `eslint-plugin-boundaries`. `.npmrc` не правится («Сначала спросить»).
+  `.dockerignore` с записью в «Решения». Версии зависимостей не меняются: тесты пишутся на текущем lock-файле.
+  `.npmrc` не правится («Сначала спросить»).
 
 ## Не входит
 - Версии тестового контура — Vitest 5, happy-dom 21, jest-dom 8 (STK-08), `engine-strict` (ENF-21), knip для
@@ -146,10 +145,12 @@ blocked-by: —
   - Проверка: `driver.sh --only V07,V12,V16,V18,V19,V20,V21,V30,V31,V35,V38,V44` → пойманы названным правилом · Закрывает: AC2 · Зависит от: S7
   - Сделано: правила списка — error в `biome.jsonc`, `.todo`, `.skipIf`, `.runIf` — плагин `biome-plugins/`; `any` в
     ESLint — off. 12 строк из 12 и V13 пойманы правилом Biome (`M/harden-gate/C/enf-S8/`); гейт зелёный
-- [ ] **S9** — FSD-граф держат Steiger и одно правило на реэкспорт: удалены `eslint-plugin-boundaries` (не
+- [x] **S9** — FSD-граф держат Steiger и одно правило на реэкспорт: удалены `eslint-plugin-boundaries` (не
   срабатывает ни на одной форме) и `no-restricted-imports` на deep-импорт (дубль Steiger
   `no-public-api-sidestep`); реэкспорт — только из своего каталога или пакета (ENF-05; V52)
   - Проверка: `driver.sh --only V01,V02,V03,V04,V05,V06,V08,V09,V52` → пойманы; реэкспорт вверх относительным путём → `pnpm lint` красный · Закрывает: AC2 · Зависит от: S7
+  - Сделано: `eslint-plugin-boundaries` снят (`pnpm remove`, lock потерял только его ветку), `no-restricted-imports` —
+    тоже; плагин `biome-plugins/reexport-own-dir.grit` по `src/`. 9 из 9 пойманы (`M/harden-gate/C/enf-S9*/`)
 - [ ] **S10** — Контуры TypeScript и правила с типами: `tsconfig` разведён на app, test и node — Node и глобалы
   Vitest не видны коду кабинета; `strictImportMetaEnv` и флаги `noImplicitReturns`, `erasableSyntaxOnly`,
   `noUncheckedSideEffectImports`; `globals.node` — только конфигам; приведение ответа API вместо разбора схемой и
@@ -289,5 +290,5 @@ blocked-by: —
 ## Где мы сейчас
 Этапы A и B приняты валидатором (`M/validation-harden-gate-A.md`, `M/validation-harden-gate-B.md`) и влиты в `main`;
 AC1 и AC4 подтверждены. Идёт этап C (S7–S11) — правила в машину: хвосты приёмки A и B закрыты; S7 — гейт без
-предупреждений, подавление в коде — ошибка `pnpm lint`; S8 — синтаксические правила списка судит Biome уровнем
-error. Следующий шаг — S9: FSD-граф держат Steiger и одно правило на реэкспорт.
+предупреждений, подавление в коде — ошибка `pnpm lint`; S8 — синтаксические правила списка судит Biome; S9 —
+FSD-граф держит Steiger, реэкспорт — плагин Biome. Следующий шаг — S10: контуры TypeScript и правила с типами.

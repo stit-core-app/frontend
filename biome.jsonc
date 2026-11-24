@@ -132,6 +132,11 @@
   // `pnpm lint`: его ловит ESLint no-warning-comments.
   "overrides": [
     {
+      // Граф FSD — код кабинета: реэкспорт мимо своего каталога судит плагин.
+      "includes": ["src/**"],
+      "plugins": ["./biome-plugins/reexport-own-dir.grit"]
+    },
+    {
       // Сеть — только через apiClient (CSRF-заголовок, ApiError, адрес API), хранилище — только через обёртки:
       // токен и данные пользователя в нём не живут (rule env-local).
       "includes": ["src/**"],

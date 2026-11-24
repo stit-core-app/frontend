@@ -1,0 +1,14 @@
+// Импорты между слоями и слайсами судит Steiger, а `export … from` он импортом не считает: реэкспорт из `../`
+// или `@/` протащил бы фичу в сущность мимо него. Реэкспорт — только из своего каталога (`./…`) или пакета.
+language js
+
+or {
+  JsExportNamedFromClause(source = $source),
+  JsExportFromClause(source = $source)
+} as $clause where {
+  $source <: r"^['\"](?:\./)*(?:\.\./|@/).*",
+  register_diagnostic(
+    span = $clause,
+    message = "Реэкспорт — только из своего каталога или пакета: из ../ и @/ он идёт мимо Steiger."
+  )
+}

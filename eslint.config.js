@@ -1,13 +1,10 @@
 import js from '@eslint/js'
-import boundaries from 'eslint-plugin-boundaries'
 import jsxA11y from 'eslint-plugin-jsx-a11y'
 import react from 'eslint-plugin-react'
 import reactHooks from 'eslint-plugin-react-hooks'
 import testingLibrary from 'eslint-plugin-testing-library'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
-
-const fsdLayers = ['app', 'pages', 'widgets', 'features', 'entities', 'shared']
 
 export default tseslint.config(
   {
@@ -38,14 +35,9 @@ export default tseslint.config(
       'react-hooks': reactHooks,
       'jsx-a11y': jsxA11y,
       'testing-library': testingLibrary,
-      boundaries,
     },
     settings: {
       react: { version: 'detect' },
-      'boundaries/elements': fsdLayers.map((layer) => ({
-        type: layer,
-        pattern: `src/${layer}/*`,
-      })),
     },
     rules: {
       // recommended у react-hooks@7 включает compiler-powered правила
@@ -63,10 +55,10 @@ export default tseslint.config(
         'error',
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
       ],
-      // Подавление в коде — ошибка: директивы TypeScript, Biome и покрытия. Комментарии GritQL-плагинам
-      // Biome не видны, поэтому его директивы судит это правило.
       // any судит Biome noExplicitAny: одно правило — один судья.
       '@typescript-eslint/no-explicit-any': 'off',
+      // Подавление в коде — ошибка: директивы TypeScript, Biome и покрытия. Комментарии GritQL-плагинам
+      // Biome не видны, поэтому его директивы судит это правило.
       '@typescript-eslint/ban-ts-comment': [
         'error',
         { 'ts-expect-error': true, 'ts-ignore': true, 'ts-nocheck': true },
@@ -74,28 +66,6 @@ export default tseslint.config(
       'no-warning-comments': [
         'error',
         { terms: ['biome-ignore', 'v8 ignore', 'c8 ignore', 'istanbul ignore'], location: 'start' },
-      ],
-      'boundaries/element-types': [
-        'error',
-        {
-          default: 'disallow',
-          rules: [
-            { from: 'app', allow: ['pages', 'widgets', 'features', 'entities', 'shared'] },
-            { from: 'pages', allow: ['widgets', 'features', 'entities', 'shared'] },
-            { from: 'widgets', allow: ['features', 'entities', 'shared'] },
-            { from: 'features', allow: ['entities', 'shared'] },
-            { from: 'entities', allow: ['shared'] },
-            { from: 'shared', allow: ['shared'] },
-          ],
-        },
-      ],
-      // Кросс-слайсовые импорты (в т.ч. относительные) ловят boundaries и Steiger;
-      // здесь — только запрет deep-импорта мимо public API через алиас.
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [{ group: ['@/*/*/*/*'], message: 'Deep-импорт мимо public API запрещён' }],
-        },
       ],
     },
   },
