@@ -58,18 +58,19 @@ Dockerfile лежит в `docker/`, поэтому `-f` обязателен. А
   `npm install -g` (corepack не нужен — в Node ≥ 25 его нет); `pnpm install --frozen-lockfile
   --ignore-scripts` (`prepare` → `lefthook install` требует git, скрипты зависимостей сборке не
   нужны; стор — в `--mount=type=cache`); `pnpm build`; из `dist/` уходят карты исходников и
-  dev-заглушка `config.js`
+  dev-заглушка `config.js`, текстовые файлы (`html`, `js`, `css`, `svg`, `json`) получают сжатую
+  копию рядом — `gzip -9 -k`
 - **runtime** — `${NGINX_IMAGE}` без заглушек сайта, конфига сервера и скриптов старта базы: свои
-  `docker/nginx.conf` (`/etc/nginx/nginx.conf`) и `docker/nginx-entrypoint.sh` (`ENTRYPOINT`),
-  `dist/` в `/usr/share/nginx/html`; метки версии, коммита и базы; `USER 101:101`,
+  `docker/nginx.conf` и политика CSP `docker/csp.txt` (в `/etc/nginx/`), `docker/nginx-entrypoint.sh`
+  (`ENTRYPOINT`), `dist/` в `/usr/share/nginx/html`; метки версии, коммита и базы; `USER 101:101`,
   `EXPOSE 8080`, `HEALTHCHECK` на `/healthz` (первая проба — через секунду после старта; флаг
   `--start-interval` знают Docker Engine ≥ 25 и его сборщик)
 
 В контекст сборки попадают только входы `pnpm build` и рантайм-стадии — список `.dockerignore`:
 `package.json`, `pnpm-lock.yaml`, `.npmrc`, `tsconfig.json`, `tsr.config.json`, `vite.config.ts`,
 `vitest.setup.ts` (типы матчеров тестов, которые проверяет `tsc -b`), `index.html`, `src/`,
-`public/`, `docker/nginx.conf`, `docker/nginx-entrypoint.sh`. Новый вход сборки дописывается
-туда же — без него образ не соберётся.
+`public/`, `docker/nginx.conf`, `docker/nginx-entrypoint.sh`, `docker/csp.txt`. Новый вход сборки
+дописывается туда же — без него образ не соберётся.
 
 ## Приёмка образа
 
@@ -81,11 +82,19 @@ pnpm accept:image <image> [port]
 проверяет:
 
 - **образ** — процесс не root, версия выпуска в метке, nginx stable-ветки (чётный минор), в корне
-  сайта нет карт исходников, заглушек базы и `config.js`, `index.html` сборки грузит `/config.js`
+  сайта нет карт исходников, заглушек базы и `config.js`, `index.html` сборки грузит `/config.js`, у
+  каждого текстового файла — сжатая копия `.gz`
 - **запуск** — в профиле контракта (`--read-only --tmpfs /tmp --cap-drop ALL --security-opt
   no-new-privileges`) `/healthz` отвечает 200, `HEALTHCHECK` даёт `healthy`, процессы — не root,
   слушает только 8080, в конфиге — ровно ключи контракта с умолчаниями (`RELEASE` — версия образа),
   `docker stop` — выход 0 за доли секунды (сигнал дошёл до nginx); без профиля образ тоже поднимается
+- **ответы** — на каждом виде ответа (страница, запасной маршрут, ассет, 404, `config.js`, `/healthz`,
+  `/api`, dot-путь) один заголовок CSP — ровно политика `docker/csp.txt`, с `SENTRY_DSN` — плюс origin
+  приёмника в `connect-src`; заголовков безопасности edge (`X-Frame-Options`, `X-Content-Type-Options`,
+  `Referrer-Policy` и других) нет; `Server` без версии; кеш — `no-cache` у страницы, год и `immutable`
+  только у найденного ассета, `no-store` у `config.js`; страница, JS и CSS уходят gzip с `Vary`;
+  `/api` и `/api/…` любым методом и dot-пути — 404, а не страница; каталог без слеша — запасной
+  маршрут без редиректа и с чужим `Host`; у `/healthz` один `Content-Type: text/plain`
 - **env** — таблица значений по каждому ключу контракта: значение по формату доходит до
   `window.__APP_CONFIG__` как есть; вне формата — пусто, кавычка, перевод строки, обратная косая
   черта, пробел, тег, выражение JS, подстановка оболочки, DSN без схемы, не `https` или с секретом —
@@ -96,9 +105,10 @@ pnpm accept:image <image> [port]
 
 `docker/nginx-entrypoint.sh` — `ENTRYPOINT` образа. Каждый ключ контракта он сверяет с шаблоном
 формата целиком (`grep -Ex`, строка значения без перевода строки) и на первом несовпадении выходит с
-кодом 1 и строкой лога `nginx-entrypoint: <ключ>: …` — nginx не стартует. Затем пишет
-`/tmp/runtime/config.js` только из проверенных значений и отдаёт процесс nginx (`exec`), а тот
-отдаёт этот файл по `/config.js`:
+кодом 1 и строкой лога `nginx-entrypoint: <ключ>: …` — nginx не стартует. Затем пишет в
+`/tmp/runtime` только из проверенных значений строку CSP для nginx (`csp.conf`: политика
+`docker/csp.txt`, `connect-src` — плюс origin приёмника из `SENTRY_DSN`) и `config.js`, отдаёт
+процесс nginx (`exec`), а тот отдаёт `config.js` по `/config.js`:
 
 ```js
 window.__APP_CONFIG__ = {
@@ -126,14 +136,23 @@ API — `real` (умолчание prod-сборки), mock-режим из env 
 
 ## nginx.conf
 
-- основной конфиг nginx: два воркера, pid и временные каталоги — в `/tmp`, порт 8080
-- `try_files $uri $uri/ /index.html` — SPA fallback
-- `location /assets/` — `Cache-Control: public, immutable; expires 1y`
-  (Vite хеширует имена)
+- основной конфиг nginx: два воркера, pid и временные каталоги — в `/tmp`, порт 8080; версии в
+  `Server` нет (`server_tokens off`), редирект — только путём, без схемы, хоста и порта контейнера
+  (`absolute_redirect off`)
+- CSP — на уровне `server`, на каждом ответе: `add_header_inherit merge` (nginx ≥ 1.29.3) доносит
+  заголовок и до `location` со своими `add_header`; строку `include /tmp/runtime/csp.conf` пишет
+  входной скрипт. Из заголовков безопасности образ ставит только CSP — остальные ставит edge хаба;
+  `X-Frame-Options` не ставит никто: встраивание закрывает `frame-ancestors 'none'`
+- `location /` — `try_files $uri /index.html`: всё, что не файл, — страница приложения, адрес
+  разбирает клиентский роутер; без `$uri/` каталог не уводит редиректом. `Cache-Control: no-cache` —
+  `index.html` и файлы корня сверяются с сервером на каждой загрузке
+- `location /assets/` — `Cache-Control: public, max-age=31536000, immutable` только на успешных
+  ответах (Vite хеширует имена); нет файла — 404 без годового кеша
 - `location = /config.js` — файл входного скрипта из `/tmp/runtime`, `Cache-Control: no-store`
-- `location = /healthz` — `200 ok\n` для liveness/readiness
-- gzip + basic security headers (X-Frame-Options, X-Content-Type-Options,
-  Referrer-Policy)
+- `location = /healthz` — `200 ok\n`, `text/plain`, для liveness/readiness
+- `/api`, `/api/…` и dot-пути (`/.env`, `/.git/…`) — 404 любым методом: запрос к API, дошедший до
+  образа, — ошибка маршрута edge, а не страница приложения
+- сжатие — `gzip_static`: nginx отдаёт готовый `.gz` сборки с `Vary: Accept-Encoding`, сам не жмёт
 
 ## Release handoff
 

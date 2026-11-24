@@ -26,10 +26,13 @@ RUN --mount=type=secret,id=npmrc,target=/root/.npmrc \
 
 COPY . .
 # В корень сайта — только то, что отдаёт сервер: без карт исходников и без dev-заглушки
-# config.js (/config.js пишет входной скрипт из env контейнера).
+# config.js (/config.js пишет входной скрипт из env контейнера). Текстовые файлы — ещё и
+# сжатыми рядом (.gz): nginx отдаёт их через gzip_static, edge не пережимает.
 RUN pnpm build \
  && find dist -name '*.map' -delete \
- && rm -f dist/config.js
+ && rm -f dist/config.js \
+ && find dist -type f \( -name '*.html' -o -name '*.js' -o -name '*.css' -o -name '*.svg' -o -name '*.json' \) \
+      -exec gzip -9 -k {} +
 
 # ── runtime ─────────────────────────────────────────────────────────
 FROM ${NGINX_IMAGE}
@@ -37,7 +40,7 @@ FROM ${NGINX_IMAGE}
 # Конфиг, входной скрипт и страницы — целиком свои: заглушки сайта, конфиг сервера и скрипты
 # старта базового образа не остаются.
 RUN rm -rf /usr/share/nginx/html/* /etc/nginx/conf.d /docker-entrypoint.d /docker-entrypoint.sh
-COPY docker/nginx.conf /etc/nginx/nginx.conf
+COPY docker/nginx.conf docker/csp.txt /etc/nginx/
 COPY --chmod=755 docker/nginx-entrypoint.sh /usr/local/bin/nginx-entrypoint.sh
 COPY --from=build /app/dist /usr/share/nginx/html
 

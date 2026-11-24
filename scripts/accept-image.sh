@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
-# Приёмка собранного образа кабинета до тега и push: состав образа, запуск по профилю контракта и
-# значения env по ключам — docs/reference/deployment.md § Контракт образа.
+# Приёмка собранного образа кабинета до тега и push: состав образа, запуск по профилю контракта,
+# значения env по ключам и ответы nginx — docs/reference/deployment.md § Контракт образа.
 # Использование: pnpm accept:image <image> [port]
 set -u
 
@@ -12,6 +12,10 @@ BASE=http://127.0.0.1:$PORT
 HARD="--read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges"
 # Ключи env контракта: ровно они попадают в config.js.
 KEYS="SENTRY_DSN SENTRY_ENVIRONMENT RELEASE"
+# CSP образа — политика репо, из которого он собран.
+POLICY=$(cat "$(dirname "$0")/../docker/csp.txt")
+# Заголовки безопасности, которые ставит edge хаба: у образа их нет.
+EDGE_HEADERS='x-frame-options|x-content-type-options|referrer-policy|permissions-policy|strict-transport-security|x-xss-protection'
 # Старт nginx — доли секунды; дольше — контейнер не поднялся.
 UP_S=15
 # Отказ на значении вне формата — до старта nginx, за доли секунды.
@@ -78,6 +82,23 @@ config() {
       if (!key) process.stdout.write(Object.keys(config).join(" "))
       else process.stdout.write(key in config ? String(config[key]) : "<нет ключа>")
     })' "${1:-}"
+}
+
+# head_of <путь> [аргументы curl…] — статус и заголовки ответа; имена заголовков — в нижнем регистре.
+head_of() {
+  path=$1
+  shift
+  curl -s --path-as-is -o /dev/null -D - "$@" "$BASE$path" | tr -d '\r' |
+    awk 'NR == 1 { print; next } /:/ { i = index($0, ":"); print tolower(substr($0, 1, i - 1)) substr($0, i) }'
+}
+# field <заголовки> <имя> — значения заголовка, по строке на вхождение.
+field() { printf '%s\n' "$1" | sed -n "s/^$2: *//p"; }
+code_of() { printf '%s\n' "$1" | sed -n '1s/^HTTP[^ ]* \([0-9]*\).*/\1/p'; }
+# page <путь> [аргументы curl…] — ответ — страница приложения (index.html сборки).
+page() {
+  path=$1
+  shift
+  curl -s --path-as-is "$@" "$BASE$path" | grep -q 'id="root"'
 }
 
 # take <ключ> <значение> [подпись] — значение по формату: контейнер в профиле контракта стартует, и
@@ -158,6 +179,9 @@ inside=$(docker run --rm --entrypoint sh "$IMAGE" -c '
   echo "stubs $(ls 50x.html config.js 2>/dev/null | tr "\n" " ")"
   grep -q "src=\"/config.js\"" index.html 2>/dev/null && echo "index ok"
   echo "scripts $(find assets -name "*.js" 2>/dev/null | wc -l)"
+  for f in $(find . -type f \( -name "*.html" -o -name "*.js" -o -name "*.css" -o -name "*.svg" -o -name "*.json" \)); do
+    [ -f "$f.gz" ] || echo "plain $f"
+  done
 ')
 nginx=$(printf '%s\n' "$inside" | sed -n 's#^nginx version: nginx/##p')
 # Stable-ветка nginx — чётный минор (1.30), mainline — нечётный (1.31).
@@ -175,6 +199,8 @@ printf '%s\n' "$inside" | grep -qx 'index ok' && ok "index.html сборки г�
   fail "index.html не грузит /config.js — это не страница сборки"
 scripts=$(printf '%s\n' "$inside" | sed -n 's/^scripts //p' | tr -d ' ')
 [ "${scripts:-0}" -gt 0 ] && ok "ассетов JS: $scripts" || fail "в assets/ нет JS"
+plain=$(printf '%s\n' "$inside" | sed -n 's/^plain //p' | tr '\n' ' ')
+[ -z "$plain" ] && ok "у каждого текстового файла сборки — сжатый .gz рядом" || fail "без .gz: $plain"
 
 echo "== запуск: профиль контракта ($HARD) =="
 # shellcheck disable=SC2086
@@ -235,6 +261,90 @@ fi
 
 echo "== запуск без профиля =="
 start && ok "/healthz → 200 и без --read-only и --tmpfs" || fail "без профиля контейнер не ответил на /healthz"
+
+echo "== ответы (профиль контракта) =="
+# shellcheck disable=SC2086
+if ! start $HARD; then
+  fail "контейнер профиля не ответил на /healthz"
+else
+  entry=$(curl -s "$BASE/" | grep -o '/assets/index-[A-Za-z0-9_-]*\.js' | head -n 1)
+  css=$(curl -s "$BASE/" | grep -o '/assets/index-[A-Za-z0-9_-]*\.css' | head -n 1)
+  [ -n "$entry" ] && [ -n "$css" ] || fail "index.html не называет entry-чанк и CSS сборки"
+
+  # Все виды ответа: страница, запасной маршрут, ассет, 404, config.js, healthz, /api, dot-путь.
+  kinds="/ /index.html /some/deep/route $entry /assets/nope.js /config.js /healthz /favicon.svg /api/v1/session /.env"
+  nocsp=
+  edge=
+  for path in $kinds; do
+    h=$(head_of "$path")
+    [ "$(field "$h" content-security-policy)" = "$POLICY" ] || nocsp="$nocsp $path"
+    printf '%s\n' "$h" | grep -qE "^($EDGE_HEADERS):" && edge="$edge $path"
+  done
+  [ -z "$nocsp" ] && ok "CSP — один заголовок, ровно политика docker/csp.txt на каждом виде ответа: $kinds" ||
+    fail "CSP нет или не та:$nocsp"
+  [ -z "$edge" ] && ok "X-Frame-Options и остальные заголовки безопасности edge образ не ставит" ||
+    fail "заголовки edge в ответах образа:$edge"
+
+  h=$(head_of /)
+  [ "$(field "$h" server)" = nginx ] && ok "Server — без версии" || fail "Server: $(field "$h" server)"
+  [ "$(field "$h" cache-control)" = no-cache ] && [ "$(field "$(head_of /some/deep/route)" cache-control)" = no-cache ] &&
+    ok "index.html и запасной маршрут — Cache-Control: no-cache" ||
+    fail "Cache-Control страницы: «$(field "$h" cache-control)»"
+  h=$(head_of "$entry")
+  if [ "$(field "$h" cache-control)" = "public, max-age=31536000, immutable" ] && [ -z "$(field "$h" expires)" ]; then
+    ok "ассет — один Cache-Control: год и immutable"
+  else
+    fail "Cache-Control ассета: «$(field "$h" cache-control | tr '\n' '|')», Expires «$(field "$h" expires)»"
+  fi
+  h=$(head_of /assets/nope.js)
+  [ "$(code_of "$h")" = 404 ] && [ -z "$(field "$h" cache-control)" ] &&
+    ok "нет ассета — 404 без годового кеша" || fail "нет ассета: код $(code_of "$h"), Cache-Control «$(field "$h" cache-control)»"
+  [ "$(field "$(head_of /config.js)" cache-control)" = no-store ] && ok "config.js — Cache-Control: no-store" ||
+    fail "Cache-Control config.js: «$(field "$(head_of /config.js)" cache-control)»"
+
+  gz=
+  for path in / "$entry" "$css"; do
+    h=$(head_of "$path" -H 'Accept-Encoding: gzip')
+    [ "$(field "$h" content-encoding)" = gzip ] && field "$h" vary | grep -qi 'accept-encoding' || gz="$gz $path"
+  done
+  plainly=$(field "$(head_of "$entry")" content-encoding)
+  [ -z "$gz" ] && [ -z "$plainly" ] && ok "сжатие: страница, JS и CSS — gzip с Vary по Accept-Encoding, без него — как есть" ||
+    fail "сжатие: без gzip —$gz; без Accept-Encoding — «$plainly»"
+
+  api=
+  for method in GET POST PUT PATCH DELETE OPTIONS; do
+    [ "$(code_of "$(head_of /api/v1/session -X "$method")")" = 404 ] || api="$api $method"
+  done
+  [ "$(code_of "$(head_of /api)")" = 404 ] || api="$api /api"
+  page /api/v1/session && api="$api тело-страница"
+  [ -z "$api" ] && ok "/api и /api/… любым методом — 404, а не страница" || fail "/api:$api"
+  dots=
+  for path in /.env /.git/config /assets/.hidden; do
+    [ "$(code_of "$(head_of "$path")")" = 404 ] || dots="$dots $path"
+  done
+  [ -z "$dots" ] && ok "dot-пути — 404" || fail "dot-пути не 404:$dots"
+
+  h=$(head_of /assets)
+  evil=$(field "$(head_of /assets -H 'Host: evil.example')" location)
+  if [ "$(code_of "$h")" = 200 ] && [ -z "$(field "$h" location)" ] && [ -z "$evil" ] && page /assets; then
+    ok "каталог без слеша — запасной маршрут без редиректа (и с чужим Host)"
+  else
+    fail "/assets: код $(code_of "$h"), Location «$(field "$h" location)», с чужим Host — «$evil»"
+  fi
+  page /some/deep/route && ok "запасной маршрут — страница приложения" || fail "/some/deep/route — не страница приложения"
+  [ "$(field "$(head_of /healthz)" content-type)" = text/plain ] && ok "/healthz — один Content-Type: text/plain" ||
+    fail "Content-Type /healthz: «$(field "$(head_of /healthz)" content-type | tr '\n' '|')»"
+fi
+
+# shellcheck disable=SC2086
+if start $HARD -e SENTRY_DSN=https://k3y@glitchtip.example:8443/7; then
+  want=$(printf '%s\n' "$POLICY" | sed "s#connect-src 'self'#connect-src 'self' https://glitchtip.example:8443#")
+  [ "$(field "$(head_of /)" content-security-policy)" = "$want" ] &&
+    ok "с SENTRY_DSN — connect-src 'self' и origin приёмника: https://glitchtip.example:8443" ||
+    fail "CSP с SENTRY_DSN: $(field "$(head_of /)" content-security-policy)"
+else
+  fail "контейнер с SENTRY_DSN не поднялся"
+fi
 
 echo "== env: значения по ключам (профиль контракта) =="
 nl='
