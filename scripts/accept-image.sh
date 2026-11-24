@@ -378,9 +378,13 @@ else
 fi
 
 echo "== env: значения по ключам (профиль контракта) =="
+# Кавычка и обратная косая черта — у каждого ключа отдельным значением, в остальном по формату: шаблон,
+# который их пустит, краснит приёмку, а не исполняется в config.js.
 take SENTRY_DSN '' 'пусто'
 take SENTRY_DSN 'https://0123456789abcdef@o1.ingest.example.io/42'
 take SENTRY_DSN 'https://k3y@glitchtip.example:8443/7'
+refuse SENTRY_DSN 'https://k3y@o1.ingest"example.io/42' 'https://k3y@o1.ingest"example.io/42: кавычка'
+refuse SENTRY_DSN 'https://k3y@o1.ingest\example.io/42' 'https://k3y@o1.ingest\example.io/42: обратная косая черта'
 refuse SENTRY_DSN '//evil.example/1' '//evil.example/1: без схемы'
 refuse SENTRY_DSN 'http://k3y@o1.ingest.example.io/42' 'http://…: не https'
 refuse SENTRY_DSN 'https://pub:secret@o1.ingest.example.io/42' 'https://pub:secret@…: секрет в DSN'
@@ -388,16 +392,19 @@ refuse SENTRY_DSN '</script><script>alert(1)</script>'
 refuse SENTRY_DSN 'https://k3y@o1.ingest.example.io/42"; window.__pwned = "yes"; "' 'DSN"; window.__pwned = …'
 take SENTRY_ENVIRONMENT 'staging'
 take SENTRY_ENVIRONMENT 'prod-eu.2_b'
+refuse SENTRY_ENVIRONMENT 'a"b' 'a"b: кавычка'
+refuse SENTRY_ENVIRONMENT 'a\b' 'a\b: обратная косая черта'
 refuse SENTRY_ENVIRONMENT '' 'пусто'
 refuse SENTRY_ENVIRONMENT 'prod uction' 'prod uction: пробел'
 refuse SENTRY_ENVIRONMENT "prod${nl}x" 'prod⏎x: перевод строки'
 refuse SENTRY_ENVIRONMENT '$(id)'
 take RELEASE 'v1.2.3'
 take RELEASE 'v1.2.3-rc.1+build.7'
+refuse RELEASE 'a"b' 'a"b: кавычка'
+refuse RELEASE 'a\b' 'a\b: обратная косая черта'
 refuse RELEASE '' 'пусто'
 refuse RELEASE 'v1.0 "beta"'
 refuse RELEASE "line1${nl}line2" 'line1⏎line2'
-refuse RELEASE 'C:\new\table' 'C:\new\table: обратная косая черта'
 refuse RELEASE '$(id)`whoami`'
 refuse RELEASE 'v1", "PWNED": (window.__pwned = "yes"), "Z": "' 'v1", "PWNED": (…), …: выражение JS'
 ignore API_MODE mock
