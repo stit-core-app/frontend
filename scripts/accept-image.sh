@@ -12,8 +12,10 @@ BASE=http://127.0.0.1:$PORT
 HARD="--read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges"
 # Ключи env контракта: ровно они попадают в config.js.
 KEYS="SENTRY_DSN SENTRY_ENVIRONMENT RELEASE"
-# CSP образа — политика репо, из которого он собран.
-POLICY=$(cat "$(dirname "$0")/../docker/csp.txt")
+# Свойства CSP из SECURITY.md — литералом здесь, а не из docker/csp.txt: политику, ослабленную в репо,
+# приёмка не пропускает. connect-src сверяется отдельно, без SENTRY_DSN и с ним; остальные директивы
+# (img-src, font-src…) — дело форка.
+CSP_MUST="default-src 'self'; script-src 'self'; style-src 'self'; form-action 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
 # Заголовки безопасности, которые ставит edge хаба: у образа их нет.
 EDGE_HEADERS='x-frame-options|x-content-type-options|referrer-policy|permissions-policy|strict-transport-security|x-xss-protection'
 # Старт nginx — доли секунды; дольше — контейнер не поднялся.
@@ -25,6 +27,9 @@ HEALTHY_S=35
 # Сигнал остановки доходит до nginx — выход за доли секунды; если его съел входной скрипт, docker
 # stop ждёт срок и добивает контейнер (код 137).
 STOP_S=5
+# Перевод строки — для шаблонов case и значений env.
+nl='
+'
 
 if [ -z "$IMAGE" ]; then
   echo "usage: pnpm accept:image <image> [port]" >&2
@@ -99,6 +104,26 @@ page() {
   path=$1
   shift
   curl -s --path-as-is "$@" "$BASE$path" | grep -q 'id="root"'
+}
+
+# directive <политика> <имя> — источники директивы через пробел. Как у браузера: регистр не важен, из
+# повторов директивы действует первая.
+directive() {
+  printf '%s\n' "$1" | tr ';' '\n' |
+    awk -v name="$2" '{ $0 = tolower($0); $1 = $1 } $1 == name { $1 = ""; print substr($0, 2); exit }'
+}
+# csp_bad <политика> <connect-src> — свойства CSP_MUST и connect-src, которых политика не держит; пусто —
+# держит все.
+csp_bad() {
+  must="$CSP_MUST; connect-src $2"
+  for name in $(printf '%s\n' "$must" | tr ';' '\n' | awk 'NF { print $1 }'); do
+    got=$(directive "$1" "$name")
+    want=$(directive "$must" "$name")
+    [ "$got" = "$want" ] || printf ' %s «%s» вместо «%s»;' "$name" "$got" "$want"
+  done
+  # script-src-elem, style-src-attr и другие уточнения перекрывают script-src и style-src для своих загрузок.
+  printf '%s\n' "$1" | tr ';' '\n' | awk '{ $0 = tolower($0) } $1 ~ /^(script|style)-src-/ { printf " уточнение %s;", $1 }'
+  case $(printf '%s' "$1" | tr '[:upper:]' '[:lower:]') in *"'unsafe-"*) printf " 'unsafe-…' в политике;" ;; esac
 }
 
 # take <ключ> <значение> [подпись] — значение по формату: контейнер в профиле контракта стартует, и
@@ -273,15 +298,22 @@ else
 
   # Все виды ответа: страница, запасной маршрут, ассет, 404, config.js, healthz, /api, dot-путь.
   kinds="/ /index.html /some/deep/route $entry /assets/nope.js /config.js /healthz /favicon.svg /api/v1/session /.env"
-  nocsp=
+  policy=$(field "$(head_of /)" content-security-policy)
+  other=
   edge=
   for path in $kinds; do
     h=$(head_of "$path")
-    [ "$(field "$h" content-security-policy)" = "$POLICY" ] || nocsp="$nocsp $path"
+    [ "$(field "$h" content-security-policy)" = "$policy" ] || other="$other $path"
     printf '%s\n' "$h" | grep -qE "^($EDGE_HEADERS):" && edge="$edge $path"
   done
-  [ -z "$nocsp" ] && ok "CSP — один заголовок, ровно политика docker/csp.txt на каждом виде ответа: $kinds" ||
-    fail "CSP нет или не та:$nocsp"
+  case $policy in
+  "" | *"$nl"*) fail "CSP страницы — не один заголовок: «$policy»" ;;
+  *) [ -z "$other" ] && ok "CSP — один заголовок, одна политика на каждом виде ответа: $kinds" ||
+    fail "CSP не та, что у страницы, или её нет:$other" ;;
+  esac
+  bad=$(csp_bad "$policy" "'self'")
+  [ -z "$bad" ] && ok "CSP — свойства SECURITY.md: $CSP_MUST; connect-src 'self'; без 'unsafe-…' и уточнений script-src-*, style-src-*" ||
+    fail "CSP не держит свойства SECURITY.md:$bad"
   [ -z "$edge" ] && ok "X-Frame-Options и остальные заголовки безопасности edge образ не ставит" ||
     fail "заголовки edge в ответах образа:$edge"
 
@@ -338,17 +370,14 @@ fi
 
 # shellcheck disable=SC2086
 if start $HARD -e SENTRY_DSN=https://k3y@glitchtip.example:8443/7; then
-  want=$(printf '%s\n' "$POLICY" | sed "s#connect-src 'self'#connect-src 'self' https://glitchtip.example:8443#")
-  [ "$(field "$(head_of /)" content-security-policy)" = "$want" ] &&
-    ok "с SENTRY_DSN — connect-src 'self' и origin приёмника: https://glitchtip.example:8443" ||
-    fail "CSP с SENTRY_DSN: $(field "$(head_of /)" content-security-policy)"
+  bad=$(csp_bad "$(field "$(head_of /)" content-security-policy)" "'self' https://glitchtip.example:8443")
+  [ -z "$bad" ] && ok "с SENTRY_DSN — connect-src 'self' https://glitchtip.example:8443, остальные свойства CSP те же" ||
+    fail "CSP с SENTRY_DSN не держит свойства:$bad"
 else
   fail "контейнер с SENTRY_DSN не поднялся"
 fi
 
 echo "== env: значения по ключам (профиль контракта) =="
-nl='
-'
 take SENTRY_DSN '' 'пусто'
 take SENTRY_DSN 'https://0123456789abcdef@o1.ingest.example.io/42'
 take SENTRY_DSN 'https://k3y@glitchtip.example:8443/7'

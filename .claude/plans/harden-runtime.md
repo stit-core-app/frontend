@@ -277,6 +277,9 @@ prod-сборку не едут mock-слой и карты исходников
 - CSP: `default-src 'self'`, явные `script-src` и `style-src 'self'`, `img-src 'self' data:` (без `https:` из SEC-02),
   `connect-src 'self'`, закрыты `object-src`, `base-uri`, `frame-ancestors`. Вне `/assets/` — `no-cache`; `/health`
   — запасной маршрут; сжатие — `gzip -9 -k` при сборке, оригинал рядом.
+- Приёмка сверяет CSP со свойствами `SECURITY.md` — литералами `scripts/accept-image.sh` (`CSP_MUST`, `connect-src`
+  с DSN), а не с `docker/csp.txt`: ослабленная в репо политика выпуск не проходит (B1 валидации A); директивы вне
+  свойств (`img-src`) форк меняет сам, уточнения `script-src-*` и `style-src-*` — отказ.
 - Образ выпуска — из `git archive HEAD` с `NGINX_IMAGE=<тег>@<digest>` и `--pull`; `IMAGE=<путь>` заменяет путь из
   `origin`. Новые ключи env — строки `check` против прошлого тега, `PROXY` — сравнение раздела контракта.
 - Zod 4 проверяет eval вызовом `Function('')`: под CSP — событие `script-src ← eval` на загрузку при рабочем
@@ -292,5 +295,6 @@ prod-сборку не едут mock-слой и карты исходников
 
 ## Где мы сейчас
 Этап A сделан (S1–S6): образ без root с проверкой env и CSP, `pnpm release` с приёмкой до тега, контракт и
-`SECURITY.md` по факту; приёмка — `M/harden-runtime/acceptance-A.md`. AC4 ждёт S9: событие eval от Zod под CSP.
-Дальше — валидатор этапа A; этап B — после вливания `harden-gate` в `main`, первым делом сверка шагов с `main`.
+`SECURITY.md` по факту; приёмка — `M/harden-runtime/acceptance-A.md`; AC4 ждёт S9 (событие eval от Zod под CSP).
+Валидация A — FAIL (`M/validation-harden-runtime-A.md`), регрессы образа к фиксам — `M/harden-runtime/regress/fix-A.sh`.
+Дальше — перепроверка валидатора; этап B — после вливания `harden-gate` в `main`, первым делом сверка шагов с `main`.

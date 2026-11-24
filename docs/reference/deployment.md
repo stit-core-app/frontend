@@ -111,10 +111,12 @@ pnpm accept:image <image> [port]
   слушает только 8080, в конфиге — ровно ключи контракта с умолчаниями (`RELEASE` — версия образа),
   `docker stop` — выход 0 за доли секунды (сигнал дошёл до nginx); без профиля образ тоже поднимается
 - **ответы** — на каждом виде ответа (страница, запасной маршрут, ассет, 404, `config.js`, `/healthz`,
-  `/api`, dot-путь) один заголовок CSP — ровно политика `docker/csp.txt`, с `SENTRY_DSN` — плюс origin
-  приёмника в `connect-src`; заголовков безопасности edge (`X-Frame-Options`, `X-Content-Type-Options`,
-  `Referrer-Policy` и других) нет; `Server` без версии; кеш — `no-cache` у страницы, год и `immutable`
-  только у найденного ассета, `no-store` у `config.js`; страница, JS и CSS уходят gzip с `Vary`;
+  `/api`, dot-путь) один заголовок CSP с одной политикой, и она держит свойства CSP из
+  `SECURITY.md § Образ` — литерал приёмки, а не `docker/csp.txt`: ослабленная в репо политика
+  приёмку не проходит; с `SENTRY_DSN` `connect-src` — ровно `'self'` и origin приёмника; заголовков
+  безопасности edge (`X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` и других) нет;
+  `Server` без версии; кеш — `no-cache` у страницы, год и `immutable` только у найденного ассета,
+  `no-store` у `config.js`; страница, JS и CSS уходят gzip с `Vary`;
   `/api` и `/api/…` любым методом и dot-пути — 404, а не страница; каталог без слеша — запасной
   маршрут без редиректа и с чужим `Host`; у `/healthz` один `Content-Type: text/plain`
 - **env** — таблица значений по каждому ключу контракта: значение по формату доходит до
