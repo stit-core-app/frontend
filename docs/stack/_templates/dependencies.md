@@ -23,7 +23,7 @@ status: draft
 | Styling | `tailwindcss` | 4 |
 | Mock | `msw`, `@mswjs/data`, `@faker-js/faker` | 2 / 0.16 / 10 |
 | Observability | `@sentry/react`, `web-vitals` | 8 / 4 |
-| Testing | `vitest`, `@testing-library/*`, `vitest-axe`, `playwright` | 4 / latest |
+| Testing | `vitest`, `@testing-library/*`, `axe-core`, `playwright` | 4 / latest |
 | Lint | `@biomejs/biome`, `eslint`, `typescript-eslint`, `steiger` | 2 / 9 / 8 / 0.6 |
 | Compiler | `babel-plugin-react-compiler` + правила в `eslint-plugin-react-hooks` | 1 / 7 |
 

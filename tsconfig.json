@@ -31,6 +31,13 @@
     },
     "types": ["vite/client", "vitest/globals", "@testing-library/jest-dom"]
   },
-  "include": ["src", "e2e", "*.config.ts", "*.config.js", "vitest.setup.ts"],
+  "include": [
+    "src",
+    "e2e",
+    "*.config.ts",
+    "*.config.js",
+    "vitest.setup.ts",
+    "vitest.environment.ts"
+  ],
   "exclude": ["node_modules", "dist", "coverage"]
 }

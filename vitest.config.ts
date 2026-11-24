@@ -6,7 +6,7 @@ export default mergeConfig(
   defineConfig({
     test: {
       globals: true,
-      environment: 'happy-dom',
+      environment: './vitest.environment.ts',
       setupFiles: ['./vitest.setup.ts'],
       coverage: {
         provider: 'v8',

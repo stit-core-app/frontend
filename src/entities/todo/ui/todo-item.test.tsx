@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { axe } from 'vitest-axe'
+import { expectNoA11yViolations } from '@/shared/lib/testing'
 import type { Todo } from '../model/schema'
 import { TodoItem } from './todo-item'
 
@@ -47,6 +47,6 @@ describe('TodoItem', () => {
 
   it('не имеет axe-нарушений', async () => {
     const { container } = renderItem({ onToggle: vi.fn(), onDelete: vi.fn() })
-    expect(await axe(container)).toHaveNoViolations()
+    await expectNoA11yViolations(container)
   })
 })
