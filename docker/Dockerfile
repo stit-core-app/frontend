@@ -4,7 +4,8 @@
 # Мажор Node — аргумент сборки; новый мажор проверяется сборкой с --build-arg NODE_VERSION=<мажор>
 # и приёмкой образа (pnpm accept:image).
 ARG NODE_VERSION=24
-# Тег ведёт по stable-ветке nginx: исправления базы приходят пересборкой, без правки Dockerfile.
+# Тег ведёт по stable-ветке nginx: исправления базы приходят пересборкой, без правки Dockerfile;
+# выпуск (scripts/release.sh) закрепляет digest тега на момент сборки.
 ARG NGINX_IMAGE=nginx:stable-alpine-slim
 
 # ── build ───────────────────────────────────────────────────────────

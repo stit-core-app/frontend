@@ -1,56 +1,38 @@
 ---
 name: release
-description: Выпустить новую версию SPA — git-тег vX.Y.Z, сборка и пуш одного nginx-образа в registry (среда задаётся env контейнера) и INFRA-HANDOFF для <org>/infra (make bump SVC=frontend). Используй, когда юзер просит релиз или выпуск версии после закрытой задачи с зелёным pnpm check. Выкатка на VPS — не здесь, а в <org>/infra.
+description: Выпустить новую версию SPA — pnpm release vX.Y.Z собирает nginx-образ из коммита HEAD, принимает его (pnpm accept:image), ставит аннотированный тег, пушит образ в registry и печатает INFRA-HANDOFF для <org>/infra (make bump SVC=frontend). Используй, когда юзер просит релиз или выпуск версии после закрытой задачи с зелёным pnpm check, и для репетиции выпуска до тега. Выкатка на VPS — не здесь, а в <org>/infra.
 ---
 
 # Skill: release
 
-Канонический release-флоу фронта. **Зона ответственности этого репо: код →
-образ в registry; на этом STOP.** Образ пушится в `<registry>/<org>/frontend`
-под тегом `vX.Y.Z` (registry-путь — из `docs/stack/service.md § Идентичность`,
-по умолчанию `git.stit.tech/<org>/frontend`).
+Канонический выпуск кабинета. **Зона ответственности этого репо: код → образ в registry; на этом
+STOP.** Выкатка — в `<org>/infra` (`make bump SVC=frontend TAG=vX.Y.Z`); деплой-команды чужих репо
+(`make ship`, `make bump`, ssh) отсюда не запускаются.
 
-**Один образ на все среды.** Сборка `node → nginx` (см.
-`docs/reference/deployment.md`); среда конфигурируется на старте контейнера через
-env (`/config.js` → `window.__APP_CONFIG__`).
+Выпуск — одна команда, скрипт `scripts/release.sh`; порядок, проверки и handoff — в нём и в
+`docs/reference/deployment.md § Выпуск`. Шаги скрипта руками не повторяются.
 
-Дальше — **handoff** в `<org>/infra`: rollout выполняется там
-(`make bump SVC=frontend TAG=<v>` — правит `FRONTEND_TAG` в `.env` VPS +
-force-recreate). Деплой-команды чужих репо (`make ship`, `make bump`, ssh) отсюда
-не запускаются — скилл печатает INFRA-HANDOFF-блок, его применяет оператор или
-агент в `<org>/infra`.
+## Перед командой
 
-Собрать образ локально для проверки, без релиза:
-`docker buildx build -f docker/Dockerfile --load -t spa-local .`
+- Юзер явно сказал OK на выпуск и назвал версию (semver по уровню изменений) — тег и образ видны
+  вне репо, версию не угадывай.
+- Оператор залогинен в registry (`docker login <host>` — вне процесса, не делай сам).
+- Сомнение в сборке или контракте — сначала репетиция: `DRY_RUN=1 pnpm release vX.Y.Z`.
 
-## Pre-flight (до команд)
+## Команда
 
-- [ ] Юзер явно сказал OK на релиз и назвал версию (semver по уровню изменений) —
-      тег и пуш видны вне репо, версию не угадывай
-- [ ] Ветка `main`, working tree clean — релиз собирается только из `main`
-- [ ] `pnpm check` зелёный. Нет — СТОП → чинить, не релизить
-- [ ] Оператор залогинен в registry (`docker login <host>` — вне процесса,
-      не делай сам)
+```bash
+pnpm release vX.Y.Z
+```
 
-## Шаги
+В TTY скрипт спрашивает подтверждение `y`. Агент без TTY запускает выпуск только с OK юзера:
+`RELEASE_YES=1 pnpm release vX.Y.Z`, сверив путь образа репетицией.
 
-1. **Тег**: `git tag vX.Y.Z && git push origin vX.Y.Z`.
-2. **Build+push** (Dockerfile лежит в `docker/`, не в корне — `-f` обязателен):
-   ```bash
-   docker buildx build -f docker/Dockerfile -t <registry>/<org>/frontend:vX.Y.Z --push .
-   ```
-3. **INFRA-HANDOFF** — напечатать блок:
-   ```
-   === INFRA HANDOFF · <org>/frontend vX.Y.Z ===
-   WHAT:   новый образ <registry>/<org>/frontend:vX.Y.Z
-   ACTION: в <org>/infra: make bump SVC=frontend TAG=vX.Y.Z
-   ENV:    <новые runtime-env ключи, если появились; иначе "—">
-   RISK:   <осознанные риски отката/совместимости; иначе "—">
-   ===
-   ```
-   Новые runtime-ключи берутся из `docs/stack/config.md § Runtime config
-   keys` — если контракт env расширился, инфра-админ должен дописать их в
-   `.env` VPS до бампа.
+Отказ скрипта — выпуска нет и тега нет: причина — в последней строке `release: …` или в красном
+шаге гейта и приёмки. Чини причину и запускай заново; тег руками не ставь.
 
-Теги образа — только `vX.Y.Z` или `<sha>`: на VPS тег пинится в `.env`
-(`FRONTEND_TAG`), и `:latest`/`:edge` сделали бы выкатку неповторяемой.
+## После
+
+- Тег остаётся локальным: `git push origin vX.Y.Z` — по слову юзера.
+- Блок `=== INFRA HANDOFF … ===` — оператору или агенту хаба `<org>/infra`; первый выпуск на среде
+  печатает длинный `ACTION` (DNS, сервис по контракту образа, адрес кабинета у бэкенда, профиль).

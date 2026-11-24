@@ -79,7 +79,7 @@
 | `backend`: OpenAPI (`/openapi.json`) | этот репо | контракт HTTP API — референс для рукописных zod-схем |
 | этот репо: образ `<registry>/<org>/frontend:vX.Y.Z` | `infra` | `/release` пушит; выкатка — `make bump SVC=frontend TAG=<v>` в `<org>/infra` (правит `FRONTEND_TAG` в `.env` VPS) |
 
-Registry — Gitea `git.stit.tech` (путь образа — `docs/stack/service.md § Идентичность`).
+Registry — Gitea `git.stit.tech` (путь образа `pnpm release` берёт из `origin` репо).
 Резолв strategy — поля `project-slug` / `strategy-path` (дефолт `../strategy`) /
 `surface` в `docs/stack/service.md`. Чтение strategy — read-only и одностороннее:
 этот репо в него не пишет.

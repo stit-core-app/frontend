@@ -29,6 +29,7 @@
     "check": "pnpm plan:check && pnpm mutate:check && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm steiger && pnpm build && pnpm size && pnpm test:e2e",
     "analyze": "vite build --mode analyze",
     "accept:image": "sh scripts/accept-image.sh",
+    "release": "sh scripts/release.sh",
     "prepare": "lefthook install"
   },
   "dependencies": {

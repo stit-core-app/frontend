@@ -16,8 +16,8 @@
 
 **Обязательные секции**: `Идентичность`, `Связь с экосистемой`, `Generates`.
 
-**Generates содержит**: `package.json#name`, README-шапка, registry-путь
-образа (его читает `/release`).
+**Generates содержит**: `package.json#name`, README-шапка. Путь образа
+`pnpm release` берёт из `origin` репо.
 
 **Cross-kind**: registry/имя сервиса — якорь для `docs/reference/deployment.md`;
 `project-slug` / `strategy-path` (дефолт `../strategy`) / `surface` — резолв

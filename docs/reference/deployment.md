@@ -44,7 +44,7 @@ Dockerfile лежит в `docker/`, поэтому `-f` обязателен. А
 | аргумент | умолчание | что задаёт |
 |---|---|---|
 | `NODE_VERSION` | `24` | мажор Node стадии сборки; новый мажор проверяют сборкой с ним и `pnpm accept:image` |
-| `NGINX_IMAGE` | `nginx:stable-alpine-slim` | база рантайма — тег stable-ветки nginx |
+| `NGINX_IMAGE` | `nginx:stable-alpine-slim` | база рантайма — тег stable-ветки nginx; `pnpm release` закрепляет его digest на момент сборки |
 | `VERSION` | `dev` | версия выпуска: метка `org.opencontainers.image.version` и умолчание `RELEASE` |
 | `REVISION` | пусто | коммит сборки: метка `org.opencontainers.image.revision` |
 
@@ -154,15 +154,33 @@ API — `real` (умолчание prod-сборки), mock-режим из env 
   образа, — ошибка маршрута edge, а не страница приложения
 - сжатие — `gzip_static`: nginx отдаёт готовый `.gz` сборки с `Vary: Accept-Encoding`, сам не жмёт
 
-## Release handoff
+## Выпуск
 
-Build+push делает разработчик через скилл `/release`:
+```bash
+pnpm release vX.Y.Z                # выпуск (скилл /release)
+DRY_RUN=1 pnpm release vX.Y.Z      # репетиция до тега
+```
 
-1. Build image с тегом из git ref (`v1.2.3` или `<sha>`)
-2. Push в registry: `<registry>/<org>/frontend:<v>` (по умолчанию Gitea
-   `git.stit.tech`)
-3. INFRA-HANDOFF: rollout выполняет `<org>/infra` —
-   `make bump SVC=frontend TAG=<v>` (правит `FRONTEND_TAG` в `.env` VPS +
-   force-recreate)
+`scripts/release.sh` по шагам; отказ на любом шаге до тега — выход с кодом ≠ 0, тега нет:
 
-Выкатка — задача `<org>/infra`; отсюда деплой-команды не запускаются.
+1. **preflight** — версия `vX.Y.Z`; путь образа `<host>/<org>/<репо>` из `git remote get-url origin`
+   (`IMAGE=<путь>` — свой); есть `git`, `docker` с `buildx`, `curl`, `node`, `pnpm`; рабочее дерево
+   чистое; ветка `main`, на HEAD нет другого тега версии, а тег `vX.Y.Z`, если уже есть, —
+   аннотированный и на HEAD; подтверждение `y` в TTY или `RELEASE_YES=1`
+2. **гейт** — `pnpm check`
+3. **образ из коммита HEAD** — контекст сборки — `git archive HEAD`, а не рабочее дерево; база —
+   тег `NGINX_IMAGE` из `docker/Dockerfile`, закреплённый digest-ом на момент выпуска; `--pull`;
+   `VERSION` и `REVISION` — версия и коммит в метках образа; `~/.npmrc` оператора, если есть, —
+   секрет `npmrc`
+4. **приёмка** — `pnpm accept:image` на собранном образе
+5. **тег** — аннотированный `vX.Y.Z` на HEAD; остаётся локальным, его push — `git push origin vX.Y.Z`
+6. **push образа** — `docker push`, digest — из registry
+7. **INFRA-HANDOFF** — блок для хаба: образ с digest, база с digest, коммит; `ACTION` — `make bump
+   SVC=<репо> TAG=vX.Y.Z`; `ENV` — ключи входного скрипта, которых не было в прошлом теге;
+   `PROXY` — изменился ли раздел «Контракт образа» с прошлого тега; разделы `## Handoff` активных
+   планов. Первый выпуск (прошлого тега нет) печатает порядок для среды: DNS `app.<DOMAIN>`, сервис
+   по контракту образа, адрес кабинета в `HTTP_CORS_ORIGINS` бэкенда, профиль, `make bump`
+
+Репетиция (`DRY_RUN=1`) проходит шаги 1–4 и 7 без проверок ветки и тега и без подтверждения: тега и
+push нет, digest образа — «после push». Выкатка — задача `<org>/infra`; отсюда деплой-команды не
+запускаются.
