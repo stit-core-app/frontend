@@ -10,7 +10,7 @@ paths: [".env*", "src/shared/config/**", "docker/**", "vite.config.ts"]
 | тип | где | пример |
 |---|---|---|
 | **build-time** | `import.meta.env.VITE_*` (Vite) | `VITE_API_MODE` |
-| **runtime** | `window.__APP_CONFIG__` (генерится nginx-entrypoint.sh) | `API_BASE_URL`, `API_MODE`, `SENTRY_DSN` |
+| **runtime** | `window.__APP_CONFIG__` (генерится nginx-entrypoint.sh) | `SENTRY_DSN`, `SENTRY_ENVIRONMENT`, `RELEASE` |
 
 **Правило**: всё, что должно меняться **между средами без пересборки**, —
 в runtime config. Всё, что **меняет поведение шаблонной сборки** (mock vs real
@@ -28,7 +28,8 @@ paths: [".env*", "src/shared/config/**", "docker/**", "vite.config.ts"]
 - Sentry DSN — public by design, безопасно в runtime config.
 - Runtime-значения приходят env-переменными контейнера (на VPS их задаёт
   `<org>/infra` в `.env`) → `nginx-entrypoint.sh` вписывает в `config.js`
-  только перечисленные в нём не-секретные ключи; `config.js` публичен, как и бандл.
+  только перечисленные в нём не-секретные ключи, проверив формат каждого (вне
+  формата — отказ старта); `config.js` публичен, как и бандл.
 
 ## Что нельзя
 

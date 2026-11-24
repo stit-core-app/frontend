@@ -84,26 +84,35 @@ pnpm accept:image <image> [port]
   сайта нет карт исходников, заглушек базы и `config.js`, `index.html` сборки грузит `/config.js`
 - **запуск** — в профиле контракта (`--read-only --tmpfs /tmp --cap-drop ALL --security-opt
   no-new-privileges`) `/healthz` отвечает 200, `HEALTHCHECK` даёт `healthy`, процессы — не root,
-  слушает только 8080, `RELEASE` конфига — версия образа, `docker stop` — выход 0 за доли секунды
-  (сигнал дошёл до nginx); без профиля образ тоже поднимается
+  слушает только 8080, в конфиге — ровно ключи контракта с умолчаниями (`RELEASE` — версия образа),
+  `docker stop` — выход 0 за доли секунды (сигнал дошёл до nginx); без профиля образ тоже поднимается
+- **env** — таблица значений по каждому ключу контракта: значение по формату доходит до
+  `window.__APP_CONFIG__` как есть; вне формата — пусто, кавычка, перевод строки, обратная косая
+  черта, пробел, тег, выражение JS, подстановка оболочки, DSN без схемы, не `https` или с секретом —
+  контейнер выходит с кодом 1, не ответив ни на один запрос, лог называет ключ; ключи не из
+  контракта (`API_MODE=mock`, `API_BASE_URL`) в конфиг не попадают
 
 ## Runtime config
 
-`docker/nginx-entrypoint.sh` — `ENTRYPOINT` образа: пишет `/tmp/runtime/config.js` из env
-контейнера и отдаёт процесс nginx (`exec`), а тот отдаёт этот файл по `/config.js`:
+`docker/nginx-entrypoint.sh` — `ENTRYPOINT` образа. Каждый ключ контракта он сверяет с шаблоном
+формата целиком (`grep -Ex`, строка значения без перевода строки) и на первом несовпадении выходит с
+кодом 1 и строкой лога `nginx-entrypoint: <ключ>: …` — nginx не стартует. Затем пишет
+`/tmp/runtime/config.js` только из проверенных значений и отдаёт процесс nginx (`exec`), а тот
+отдаёт этот файл по `/config.js`:
 
 ```js
 window.__APP_CONFIG__ = {
-  API_BASE_URL: "${API_BASE_URL:-/api}",
-  API_MODE: "${API_MODE:-real}",
-  SENTRY_DSN: "${SENTRY_DSN:-}",
-  SENTRY_ENVIRONMENT: "${SENTRY_ENVIRONMENT:-production}",
-  RELEASE: "${RELEASE:-unknown}"
-}
+  SENTRY_DSN: "",
+  SENTRY_ENVIRONMENT: "production",
+  RELEASE: "v1.2.3"
+};
 ```
 
-`API_MODE=mock` поднимает контейнер в mock-режиме (MSW) — удобно для
-демо-стендов; дефолт прод-образа — `real`.
+В шаблонах форматов нет кавычки, обратной косой черты, `<` и пробела: значение не выходит из своей
+строки и не исполняется. Других ключей скрипт не читает: адрес API — `/api` своего адреса, режим
+API — `real` (умолчание prod-сборки), mock-режим из env не включается. Новый ключ — строки `check`
+и `config.js` в скрипте, `ENV` в `docker/Dockerfile`, строка таблицы «Контракт образа» и его
+значения в `scripts/accept-image.sh`.
 
 `index.html` подгружает `/config.js` **до** основного бандла:
 

@@ -10,7 +10,7 @@
 2. **Generates непуст** — конкретные файлы, которые правит `/de-template`.
 
 3. **Cross-kind согласованность**:
-   - `config.md#API_BASE_URL` совпадает с тем, что использует `shared/config`
+   - `config.md § Runtime config keys` — ровно ключи входного скрипта образа, их читает `shared/config`
    - `api.md#Контракт API` описывает, где живут zod-схемы
    - `observability.md#DSN` (если активен) — есть в `config.md`
    - `dependencies.md` не противоречит установленному `package.json`

@@ -9,16 +9,16 @@ status: draft
 
 ## Runtime config keys
 
-`window.__APP_CONFIG__` — генерируется nginx-entrypoint.sh из env-переменных
-контейнера, валидируется Zod в `src/shared/config/index.ts`.
+`window.__APP_CONFIG__` — пишет `docker/nginx-entrypoint.sh` из env-переменных
+контейнера, проверив формат каждого ключа (вне формата — отказ старта); валидирует
+Zod в `src/shared/config/index.ts`. Адрес API ключом не задаётся — `/api` своего адреса.
 
-| key | type | default | назначение | secret? |
+| key | формат | default | назначение | secret? |
 |---|---|---|---|---|
-| `API_BASE_URL` | string | `/api` | префикс HTTP-запросов | нет |
-| `SENTRY_DSN` | string | `""` | DSN Sentry, пустой = выключен | нет (public DSN) |
-| `SENTRY_ENVIRONMENT` | string | `production` | tag среды | нет |
-| `RELEASE` | string | `unknown` | tag релиза для Sentry | нет |
-| _добавить_ | _type_ | _default_ | _что_ | _да/нет_ |
+| `SENTRY_DSN` | пусто или `https://<ключ>@<хост>[:<порт>]/<номер>` | `""` | DSN Sentry, пустой = выключен | нет (public DSN) |
+| `SENTRY_ENVIRONMENT` | `[A-Za-z0-9._-]+` | `production` | tag среды | нет |
+| `RELEASE` | `[A-Za-z0-9._+-]+` | версия образа | tag релиза для Sentry | нет |
+| _добавить_ | _формат_ | _default_ | _что_ | _да/нет_ |
 
 ## Build-time env (VITE_*)
 
@@ -37,7 +37,10 @@ DSN Sentry public-by-design, безопасно в бандле.
 ## Generates
 
 - `.env.example` — список build-time env с дефолтами
-- `docker/nginx-entrypoint.sh` — все runtime keys с дефолтами
+- `docker/nginx-entrypoint.sh` — проверка формата и строка `config.js` каждого runtime key
+- `docker/Dockerfile` — `ENV` с дефолтами runtime keys
+- `docs/reference/deployment.md § Контракт образа` — таблица env для хаба
+- `scripts/accept-image.sh` — значения каждого runtime key в приёмке образа
 - `src/shared/config/index.ts` — Zod-схема `RuntimeConfig`
 
 ## Открытые вопросы

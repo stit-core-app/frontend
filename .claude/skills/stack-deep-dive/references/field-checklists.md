@@ -52,10 +52,11 @@ FSD-карты и продуктового контекста в соседне�
 `Секреты`, `Generates`.
 
 **Generates содержит**: `shared/config` Zod-схема, `nginx-entrypoint.sh` →
-`config.js`, `.env.example`.
+проверка формата и `config.js`, `ENV` образа, `.env.example`.
 
 **Cross-kind (роллап)**: каждый env/DSN, объявленный любым kind'ом, обязан быть
-здесь. `API_BASE_URL` совпадает с тем, что использует `shared/config`.
+здесь. `Runtime config keys` — ровно ключи входного скрипта образа, их читает
+`shared/config`.
 
 **Anti-patterns**:
 - Секрет в `VITE_*` (попадает в публичный бандл).

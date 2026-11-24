@@ -27,7 +27,7 @@ ref: docs/stack/observability.md
 - Включаем ли Sentry session replay, или это privacy-риск для проекта?
 
 ## Платформенные решения
-- `API_BASE_URL` — runtime config (`window.__APP_CONFIG__`), не build-time:
+- `SENTRY_ENVIRONMENT` — runtime config (`window.__APP_CONFIG__`), не build-time:
   один образ под все среды.
 
 ## Что копать дальше

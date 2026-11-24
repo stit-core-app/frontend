@@ -48,10 +48,8 @@ LABEL org.opencontainers.image.version=$VERSION \
       org.opencontainers.image.revision=$REVISION \
       org.opencontainers.image.base.name=$NGINX_IMAGE
 
-# Ключи env образа с умолчаниями; config.js из них пишет входной скрипт.
-ENV API_BASE_URL=/api \
-    API_MODE=real \
-    SENTRY_DSN= \
+# Ключи env контракта с умолчаниями: входной скрипт проверяет их формат и пишет из них config.js.
+ENV SENTRY_DSN= \
     SENTRY_ENVIRONMENT=production \
     RELEASE=$VERSION
 

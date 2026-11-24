@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
-# Приёмка собранного образа кабинета до тега и push (шаг pnpm release): состав образа и запуск по
-# профилю контракта — docs/reference/deployment.md § Контракт образа.
+# Приёмка собранного образа кабинета до тега и push: состав образа, запуск по профилю контракта и
+# значения env по ключам — docs/reference/deployment.md § Контракт образа.
 # Использование: pnpm accept:image <image> [port]
 set -u
 
@@ -10,8 +10,12 @@ NAME=spa-accept-$$
 BASE=http://127.0.0.1:$PORT
 # Профиль запуска контракта: корень только для чтения, запись — в tmpfs /tmp, без capabilities.
 HARD="--read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges"
+# Ключи env контракта: ровно они попадают в config.js.
+KEYS="SENTRY_DSN SENTRY_ENVIRONMENT RELEASE"
 # Старт nginx — доли секунды; дольше — контейнер не поднялся.
 UP_S=15
+# Отказ на значении вне формата — до старта nginx, за доли секунды.
+REFUSE_S=10
 # Первая проба HEALTHCHECK — через секунду после старта (--start-interval, Docker Engine ≥ 25).
 HEALTHY_S=35
 # Сигнал остановки доходит до nginx — выход за доли секунды; если его съел входной скрипт, docker
@@ -24,16 +28,19 @@ if [ -z "$IMAGE" ]; then
 fi
 
 fails=0
+# printf, а не echo: echo в dash разворачивает обратную косую черту в подписях значений.
 fail() {
-  echo "  ✗ $1"
+  printf '  ✗ %s\n' "$1"
   fails=$((fails + 1))
 }
-ok() { echo "  ✓ $1"; }
+ok() { printf '  ✓ %s\n' "$1"; }
 
 cleanup() { docker rm -f "$NAME" >/dev/null 2>&1 || true; }
-trap cleanup EXIT INT TERM
+trap cleanup EXIT
+trap 'exit 130' INT TERM
 
 label() { docker image inspect -f "{{index .Config.Labels \"$1\"}}" "$IMAGE"; }
+state() { docker inspect -f "{{.State.$1}}" "$NAME" 2>/dev/null; }
 # Миллисекунды — от Node: у date в macOS нет %N.
 now_ms() { node -e 'process.stdout.write(String(Date.now()))'; }
 
@@ -51,8 +58,9 @@ start() {
   return 1
 }
 
-# config_value <ключ> — поле window.__APP_CONFIG__ после исполнения /config.js, как в браузере.
-config_value() {
+# config [ключ] — поле window.__APP_CONFIG__ после исполнения /config.js, как в браузере; без ключа —
+# список полей.
+config() {
   curl -sf "$BASE/config.js" | node -e '
     const vm = require("node:vm")
     let code = ""
@@ -65,9 +73,65 @@ config_value() {
         process.stdout.write(`<config.js не исполняется: ${error.message}>`)
         return
       }
-      const value = window.__APP_CONFIG__?.[process.argv[1]]
-      process.stdout.write(value === undefined ? "<нет ключа>" : String(value))
-    })' "$1"
+      const config = window.__APP_CONFIG__ ?? {}
+      const key = process.argv[1]
+      if (!key) process.stdout.write(Object.keys(config).join(" "))
+      else process.stdout.write(key in config ? String(config[key]) : "<нет ключа>")
+    })' "${1:-}"
+}
+
+# take <ключ> <значение> [подпись] — значение по формату: контейнер в профиле контракта стартует, и
+# значение доходит до window.__APP_CONFIG__ как есть.
+take() {
+  shown=${3:-$2}
+  # shellcheck disable=SC2086
+  if ! start $HARD -e "$1=$2"; then
+    fail "$1 «$shown» → контейнер не поднялся"
+    return
+  fi
+  got=$(config "$1")
+  [ "$got" = "$2" ] && ok "$1 «$shown» → старт, в конфиге как есть" || fail "$1 «$shown» → в конфиге «$got»"
+}
+
+# refuse <ключ> <значение> [подпись] — значение вне формата: контейнер выходит с кодом ≠ 0, не ответив ни
+# на один запрос, и лог называет ключ.
+refuse() {
+  shown=${3:-$2}
+  cleanup
+  # shellcheck disable=SC2086
+  docker run -d --name "$NAME" -p "127.0.0.1:$PORT:8080" $HARD -e "$1=$2" "$IMAGE" >/dev/null || {
+    fail "$1 «$shown» → docker run не создал контейнер"
+    return
+  }
+  answered=no
+  i=0
+  while [ "$(state Running)" = true ] && [ "$i" -lt $((REFUSE_S * 4)) ]; do
+    curl -sf -o /dev/null "$BASE/healthz" 2>/dev/null && answered=yes
+    i=$((i + 1))
+    sleep 0.25
+  done
+  code=$(state ExitCode)
+  if [ "$(state Running)" = true ] || [ "$answered" = yes ]; then
+    fail "$1 «$shown» → контейнер поднялся, ждали отказа"
+  elif [ "$code" = 0 ]; then
+    fail "$1 «$shown» → выход с кодом 0, ждали отказа"
+  elif docker logs "$NAME" 2>&1 | grep -q "$1"; then
+    ok "$1 «$shown» → отказ до старта: код $code, лог называет ключ"
+  else
+    fail "$1 «$shown» → код $code, но лог не называет $1"
+  fi
+}
+
+# ignore <ключ> <значение> — ключ не из контракта: контейнер стартует, в конфиг ключ не попадает.
+ignore() {
+  # shellcheck disable=SC2086
+  if ! start $HARD -e "$1=$2"; then
+    fail "$1 «$2» → контейнер не поднялся"
+    return
+  fi
+  got=$(config "$1")
+  [ "$got" = "<нет ключа>" ] && ok "$1 «$2» → не ключ образа: старт, в конфиге ключа нет" ||
+    fail "$1 «$2» → в конфиге «$got»"
 }
 
 echo "== образ =="
@@ -126,7 +190,7 @@ fi
 i=0
 health=
 while [ "$i" -lt $((HEALTHY_S * 4)) ]; do
-  health=$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{end}}' "$NAME" 2>/dev/null)
+  health=$(state 'Health.Status')
   [ "$health" = healthy ] && break
   i=$((i + 1))
   sleep 0.25
@@ -148,14 +212,21 @@ for hex in $(docker exec "$NAME" sh -c 'cat /proc/net/tcp /proc/net/tcp6 2>/dev/
 done
 [ "$ports" = " 8080" ] && ok "слушает только 8080" || fail "слушает порты:${ports:- никаких} — ждали только 8080"
 
-release=$(config_value RELEASE)
-[ "$release" = "$version" ] && ok "RELEASE конфига — версия образа" ||
-  fail "RELEASE конфига «$release» ≠ версии образа «$version»"
+keys=$(config)
+[ "$keys" = "$KEYS" ] && ok "в конфиге — ровно ключи контракта: $KEYS" || fail "ключи конфига «$keys» ≠ «$KEYS»"
+dsn=$(config SENTRY_DSN)
+environment=$(config SENTRY_ENVIRONMENT)
+release=$(config RELEASE)
+if [ -z "$dsn" ] && [ "$environment" = production ] && [ "$release" = "$version" ]; then
+  ok "умолчания: SENTRY_DSN пуст, SENTRY_ENVIRONMENT production, RELEASE — версия образа"
+else
+  fail "умолчания конфига: SENTRY_DSN «$dsn», SENTRY_ENVIRONMENT «$environment», RELEASE «$release» (версия «$version»)"
+fi
 
 start_ms=$(now_ms)
 docker stop -t 10 "$NAME" >/dev/null 2>&1
 ms=$(($(now_ms) - start_ms))
-code=$(docker inspect -f '{{.State.ExitCode}}' "$NAME" 2>/dev/null)
+code=$(state ExitCode)
 if [ "$code" = 0 ] && [ "$ms" -lt $((STOP_S * 1000)) ]; then
   ok "остановка: сигнал дошёл до nginx, выход 0 за $ms мс"
 else
@@ -164,6 +235,34 @@ fi
 
 echo "== запуск без профиля =="
 start && ok "/healthz → 200 и без --read-only и --tmpfs" || fail "без профиля контейнер не ответил на /healthz"
+
+echo "== env: значения по ключам (профиль контракта) =="
+nl='
+'
+take SENTRY_DSN '' 'пусто'
+take SENTRY_DSN 'https://0123456789abcdef@o1.ingest.example.io/42'
+take SENTRY_DSN 'https://k3y@glitchtip.example:8443/7'
+refuse SENTRY_DSN '//evil.example/1' '//evil.example/1: без схемы'
+refuse SENTRY_DSN 'http://k3y@o1.ingest.example.io/42' 'http://…: не https'
+refuse SENTRY_DSN 'https://pub:secret@o1.ingest.example.io/42' 'https://pub:secret@…: секрет в DSN'
+refuse SENTRY_DSN '</script><script>alert(1)</script>'
+refuse SENTRY_DSN 'https://k3y@o1.ingest.example.io/42"; window.__pwned = "yes"; "' 'DSN"; window.__pwned = …'
+take SENTRY_ENVIRONMENT 'staging'
+take SENTRY_ENVIRONMENT 'prod-eu.2_b'
+refuse SENTRY_ENVIRONMENT '' 'пусто'
+refuse SENTRY_ENVIRONMENT 'prod uction' 'prod uction: пробел'
+refuse SENTRY_ENVIRONMENT "prod${nl}x" 'prod⏎x: перевод строки'
+refuse SENTRY_ENVIRONMENT '$(id)'
+take RELEASE 'v1.2.3'
+take RELEASE 'v1.2.3-rc.1+build.7'
+refuse RELEASE '' 'пусто'
+refuse RELEASE 'v1.0 "beta"'
+refuse RELEASE "line1${nl}line2" 'line1⏎line2'
+refuse RELEASE 'C:\new\table' 'C:\new\table: обратная косая черта'
+refuse RELEASE '$(id)`whoami`'
+refuse RELEASE 'v1", "PWNED": (window.__pwned = "yes"), "Z": "' 'v1", "PWNED": (…), …: выражение JS'
+ignore API_MODE mock
+ignore API_BASE_URL '//evil.example/api'
 
 echo
 if [ "$fails" -gt 0 ]; then
