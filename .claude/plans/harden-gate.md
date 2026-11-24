@@ -139,7 +139,7 @@ blocked-by: —
   клиента и обёрток, секрет строкой, `export *`, default export и имя файла, `it.only`, `skip` и `todo`, ручная
   мемоизация, UI-киты, `console.log`, `!`, `any` (ENF-08, ENF-09, ENF-10, ENF-11, UIX-14)
   - Проверка: `driver.sh --only V07,V12,V16,V18,V19,V20,V21,V30,V31,V35,V38,V44` → пойманы названным правилом · Закрывает: AC2 · Зависит от: S7
-  - Сделано: правила — error в `biome.jsonc` и плагинах; 12 из 12, V13 и P20–P25 пойманы Biome (`M/harden-gate/C*/`)
+  - Сделано: правила — error в `biome.jsonc` и плагинах; 12 из 12, V13, P20–P25 и P27 пойманы (`M/harden-gate/C*/`)
 - [x] **S9** — FSD-граф держат Steiger и одно правило на реэкспорт: удалены `eslint-plugin-boundaries` (не
   срабатывает ни на одной форме) и `no-restricted-imports` на deep-импорт (дубль Steiger
   `no-public-api-sidestep`); реэкспорт — только из своего каталога или пакета (ENF-05; V52)
@@ -248,7 +248,7 @@ blocked-by: —
 - Свои синтаксические правила — плагины GritQL в `biome-plugins/`; `noSecrets` в тестах — off: детектор энтропии
   принимает русское имя теста за ключ. Нарушение судится во всех формах: сеть и хранилище через `window`,
   `globalThis` и `self` — плагин рядом с `noRestrictedGlobals`; пропуск теста в любом месте цепочки — плагин, а не
-  `noSkippedTests`; `react` — только по именам: `React.useMemo` идёт мимо запрета имён.
+  `noSkippedTests`, из тела (`ctx.skip()`) — ошибка теста (`vitest.setup.ts`); `react` — только по именам.
 - Контуры типов — `tsconfig.json` со ссылками на app, test и node; тестам типы Node не видны: они идут в
   happy-dom, как браузер. Ссылки сборка образа читает все — `tsconfig.*.json` в `.dockerignore` (без них образ
   не собирается). Приведение типа ESLint запрещает коду кабинета, mock-слой и тесты вне правила.
@@ -297,4 +297,4 @@ blocked-by: —
 
 ## Где мы сейчас
 Этапы A и B приняты и влиты в `main`; AC1 и AC4 подтверждены. Этап C (S7–S11) сделан, валидатор — FAIL
-(`M/validation-harden-gate-C.md`); фиксы: B1–B4, неблокирующие 1–4 закрыты. Дальше — 6; перепроверка; этап D.
+(`M/validation-harden-gate-C.md`); фиксы: B1–B4, неблокирующие 1–4 и 6 закрыты. Дальше — перепроверка, этап D.
