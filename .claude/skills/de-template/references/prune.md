@@ -64,7 +64,7 @@
 ## После prune
 
 ```bash
-pnpm steiger         # должно быть зелёным — нет insignificant-slice
+pnpm steiger         # слои, public API и сегменты своих слайсов
 pnpm typecheck       # нет битых импортов
 pnpm test            # тесты собственных слайсов проходят
 pnpm mutate:check    # якоря блоков мутаций — на месте

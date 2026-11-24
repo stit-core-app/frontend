@@ -20,6 +20,9 @@ export default tseslint.config(
       'public/config.js',
     ],
   },
+  // Правило выключается только блоком этого файла — с причиной. Комментарий-директива в коде не
+  // действует, а её предупреждение роняет `pnpm lint` (`--max-warnings 0`).
+  { linterOptions: { noInlineConfig: true } },
   js.configs.recommended,
   ...tseslint.configs.recommendedTypeChecked,
   {
@@ -59,6 +62,16 @@ export default tseslint.config(
       '@typescript-eslint/no-unused-vars': [
         'error',
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+      ],
+      // Подавление в коде — ошибка: директивы TypeScript, Biome и покрытия. Комментарии GritQL-плагинам
+      // Biome не видны, поэтому его директивы судит это правило.
+      '@typescript-eslint/ban-ts-comment': [
+        'error',
+        { 'ts-expect-error': true, 'ts-ignore': true, 'ts-nocheck': true },
+      ],
+      'no-warning-comments': [
+        'error',
+        { terms: ['biome-ignore', 'v8 ignore', 'c8 ignore', 'istanbul ignore'], location: 'start' },
       ],
       'boundaries/element-types': [
         'error',

@@ -111,6 +111,6 @@ export function <slug>Handlers(db: DB) {
 - `pnpm lint` — формат и правила в порядке
 
 Линтеры держат канон: сегменты по назначению (`components/`, `hooks/`, `utils/`,
-`types/` — группировка по типу, Steiger `no-reserved-folder-names`), импорт из
-соседнего слайса того же слоя запрещён, слайс «на будущее» не заводится (Steiger
-`insignificant-slice`).
+`types/` — группировка по типу, Steiger `segments-by-purpose`), импорт из
+соседнего слайса того же слоя запрещён. Слайс «на будущее» не заводится: правило
+Steiger `insignificant-slice` выключено — учебные слайсы эталона нарушают его по природе.

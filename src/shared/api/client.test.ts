@@ -8,7 +8,6 @@ const server = setupServer()
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
 afterEach(() => {
   server.resetHandlers()
-  // biome-ignore lint/suspicious/noDocumentCookie: тест чистит cookie документа happy-dom
   document.cookie = 'csrf_token=; Max-Age=0'
 })
 afterAll(() => server.close())
@@ -49,7 +48,6 @@ describe('apiClient', () => {
   it.each(['post', 'put', 'patch', 'delete'] as const)(
     '%s несёт CSRF-токен из cookie в заголовке X-CSRF-Token',
     async (method) => {
-      // biome-ignore lint/suspicious/noDocumentCookie: cookie документа — вход клиента
       document.cookie = 'csrf_token=t0ken'
       const seen = capture(method, '/api/v1/items')
 
@@ -63,8 +61,6 @@ describe('apiClient', () => {
     const withoutCookie = capture('post', '/api/v1/items')
     await apiClient.post('/v1/items')
     expect(withoutCookie.request?.headers.has('X-CSRF-Token')).toBe(false)
-
-    // biome-ignore lint/suspicious/noDocumentCookie: cookie документа — вход клиента
     document.cookie = 'csrf_token=t0ken'
     const read = capture('get', '/api/v1/items')
     await apiClient.get('/v1/items')

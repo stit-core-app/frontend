@@ -33,9 +33,7 @@ blocked-by: —
 - **Что известно** (пробы к плану): Biome 2.5.7 плагином GritQL ловит реэкспорт из чужого слайса по алиасу и
   относительным путём; `pnpm install --frozen-lockfile --lockfile-only --offline` сверяет lock с `package.json` за
   0,3 с и дерево не меняет; `noSkippedTests` Biome ловит `describe.skip`, `it.skip` и `xit`, но не `todo`, а V31
-  гейт ловит случайно — `describe.skip` снимает все тесты `invariant`, и ветки падают ниже порога. Комментарий в
-  `biome.json` — ошибка разбора, их принимает `biome.jsonc`; `noDocumentCookie` ловит запись `document.cookie` в
-  любой форме — три `biome-ignore` в `client.test.ts` и предупреждение в `scenarios/index.ts` снимает блок конфига S7.
+  гейт ловит случайно — `describe.skip` снимает все тесты `invariant`, и ветки падают ниже порога.
 - **Границы.** Трек `harden-runtime` (образ и выпуск): этап A влит в `main`, этап B идёт после этой фазы; его файлы —
   `docker/`, `.dockerignore`, `.claude/skills/release/`, `docs/reference/deployment.md`, `SECURITY.md`,
   `scripts/accept-image.sh`, `scripts/release.sh`, скрипт `prepare`; новый вход сборки образа — строкой в
@@ -135,12 +133,15 @@ blocked-by: —
   - Сделано: `test:e2e` — последний шаг гейта, быстрый старт ставит Chromium; `driver.sh --only V55` → поймано
 
 ### Этап C — правила в машину
-- [ ] **S7** — Ноль предупреждений и ни одного подавления в коде — директив линтеров и покрытия (`v8 ignore`):
+- [x] **S7** — Ноль предупреждений и ни одного подавления в коде — директив линтеров и покрытия (`v8 ignore`):
   `biome check --error-on-warnings`, `eslint --max-warnings 0`, `noInlineConfig`, у Steiger нет warn-правил
   (`insignificant-slice` — off, `excessive-slicing` — error); исключение из правила — блок конфига с причиной;
   база без предупреждений; сняты дубли шагов — `format:check` (его делает `biome check`) и `tsc -b` в `build`
   (его делает `typecheck`) (ENF-08, ENF-21; V15)
   - Проверка: `pnpm check` → ни одного предупреждения; `driver.sh --only V13,V14,V15` → пойманы · Закрывает: AC2 · Зависит от: S3
+  - Сделано: флаги ноля предупреждений в `lint`; директивы — ESLint (`noInlineConfig`, `ban-ts-comment` всех форм,
+    `no-warning-comments`); `biome.jsonc` с блоком `noDocumentCookie`; Steiger без warn; `format:check`, `tsc -b`
+    сняты. Гейт — ни одного предупреждения; V13–V15 пойманы (`M/harden-gate/C/enf-S7/`); пробы директив — 6 из 6
 - [ ] **S8** — Синтаксические правила — в Biome уровнем error, один судья на правило: `fetch` и хранилище мимо
   клиента и обёрток, секрет строкой, `export *`, default export и имя файла, `it.only`, `skip` и `todo`, ручная
   мемоизация, UI-киты, `console.log`, `!`, `any` (ENF-08, ENF-09, ENF-10, ENF-11, UIX-14)
@@ -250,7 +251,10 @@ blocked-by: —
   «только из своего каталога или пакета», оно закрывает и алиас, и относительный путь.
 - `insignificant-slice` — off до нового эталона: слайсы эталона нарушают его по природе, а предупреждений в гейте
   нет; P5 решает заново на страницах-слайсах.
-- Подавление в коде не действует: исключение из правила — блок `biome.json` или `eslint.config.js` с причиной.
+- Подавление в коде не действует: исключение из правила — блок `biome.jsonc` или `eslint.config.js` с причиной
+  рядом (решение дирижёра: в `biome.json` комментарий — ошибка разбора). Директивы судит ESLint — `noInlineConfig`,
+  `ban-ts-comment` всех форм, `no-warning-comments` для Biome и покрытия: GritQL комментарии не видит; `noTsIgnore`
+  Biome — off. Директиву Biome в CSS и JSON ESLint не читает. `build` — `vite build`: типы судит `typecheck`.
 - `check` остаётся цепочкой `&&` из скриптов pnpm: её читает человек и разворачивает драйвер аудита; параллельного
   раннера нет. Порядок — от дешёвых шагов к дорогим: `plan:check`, `deps:check`, `gen:check`, `mutate:check`,
   `typecheck`, `lint`, `test`, `steiger`, `check:gate`, `build`, `size`, `test:e2e`.
@@ -269,7 +273,8 @@ blocked-by: —
 ## Handoff
 - Трек `harden-runtime`, этап B: `pnpm mutate --strict` в скрипте релиза (TST-09), сверка runtime-ключей env со
   схемой `shared/config` (V29), `prepare` вне git, версии тестового контура (STK-08), knip (V45), бюджет по
-  замыканию и защита лимитов (V36, V37, V46), `engine-strict`; строки матрицы вернуть в `fail` с именем правила.
+  замыканию и защита лимитов (V36, V37, V46), `engine-strict`; строки матрицы вернуть в `fail` с именем правила;
+  `.dockerignore` и `deployment.md`: `vitest.setup.ts` — не вход сборки, `tsc -b` в `build` нет.
 - P3 `backend-contract`: API-заглушку дыма заменить заглушкой по спеке; mock-ручки — id и форма ошибок.
 - P4 `ui-foundation`: V10, V11, V22, V24, V51 — в `fail` с именем правила; исключение Base UI в запрете UI-китов.
 - P5 `reference-cabinet`: тесты, сценарии дыма и блоки мутаций `todo` и `profile` заменить набором нового эталона;
@@ -279,7 +284,6 @@ blocked-by: —
 
 ## Где мы сейчас
 Этапы A и B приняты валидатором (`M/validation-harden-gate-A.md`, `M/validation-harden-gate-B.md`) и влиты в `main`;
-AC1 и AC4 подтверждены. Идёт этап C (S7–S11) — правила в машину; хвосты приёмки A и B закрыты: запрос без
-обработчика роняет свой тест после очистки Testing Library, рецепт rule — готовый тест, в rule § Мутации — как
-обрывать прогон, у упавшей попытки дыма — трасса, таймаут теста дыма — 15 с, план ужат до 300 строк. Следующий
-шаг — S7: ноль предупреждений и ни одного подавления в коде.
+AC1 и AC4 подтверждены. Идёт этап C (S7–S11) — правила в машину: хвосты приёмки A и B закрыты, S7 сделан — гейт
+без единого предупреждения, директива подавления в коде — ошибка `pnpm lint`, конфиг Biome — `biome.jsonc`.
+Следующий шаг — S8: синтаксические правила в Biome уровнем error, один судья на правило.

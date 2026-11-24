@@ -29,7 +29,7 @@ app → pages → widgets → features → entities → shared
 | `index.ts` | **обязательный** public API |
 
 **Запрещены** сегменты `components/`, `hooks/`, `utils/`, `types/` — это
-группировка по типу. Steiger ловит как `no-reserved-folder-names`.
+группировка по типу. Steiger ловит как `segments-by-purpose`.
 
 ## Public API
 
@@ -62,8 +62,9 @@ app → pages → widgets → features → entities → shared
 ## Pages-first
 
 При новой функциональности — начинаем с `pages/<slug>.tsx`. Выносим в
-widget/feature **только когда** реально переиспользуется. Steiger ловит
-`insignificant-slice` (widget с 1 референсом).
+widget/feature **только когда** реально переиспользуется: слайс с одной ссылкой
+сливается с местом использования. Правило Steiger `insignificant-slice`
+выключено — учебные слайсы эталона нарушают его по природе.
 
 ## UI-компоненты
 

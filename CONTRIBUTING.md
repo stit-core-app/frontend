@@ -62,7 +62,8 @@ pnpm check    # гейт: состав — CLAUDE.md § Гейт
 ## Стиль
 
 Спокойно и по делу, без хайпа. **Biome formatter** + **ESLint flat config**
-обязательны, **TypeScript strict** (без `as any` без явной причины). React Compiler
+обязательны, **TypeScript strict** (без `as any`). Подавлений в коде нет: исключение из правила —
+блок `biome.jsonc` или `eslint.config.js` с причиной (`CLAUDE.md` § Стиль кода). React Compiler
 (`compilationMode: 'infer'`) компилирует компоненты и хуки — без ручных
 `useMemo`/`useCallback`/`memo` кроме обоснованных случаев. Комментарии — только когда
 WHY неочевидно, не пересказ кода.

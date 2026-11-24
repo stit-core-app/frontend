@@ -66,8 +66,20 @@
       },
       "suspicious": {
         "noExplicitAny": "warn",
-        "noConsole": { "level": "warn", "options": { "allow": ["warn", "error", "info"] } }
+        "noConsole": { "level": "warn", "options": { "allow": ["warn", "error", "info"] } },
+        // Директивы в комментариях судит ESLint: ban-ts-comment запрещает все формы, а не одну @ts-ignore.
+        "noTsIgnore": "off"
       }
     }
-  }
+  },
+  // Правило выключается только блоком этого файла — с причиной. Подавление в коде (biome-ignore) — ошибка
+  // `pnpm lint`: его ловит ESLint no-warning-comments.
+  "overrides": [
+    {
+      // Запись document.cookie — вход кода: клиент API читает CSRF-токен из cookie документа, mock-режим ставит
+      // в документ cookie сессии, как сервер. Cookie Store API в happy-dom нет.
+      "includes": ["src/shared/api/client.test.ts", "src/shared/api/mock/scenarios/index.ts"],
+      "linter": { "rules": { "suspicious": { "noDocumentCookie": "off" } } }
+    }
+  ]
 }

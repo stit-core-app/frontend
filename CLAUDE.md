@@ -62,7 +62,7 @@ kind + slug. Артефакты платформы — локальные `docs/
 | команда | что делает |
 |---|---|
 | `pnpm dev` | Vite dev-server, mock-режим по умолчанию |
-| `pnpm build` | typecheck + Vite prod build |
+| `pnpm build` | Vite prod build |
 | `pnpm test` | Vitest с покрытием |
 | `pnpm test:e2e` | браузерный дым Playwright по prod-сборке — после `pnpm build`; шаг гейта |
 | `pnpm mutate` | мутационный прогон по `scripts/mutants.txt`, вне гейта; новая логика — свои блоки тем же коммитом (rule `tests-pipeline`) |
@@ -82,8 +82,7 @@ kind + slug. Артефакты платформы — локальные `docs/
 | `plan:check` | форму планов в `.claude/plans/` |
 | `mutate:check` | якоря спецификации мутаций `scripts/mutants.txt`: «было» каждого блока — на месте в коде |
 | `typecheck` | типы: `src`, `e2e`, конфиги |
-| `lint` | Biome — формат, порядок импортов, правила; ESLint — правила с типами, правила компилятора React, доступность |
-| `format:check` | формат |
+| `lint` | Biome — формат, порядок импортов, правила; ESLint — правила с типами, правила компилятора React, доступность; предупреждение и подавление в коде — ошибка |
 | `test` | Vitest: упавший тест, `.only`, тест без проверки, покрытие ниже порогов `vitest.config.ts` |
 | `steiger` | слои FSD, public API, сегменты |
 | `build` | prod-сборку |
@@ -111,7 +110,10 @@ kind + slug. Артефакты платформы — локальные `docs/
 
 - **Biome formatter** + **ESLint flat config** обязательны (`pnpm lint`)
 - **TypeScript strict** (`verbatimModuleSyntax`, `noUncheckedIndexedAccess`, …) —
-  без `as any` без явной причины
+  без `as any`
+- **Подавлений в коде нет**: директива линтера, TypeScript или покрытия (`eslint-disable`,
+  `biome-ignore`, `@ts-expect-error`, `v8 ignore`) — ошибка `pnpm lint`; исключение из
+  правила — блок `biome.jsonc` или `eslint.config.js` с причиной
 - **React Compiler 1.0** (`compilationMode: infer`) — код пишется без ручных
   `useMemo`/`useCallback`/`memo` кроме обоснованных случаев (compiler-правила
   `eslint-plugin-react-hooks` ловят нарушения Rules of React)

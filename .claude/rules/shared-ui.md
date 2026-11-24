@@ -34,7 +34,7 @@ Tailwind-утилиты и CSS-переменные из `src/app/styles/index.c
 | семантические токены, темы (`data-scheme`) | `src/app/styles/index.css` |
 
 Pages-first: компонент рождается локально в слайсе и поднимается в `shared/ui/`
-**только** при реальном переиспользовании (Steiger ловит `insignificant-slice`).
+**только** при реальном переиспользовании.
 
 ## Гранулярность shared/ui
 

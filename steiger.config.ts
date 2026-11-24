@@ -1,23 +1,15 @@
 import fsd from '@feature-sliced/steiger-plugin'
 import { defineConfig } from 'steiger'
 
+// Правила recommended — ошибки: у Steiger предупреждение не роняет гейт, поэтому правило либо error, либо off.
 export default defineConfig([
   ...fsd.configs.recommended,
   {
-    rules: {
-      'fsd/forbidden-imports': 'error',
-      'fsd/no-public-api-sidestep': 'error',
-      'fsd/public-api': 'error',
-      'fsd/insignificant-slice': 'warn',
-      'fsd/excessive-slicing': 'warn',
-      'fsd/ambiguous-slice-names': 'error',
-      'fsd/inconsistent-naming': 'error',
-      'fsd/no-segmentless-slices': 'error',
-      'fsd/no-reserved-folder-names': 'error',
-      'fsd/typo-in-layer-name': 'error',
-    },
+    // Слайсы эталона — учебные образцы с одной ссылкой каждый: правило ругало бы их по природе.
+    rules: { 'fsd/insignificant-slice': 'off' },
   },
   {
+    // Сгенерированное дерево маршрутов: его форму задаёт генератор роутера, а не FSD.
     files: ['src/app/router/routeTree.gen.ts'],
     rules: { 'fsd/public-api': 'off' },
   },
