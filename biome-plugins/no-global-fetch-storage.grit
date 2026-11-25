@@ -1,10 +1,17 @@
-// noRestrictedGlobals видит голое имя, а `window.fetch` и `globalThis.localStorage` ходят мимо apiClient и обёрток
-// хранилища так же: обращение через объект глобалов — та же ошибка.
+// noRestrictedGlobals видит голое имя, а `window.fetch`, `globalThis?.localStorage` и `const { fetch } = self`
+// ходят мимо apiClient и обёрток хранилища так же: обращение через объект глобалов — та же ошибка.
 language js
 
-or { `$global.$name`, `$global[$name]` } as $access where {
+or {
+  JsStaticMemberExpression(object = $global, member = $name),
+  JsComputedMemberExpression(object = $global, member = $name),
+  JsVariableDeclarator(id = $name, initializer = JsInitializerClause(expression = $global))
+} as $access where {
   $global <: or { `window`, `globalThis`, `self` },
-  $name <: r"^['\"]?(?:fetch|XMLHttpRequest|localStorage|sessionStorage)['\"]?$",
+  $name <: or {
+    r"^['\"]?(?:fetch|XMLHttpRequest|localStorage|sessionStorage)['\"]?$",
+    r"(?s)^\{.*\b(?:fetch|XMLHttpRequest|localStorage|sessionStorage)\b.*\}$"
+  },
   register_diagnostic(
     span = $access,
     message = "Сеть — через apiClient из @/shared/api, хранилище — через обёртку: через window, globalThis и self — тоже."
