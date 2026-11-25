@@ -1,7 +1,8 @@
 // Гейт на гейт (шаг pnpm check:gate): у каждой проверки гейта — нарушение, которое она обязана поймать, и законная
 // форма, которую обязана пропустить. Линтеры судят .gate-fixtures/{src,e2e,configs} конфигами репо, Vitest —
 // фикстуры .gate-fixtures/tests конфигом репо, скрипты гейта (gen:check, раннер мутаций, pre-push) — сценарии на
-// мини-проектах и мини-репо во временном каталоге, .gitignore — по файлам секретов и локальным конфигам хуков.
+// мини-проектах и мини-репо во временном каталоге, .gitignore — по файлам секретов и локальным конфигам хуков,
+// guard-хук сессии — обходами и обычной работой из .gate-fixtures/guard.json.
 // Найденное сверяется с .gate-fixtures/expected.json до строки: лишнее,
 // недостающее и пустая секция — расхождение. Пороги покрытия — не ниже пола, forbidOnly дыма включён. Иначе
 // ослабленное правило, выключенная проверка прогона или регресс скрипта гейта прошли бы молча: гейт зелёный, а
@@ -404,7 +405,42 @@ async function floors() {
       'e2e/playwright.config.ts: forbidOnly выключен — test.only молча выключил бы остальной дым',
     )
   }
-  return problems
+  return { problems, summary: 'пороги покрытия не ниже пола, forbidOnly дыма включён' }
+}
+
+// Guard-хук Claude Code: обход из guard.json — отказ (код 2: так Claude Code блокирует вызов), обычная работа —
+// пропуск (0); хук подключён в .claude/settings.json — неподключённый не держит ничего.
+async function guard() {
+  const { block = [], allow = [] } = JSON.parse(readFileSync(join(fixtures, 'guard.json'), 'utf8'))
+  const code = async (command) => {
+    const input = JSON.stringify({ tool_name: 'Bash', tool_input: { command } })
+    return (await run('bash', [join(root, '.claude/hooks/guard-bash.sh')], root, { input })).code
+  }
+  const [blocked, allowed] = await Promise.all([
+    Promise.all(block.map(code)),
+    Promise.all(allow.map(code)),
+  ])
+  const problems = [
+    ...block
+      .filter((_, index) => blocked[index] !== 2)
+      .map((command) => `обход не заблокирован: ${JSON.stringify(command)}`),
+    ...allow
+      .filter((_, index) => allowed[index] !== 0)
+      .map((command) => `обычная работа заблокирована: ${JSON.stringify(command)}`),
+  ]
+  if (block.length === 0) problems.push('guard.json без обходов — периметр не проверен')
+  const settings = JSON.parse(readFileSync(join(root, '.claude/settings.json'), 'utf8'))
+  const wired = settings.hooks?.PreToolUse?.some(
+    (entry) =>
+      entry.matcher === 'Bash' &&
+      entry.hooks?.some((hook) => hook.command?.includes('.claude/hooks/guard-bash.sh')),
+  )
+  if (!wired)
+    problems.push('.claude/settings.json: guard-bash.sh не подключён к PreToolUse для Bash')
+  return {
+    problems,
+    summary: `обходов ${block.length} — отказ, обычных команд ${allow.length} — пропуск`,
+  }
 }
 
 function countBy(keys) {
@@ -430,9 +466,9 @@ for (const section of SCRIPTS) want[section] = expected[section] ?? []
 
 const temp = mkdtempSync(join(tmpdir(), 'check-gate-'))
 let found
-let floorProblems
+let direct
 try {
-  const [b, e, s, v, g, m, p, f] = await Promise.all([
+  const [b, e, s, v, g, m, p, f, r] = await Promise.all([
     biome(),
     eslint(),
     steiger(),
@@ -441,6 +477,7 @@ try {
     mutate(temp),
     push(temp),
     floors(),
+    guard(),
   ])
   found = {
     biome: b,
@@ -452,7 +489,7 @@ try {
     push: p,
     ignore: ignore(temp),
   }
-  floorProblems = f
+  direct = { пол: f, guard: r }
 } finally {
   rmSync(temp, { recursive: true, force: true })
 }
@@ -460,12 +497,15 @@ for (const section of SCRIPTS) {
   found[section] = found[section].map((line) => expectedKey(line, want[section]))
 }
 
-let problems = floorProblems.length
-console.info(
-  floorProblems.length === 0
-    ? '✓ пол: пороги покрытия не ниже пола, forbidOnly дыма включён'
-    : `✗ пол:\n${floorProblems.map((line) => `  ✗ ${line}`).join('\n')}`,
-)
+let problems = 0
+for (const [name, { problems: lines, summary }] of Object.entries(direct)) {
+  problems += lines.length
+  console.info(
+    lines.length === 0
+      ? `✓ ${name}: ${summary}`
+      : `✗ ${name}:\n${lines.map((line) => `  ✗ ${line}`).join('\n')}`,
+  )
+}
 for (const section of Object.keys(want)) {
   if (want[section].length === 0) {
     console.error(`✗ ${section}: секция expected.json пуста — гейт на гейт выключен`)

@@ -162,13 +162,18 @@ kind + slug. Артефакты платформы — локальные `docs/
 - Удаление reference-слайсов вручную (это работа `/de-template`)
 - Изменение FSD-структуры (новый слой, переименование сегментов)
 
-Хуки не обходятся: `--no-verify` (как и `--no-gpg-sign`) закрыт deny-правилами
-`.claude/settings.json`, пропустить pre-push `pnpm check` может только сам юзер.
-`.env`, `*.pem`, `*.key` не коммитятся — в них секреты.
+Хуки не обходятся: пропуск pre-push — решение юзера, руками. Из сессии guard-хук
+`.claude/hooks/guard-bash.sh` отказывает `git commit -n`, `--no-veri…`, force-push,
+`core.hooksPath`, переменным lefthook, `lefthook uninstall` и записи в `.git/hooks` и
+`lefthook-local` — и в теле `bash -c "…"`, `eval "…"`, `bash <<EOF`. Это страховка от удобного
+обхода, а не от обфускации: пределы перечислены в шапке хука, сценарии — `.gate-fixtures/guard.json`
+(`pnpm check:gate`); обходы и разрушительные команды закрывают ещё и deny-правила
+`.claude/settings.json`. `.env`, `*.pem`, `*.key` не коммитятся (`.gitignore`, pre-push), инструменты
+Read и Edit к ним закрыты deny, Edit — и к `routeTree.gen.ts`, `.git/hooks`, `lefthook-local`.
 
 ## Долгосрочное знание
 
-Авто-память Claude Code не используется: запись в её каталог закрыта deny-правилом
-`.claude/settings.json`. Не предлагай «сохранить в память» — знание, которое должно
+Авто-память Claude Code не используется: `autoMemoryEnabled: false`, запись в её каталог
+закрыта deny-правилом `.claude/settings.json`. Не предлагай «сохранить в память» — знание, которое должно
 пережить сессию, записывается в репо: `CLAUDE.md`, `.claude/rules/`, `state/`
 скиллов, `docs/`.

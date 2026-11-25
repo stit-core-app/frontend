@@ -10,7 +10,8 @@
 ├─ skills/           # процедуры (smartdev, plan, init-service, stack-deep-dive, de-template, scaffold, release)
 ├─ rules/            # правила по темам (forward-only, fsd-architecture, comments…)
 ├─ plans/           # активные планы <slug>.md и backlog.md (skill /plan)
-└─ settings.json     # permissions.deny: publish, обход хуков, разрушительные git-команды, каталог авто-памяти
+├─ hooks/            # guard-bash.sh — PreToolUse(Bash): обходы git-хуков и force-push из сессии — отказ
+└─ settings.json     # deny: обход хуков, разрушительные команды, секреты, сгенерированное, каталог авто-памяти; guard-хук
 ```
 
 ## Скилы
@@ -33,8 +34,8 @@ frontmatter (glob-шаблоны): правило подгружается, ко
 ## Память
 
 Долгосрочное знание — только в репо: `CLAUDE.md`, правила, `state/` скилов,
-`docs/`. Авто-память Claude Code не используется: запись в её каталог закрыта
-deny-правилом `.claude/settings.json`.
+`docs/`. Авто-память Claude Code не используется: `autoMemoryEnabled: false`, запись в её
+каталог закрыта deny-правилом `.claude/settings.json`.
 
 ## Forward-only
 

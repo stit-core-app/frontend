@@ -70,10 +70,12 @@ blocked-by: —
   подряд → 10 зелёных; два прогона разом при занятом 5173 → оба зелёные; `driver.sh --only V55` → поймано
   - Подтверждено: гейт идёт до `test:e2e` и зелёный; ×10 и два разом при занятом 5173 — зелёные
     (`M/harden-gate/e2e-S5/`); `driver.sh --only V55` → поймано (`M/harden-gate/enf-S6/`)
-- [ ] **AC5** — Периметр закрыт: без установленного lefthook хук отказывает; push отклонён, когда ошибка — в
+- [x] **AC5** — Периметр закрыт: без установленного lefthook хук отказывает; push отклонён, когда ошибка — в
   коммите, а исправление — в дереве, когда забыт `git add`, когда в коммите файл ключа или lock-файл не по
   `package.json`; обходы из сессии блокирует guard. Проверка: `M/enforcement/exp/hook-failopen.sh` → код ≠ 0;
   `exp/push-e2e.sh` → в remote не уходит ни A, ни B, ни C; сценарии `pnpm check:gate` → зелёные
+  - Подтверждено: хуки без lefthook — код 1; push-e2e: A, B, C в remote не ушли, в варианте с историей в remote —
+    A2, D, E тоже, зелёный push принят; `check:gate` — pre-push, `.gitignore`, guard 38/30 (`M/harden-gate/D/`)
 - [ ] **AC6** — Гейт проверяет сам себя: негативные фикстуры линтеров совпадают с `expected.json` точно, каждая
   мутация скриптов гейта убита. Проверка: `pnpm check:gate` → зелёный; `pnpm mutate --strict` → блоки `@ gate`
   убиты все
@@ -129,28 +131,24 @@ blocked-by: —
   - Проверка: `pnpm check` → ни одного предупреждения; `driver.sh --only V13,V14,V15` → пойманы · Закрывает: AC2 · Зависит от: S3
   - Сделано: `lint` без предупреждений, info-правила Biome — error, директивы где угодно и через любой пробел судит
     ESLint, Steiger без warn, дубли шагов сняты; V13–V15, P04, P80, P81, Q01–Q05, Q10–Q13 пойманы (`M/harden-gate/C*/`)
-- [x] **S8** — Синтаксические правила — в Biome уровнем error, один судья на правило: `fetch` и хранилище мимо
-  клиента и обёрток, секрет строкой, `export *`, default export и имя файла, `it.only`, `skip` и `todo`, ручная
-  мемоизация, UI-киты, `console.log`, `!`, `any` (ENF-08, ENF-09, ENF-10, ENF-11, UIX-14)
+- [x] **S8** — Синтаксические правила — в Biome уровнем error, один судья на правило: сеть и хранилище мимо клиента,
+  секрет, `export *`, default export и имя файла, `.only`, ручная мемоизация, UI-киты, `console.log`, `!`, `any`
+  (ENF-08, ENF-09, ENF-10, ENF-11, UIX-14)
   - Проверка: `driver.sh --only V07,V12,V16,V18,V19,V20,V21,V30,V31,V35,V38,V44` → пойманы названным правилом · Закрывает: AC2 · Зависит от: S7
   - Сделано: правила — error в `biome.jsonc` и плагинах; пойманы 12 из 12, V13, P20–P29, Q20–Q22 (`M/harden-gate/C*/`)
-- [x] **S9** — FSD-граф держат Steiger и одно правило на реэкспорт: удалены `eslint-plugin-boundaries` (не
-  срабатывает ни на одной форме) и `no-restricted-imports` на deep-импорт (дубль Steiger
-  `no-public-api-sidestep`); реэкспорт — только из своего каталога или пакета (ENF-05; V52)
+- [x] **S9** — FSD-граф держат Steiger и одно правило на реэкспорт: удалены `eslint-plugin-boundaries` и
+  `no-restricted-imports` на deep-импорт; реэкспорт — только из своего каталога или пакета (ENF-05; V52)
   - Проверка: `driver.sh --only V01,V02,V03,V04,V05,V06,V08,V09,V52` → пойманы; реэкспорт вверх относительным путём → `pnpm lint` красный · Закрывает: AC2 · Зависит от: S7
-  - Сделано: `eslint-plugin-boundaries` снят (`pnpm remove`, lock потерял только его ветку), `no-restricted-imports` —
-    тоже; плагин `biome-plugins/reexport-own-dir.grit` по `src/`. 9 из 9 пойманы, `@x`-файл P39 проходит (`C-fix/`)
-- [x] **S10** — Контуры TypeScript и правила с типами: `tsconfig` разведён на app, test и node — Node и глобалы
-  Vitest не видны коду кабинета; `strictImportMetaEnv` и флаги `noImplicitReturns`, `erasableSyntaxOnly`,
-  `noUncheckedSideEffectImports`; приведение ответа API вместо разбора схемой и кнопка без доступного имени — ошибки
-  ESLint (COD-14, TST-11, ENF-09, ENF-10, ENF-14, ENF-21, UIX-14)
+  - Сделано: оба сняты, плагин `reexport-own-dir.grit` по `src/`; 9 из 9 пойманы, `@x`-файл P39 проходит (`C-fix/`)
+- [x] **S10** — Контуры TypeScript и правила с типами: `tsconfig` разведён на app, test и node; `strictImportMetaEnv`
+  и строгие флаги; приведение ответа API вместо разбора схемой и кнопка без доступного имени — ошибки ESLint
+  (COD-14, TST-11, ENF-09, ENF-10, ENF-14, ENF-21, UIX-14)
   - Проверка: `driver.sh --only V25,V29,V41,V43,V53,V54` → пойманы; `pnpm check` → зелёный · Закрывает: AC2 · Зависит от: S7
   - Сделано: `tsconfig.{app,test,node}.json`, `typecheck` — `tsc -b`, флаги и `strictImportMetaEnv`; в ESLint — два
     правила; локаль темы — `LocaleSchema.parse`; имя теста — `*.test.*`. 6 из 6 пойманы (`M/harden-gate/C/enf-S10/`)
-- [x] **S11** — Сгенерированное и lock-файл — первые шаги гейта: `gen:check` сверяет `routeTree.gen.ts` со свежей
-  генерацией и `mockServiceWorker.js` с пакетом и дерево не меняет; сборка и тесты дерево маршрутов не пишут;
-  опции роутера — только в `tsr.config.json`; тест рядом со страницей — не маршрут; `deps:check` сверяет lock с
-  `package.json` (ENF-13, ENF-04, ENF-14, TST-10)
+- [x] **S11** — Сгенерированное и lock-файл — первые шаги гейта: `gen:check` сверяет дерево маршрутов и worker MSW
+  со свежей генерацией и дерево не меняет; опции роутера — только в `tsr.config.json`; тест рядом со страницей — не
+  маршрут; `deps:check` сверяет lock с `package.json` (ENF-13, ENF-04, ENF-14, TST-10)
   - Проверка: `driver.sh --only V28,V32,V33,V34` → пойманы, дерево не изменено; `pnpm check` → `git status --porcelain` пуст · Закрывает: AC2 · Зависит от: S7
   - Сделано: `deps:check` и `gen:check` (`scripts/gen-check.mjs`) — после `plan:check`; плагин роутера — только у
     dev-сервера, опции — `tsr.config.json`. 4 из 4 пойманы, дерево не изменено (`M/harden-gate/C/enf-S11/`)
@@ -173,10 +171,12 @@ blocked-by: —
   - Сделано: хуки и `pre-push.sh` по шагу, 8 сценариев pre-push и 11 путей `.gitignore` — в `check:gate`. В клоне:
     hook-failopen — 3 хука, код 1; pre-commit — 7 из 7 отклонены, формат исправлен; push-e2e — вариант с историей в
     remote: A, A2, B, C, D, E отклонены, зелёный push — 45,5 с, копия снята (`M/harden-gate/D/hooks/`)
-- [ ] **S14** — Сессия агента: deny-набор по образцу корня проекта, хук `guard-bash.sh` (вариант под lefthook) со
+- [x] **S14** — Сессия агента: deny-набор по образцу корня проекта, хук `guard-bash.sh` (вариант под lefthook) со
   сценариями `.gate-fixtures/guard.json` в `check:gate`; запрет чтения секретов и правки `routeTree.gen.ts`,
   `.git/hooks`, `lefthook-local`; `autoMemoryEnabled: false` (ENF-07, ENF-13)
   - Проверка: `pnpm check:gate` → каждый обход из `guard.json` заблокирован, рабочие команды пропущены · Закрывает: AC5 · Зависит от: S12
+  - Сделано: `guard-bash.sh` и `guard.json` — копии сайта, хук подключён в `settings.json`, deny — по образцу корня;
+    `check:gate`: 38 обходов — отказ, 30 команд — пропуск, хук подключён; 5 ослаблений guard → красный
 - [ ] **S15** — `scripts/validate-plan.sh` — версия сайта: план вне модели (подпапка, `.markdown`, `.MD`) —
   ошибка; фикстуры валидатора — в `check:gate` (ENF-19)
   - Проверка: `exp/validate-plan-cases.sh` → 14 случаев, как у сайта; `pnpm plan:check` → OK · Закрывает: AC6 · Зависит от: S12
@@ -296,5 +296,5 @@ blocked-by: —
   блоки мутаций; `validate-plan.sh` и `guard-bash.sh` сверить с сайтом и бэкендом.
 
 ## Где мы сейчас
-Этапы A и B влиты в `main`, этап C принят перепроверкой; хвосты приёмки C закрыты. Этап D: S12 и S13 сделаны,
-AC1, AC3 и AC4 подтверждены. Дальше — S14: сессия агента, guard и deny.
+Этапы A и B влиты в `main`, этап C принят перепроверкой; хвосты приёмки C закрыты. Этап D: S12–S14 сделаны,
+AC1, AC3–AC5 подтверждены. Дальше — S15: валидатор планов версии сайта.
