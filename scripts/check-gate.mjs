@@ -1,7 +1,7 @@
 // Гейт на гейт (шаг pnpm check:gate): у каждой проверки гейта — нарушение, которое она обязана поймать, и законная
 // форма, которую обязана пропустить. Линтеры судят .gate-fixtures/{src,e2e,configs} конфигами репо, Vitest —
-// фикстуры .gate-fixtures/tests конфигом репо, скрипты гейта (gen:check, раннер мутаций, pre-push) — сценарии на
-// мини-проектах и мини-репо во временном каталоге, .gitignore — по файлам секретов и локальным конфигам хуков,
+// фикстуры .gate-fixtures/tests конфигом репо, скрипты гейта (gen:check, раннер мутаций, pre-push, валидатор
+// планов) — сценарии на мини-проектах и мини-репо, .gitignore — по файлам секретов и локальным конфигам хуков,
 // guard-хук сессии — обходами и обычной работой из .gate-fixtures/guard.json.
 // Найденное сверяется с .gate-fixtures/expected.json до строки: лишнее,
 // недостающее и пустая секция — расхождение. Пороги покрытия — не ниже пола, forbidOnly дыма включён. Иначе
@@ -408,6 +408,41 @@ async function floors() {
   return { problems, summary: 'пороги покрытия не ниже пола, forbidOnly дыма включён' }
 }
 
+// Валидатор планов — на мини-репо .gate-fixtures/plans: проверка (каждая ошибка формы и план вне модели), сводка
+// для /smartdev и Handoff для /release; без backlog.md — отказ. Git не поднимается выше каталога сценария: корень
+// валидатор берёт из git.
+async function plans(temp) {
+  const validate = async (name, dir, args = []) => {
+    const { code, stdout } = await run(
+      'bash',
+      [join(root, 'scripts/validate-plan.sh'), ...args],
+      dir,
+      {
+        env: { ...process.env, GIT_CEILING_DIRECTORIES: dirname(dir) },
+      },
+    )
+    return [
+      `${name}: код ${code}`,
+      ...stdout
+        .split('\n')
+        .filter(Boolean)
+        .map((line) => `${name}: ${line}`),
+    ]
+  }
+  const fixture = join(fixtures, 'plans')
+  const bare = join(temp, 'plans', 'repo')
+  const valid = '.claude/plans/add-settings.md'
+  mkdirSync(dirname(join(bare, valid)), { recursive: true })
+  cpSync(join(fixture, valid), join(bare, valid))
+  const runs = await Promise.all([
+    validate('проверка', fixture),
+    validate('сводка', fixture, ['--summary']),
+    validate('handoff', fixture, ['--handoff']),
+    validate('без backlog.md', bare),
+  ])
+  return runs.flat()
+}
+
 // Guard-хук Claude Code: обход из guard.json — отказ (код 2: так Claude Code блокирует вызов), обычная работа —
 // пропуск (0); хук подключён в .claude/settings.json — неподключённый не держит ничего.
 async function guard() {
@@ -461,14 +496,14 @@ for (const tool of LINTERS) {
     Array.from({ length: count }, () => `${file}  ${rule}`),
   )
 }
-const SCRIPTS = ['vitest', 'gen', 'mutate', 'push', 'ignore']
+const SCRIPTS = ['vitest', 'gen', 'mutate', 'push', 'ignore', 'plans']
 for (const section of SCRIPTS) want[section] = expected[section] ?? []
 
 const temp = mkdtempSync(join(tmpdir(), 'check-gate-'))
 let found
 let direct
 try {
-  const [b, e, s, v, g, m, p, f, r] = await Promise.all([
+  const [b, e, s, v, g, m, p, l, f, r] = await Promise.all([
     biome(),
     eslint(),
     steiger(),
@@ -476,6 +511,7 @@ try {
     gen(temp),
     mutate(temp),
     push(temp),
+    plans(temp),
     floors(),
     guard(),
   ])
@@ -488,6 +524,7 @@ try {
     mutate: m,
     push: p,
     ignore: ignore(temp),
+    plans: l,
   }
   direct = { пол: f, guard: r }
 } finally {
