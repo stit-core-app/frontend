@@ -563,6 +563,36 @@ lefthook.yml
 +     check:
 +       run: bash scripts/pre-push.sh
 
+## GC19 hooks — ESLint в pre-commit судит только src: дым, скрипты и конфиги уходят в коммит без него
+@ gate
+lefthook.yml
+-       glob: "*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"
++       glob: "src/**/*.{ts,tsx}"
+
+## GC20 config — .tsx выпал из выбора файлов Biome: компоненты не судит ни одно его правило
+@ gate
+biome.jsonc
+-       "**/*.tsx",
+
+## GC21 config — шаг test без покрытия: пороги не читает никто
+@ gate
+package.json
+-     "test": "vitest run --coverage",
++     "test": "vitest run",
+
+## GC22 config — слой features вне объёма покрытия: его код без тестов проходит порог
+@ gate
+vitest.config.ts
+-           'src/**/testing/**',
++           'src/**/testing/**',
++           'src/features/**',
+
+## GC23 config — дым выпал из pnpm check: браузерный путь пользователя не судится
+@ gate
+package.json
+-     "check": "pnpm plan:check && pnpm deps:check && pnpm gen:check && pnpm mutate:check && pnpm typecheck && pnpm lint && pnpm test && pnpm steiger && pnpm check:gate && pnpm build && pnpm size && pnpm test:e2e",
++     "check": "pnpm plan:check && pnpm deps:check && pnpm gen:check && pnpm mutate:check && pnpm typecheck && pnpm lint && pnpm test && pnpm steiger && pnpm check:gate && pnpm build && pnpm size",
+
 ## GC15 config — коду кабинета видны глобалы Node: process и Buffer в браузере падают
 @ gate
 tsconfig.app.json

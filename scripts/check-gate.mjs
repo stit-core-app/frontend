@@ -1,13 +1,14 @@
 // Гейт на гейт (шаг pnpm check:gate): у каждой проверки гейта — нарушение, которое она обязана поймать, и законная
-// форма, которую обязана пропустить. Линтеры судят .gate-fixtures/{src,e2e,configs} конфигами репо, TypeScript —
-// .gate-fixtures/types контурами кабинета и тестов, Vitest — фикстуры .gate-fixtures/tests конфигом репо, скрипты
-// гейта (gen:check, раннер мутаций, валидатор планов) — сценарии на мини-проектах и мини-репо, pre-push — настоящий
-// git push через lefthook в локальный remote, .gitignore — по файлам секретов и локальным конфигам хуков, guard-хук
-// сессии — обходами и обычной работой из guard.json. Найденное сверяется с .gate-fixtures/expected.json до строки:
-// лишнее, недостающее и пустая секция — расхождение. Пороги покрытия — не ниже пола, forbidOnly дыма, pre-commit и
-// commit-msg lefthook.yml — по конфигу. Иначе ослабленное правило, выключенная проверка прогона или регресс скрипта
-// гейта прошли бы молча: гейт зелёный, а держать нечем. Новое правило гейта приходит с нарушением в фикстуре и
-// строкой expected.json тем же коммитом.
+// форма, которую обязана пропустить. Линтеры судят .gate-fixtures/{src,e2e,configs} конфигами репо вместе с выбором
+// файлов (у каждого вида файла — своя находка), TypeScript — .gate-fixtures/types контурами кабинета и тестов,
+// Vitest — фикстуры .gate-fixtures/tests конфигом репо, скрипты гейта (gen:check, раннер мутаций, валидатор планов) —
+// сценарии на мини-проектах и мини-репо, pre-push — настоящий git push через lefthook в локальный remote,
+// .gitignore — по файлам секретов и локальным конфигам хуков, guard-хук сессии — обходами и обычной работой из
+// guard.json. Найденное сверяется с .gate-fixtures/expected.json до строки: лишнее, недостающее и пустая секция —
+// расхождение. Пороги и объём покрытия, forbidOnly дыма, состав и флаги шагов package.json, pre-commit и commit-msg
+// lefthook.yml — по конфигу. Иначе ослабленное правило, выключенная проверка прогона или регресс скрипта гейта прошли
+// бы молча: гейт зелёный, а держать нечем. Новое правило гейта приходит с нарушением в фикстуре и строкой
+// expected.json тем же коммитом.
 import { spawn, spawnSync } from 'node:child_process'
 import {
   appendFileSync,
@@ -29,6 +30,11 @@ const expected = JSON.parse(readFileSync(join(fixtures, 'expected.json'), 'utf8'
 const bin = (name) => join(root, 'node_modules/.bin', name)
 // Пол порогов покрытия (rule tests-pipeline § Покрытие): храповик опускается только с причиной и не ниже него.
 const FLOOR = { statements: 95, branches: 90, functions: 95, lines: 95 }
+// Из объёма покрытия — только поштучные исключения того же раздела rule, каждое с причиной в vitest.config.ts.
+const UNCOVERED = ['src/app/router/routeTree.gen.ts', 'src/app/main.tsx', 'src/**/testing/**']
+// Виды файлов кода: их судят ESLint и покрытие, Biome — ещё JSON и CSS.
+const CODE = ['ts', 'tsx', 'mts', 'cts', 'js', 'jsx', 'mjs', 'cjs']
+const BIOME = [...CODE, 'json', 'jsonc', 'css']
 // Что судят линтеры: код кабинета, дым и конфиг инструмента — те же виды файлов, что в репо.
 const TARGETS = ['src', 'e2e', 'configs']
 
@@ -436,21 +442,65 @@ function ignore(temp) {
   })
 }
 
+// Покрытие и дым — по конфигам: пороги не ниже пола, объём — весь код src без исключений сверх поштучных, у дыма —
+// forbidOnly.
 async function floors() {
   const load = async (path) => (await import(pathToFileURL(join(root, path)).href)).default
-  const thresholds = (await load('vitest.config.ts')).test?.coverage?.thresholds ?? {}
+  const coverage = (await load('vitest.config.ts')).test?.coverage ?? {}
+  const thresholds = coverage.thresholds ?? {}
   const problems = Object.entries(FLOOR)
     .filter(([metric, floor]) => !(thresholds[metric] >= floor))
     .map(
       ([metric, floor]) =>
         `vitest.config.ts: порог ${metric} ${thresholds[metric] ?? 'не задан'} ниже пола ${floor}`,
     )
+  const scope = `src/**/*.{${CODE.join(',')}}`
+  if (coverage.include?.length !== 1 || coverage.include[0] !== scope) {
+    problems.push(
+      `vitest.config.ts: объём покрытия — ${JSON.stringify(coverage.include)}, а не ${scope}`,
+    )
+  }
+  for (const path of coverage.exclude ?? []) {
+    if (!UNCOVERED.includes(path)) {
+      problems.push(`vitest.config.ts: ${path} вне объёма покрытия — не поштучное исключение rule`)
+    }
+  }
   if ((await load('e2e/playwright.config.ts')).forbidOnly !== true) {
     problems.push(
       'e2e/playwright.config.ts: forbidOnly выключен — test.only молча выключил бы остальной дым',
     )
   }
-  return { problems, summary: 'пороги покрытия не ниже пола, forbidOnly дыма включён' }
+  return {
+    problems,
+    summary: 'пороги покрытия не ниже пола, объём — весь src, forbidOnly дыма включён',
+  }
+}
+
+// Шаги гейта — по package.json: scripts.check — ровно шаги таблицы CLAUDE.md § Гейт и в том же порядке (по таблице
+// работает агент), test — с покрытием, lint — без предупреждений: без этих флагов шаг судит меньше.
+function steps() {
+  const { scripts } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+  const chain = scripts.check.split('&&').map((step) => step.trim().replace(/^pnpm /, ''))
+  const doc = readFileSync(join(root, 'CLAUDE.md'), 'utf8')
+  const section = /^### Гейт\n([\s\S]*?)^#/m.exec(doc)?.[1] ?? ''
+  const table = [...section.matchAll(/^\| `([^`]+)` \|/gm)].map(([, step]) => step)
+  const problems = []
+  if (chain.join(' ') !== table.join(' ')) {
+    problems.push(
+      `package.json: шаги check — ${chain.join(', ')}; таблица CLAUDE.md § Гейт — ${table.join(', ')}`,
+    )
+  }
+  const flags = { test: ['--coverage'], lint: ['--error-on-warnings', '--max-warnings 0'] }
+  for (const [step, required] of Object.entries(flags)) {
+    for (const flag of required) {
+      if (!scripts[step]?.includes(flag))
+        problems.push(`package.json: в scripts.${step} нет ${flag}`)
+    }
+  }
+  return {
+    problems,
+    summary: `шаги check — по таблице CLAUDE.md (${chain.length}), test — с покрытием, lint — без предупреждений`,
+  }
 }
 
 // Валидатор планов — на мини-репо .gate-fixtures/plans: проверка (каждая ошибка формы и план вне модели), сводка
@@ -489,7 +539,8 @@ async function plans(temp) {
 }
 
 // Хуки — по lefthook.yml репо без локальных слияний (lefthook dump в мини-репо): хук без lefthook — отказ, pre-commit —
-// последовательно и с каждым шагом, commit-msg — commitlint. pre-push судят сценарии push: настоящим git push.
+// последовательно, с каждым шагом, Biome и ESLint — по тем же видам файлов, что pnpm lint (glob с каталогом или
+// exclude сужают выбор), commit-msg — commitlint. pre-push судят сценарии push: настоящим git push.
 async function hooks(temp) {
   const dir = join(temp, 'hooks')
   mkdirSync(dir)
@@ -498,7 +549,8 @@ async function hooks(temp) {
   const dump = await run(bin('lefthook'), ['dump', '--format=json'], dir, { env: GIT_ENV })
   if (dump.code !== 0) return { problems: [`lefthook dump: ${dump.stderr.trim()}`], summary: '' }
   const config = JSON.parse(dump.stdout)
-  const runs = (hook) => Object.values(config[hook]?.commands ?? {})
+  const step = (hook, text) =>
+    Object.values(config[hook]?.commands ?? {}).find((command) => command.run?.includes(text))
   const problems = []
   if (config.assert_lefthook_installed !== true) {
     problems.push(
@@ -510,17 +562,36 @@ async function hooks(temp) {
       'lefthook.yml: pre-commit параллельно — Biome и ESLint перезапишут правки друг друга',
     )
   }
-  for (const step of ['biome check', 'eslint', 'typecheck', 'steiger', 'validate-plan.sh']) {
-    if (!runs('pre-commit').some((command) => command.run?.includes(step))) {
-      problems.push(`lefthook.yml: в pre-commit нет шага «${step}»`)
+  for (const text of ['biome check', 'eslint', 'typecheck', 'steiger', 'validate-plan.sh']) {
+    if (!step('pre-commit', text)) problems.push(`lefthook.yml: в pre-commit нет шага «${text}»`)
+  }
+  const extensions = (glob) => {
+    const match = /^\*\.(?:\{([\w,]+)\}|(\w+))$/.exec(glob)
+    return match ? (match[1] ?? match[2]).split(',') : []
+  }
+  for (const [text, kinds] of [
+    ['biome check', BIOME],
+    ['eslint', CODE],
+  ]) {
+    const { glob = [], exclude } = step('pre-commit', text) ?? {}
+    const judged = glob.length === 0 ? kinds : glob.flatMap(extensions)
+    const missing = kinds.filter((kind) => !judged.includes(kind)).map((kind) => `.${kind}`)
+    if (missing.length > 0) {
+      problems.push(
+        `lefthook.yml: pre-commit «${text}» с glob ${glob.join(' ')} — мимо него ${missing.join(', ')}`,
+      )
+    }
+    if (exclude !== undefined) {
+      problems.push(`lefthook.yml: у pre-commit «${text}» exclude — файлы мимо pnpm lint`)
     }
   }
-  if (!runs('commit-msg').some((command) => command.run?.includes('commitlint --edit'))) {
+  if (!step('commit-msg', 'commitlint --edit')) {
     problems.push('lefthook.yml: commit-msg не судит сообщение commitlint')
   }
   return {
     problems,
-    summary: 'хук без lefthook — отказ, pre-commit — последовательно, commit-msg — commitlint',
+    summary:
+      'хук без lefthook — отказ, pre-commit — последовательно, по видам файлов pnpm lint, commit-msg — commitlint',
   }
 }
 
@@ -610,7 +681,7 @@ try {
     ignore: ignore(temp),
     plans: l,
   }
-  direct = { пол: f, guard: r, хуки: h }
+  direct = { пол: f, шаги: steps(), guard: r, хуки: h }
 } finally {
   rmSync(temp, { recursive: true, force: true })
 }

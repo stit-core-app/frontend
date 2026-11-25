@@ -1,6 +1,30 @@
 {
   "biome": [
     {
+      "file": "configs/kind.json",
+      "rule": "lint/suspicious/noDuplicateObjectKeys"
+    },
+    {
+      "file": "configs/kind.jsonc",
+      "rule": "lint/suspicious/noDuplicateObjectKeys"
+    },
+    {
+      "file": "configs/kind.mjs",
+      "rule": "lint/suspicious/noConsole"
+    },
+    {
+      "file": "src/shared/lib/kinds/kind.cts",
+      "rule": "lint/suspicious/noConsole"
+    },
+    {
+      "file": "src/shared/lib/kinds/kind.js",
+      "rule": "lint/suspicious/noConsole"
+    },
+    {
+      "file": "src/shared/lib/kinds/kind.jsx",
+      "rule": "lint/suspicious/noConsole"
+    },
+    {
       "file": "configs/size-limit.cjs",
       "rule": "lint/correctness/noUndeclaredVariables"
     },

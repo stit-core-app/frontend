@@ -88,7 +88,7 @@ kind + slug. Артефакты платформы — локальные `docs/
 | `lint` | Biome — формат, порядок импортов, синтаксические правила; ESLint — правила с типами, правила компилятора React, подпись элемента управления, testing-library, директивы в комментариях, мёртвое присваивание, неверное регулярное выражение; предупреждение и подавление в коде — ошибка, кроме директивы Biome в CSS и JSON |
 | `test` | Vitest: упавший тест, `.only`, тест без проверки, тест, который не идёт (пропуск и заглушка в любой форме), покрытие ниже порогов `vitest.config.ts` |
 | `steiger` | слои FSD, public API, сегменты |
-| `check:gate` | гейт на гейт по `.gate-fixtures/`: линтеры, контуры TypeScript, проверки Vitest и сценарии `gen:check`, раннера мутаций, push через lefthook в локальный remote и валидатора планов ловят ровно `expected.json`; guard-хук отказывает каждому обходу `guard.json`; пороги покрытия не ниже пола, `forbidOnly` дыма, pre-commit и commit-msg `lefthook.yml` — по конфигу |
+| `check:gate` | гейт на гейт по `.gate-fixtures/`: линтеры с выбором файлов репо, контуры TypeScript, проверки Vitest и сценарии `gen:check`, раннера мутаций, push через lefthook в локальный remote и валидатора планов ловят ровно `expected.json`; guard-хук отказывает каждому обходу `guard.json`; пороги покрытия не ниже пола и объём — весь `src`, `forbidOnly` дыма, шаги `check` — по этой таблице, `test` — с покрытием, `lint` — без предупреждений, pre-commit и commit-msg `lefthook.yml` — по конфигу |
 | `build` | prod-сборку |
 | `size` | бюджеты размера `.size-limit.cjs` |
 | `test:e2e` | браузерный дым по сборке шага `build`: вход, охрана, задачи после перезагрузки, выход, ошибка сервера, axe в обеих схемах; нужен Chromium Playwright |
@@ -172,8 +172,9 @@ Claim «готово» и коммит — только когда:
 
 ### Сначала спросить
 - Ослабить гейт — выключить или смягчить правило, урезать фикстуры и `expected.json`, понизить пороги, снять блок
-  мутаций (`biome.jsonc`, `eslint.config.js`, `steiger.config.ts`, `tsconfig*.json`, `vitest.config.ts`,
-  `.size-limit.cjs`, `lefthook.yml`, `.lefthook/`, `scripts/`, `.gate-fixtures/`, `.claude/`) — только по явной
+  мутаций, флаг или шаг (`package.json#scripts`, `biome.jsonc`, `biome-plugins/`, `eslint.config.js`,
+  `steiger.config.ts`, `tsconfig*.json`, `vitest.config.ts`, `e2e/playwright.config.ts`, `.size-limit.cjs`,
+  `.commitlintrc.cjs`, `lefthook.yml`, `.lefthook/`, `scripts/`, `.gate-fixtures/`, `.claude/`) — только по явной
   просьбе юзера
 - Правка `docker/*`, `.npmrc`, `package.json#dependencies` без записи в `docs/stack/dependencies.md`
 - Удаление reference-слайсов вручную (это работа `/de-template`)
