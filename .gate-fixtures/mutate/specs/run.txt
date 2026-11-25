@@ -1,0 +1,37 @@
+## K1 sum — вычитает вместо сложения
+@ unit
+src/sum.mjs
+-   return a + b
++   return a - b
+
+## S1 sign — ноль становится отрицательным: теста на sign нет
+@ unit
+src/sum.mjs
+-   return value < 0 ? -1 : 1
++   return value <= 0 ? -1 : 1
+
+## E1 sum — порядок слагаемых
+@ unit
+= от перестановки слагаемых сумма не меняется
+src/sum.mjs
+-   return a + b
++   return b + a
+
+## W1 sum — «=» неверна: тест её убивает
+@ unit
+= будто бы эквивалентная
+src/sum.mjs
+-   return a + b
++   return a + b + 1
+
+## B1 sum — правка не разбирается
+@ unit
+src/sum.mjs
+-   return a + b
++   return a + (
+
+## A1 sum — якорь устарел
+@ unit
+src/sum.mjs
+-   return a % b
++   return a - b

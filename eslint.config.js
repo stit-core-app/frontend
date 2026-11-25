@@ -52,6 +52,7 @@ export default tseslint.config(
       'src/app/router/routeTree.gen.ts',
       'public/mockServiceWorker.js',
       'public/config.js',
+      '.gate-fixtures',
     ],
   },
   // Правило выключается только блоком этого файла — с причиной. Комментарий-директива в коде не

@@ -1,0 +1,4 @@
+## K1 без вида и описания
+@ unit
+src/sum.mjs
+-   return a + b

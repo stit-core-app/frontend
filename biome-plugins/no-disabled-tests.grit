@@ -1,12 +1,12 @@
-// Тест, который не идёт, не проверяет ничего и проходит гейт зелёным: пропуск и заглушка — в любом месте цепочки,
-// `test.skip.each` и `it.concurrent.todo` так же, как `it.skip`.
+// Тест дыма, который не идёт, не проверяет ничего и проходит гейт зелёным: `test.skip`, `test.fixme` и они же у
+// `test.describe` — в любом месте цепочки.
 language js
 
 `$chain.$modifier` as $member where {
-  $modifier <: or { `skip`, `todo`, `skipIf`, `runIf`, `fixme` },
-  $chain <: r"^(?:it|test|describe|suite)(?:\.\w+)*$",
+  $modifier <: or { `skip`, `fixme` },
+  $chain <: r"^test(?:\.\w+)*$",
   register_diagnostic(
     span = $member,
-    message = "Тест не идёт: .skip, .todo, .skipIf, .runIf и .fixme проходят гейт зелёными — напиши тест или убери его."
+    message = "Тест не идёт: test.skip и test.fixme проходят гейт зелёными — напиши проверку или убери тест."
   )
 }

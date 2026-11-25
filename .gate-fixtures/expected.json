@@ -1,0 +1,344 @@
+{
+  "biome": [
+    {
+      "file": "configs/size-limit.cjs",
+      "rule": "lint/correctness/noUndeclaredVariables"
+    },
+    {
+      "file": "e2e/smoke.spec.ts",
+      "rule": "plugin: Тест не идёт",
+      "count": 3
+    },
+    {
+      "file": "src/app/styles/index.css",
+      "rule": "lint/complexity/noImportantStyles"
+    },
+    {
+      "file": "src/entities/session/lib/reexport.ts",
+      "rule": "lint/performance/noReExportAll"
+    },
+    {
+      "file": "src/entities/session/lib/reexport.ts",
+      "rule": "plugin: Реэкспорт — только из своего каталога или пакета, у @x-файла сущности — из своего слайса",
+      "count": 4
+    },
+    {
+      "file": "src/entities/todo/api/network.ts",
+      "rule": "lint/complexity/useLiteralKeys"
+    },
+    {
+      "file": "src/entities/todo/api/network.ts",
+      "rule": "lint/style/noRestrictedGlobals",
+      "count": 4
+    },
+    {
+      "file": "src/entities/todo/api/network.ts",
+      "rule": "plugin: Сеть — через apiClient из @/shared/api, хранилище — через обёртку",
+      "count": 7
+    },
+    {
+      "file": "src/entities/todo/api/raw.mts",
+      "rule": "lint/style/noRestrictedGlobals",
+      "count": 2
+    },
+    {
+      "file": "src/entities/todo/api/raw.mts",
+      "rule": "lint/suspicious/noConsole"
+    },
+    {
+      "file": "src/entities/todo/lib/barrel.ts",
+      "rule": "lint/performance/noReExportAll",
+      "count": 2
+    },
+    {
+      "file": "src/entities/todo/lib/barrel.ts",
+      "rule": "lint/style/noDefaultExport"
+    },
+    {
+      "file": "src/entities/todo/lib/barrel.ts",
+      "rule": "plugin: Реэкспорт — только из своего каталога или пакета, у @x-файла сущности — из своего слайса",
+      "count": 3
+    },
+    {
+      "file": "src/entities/todo/ui/EnfCard.tsx",
+      "rule": "lint/style/noDefaultExport"
+    },
+    {
+      "file": "src/entities/todo/ui/EnfCard.tsx",
+      "rule": "lint/style/useFilenamingConvention"
+    },
+    {
+      "file": "src/entities/todo/ui/memo.tsx",
+      "rule": "lint/style/noRestrictedImports",
+      "count": 7
+    },
+    {
+      "file": "src/entities/todo/ui/render.tsx",
+      "rule": "lint/correctness/useExhaustiveDependencies"
+    },
+    {
+      "file": "src/entities/todo/ui/render.tsx",
+      "rule": "lint/correctness/useHookAtTopLevel"
+    },
+    {
+      "file": "src/entities/user/@x/session.ts",
+      "rule": "plugin: Реэкспорт — только из своего каталога или пакета, у @x-файла сущности — из своего слайса",
+      "count": 2
+    },
+    {
+      "file": "src/features/auth/@x/todo.ts",
+      "rule": "plugin: Реэкспорт — только из своего каталога или пакета, у @x-файла сущности — из своего слайса"
+    },
+    {
+      "file": "src/shared/lib/console.ts",
+      "rule": "lint/suspicious/noConsole"
+    },
+    {
+      "file": "src/shared/lib/dom.test.tsx",
+      "rule": "lint/suspicious/noFocusedTests"
+    },
+    {
+      "file": "src/shared/lib/format.ts",
+      "rule": "format"
+    },
+    {
+      "file": "src/shared/lib/imports.ts",
+      "rule": "assist/source/organizeImports"
+    },
+    {
+      "file": "src/shared/lib/info.tsx",
+      "rule": "lint/complexity/noUselessFragments"
+    },
+    {
+      "file": "src/shared/lib/info.tsx",
+      "rule": "lint/correctness/useParseIntRadix"
+    },
+    {
+      "file": "src/shared/lib/secret.ts",
+      "rule": "lint/security/noSecrets"
+    },
+    {
+      "file": "src/shared/lib/syntax.ts",
+      "rule": "lint/complexity/useRegexLiterals"
+    },
+    {
+      "file": "src/shared/lib/types.ts",
+      "rule": "lint/style/noNonNullAssertion"
+    },
+    {
+      "file": "src/shared/lib/types.ts",
+      "rule": "lint/suspicious/noExplicitAny"
+    },
+    {
+      "file": "src/shared/ui/kit/index.ts",
+      "rule": "lint/style/noRestrictedImports"
+    },
+    {
+      "file": "src/shared/ui/markup/markup.tsx",
+      "rule": "lint/a11y/useAltText"
+    },
+    {
+      "file": "src/shared/ui/markup/markup.tsx",
+      "rule": "lint/security/noDangerouslySetInnerHtml"
+    }
+  ],
+  "eslint": [
+    {
+      "file": "e2e/smoke.spec.ts",
+      "rule": "local/no-suppression"
+    },
+    {
+      "file": "src/entities/todo/api/assertion.ts",
+      "rule": "@typescript-eslint/no-unsafe-type-assertion"
+    },
+    {
+      "file": "src/entities/todo/ui/render.tsx",
+      "rule": "react-hooks/immutability"
+    },
+    {
+      "file": "src/entities/todo/ui/render.tsx",
+      "rule": "react-hooks/refs",
+      "count": 3
+    },
+    {
+      "file": "src/shared/lib/directives/inline-config.ts",
+      "rule": "@typescript-eslint/no-floating-promises"
+    },
+    {
+      "file": "src/shared/lib/directives/inline-config.ts",
+      "rule": "noInlineConfig",
+      "count": 4
+    },
+    {
+      "file": "src/shared/lib/directives/suppression-all.ts",
+      "rule": "local/no-suppression"
+    },
+    {
+      "file": "src/shared/lib/directives/suppression.ts",
+      "rule": "local/no-suppression",
+      "count": 20
+    },
+    {
+      "file": "src/shared/lib/directives/ts-directive.ts",
+      "rule": "@typescript-eslint/ban-ts-comment",
+      "count": 2
+    },
+    {
+      "file": "src/shared/lib/dom.test.tsx",
+      "rule": "testing-library/no-container"
+    },
+    {
+      "file": "src/shared/lib/dom.test.tsx",
+      "rule": "testing-library/no-node-access"
+    },
+    {
+      "file": "src/shared/lib/legacy.jsx",
+      "rule": "local/no-suppression"
+    },
+    {
+      "file": "src/shared/lib/syntax.ts",
+      "rule": "no-invalid-regexp"
+    },
+    {
+      "file": "src/shared/lib/syntax.ts",
+      "rule": "no-useless-assignment"
+    },
+    {
+      "file": "src/shared/lib/types.ts",
+      "rule": "@typescript-eslint/no-unsafe-member-access"
+    },
+    {
+      "file": "src/shared/lib/types.ts",
+      "rule": "@typescript-eslint/no-unsafe-return"
+    },
+    {
+      "file": "src/shared/lib/types.ts",
+      "rule": "@typescript-eslint/no-unsafe-type-assertion"
+    },
+    {
+      "file": "src/shared/ui/markup/markup.tsx",
+      "rule": "jsx-a11y/control-has-associated-label"
+    }
+  ],
+  "steiger": [
+    {
+      "file": "src/entities/todo/lib/cross.ts",
+      "rule": "fsd/forbidden-imports"
+    },
+    {
+      "file": "src/entities/todo/lib/up-dynamic.ts",
+      "rule": "fsd/forbidden-imports"
+    },
+    {
+      "file": "src/entities/todo/lib/up-relative.ts",
+      "rule": "fsd/forbidden-imports"
+    },
+    {
+      "file": "src/entities/todo/lib/up-type.ts",
+      "rule": "fsd/forbidden-imports"
+    },
+    {
+      "file": "src/entities/todo/lib/up.ts",
+      "rule": "fsd/forbidden-imports"
+    },
+    {
+      "file": "src/features/by-type/hooks",
+      "rule": "fsd/segments-by-purpose"
+    },
+    {
+      "file": "src/features/create/model/create.ts",
+      "rule": "fsd/forbidden-imports"
+    },
+    {
+      "file": "src/features/create/model/create.ts",
+      "rule": "fsd/no-public-api-sidestep"
+    },
+    {
+      "file": "src/features/create/model/cross-relative.ts",
+      "rule": "fsd/forbidden-imports"
+    },
+    {
+      "file": "src/features/create/model/relative.ts",
+      "rule": "fsd/no-public-api-sidestep"
+    },
+    {
+      "file": "src/features/no-api",
+      "rule": "fsd/public-api"
+    },
+    {
+      "file": "src/shared/lib/upward.ts",
+      "rule": "fsd/forbidden-imports"
+    }
+  ],
+  "vitest": [
+    "код 1",
+    "рецепт rule tests-pipeline — дословно",
+    "Тест не идёт: .gate-fixtures/tests/only.test.ts › другой",
+    "Тест не идёт: .gate-fixtures/tests/skip-file.test.ts › файл целиком > внутри",
+    "Тест не идёт: .gate-fixtures/tests/skip.test.ts › цепочка > it.skip",
+    "Тест не идёт: .gate-fixtures/tests/skip.test.ts › цепочка > test.skip.each 1",
+    "Тест не идёт: .gate-fixtures/tests/skip.test.ts › цепочка > it.concurrent.todo",
+    "Тест не идёт: .gate-fixtures/tests/skip.test.ts › цепочка > it.todo",
+    "Тест не идёт: .gate-fixtures/tests/skip.test.ts › цепочка > it.skipIf(true)",
+    "Тест не идёт: .gate-fixtures/tests/skip.test.ts › цепочка > it.runIf(false)",
+    "Тест не идёт: .gate-fixtures/tests/skip.test.ts › опция > { skip: true }",
+    "Тест не идёт: .gate-fixtures/tests/skip.test.ts › опция > { todo: true }",
+    "Тест не идёт: .gate-fixtures/tests/skip.test.ts › из тела > ctx.skip()",
+    "Тест не идёт: .gate-fixtures/tests/skip.test.ts › из тела > skip(true) из контекста",
+    "Тест не идёт: .gate-fixtures/tests/skip.test.ts › describe.skip > внутри",
+    "упал: .gate-fixtures/tests/assertions.test.ts › без проверки — Error: expected any number of assertion…",
+    "упал: .gate-fixtures/tests/only.test.ts › only — Error: [Vitest] Unexpected .only modifier…",
+    "упал: .gate-fixtures/tests/unhandled.test.ts › запрос без обработчика посреди файла роняет свой тест — Error: Запрос без обработчика: GET /api/v1/stats",
+    "упал: .gate-fixtures/tests/unhandled.test.ts › с подменёнными таймерами запрос без обработчика роняет свой тест — Error: Запрос без обработчика: GET /api/v1/stats",
+    "упал: .gate-fixtures/tests/unhandled.test.ts › запрос без обработчика в последнем тесте файла роняет его — Error: Запрос без обработчика: GET /api/v1/last",
+    "прошло 5"
+  ],
+  "gen": [
+    "как в репо: код 0",
+    "как в репо: OK: сгенерированных файлов 2, совпадают со свежей генерацией",
+    "дерево правлено руками: код 1",
+    "дерево правлено руками: FAIL: src/app/router/routeTree.gen.ts не совпадает со свежей генерацией — pnpm gen и коммит файла",
+    "страница без генерации: код 1",
+    "страница без генерации: FAIL: src/app/router/routeTree.gen.ts не совпадает со свежей генерацией — pnpm gen и коммит файла",
+    "страница удалена: код 1",
+    "страница удалена: FAIL: src/app/router/routeTree.gen.ts не совпадает со свежей генерацией — pnpm gen и коммит файла",
+    "дерева нет: код 1",
+    "дерева нет: FAIL: src/app/router/routeTree.gen.ts нет — его создаёт pnpm gen",
+    "worker правлен: код 1",
+    "worker правлен: FAIL: public/mockServiceWorker.js не совпадает со свежей генерацией — pnpm gen:msw и коммит файла",
+    "тест рядом со страницей: код 0",
+    "тест рядом со страницей: OK: сгенерированных файлов 2, совпадают со свежей генерацией"
+  ],
+  "mutate": [
+    "якоря на месте: код 0",
+    "якоря на месте: OK: мутаций 1, якоря на месте",
+    "якоря разошлись с кодом: код 1",
+    "якоря разошлись с кодом: K1: src/sum.mjs: «было» не найдено",
+    "якоря разошлись с кодом: K2: src/sum.mjs: «было» — в 2 местах, якорь не однозначен",
+    "якоря разошлись с кодом: K3: src/missing.mjs: файла нет",
+    "якоря разошлись с кодом: FAIL: якорь устарел у 3 из 3 мутаций — блок в scripts/mutants.txt правят тем же коммитом, что код (rule tests-pipeline § Мутации)",
+    "id повторяется: код 2",
+    "id повторяется: FAIL: scripts/mutants.txt:7: id K1 уже занят (scripts/mutants.txt:1)",
+    "заголовок не по форме: код 2",
+    "заголовок не по форме: FAIL: scripts/mutants.txt:1: заголовок блока — «## <id> <вид кода> — <что ломает>»",
+    "строка вне блока: код 2",
+    "строка вне блока: FAIL: scripts/mutants.txt:1: строка вне блока",
+    "нет строки @: код 2",
+    "нет строки @: FAIL: scripts/mutants.txt:1: у K1 нет строки «@ unit»",
+    "нет строк «было»: код 2",
+    "нет строк «было»: FAIL: scripts/mutants.txt:1: у K1 нет файла или строк «-»",
+    "прогон: код 1",
+    "прогон: база: шаг unit зелёный за N с",
+    "прогон: [1/6] K1 sum — убита: src/sum.test.mjs › складывает",
+    "прогон: [2/6] S1 sign — ВЫЖИЛА: ноль становится отрицательным: теста на sign нет",
+    "прогон: [3/6] E1 sum — выжила, эквивалентная: от перестановки слагаемых сумма не меняется",
+    "прогон: [4/6] W1 sum — убита, а блок говорит «=»: строка неверна — src/sum.test.mjs › складывает",
+    "прогон: [5/6] B1 sum — правка не разбирается: biome format:…",
+    "прогон: [6/6] A1 sum — якорь устарел: src/sum.mjs: «было» не найдено",
+    "прогон: итог: мутаций 6 — убито 1, выжило 1, эквивалентных 1, «=» неверна 1, якорь устарел 1, не разбирается 1, таймаут 0 · N с",
+    "прогон: выжили: S1",
+    "прогон: «=» неверна: W1",
+    "прогон: якорь устарел: A1",
+    "прогон: не разбирается: B1"
+  ]
+}

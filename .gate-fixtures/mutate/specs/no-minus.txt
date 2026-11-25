@@ -1,0 +1,4 @@
+## K1 sum — без строк «было»
+@ unit
+src/sum.mjs
++   return a - b

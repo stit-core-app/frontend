@@ -24,7 +24,8 @@
       "!**/node_modules",
       "!**/routeTree.gen.ts",
       "!**/public/mockServiceWorker.js",
-      "!**/public/config.js"
+      "!**/public/config.js",
+      "!**/.gate-fixtures"
     ]
   },
   "formatter": {
@@ -53,9 +54,10 @@
   // Граница линтеров: синтаксические правила судит Biome, правила с типами, компилятора React и то, чего у
   // Biome нет, — ESLint (eslint.config.js); одно правило — один судья. Правила вне recommended в группах ниже —
   // синтаксические проверки, которые держит гейт: по границе их судит Biome.
-  "plugins": ["./biome-plugins/no-disabled-tests.grit"],
   "linter": {
     "enabled": true,
+    // Домены — явно, а не по зависимостям package.json: правила React и тестов судят код при любом наборе пакетов.
+    "domains": { "react": "recommended", "test": "recommended" },
     "rules": {
       // Правило recommended уровня info Biome печатает, а гейт не роняет: `--error-on-warnings` поднимает только
       // warn. Такие правила — error поштучно, как остальные: диагностика в гейте одна — ошибка.
@@ -168,7 +170,8 @@
         "noExplicitAny": "error",
         "noConsole": { "level": "error", "options": { "allow": ["warn", "error", "info"] } },
         "noFocusedTests": "error",
-        // Пропуск судит плагин no-disabled-tests: он видит цепочку целиком (`test.skip.each`), правило — нет.
+        // Тест, который не идёт, судит итог прогона — репортёр vitest.config.ts, у дыма — плагин no-disabled-tests:
+        // правило видит одну форму из многих.
         "noSkippedTests": "off",
         // Директивы в комментариях судит ESLint: ban-ts-comment запрещает все формы, а не одну @ts-ignore.
         "noTsIgnore": "off"
@@ -179,6 +182,11 @@
   // `pnpm lint`: его ловит правило ESLint local/no-suppression; CSS и JSON ESLint не читает — директиву там
   // не пишут.
   "overrides": [
+    {
+      // Дым Playwright Vitest не гоняет: тест, который не идёт, в нём судит плагин.
+      "includes": ["e2e/**"],
+      "plugins": ["./biome-plugins/no-disabled-tests.grit"]
+    },
     {
       // Граф FSD — код кабинета: реэкспорт мимо своего каталога судит плагин.
       "includes": ["src/**"],

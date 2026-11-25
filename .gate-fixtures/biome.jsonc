@@ -1,0 +1,6 @@
+{
+  // Тот же biome.jsonc; файл нужен, чтобы пути `src/**` и плагинов считались от этого каталога.
+  "extends": ["../biome.jsonc"],
+  "vcs": { "enabled": false },
+  "files": { "includes": ["src/**", "e2e/**", "configs/**"] }
+}

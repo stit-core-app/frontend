@@ -1,0 +1,7 @@
+{
+  // Контур тестов репо: фикстуры судит ESLint с типами, как src.
+  "extends": "../tsconfig.test.json",
+  "compilerOptions": { "paths": { "@/*": ["./src/*"] } },
+  "include": ["src", "e2e"],
+  "exclude": []
+}

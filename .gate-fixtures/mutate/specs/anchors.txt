@@ -1,0 +1,17 @@
+## K1 sum — вычитает вместо сложения
+@ unit
+src/sum.mjs
+-   return a * b
++   return a - b
+
+## K2 sum — якорь в двух местах
+@ unit
+src/sum.mjs
+- }
++ }
+
+## K3 sum — файла нет
+@ unit
+src/missing.mjs
+-   return a + b
++   return a - b

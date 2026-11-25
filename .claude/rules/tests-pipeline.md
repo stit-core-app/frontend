@@ -91,13 +91,14 @@ paths: ["src/**/*.test.{ts,tsx}", "src/**/testing/**", "e2e/**", "vitest.*.ts", 
 ## Gate
 
 `pnpm test` — шаг гейта `pnpm check` (состав — `CLAUDE.md` § Гейт). Его роняют упавший тест,
-забытый `.only` (`allowOnly: false`), тест без единой проверки (`requireAssertions`), пропуск из тела
-(`ctx.skip()` бросает ошибку — `vitest.setup.ts`) и покрытие ниже порогов. Тест, который не идёт, раньше
-роняет `pnpm lint`: `.only` — Biome, `.skip`, `.todo`, `.skipIf`, `.runIf` в любом месте цепочки
-(`test.skip.each`) — плагин `biome-plugins/no-disabled-tests.grit`. Дым
-`pnpm test:e2e` — шаг гейта после `build` и `size`, идёт по их сборке; его роняют упавший сценарий,
-`test.only` (`forbidOnly`) и запрос к API без обработчика. Chromium Playwright ставится один раз —
-быстрый старт `README.md`.
+забытый `.only` (`allowOnly: false`; ещё раньше — Biome `noFocusedTests` в `pnpm lint`), тест без единой
+проверки (`requireAssertions`), тест, который не идёт, — пропуск и заглушка в любой форме: цепочка
+(`test.skip.each`), опция `{ skip: true }`, `ctx.skip()`, `skipIf` (репортёр `vitest.config.ts`; прогон с
+`-t` не судится), — и покрытие ниже порогов. Дым `pnpm test:e2e` — шаг гейта после `build` и `size`, идёт
+по их сборке; его роняют упавший сценарий, `test.only` (`forbidOnly`) и запрос к API без обработчика, а
+`test.skip` и `test.fixme` — `pnpm lint` (плагин `biome-plugins/no-disabled-tests.grit`). Chromium
+Playwright ставится один раз — быстрый старт `README.md`. Сами эти проверки держит `pnpm check:gate`:
+фикстуры `.gate-fixtures/tests` прогоняет Vitest с конфигом репо.
 
 ## Mocks в тестах
 
@@ -122,6 +123,8 @@ it('сбой сервера на запросе сессии — ошибка с
 })
 ```
 
+- Рецепт выше `pnpm check:gate` гоняет как тест — копией `.gate-fixtures/tests/recipe.test.ts`, которая
+  обязана совпадать с блоком дословно
 - Запрос без обработчика роняет свой тест: `setupMockApi` после теста бросает «Запрос без обработчика:
   <метод> <путь>» — даже если ошибку запроса проглотили Query или форма, а тест не дождался ответа
 - Сценарий `authenticated` — пользователь уже вошёл (сессия в базе, cookie в документе); `populated` —
