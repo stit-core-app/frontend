@@ -343,6 +343,18 @@ src/shared/ui/page-header/page-header.tsx
 -         shell = $0 ~ /(^|[;&|(`\/ \t])(ba|z|da)?sh([ \t]+-[-a-zA-Z]*)*[ \t]*<</
 +         shell = 0
 
+## GG07 guard — push --mirror (перезапись и удаление веток remote) проходит
+@ gate
+.claude/hooks/guard-bash.sh
+-                 --force* | --mirror) [[ $sub == push ]] && block "git push $w" ;;
++                 --force*) [[ $sub == push ]] && block "git push $w" ;;
+
+## GG08 guard — core.hooksPath в кавычках значением -c и ключом git config проходит
+@ gate
+.claude/hooks/guard-bash.sh
+- re_key="-c[[:space:]]*[\"']?core\.hookspath|config([[:space:]]+[^[:space:]\"']+)*[[:space:]]+[\"']core\.hookspath"
++ re_key='a^'
+
 ## GP01 pre-push — файл секрета в пушимом коммите не судится
 @ gate
 scripts/pre-push.sh

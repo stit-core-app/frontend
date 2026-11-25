@@ -73,7 +73,7 @@ blocked-by: —
   `pnpm check:gate` → зелёные
   - Подтверждено: хуки без lefthook — код 1; на `3a89321` S, G, R уходили в remote — lefthook пропускал команду
     pre-push (`M/harden-gate/D-fix/push-old.log`); сценарии push в `check:gate` идут настоящим push через lefthook,
-    pre-push командой красит их — блок GC18 убит; `.gitignore`, guard 38/30 (`M/harden-gate/D/`)
+    pre-push командой красит их — блок GC18 убит; `.gitignore`, guard 43/32 (`M/harden-gate/D/`, `D-fix/`)
 - [x] **AC6** — Гейт проверяет сам себя: негативные фикстуры линтеров совпадают с `expected.json` точно, каждая
   мутация скриптов гейта убита. Проверка: `pnpm check:gate` → зелёный; `pnpm mutate --strict` → блоки `@ gate`
   убиты все
@@ -177,8 +177,9 @@ blocked-by: —
   сценариями `.gate-fixtures/guard.json` в `check:gate`; запрет чтения секретов и правки `routeTree.gen.ts`,
   `.git/hooks`, `lefthook-local`; `autoMemoryEnabled: false` (ENF-07, ENF-13)
   - Проверка: `pnpm check:gate` → каждый обход из `guard.json` заблокирован, рабочие команды пропущены · Закрывает: AC5 · Зависит от: S12
-  - Сделано: `guard-bash.sh` и `guard.json` — копии сайта, хук подключён в `settings.json`, deny — по образцу корня;
-    `check:gate`: 38 обходов — отказ, 30 команд — пропуск, хук подключён; 5 ослаблений guard → красный
+  - Сделано: `guard-bash.sh` и `guard.json` — от сайта (плюс `push --mirror` и `core.hooksPath` в кавычках только
+    ключом), хук подключён в `settings.json`, deny — по образцу корня; `check:gate`: 43 обхода — отказ, 32 команды —
+    пропуск, хук подключён; блоки GG01–GG08 убиты
 - [x] **S15** — `scripts/validate-plan.sh` — версия сайта: план вне модели (подпапка, `.markdown`, `.MD`) —
   ошибка; фикстуры валидатора — в `check:gate` (ENF-19)
   - Проверка: `exp/validate-plan-cases.sh` → 14 случаев, как у сайта; `pnpm plan:check` → OK · Закрывает: AC6 · Зависит от: S12
@@ -188,7 +189,7 @@ blocked-by: —
   валидатора планов, раннера мутаций и конфигов гейта убиты `check:gate`; матрица аудита — правило у каждой
   пойманной строки, причина и адрес фазы у отложенной (ENF-15, TST-09)
   - Проверка: `pnpm mutate --strict` → блоки `@ gate` убиты все; `driver.sh` целиком → код 0 · Закрывает: AC2, AC6 · Зависит от: S13, S14, S15
-  - Сделано: шаг раннера `gate`, 52 блока: guard 6, pre-push 9 (GP09 — «=»), `gen:check` 3, валидатор 5, раннер 5,
+  - Сделано: шаг раннера `gate`, 54 блока: guard 8, pre-push 9 (GP09 — «=»), `gen:check` 3, валидатор 5, раннер 5,
     конфиги и хуки 24; `check:gate` — ещё контуры TypeScript и конфиг хуков; матрица — правило у 49 строк, адрес у
     10; драйвер — код 0
 - [x] **S17** — `CLAUDE.md`: раздел «Готово», состав гейта и хуков по факту, «ослабить гейт — только по слову
@@ -304,7 +305,8 @@ blocked-by: —
 - Сайт `seo-frontend-template`: pre-push — команда lefthook (`lefthook.yml:35-41`), без «push files» (ref не с HEAD,
   пустая сумма правок, только удаления) lefthook её пропускает и push уходит без гейта; перевести на скрипт
   lefthook, сценарии — настоящим push через lefthook, как здесь. Фикстурный `biome.gate.json` подменяет
-  `files.includes` репо — выбор файлов Biome гейт на гейт не видит.
+  `files.includes` репо — выбор файлов Biome гейт на гейт не видит. Guard-хук: `push --mirror` — отказ,
+  `core.hooksPath` в кавычках — только значением `-c`, ключом `git config` и в присваивании.
 
 ## Где мы сейчас
 Этапы A–C приняты; этап D (S12–S17) — круг фиксов по замечаниям валидатора (`M/validation-harden-gate-D.md`): B1

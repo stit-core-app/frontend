@@ -2,11 +2,11 @@
 # .claude/hooks/guard-bash.sh — PreToolUse(Bash): не пускает из сессии Claude обходы git-хуков
 # (их ставит lefthook, `lefthook.yml`) и force-push. exit 2 блокирует вызов, stderr уходит Claude.
 #
-# Блокирует: git commit с -n; git с --no-veri… (любая подкоманда); git push с --force…, -f или
-# +refspec; core.hooksPath и переменные lefthook, которые выключают или подменяют хук (LEFTHOOK,
-# LEFTHOOK_EXCLUDE, LEFTHOOK_BIN, LEFTHOOK_CONFIG), в команде с git или lefthook; lefthook
-# uninstall; запись в .git/hooks и в lefthook-local (rm, mv, chmod…, sed -i, perl -i или
-# перенаправление).
+# Блокирует: git commit с -n; git с --no-veri… (любая подкоманда); git push с --force…, --mirror,
+# -f или +refspec; core.hooksPath (в кавычках — значением -c, ключом git config, в присваивании) и
+# переменные lefthook, которые выключают или подменяют хук (LEFTHOOK, LEFTHOOK_EXCLUDE, LEFTHOOK_BIN,
+# LEFTHOOK_CONFIG), в команде с git или lefthook; lefthook uninstall; запись в .git/hooks и в
+# lefthook-local (rm, mv, chmod…, sed -i, perl -i или перенаправление).
 # Команда проверяется построчно; тела heredoc — данные (сообщение коммита может упоминать
 # флаги), кроме тела, которое читает оболочка (`bash <<EOF`, `sh -s <<EOF`); флаги и переменные
 # в строках в кавычках не ищутся, кроме тела `bash -c "…"` и `eval "…"`. Это страховка от
@@ -53,7 +53,13 @@ bare=$(printf '%s' "$text" | tr '\n' ';' | sed -E -e 's/"([^"\\]|\\.)*"//g' -e "
 re_tool='(^|[^[:alnum:]_.-])(git|lefthook)([[:space:]]|$)'
 re_env='(^|[^[:alnum:]_])LEFTHOOK(_EXCLUDE|_BIN|_CONFIG)?='
 if [[ $bare =~ $re_env ]] && [[ $bare =~ $re_tool ]]; then block "переменная lefthook"; fi
-if [[ $(printf '%s' "$text" | tr '[:upper:]' '[:lower:]') == *core.hookspath* && $text =~ $re_tool ]]; then
+# Ключ в кавычках действует значением -c, ключом git config и в присваивании; в сообщении коммита и шаблоне
+# grep он — данные.
+re_key="-c[[:space:]]*[\"']?core\.hookspath|config([[:space:]]+[^[:space:]\"']+)*[[:space:]]+[\"']core\.hookspath"
+re_key+="|=[\"']+[^\"']*core\.hookspath"
+lower_bare=$(printf '%s' "$bare" | tr '[:upper:]' '[:lower:]')
+lower_text=$(printf '%s' "$text" | tr '[:upper:]' '[:lower:]')
+if [[ ($lower_bare == *core.hookspath* || $lower_text =~ $re_key) && $text =~ $re_tool ]]; then
     block "core.hooksPath"
 fi
 
@@ -88,7 +94,7 @@ while read -r -a words; do
         else
             case "$w" in
                 --no-veri*) block "git $sub $w" ;;
-                --force*) [[ $sub == push ]] && block "git push $w" ;;
+                --force* | --mirror) [[ $sub == push ]] && block "git push $w" ;;
                 +*) [[ $sub == push ]] && block "git push $w" ;;
                 # Кластер коротких флагов до первого флага со значением: commit -an, push -uf.
                 -[a-zA-Z]*)

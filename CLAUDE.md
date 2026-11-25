@@ -181,12 +181,13 @@ Claim «готово» и коммит — только когда:
 - Изменение FSD-структуры (новый слой, переименование сегментов)
 
 Хуки не обходятся: пропуск pre-push — решение юзера, руками. Из сессии guard-хук
-`.claude/hooks/guard-bash.sh` отказывает `git commit -n`, `--no-veri…`, force-push,
+`.claude/hooks/guard-bash.sh` отказывает `git commit -n`, `--no-veri…`, force-push и `push --mirror`,
 `core.hooksPath`, переменным lefthook, `lefthook uninstall` и записи в `.git/hooks` и
 `lefthook-local` — и в теле `bash -c "…"`, `eval "…"`, `bash <<EOF`. Это страховка от удобного
 обхода, а не от обфускации: пределы перечислены в шапке хука, сценарии — `.gate-fixtures/guard.json`
 (`pnpm check:gate`); обходы и разрушительные команды закрывают ещё и deny-правила
-`.claude/settings.json`. `.env`, `*.pem`, `*.key` не коммитятся (`.gitignore`, pre-push), инструменты
+`.claude/settings.json` — по тексту команды целиком, поэтому сообщение коммита с такими словами идёт из
+файла (`git commit -F`). `.env`, `*.pem`, `*.key` не коммитятся (`.gitignore`, pre-push), инструменты
 Read и Edit к ним закрыты deny, Edit — и к `routeTree.gen.ts`, `.git/hooks`, `lefthook-local`.
 
 ## Долгосрочное знание
