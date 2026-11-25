@@ -1,0 +1,7 @@
+{
+  // Контур тестов репо: глобалы Vitest есть, типов Node нет — тесты идут в happy-dom, как браузер.
+  "extends": "../../tsconfig.test.json",
+  "compilerOptions": { "incremental": false },
+  "include": ["tests"],
+  "exclude": []
+}

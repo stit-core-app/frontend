@@ -2,7 +2,7 @@
 # без номеров строк. Формат — как у scripts/tools/mutants.txt бэкенда, плюс строка «@». Блок мутации:
 #
 #   ## <id> <вид кода> — <что ломает>
-#   @ unit                              кто обязан убить: unit — упавший тест Vitest
+#   @ unit | gate                       кто обязан убить: unit — упавший тест Vitest, gate — расхождение check:gate
 #   = <почему тесты её не видят>        только у известной эквивалентной
 #   <файл от корня репо>
 #   - <строка «было»>                   «было» — подряд идущие строки ровно одного места файла, пробелы не важны
@@ -11,7 +11,8 @@
 # Несколько файлов — несколько групп «файл, -, +». Правка кода, которая убрала «было», делает якорь устаревшим:
 # шаг гейта mutate:check называет блок — его переписывают под код тем же коммитом. Правка «стало» проходит
 # typecheck и lint: мутация меряет тесты, а не компилятор, — последнее использование импорта, переменной или
-# параметра остаётся в выражении. Строки «#» — комментарии.
+# параметра остаётся в выражении. Блоки «@ gate» ломают сам гейт — скрипт или конфиг, — их убивает
+# check:gate. Строки «#» — комментарии.
 
 # --- API-клиент: коды ответа, разбор ошибок, cookie-сессия и CSRF
 
@@ -307,3 +308,257 @@ src/entities/todo/ui/todo-item.tsx
 src/shared/ui/page-header/page-header.tsx
 -         <h1 className="text-heading-lg font-semibold">{title}</h1>
 +         <h2 className="text-heading-lg font-semibold">{title}</h2>
+
+# --- Гейт на гейт: скрипты и конфиги гейта — их держит check:gate
+
+## GG01 guard — флаг --no-veri… у git проходит из сессии
+@ gate
+.claude/hooks/guard-bash.sh
+-                 --no-veri*) block "git $sub $w" ;;
+
+## GG02 guard — push +refspec (перезапись ветки) проходит
+@ gate
+.claude/hooks/guard-bash.sh
+-                 +*) [[ $sub == push ]] && block "git push $w" ;;
+
+## GG03 guard — git commit -n в кластере флагов (-an, -nm) проходит
+@ gate
+.claude/hooks/guard-bash.sh
+-                     [[ $sub == commit && ${w%%[mFcCtS]*} == *n* ]] && block "git commit $w"
+
+## GG04 guard — переменные lefthook, которые выключают хук, проходят
+@ gate
+.claude/hooks/guard-bash.sh
+- if [[ $bare =~ $re_env ]] && [[ $bare =~ $re_tool ]]; then block "переменная lefthook"; fi
+
+## GG05 guard — rm, chmod и sed -i в .git/hooks проходят: судится только перенаправление
+@ gate
+.claude/hooks/guard-bash.sh
+- if [[ $text =~ $re_write || $text =~ $re_inplace || $text =~ $re_redirect ]]; then
++ if [[ $text =~ $re_redirect ]]; then
+
+## GG06 guard — тело bash <<EOF не читается: обход внутри heredoc проходит
+@ gate
+.claude/hooks/guard-bash.sh
+-         shell = $0 ~ /(^|[;&|(`\/ \t])(ba|z|da)?sh([ \t]+-[-a-zA-Z]*)*[ \t]*<</
++         shell = 0
+
+## GP01 pre-push — файл секрета в пушимом коммите не судится
+@ gate
+scripts/pre-push.sh
+-     if [ -n "$found" ]; then
++     if false; then
+
+## GP02 pre-push — шаблон .env.example судится как секрет
+@ gate
+scripts/pre-push.sh
+-     found=$(git ls-tree -r -z --name-only "$c" | grep -zEi "$secret" | grep -zvEi "$example" | tr '\0' ' ' || true)
++     found=$(git ls-tree -r -z --name-only "$c" | grep -zEi "$secret" | tr '\0' ' ' || true)
+
+## GP03 pre-push — сообщение пушимого коммита не судится commitlint
+@ gate
+scripts/pre-push.sh
+-     if ! out=$(git log -1 --format=%B "$c" | "$tools/node_modules/.bin/commitlint" --cwd "$tools" 2>&1); then
++     if false; then
+
+## GP04 pre-push — коммиты из веток remote судятся снова: push всей истории с её старыми правилами
+@ gate
+scripts/pre-push.sh
+-   known=(--remotes)
++   known=()
+
+## GP05 pre-push — гейт в копии не идёт: красный коммит уходит в remote
+@ gate
+scripts/pre-push.sh
+-   if ! (cd "$copy" && pnpm check) </dev/null; then
++   if false; then
+
+## GP06 pre-push — копия берётся с HEAD, а не с пушимого коммита
+@ gate
+scripts/pre-push.sh
+-   git -C "$root" worktree add --detach --quiet "$copy" "$commit"
++   git -C "$root" worktree add --detach --quiet "$copy" HEAD
+
+## GP07 pre-push — ветка и тег на одном коммите — два прогона гейта
+@ gate
+scripts/pre-push.sh
+-   [[ $checked == *" $commit "* ]] && continue # ветка и тег на одном коммите — один прогон
+
+## GP08 pre-push — удаление ref уходит в гейт и роняет push
+@ gate
+scripts/pre-push.sh
+-   [[ -n $local_sha && ! $local_sha =~ ^0+$ ]] || continue
++   [[ -n $local_sha ]] || continue
+
+## GN01 gen-check — сгенерированный файл не сверяется со свежей генерацией
+@ gate
+scripts/gen-check.mjs
+-     } else if (!readFileSync(path).equals(fresh)) {
++     } else if (false) {
+
+## GN02 gen-check — снятый сгенерированный файл не называет команду, которая его создаёт
+@ gate
+scripts/gen-check.mjs
+-     if (!existsSync(path)) {
++     if (false) {
+
+## GN03 gen-check — worker MSW выпал из сверки
+@ gate
+scripts/gen-check.mjs
+-   { make: freshWorker, fix: 'pnpm gen:msw' },
+
+## GV01 validate-plan — подкаталог, .markdown и .MD в .claude/plans/ не судятся
+@ gate
+scripts/validate-plan.sh
+-     if [ -f "$f" ] && [[ $f == *.md && $f != */roadmap.md ]]; then FILES+=("$f"); else OUTSIDE+=("$f"); fi
++     if [ -f "$f" ] && [[ $f == *.md ]]; then FILES+=("$f"); fi
+
+## GV02 validate-plan — шаг [x] без «Сделано:» проходит
+@ gate
+scripts/validate-plan.sh
+-     if (idone && !ihas_done)             e(iid ": шаг отмечен [x] без «Сделано:»")
+
+## GV03 validate-plan — критерий без «Проверка:» проходит
+@ gate
+scripts/validate-plan.sh
+-     if (!ihas_check)                     e(iid ": у критерия нет «Проверка:»")
+
+## GV04 validate-plan — status: done принимается
+@ gate
+scripts/validate-plan.sh
+-   else if (st !~ /^(planning|in-progress|blocked)$/) e("status «" st "» не из planning|in-progress|blocked")
++   else if (st !~ /^(planning|in-progress|blocked|done)$/) e("status «" st "» не из planning|in-progress|blocked")
+
+## GV05 validate-plan — без backlog.md проверка зелёная
+@ gate
+scripts/validate-plan.sh
+- if [ "$#" -eq 0 ] && [ ! -f "$PLANS_DIR/backlog.md" ]; then
++ if false; then
+
+## GR01 mutate — якорь в двух местах не называется неоднозначным
+@ gate
+scripts/mutate.mjs
+-     if (hits.length !== 1) {
++     if (hits.length === 0) {
+
+## GR02 mutate — --strict не краснеет на расхождении спецификации с кодом
+@ gate
+scripts/mutate.mjs
+-   return weak > 0 || (strict && drift > 0) ? 1 : 0
++   return weak > 0 ? 1 : 0
+
+## GR03 mutate — убитая «эквивалентная» засчитывается убитой
+@ gate
+scripts/mutate.mjs
+-     } else if (run.code !== 0 && mutation.equivalent) {
++     } else if (false) {
+
+## GR04 mutate — правка, которая не разбирается, сходит за убитую
+@ gate
+scripts/mutate.mjs
+-   if (format.status !== 0)
++   if (false)
+
+## GR05 mutate — id блока может повторяться
+@ gate
+scripts/mutate.mjs
+-       if (seen.has(id)) throw new SpecError(`${where}: id ${id} уже занят (${seen.get(id)})`)
+
+## GC01 config — console.log в коде проходит lint
+@ gate
+biome.jsonc
+-         "noConsole": { "level": "error", "options": { "allow": ["warn", "error", "info"] } },
++         "noConsole": "off",
+
+## GC02 config — сеть и хранилище через window, globalThis и self проходят
+@ gate
+biome.jsonc
+-       "plugins": ["./biome-plugins/no-global-fetch-storage.grit"],
+
+## GC03 config — правила React (зависимости эффекта, порядок хуков) зависят от package.json
+@ gate
+biome.jsonc
+-     "domains": { "react": "recommended", "test": "recommended" },
++     "domains": { "test": "recommended" },
+
+## GC04 config — директива Biome и покрытия в коде проходит
+@ gate
+eslint.config.js
+-       'local/no-suppression': 'error',
++       'local/no-suppression': 'off',
+
+## GC05 config — директива ESLint в комментарии действует
+@ gate
+eslint.config.js
+-   { linterOptions: { noInlineConfig: true } },
++   { linterOptions: { noInlineConfig: false } },
+
+## GC06 config — start и stop покрытия строковым литералом проходят
+@ gate
+eslint.config.js
+-         if (coverageRange.test(text) && !reported.has(line)) {
++         if (false) {
+
+## GC07 config — импорт вверх по слоям проходит Steiger
+@ gate
+steiger.config.ts
+-     rules: { 'fsd/insignificant-slice': 'off' },
++     rules: { 'fsd/insignificant-slice': 'off', 'fsd/forbidden-imports': 'off' },
+
+## GC08 config — забытый .only выключает соседей молча
+@ gate
+vitest.config.ts
+-       allowOnly: false,
++       allowOnly: true,
+
+## GC09 config — тест без единой проверки зелёный
+@ gate
+vitest.config.ts
+-       expect: { requireAssertions: true },
++       expect: { requireAssertions: false },
+
+## GC10 config — тест, который не идёт, проходит прогон
+@ gate
+vitest.config.ts
+-       reporters: ['default', everyTestRuns()],
++       reporters: ['default'],
+
+## GC11 config — порог покрытия ниже пола
+@ gate
+vitest.config.ts
+-         thresholds: { statements: 99, branches: 96, functions: 99, lines: 99 },
++         thresholds: { statements: 94, branches: 96, functions: 99, lines: 99 },
+
+## GC12 config — test.only в дыме выключает остальные сценарии
+@ gate
+e2e/playwright.config.ts
+-   forbidOnly: true,
++   forbidOnly: false,
+
+## GC13 hooks — хук без lefthook пропускает коммит и push
+@ gate
+lefthook.yml
+- assert_lefthook_installed: true
++ assert_lefthook_installed: false
+
+## GC14 hooks — pre-push без stdin пушимых ref не судит ничего
+@ gate
+lefthook.yml
+-       use_stdin: true
+
+## GC15 config — коду кабинета видны глобалы Node: process и Buffer в браузере падают
+@ gate
+tsconfig.app.json
+-     "types": ["vite/client"]
++     "types": ["vite/client", "node"]
+
+## GC16 config — тестам видны глобалы Node, а идут они в happy-dom
+@ gate
+tsconfig.test.json
+-     "types": ["vite/client", "vitest/globals", "@testing-library/jest-dom"]
++     "types": ["vite/client", "vitest/globals", "@testing-library/jest-dom", "node"]
+
+## GC17 config — ключ env вне списка env.d.ts уходит в сборку молча
+@ gate
+src/shared/config/env.d.ts
+-   strictImportMetaEnv: unknown

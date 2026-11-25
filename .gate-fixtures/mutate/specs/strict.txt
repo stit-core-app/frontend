@@ -1,0 +1,11 @@
+## K1 sum — вычитает вместо сложения
+@ unit
+src/sum.mjs
+-   return a + b
++   return a - b
+
+## A1 sum — якорь устарел: без --strict прогон зелёный
+@ unit
+src/sum.mjs
+-   return a % b
++   return a - b

@@ -1,0 +1,7 @@
+{
+  // Контур кабинета репо: глобалы Node и Vitest ему не видны, ключ env вне списка — ошибка типов.
+  "extends": "../../tsconfig.app.json",
+  "compilerOptions": { "incremental": false },
+  "include": ["../../src/shared/config/env.d.ts", "app"],
+  "exclude": []
+}

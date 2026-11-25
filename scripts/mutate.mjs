@@ -1,7 +1,8 @@
 // Мутационный прогон по scripts/mutants.txt (формат блока — шапка файла, правила — rule tests-pipeline § Мутации).
 // Мутация вносится в рабочее дерево, тронутый файл форматирует Biome: правка, которая не разбирается, — ошибка
 // спецификации, а не убитая мутация. Затем идёт шаг из строки «@» блока, и файл возвращается байт в байт. Шаг
-// unit — Vitest без порогов покрытия: мутацию убивает упавший тест, а не счёт строк.
+// unit — Vitest без порогов покрытия: мутацию убивает упавший тест, а не счёт строк; шаг gate — гейт на гейт
+// (scripts/check-gate.mjs): мутацию скрипта или конфига гейта убивает расхождение с expected.json.
 //
 //   pnpm mutate [<id> …]   все мутации или названные; код 1 — есть выжившие или таймауты
 //   pnpm mutate --strict   код 1 ещё и на устаревшем якоре, правке, которая не разбирается, и убитой эквивалентной
@@ -31,6 +32,10 @@ const STAGES = {
     rmSync(report, { force: true })
     const run = await execute(bin('vitest'), ['run', '--reporter=json', `--outputFile=${report}`])
     return { ...run, failures: run.code === 0 ? [] : vitestFailures(report, run.output) }
+  },
+  gate: async () => {
+    const run = await execute(process.execPath, [join(ROOT, 'scripts/check-gate.mjs')])
+    return { ...run, failures: run.code === 0 ? [] : gateFailures(run.output) }
   },
 }
 
@@ -202,6 +207,13 @@ function vitestFailures(report, output) {
   return failures.length > 0
     ? failures
     : [`прогон красный без упавшего теста: ${firstError(output)}`]
+}
+
+function gateFailures(output) {
+  const lines = output.split('\n').filter((line) => line.startsWith('  ✗ '))
+  return lines.length > 0
+    ? lines.map((line) => `check:gate › ${line.slice(4)}`)
+    : [`check:gate красный без расхождения: ${firstError(output)}`]
 }
 
 // Первым — упавший тест, чей путь ближе всех к правке: он и называет, что сломано.

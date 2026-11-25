@@ -1,12 +1,12 @@
 // Гейт на гейт (шаг pnpm check:gate): у каждой проверки гейта — нарушение, которое она обязана поймать, и законная
-// форма, которую обязана пропустить. Линтеры судят .gate-fixtures/{src,e2e,configs} конфигами репо, Vitest —
-// фикстуры .gate-fixtures/tests конфигом репо, скрипты гейта (gen:check, раннер мутаций, pre-push, валидатор
-// планов) — сценарии на мини-проектах и мини-репо, .gitignore — по файлам секретов и локальным конфигам хуков,
-// guard-хук сессии — обходами и обычной работой из .gate-fixtures/guard.json.
-// Найденное сверяется с .gate-fixtures/expected.json до строки: лишнее,
-// недостающее и пустая секция — расхождение. Пороги покрытия — не ниже пола, forbidOnly дыма включён. Иначе
-// ослабленное правило, выключенная проверка прогона или регресс скрипта гейта прошли бы молча: гейт зелёный, а
-// держать нечем. Новое правило гейта приходит с нарушением в фикстуре и строкой expected.json тем же коммитом.
+// форма, которую обязана пропустить. Линтеры судят .gate-fixtures/{src,e2e,configs} конфигами репо, TypeScript —
+// .gate-fixtures/types контурами кабинета и тестов, Vitest — фикстуры .gate-fixtures/tests конфигом репо, скрипты
+// гейта (gen:check, раннер мутаций, pre-push, валидатор планов) — сценарии на мини-проектах и мини-репо, .gitignore —
+// по файлам секретов и локальным конфигам хуков, guard-хук сессии — обходами и обычной работой из guard.json.
+// Найденное сверяется с .gate-fixtures/expected.json до строки: лишнее, недостающее и пустая секция — расхождение.
+// Пороги покрытия — не ниже пола, forbidOnly дыма и хуки lefthook.yml — по конфигу. Иначе ослабленное правило,
+// выключенная проверка прогона или регресс скрипта гейта прошли бы молча: гейт зелёный, а держать нечем. Новое
+// правило гейта приходит с нарушением в фикстуре и строкой expected.json тем же коммитом.
 import { spawn, spawnSync } from 'node:child_process'
 import {
   appendFileSync,
@@ -106,6 +106,25 @@ async function steiger() {
   return report('steiger', stdout)
     .filter((d) => d.severity === 'error')
     .map((d) => `${relative(fixtures, d.location.path)}  ${d.ruleName}`)
+}
+
+// Контуры TypeScript — конфигами репо: коду кабинета не видны глобалы Node и Vitest, тестам — Node, ключ env вне
+// списка — ошибка. tsbuildinfo репо не переписывается: incremental у фикстур выключен.
+async function typescript() {
+  const runs = await Promise.all(
+    ['app', 'test'].map((contour) =>
+      run(
+        bin('tsc'),
+        ['-p', join(fixtures, `types/tsconfig.${contour}.json`), '--pretty', 'false'],
+        root,
+      ),
+    ),
+  )
+  return runs.flatMap(({ stdout }) =>
+    [...stdout.matchAll(/^(.+?)\(\d+,\d+\): error (TS\d+):/gm)].map(
+      ([, file, code]) => `${relative(join(fixtures, 'types'), join(root, file))}  ${code}`,
+    ),
+  )
 }
 
 // Рецепт rule tests-pipeline § Mocks — фикстура дословно: правило обещает рабочий код.
@@ -209,7 +228,7 @@ async function gen(temp) {
 
 // Раннер мутаций — на мини-проекте .gate-fixtures/mutate со своей спецификацией у каждого сценария: --check
 // сверяет якоря и разбор, прогон --strict — убитая, выжившая, эквивалентная, неверная «=», правка, которая не
-// разбирается, и устаревший якорь.
+// разбирается, и устаревший якорь; расхождение спецификации без выживших --strict тоже красит.
 async function mutate(temp) {
   const cases = [
     ['якоря на месте', 'valid', '--check'],
@@ -220,6 +239,7 @@ async function mutate(temp) {
     ['нет строки @', 'no-stage', '--check'],
     ['нет строк «было»', 'no-minus', '--check'],
     ['прогон', 'run', '--strict'],
+    ['прогон --strict без выживших', 'strict', '--strict'],
   ]
   const runs = cases.map(([name, spec, flag], index) => {
     const dir = project(join(temp, `mutate-${index}`), ['scripts/mutate.mjs'], ['vitest'])
@@ -443,6 +463,48 @@ async function plans(temp) {
   return runs.flat()
 }
 
+// Хуки — по lefthook.yml репо без локальных слияний (lefthook dump в мини-репо): хук без lefthook — отказ, pre-commit —
+// последовательно и с каждым шагом, commit-msg — commitlint, pre-push — scripts/pre-push.sh со stdin пушимых ref:
+// без stdin он не увидел бы ни одного ref и пропустил push без гейта.
+async function hooks(temp) {
+  const dir = join(temp, 'hooks')
+  mkdirSync(dir)
+  cpSync(join(root, 'lefthook.yml'), join(dir, 'lefthook.yml'))
+  git(dir, 'init', '-q')
+  const dump = await run(bin('lefthook'), ['dump', '--format=json'], dir, { env: GIT_ENV })
+  if (dump.code !== 0) return { problems: [`lefthook dump: ${dump.stderr.trim()}`], summary: '' }
+  const config = JSON.parse(dump.stdout)
+  const runs = (hook) => Object.values(config[hook]?.commands ?? {})
+  const problems = []
+  if (config.assert_lefthook_installed !== true) {
+    problems.push(
+      'lefthook.yml: без assert_lefthook_installed хук без lefthook пропускает коммит и push',
+    )
+  }
+  if (config['pre-commit']?.parallel === true) {
+    problems.push(
+      'lefthook.yml: pre-commit параллельно — Biome и ESLint перезапишут правки друг друга',
+    )
+  }
+  for (const step of ['biome check', 'eslint', 'typecheck', 'steiger', 'validate-plan.sh']) {
+    if (!runs('pre-commit').some((command) => command.run?.includes(step))) {
+      problems.push(`lefthook.yml: в pre-commit нет шага «${step}»`)
+    }
+  }
+  if (!runs('commit-msg').some((command) => command.run?.includes('commitlint --edit'))) {
+    problems.push('lefthook.yml: commit-msg не судит сообщение commitlint')
+  }
+  const push = runs('pre-push')
+  if (!push.some((command) => command.run?.includes('scripts/pre-push.sh') && command.use_stdin)) {
+    problems.push('lefthook.yml: pre-push не зовёт scripts/pre-push.sh со stdin пушимых ref')
+  }
+  return {
+    problems,
+    summary:
+      'хук без lefthook — отказ, pre-commit — последовательно, pre-push — pre-push.sh со stdin',
+  }
+}
+
 // Guard-хук Claude Code: обход из guard.json — отказ (код 2: так Claude Code блокирует вызов), обычная работа —
 // пропуск (0); хук подключён в .claude/settings.json — неподключённый не держит ничего.
 async function guard() {
@@ -489,7 +551,7 @@ function countBy(keys) {
 const expectedKey = (line, keys) =>
   keys.find((key) => key.endsWith('…') && line.startsWith(key.slice(0, -1))) ?? line
 
-const LINTERS = ['biome', 'eslint', 'steiger']
+const LINTERS = ['biome', 'eslint', 'steiger', 'typescript']
 const want = {}
 for (const tool of LINTERS) {
   want[tool] = (expected[tool] ?? []).flatMap(({ file, rule, count = 1 }) =>
@@ -503,10 +565,11 @@ const temp = mkdtempSync(join(tmpdir(), 'check-gate-'))
 let found
 let direct
 try {
-  const [b, e, s, v, g, m, p, l, f, r] = await Promise.all([
+  const [b, e, s, t, v, g, m, p, l, f, r, h] = await Promise.all([
     biome(),
     eslint(),
     steiger(),
+    typescript(),
     vitest(temp),
     gen(temp),
     mutate(temp),
@@ -514,11 +577,13 @@ try {
     plans(temp),
     floors(),
     guard(),
+    hooks(temp),
   ])
   found = {
     biome: b,
     eslint: e,
     steiger: s,
+    typescript: t,
     vitest: v,
     gen: g,
     mutate: m,
@@ -526,7 +591,7 @@ try {
     ignore: ignore(temp),
     plans: l,
   }
-  direct = { пол: f, guard: r }
+  direct = { пол: f, guard: r, хуки: h }
 } finally {
   rmSync(temp, { recursive: true, force: true })
 }
