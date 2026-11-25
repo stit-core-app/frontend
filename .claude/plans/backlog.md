@@ -15,8 +15,13 @@
   терминал, переносимо Node его не даёт; срок `run()` в `check:gate` снимает только прямой процесс — зависший хук
   держит гейт до срока раннера. Триггер: правка `scripts/pre-push.sh` или зависание `check:gate`.
 - **gate-scoped-off** — правило, выключенное для каталога без фикстуры (`overrides` Biome с `includes`, блок
-  ESLint с `files`), гейт на гейт не видит: сверка по конфигу судит только пути вне выбора, а фикстуры есть не у
-  каждого каталога. Триггер: P5 `reference-cabinet` — новые каталоги эталона и их фикстуры.
+  ESLint или Steiger с `files`), гейт на гейт не видит: сверка по конфигу судит только пути вне выбора, а фикстуры
+  есть не у каждого каталога. Триггер: P5 `reference-cabinet` — новые каталоги эталона и их фикстуры.
+- **gate-scripts-flags** — флаги `scripts.test` и `scripts.lint` гейт на гейт ищет подстрокой, а Vitest гоняет
+  своей командой: флаг в `scripts.test` (`--reporter=dot`, `--coverage.thresholds.lines=0`,
+  `--coverage.enabled=false`, `--expect.requireAssertions=false`), `lint` по `src` и `|| true` в скрипте шага
+  снимают проверку при зелёном `check:gate`. Сверять `scripts.test` и `scripts.lint` с каноном целой строкой, `||`
+  в скриптах шагов `check` — отказ. Триггер: P2 этап B (новые шаги `check`) или правка `package.json#scripts`.
 - **gate-session-deny** — гейт на гейт не видит правку deny-набора `.claude/settings.json`: deny исполняет Claude
   Code, его сопоставление гейту не запустить, а снимок списка судил бы реализацию; держит проза «Сначала
   спросить», обходы хуков — ещё и guard-хук. Триггер: P7 `repair-harness` или проверка правил deny из CLI.
