@@ -35,8 +35,7 @@ Biome + ESLint + Steiger · Vitest 4 + Playwright · pnpm 10 · lefthook.
 # Node 24 + pnpm 10
 nvm use && corepack enable && corepack prepare pnpm@10 --activate
 
-pnpm install
-pnpm prepare         # lefthook git-hooks
+pnpm install         # и lefthook-хуки: скрипт prepare
 pnpm gen:msw         # init Service Worker для MSW в public/
 pnpm exec playwright install chromium   # браузер дыма — шаг гейта pnpm check
 
@@ -81,7 +80,8 @@ pnpm gen              # route-tree (TanStack Router CLI)
 pnpm check            # гейт: состав — CLAUDE.md § Гейт
 ```
 
-Перед claim «готово» / push — **`pnpm check`** (его же гоняет `lefthook pre-push`).
+Перед claim «готово» / push — **`pnpm check`** (его же гоняет pre-push — на пушимом коммите в свежей
+рабочей копии).
 
 ## Структура
 

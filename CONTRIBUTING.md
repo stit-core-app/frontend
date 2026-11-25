@@ -12,8 +12,7 @@
 
   ```bash
   nvm use && corepack enable && corepack prepare pnpm@10 --activate
-  pnpm install
-  pnpm prepare        # lefthook git-hooks
+  pnpm install        # и lefthook-хуки: скрипт prepare
   pnpm gen:msw        # Service Worker для MSW
   pnpm exec playwright install chromium   # браузер дыма — шаг гейта pnpm check
   pnpm dev            # mock-режим → http://localhost:5173
@@ -53,7 +52,7 @@
 pnpm check    # гейт: состав — CLAUDE.md § Гейт
 ```
 
-Зелёный `pnpm check` — гейт пройден (его же гоняет `lefthook pre-push`).
+Зелёный `pnpm check` — гейт пройден (его же гоняет pre-push — на пушимом коммите в свежей рабочей копии).
 
 - **Conventional Commits** (commitlint): `<type>(<scope>)?: <subject>`, subject ≤72.
   Типы: `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `meta`, `perf`, `style`.

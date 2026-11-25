@@ -42,11 +42,8 @@ nvm use
 corepack enable
 corepack prepare pnpm@10 --activate
 
-# Зависимости
+# Зависимости и git-хуки (скрипт prepare — lefthook install)
 pnpm install
-
-# Git-хуки
-pnpm prepare   # lefthook install
 
 # Браузер дыма — шаг гейта pnpm check
 pnpm exec playwright install chromium
@@ -107,7 +104,7 @@ VITE_API_TARGET=https://api.dev.example.com
 pnpm check   # гейт: состав — CLAUDE.md § Гейт
 ```
 
-Lefthook `pre-push` запускает то же самое автоматически.
+Pre-push гоняет тот же гейт на пушимом коммите в свежей рабочей копии рядом с репо.
 
 ## Когда что-то идёт не так
 
