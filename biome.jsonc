@@ -10,9 +10,12 @@
     "includes": [
       "**/*.ts",
       "**/*.tsx",
+      "**/*.mts",
+      "**/*.cts",
       "**/*.js",
-      "**/*.mjs",
       "**/*.jsx",
+      "**/*.mjs",
+      "**/*.cjs",
       "**/*.json",
       "**/*.jsonc",
       "**/*.css",
@@ -214,7 +217,7 @@
     },
     {
       // JS идёт без проверки типов: необъявленное имя в нём ловит Biome, в TypeScript — типы.
-      "includes": ["**/*.js", "**/*.mjs", "**/*.cjs"],
+      "includes": ["**/*.js", "**/*.jsx", "**/*.mjs", "**/*.cjs"],
       "linter": { "rules": { "correctness": { "noUndeclaredVariables": "error" } } }
     },
     {

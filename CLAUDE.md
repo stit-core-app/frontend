@@ -118,8 +118,9 @@ kind + slug. Артефакты платформы — локальные `docs/
   `tsconfig.node.json`; в коде кабинета ответ API и чужой ввод разбираются схемой Zod,
   а не приводятся к типу (ESLint `no-unsafe-type-assertion`)
 - **Подавлений в коде нет**: директива линтера, TypeScript или покрытия (`eslint-disable`,
-  `biome-ignore`, `@ts-expect-error`, `v8 ignore`) в любом месте комментария — ошибка
-  `pnpm lint`; исключение из правила — блок `biome.jsonc` или `eslint.config.js` с причиной.
+  `biome-ignore`, `@ts-expect-error`, `v8 ignore`) в любом месте комментария, а `start` и `stop`
+  покрытия — и в строке кода, — ошибка `pnpm lint`; исключение из правила — блок `biome.jsonc`
+  или `eslint.config.js` с причиной.
   Директиву Biome в CSS и JSON гейт не видит — исключение там тоже только блоком `biome.jsonc`
 - **React Compiler 1.0** (`compilationMode: infer`) — код пишется без ручных
   `useMemo`/`useCallback`/`memo`: их импорт, как и `import * as React`, — ошибка Biome

@@ -15,7 +15,7 @@ export default mergeConfig(
       coverage: {
         provider: 'v8',
         // Весь код кабинета вместе с mock-слоем: файл без тестов виден строкой с нулём.
-        include: ['src/**/*.{ts,tsx}'],
+        include: ['src/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}'],
         // Исключения — поштучно и с причиной; тестовые файлы Vitest исключает сам.
         exclude: [
           // Сгенерированное дерево маршрутов.

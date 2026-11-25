@@ -9,9 +9,12 @@ import tseslint from 'typescript-eslint'
 // Одно правило — один судья: набор, в котором есть правила Biome, сюда не подключается.
 
 // Директиву Biome и покрытия правило узнаёт так же, как сами инструменты: в любом месте комментария,
-// в JSDoc-форме, через любой пробельный символ между словами. Комментарий до первого и после
-// последнего токена файла плагину GritQL не виден, поэтому правило здесь, а не в biome-plugins/.
+// в JSDoc-форме, через любой пробельный символ между словами, а `start` и `stop` покрытия — в любой
+// строке исходника, и в строковом литерале тоже: так их ищет ast-v8-to-istanbul. Комментарий до
+// первого и после последнего токена файла плагину GritQL не виден, поэтому правило здесь, а не в
+// biome-plugins/.
 const suppression = /biome-ignore|(?:istanbul|[cv]8|node:coverage)\s+ignore/
+const coverageRange = /(?:istanbul|[cv]8|node:coverage)\s+ignore\s+(?:start|stop)(?=\W|$)/
 const noSuppression = {
   meta: {
     type: 'problem',
@@ -22,11 +25,20 @@ const noSuppression = {
   },
   create: (context) => ({
     Program() {
+      const reported = new Set()
       for (const comment of context.sourceCode.getAllComments()) {
-        if (suppression.test(comment.value)) {
-          context.report({ loc: comment.loc, messageId: 'found' })
+        if (!suppression.test(comment.value)) continue
+        context.report({ loc: comment.loc, messageId: 'found' })
+        for (let line = comment.loc.start.line; line <= comment.loc.end.line; line += 1) {
+          reported.add(line)
         }
       }
+      context.sourceCode.lines.forEach((text, index) => {
+        const line = index + 1
+        if (coverageRange.test(text) && !reported.has(line)) {
+          context.report({ loc: { line, column: 0 }, messageId: 'found' })
+        }
+      })
     },
   }),
 }
@@ -122,7 +134,7 @@ export default tseslint.config(
   },
   {
     // JS вне ts-программы (конфиги, скрипты) — без type-aware правил.
-    files: ['**/*.{js,mjs,cjs}'],
+    files: ['**/*.{js,jsx,mjs,cjs}'],
     extends: [tseslint.configs.disableTypeChecked],
   },
   {
