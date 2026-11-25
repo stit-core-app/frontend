@@ -134,7 +134,7 @@ blocked-by: —
   (его делает `typecheck`) (ENF-08, ENF-21; V15)
   - Проверка: `pnpm check` → ни одного предупреждения; `driver.sh --only V13,V14,V15` → пойманы · Закрывает: AC2 · Зависит от: S3
   - Сделано: `lint` без предупреждений, info-правила Biome — error, директивы где угодно и через любой пробел судит
-    ESLint, Steiger без warn, дубли шагов сняты; V13–V15, P04, P80, P81, Q01–Q05, Q10–Q14 пойманы (`M/harden-gate/C*/`)
+    ESLint, Steiger без warn, дубли шагов сняты; V13–V15, P04, P80, P81, Q01–Q05, Q10–Q13 пойманы (`M/harden-gate/C*/`)
 - [x] **S8** — Синтаксические правила — в Biome уровнем error, один судья на правило: `fetch` и хранилище мимо
   клиента и обёрток, секрет строкой, `export *`, default export и имя файла, `it.only`, `skip` и `todo`, ручная
   мемоизация, UI-киты, `console.log`, `!`, `any` (ENF-08, ENF-09, ENF-10, ENF-11, UIX-14)
