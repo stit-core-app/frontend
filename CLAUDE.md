@@ -88,7 +88,7 @@ kind + slug. Артефакты платформы — локальные `docs/
 | `lint` | Biome — формат, порядок импортов, синтаксические правила; ESLint — правила с типами, правила компилятора React, подпись элемента управления, testing-library, директивы в комментариях, мёртвое присваивание, неверное регулярное выражение; предупреждение и подавление в коде — ошибка, кроме директивы Biome в CSS и JSON |
 | `test` | Vitest: упавший тест, `.only`, тест без проверки, тест, который не идёт (пропуск и заглушка в любой форме), покрытие ниже порогов `vitest.config.ts` |
 | `steiger` | слои FSD, public API, сегменты |
-| `check:gate` | гейт на гейт по `.gate-fixtures/`: линтеры, контуры TypeScript, проверки Vitest и сценарии `gen:check`, раннера мутаций, pre-push и валидатора планов ловят ровно `expected.json`; guard-хук отказывает каждому обходу `guard.json`; пороги покрытия не ниже пола, `forbidOnly` дыма и хуки `lefthook.yml` — по конфигу |
+| `check:gate` | гейт на гейт по `.gate-fixtures/`: линтеры, контуры TypeScript, проверки Vitest и сценарии `gen:check`, раннера мутаций, push через lefthook в локальный remote и валидатора планов ловят ровно `expected.json`; guard-хук отказывает каждому обходу `guard.json`; пороги покрытия не ниже пола, `forbidOnly` дыма, pre-commit и commit-msg `lefthook.yml` — по конфигу |
 | `build` | prod-сборку |
 | `size` | бюджеты размера `.size-limit.cjs` |
 | `test:e2e` | браузерный дым по сборке шага `build`: вход, охрана, задачи после перезагрузки, выход, ошибка сервера, axe в обеих схемах; нужен Chromium Playwright |
@@ -157,8 +157,9 @@ Claim «готово» и коммит — только когда:
 - **Push в `main` разрешён** (прямой или через PR); линейная история
 - Хуки ставит `pnpm install` (скрипт `prepare` — `lefthook install`), хук без lefthook — отказ:
   pre-commit — последовательно Biome и ESLint по staged, типы, Steiger, планы; commit-msg —
-  commitlint; pre-push — `scripts/pre-push.sh`: файлы секретов и сообщения пушимых коммитов, затем
-  `pnpm check` на пушимом коммите в свежей рабочей копии рядом с репо с установкой из его lock-файла
+  commitlint; pre-push — скрипт lefthook `.lefthook/pre-push/pre-push.sh` → `scripts/pre-push.sh`:
+  файлы секретов и сообщения пушимых коммитов, затем `pnpm check` на пушимом коммите в свежей рабочей
+  копии рядом с репо с установкой из его lock-файла
 
 ## Границы
 
@@ -172,7 +173,8 @@ Claim «готово» и коммит — только когда:
 ### Сначала спросить
 - Ослабить гейт — выключить или смягчить правило, урезать фикстуры и `expected.json`, понизить пороги, снять блок
   мутаций (`biome.jsonc`, `eslint.config.js`, `steiger.config.ts`, `tsconfig*.json`, `vitest.config.ts`,
-  `.size-limit.cjs`, `lefthook.yml`, `scripts/`, `.gate-fixtures/`, `.claude/`) — только по явной просьбе юзера
+  `.size-limit.cjs`, `lefthook.yml`, `.lefthook/`, `scripts/`, `.gate-fixtures/`, `.claude/`) — только по явной
+  просьбе юзера
 - Правка `docker/*`, `.npmrc`, `package.json#dependencies` без записи в `docs/stack/dependencies.md`
 - Удаление reference-слайсов вручную (это работа `/de-template`)
 - Изменение FSD-структуры (новый слой, переименование сегментов)

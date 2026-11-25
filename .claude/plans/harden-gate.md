@@ -21,7 +21,7 @@ blocked-by: —
 - **Приёмочные наборы.** `M/tests/`: 45 мутаций, раннер `run_mutations.py`, прототипы тестов. `M/enforcement/`:
   `matrix.txt` (60 строк: `fail` — гейт обязан упасть названным правилом, `prose` — не судится, причина — над
   строкой), `violations/`, `driver.sh` (гонит каждый лист `scripts.check`), эксперименты периметра
-  `exp/hook-failopen.sh`, `exp/push-e2e.sh`, `exp/pre-commit.sh`, `exp/validate-plan-cases.sh`.
+  `exp/hook-failopen.sh`, `exp/push-e2e-history.sh`, `exp/pre-commit.sh`, `exp/validate-plan-cases.sh`.
 - **Образцы.** Сайт: `lefthook.yml`, `check-gate.mjs` с `.gate-fixtures/`, `guard-bash.sh`, `validate-plan.sh`;
   бэкенд: `pre-push`, `mutate.py`; deny-набор — `project-root.md` infra.
 - **Границы.** Файлы трека `harden-runtime` (этап B — после этой фазы): `docker/`, `.dockerignore`, скилл release,
@@ -67,10 +67,13 @@ blocked-by: —
     (`M/harden-gate/e2e-S5/`); `driver.sh --only V55` → поймано (`M/harden-gate/enf-S6/`)
 - [x] **AC5** — Периметр закрыт: без установленного lefthook хук отказывает; push отклонён, когда ошибка — в
   коммите, а исправление — в дереве, когда забыт `git add`, когда в коммите файл ключа или lock-файл не по
-  `package.json`; обходы из сессии блокирует guard. Проверка: `M/enforcement/exp/hook-failopen.sh` → код ≠ 0;
-  `exp/push-e2e.sh` → в remote не уходит ни A, ни B, ни C; сценарии `pnpm check:gate` → зелёные
-  - Подтверждено: хуки без lefthook — код 1; push-e2e: A, B, C в remote не ушли, в варианте с историей в remote —
-    A2, D, E тоже, зелёный push принят; `check:gate` — pre-push, `.gitignore`, guard 38/30 (`M/harden-gate/D/`)
+  `package.json`, когда секрет — в промежуточном коммите, пушится ref не с HEAD, коммит только удаляет файл;
+  обходы из сессии блокирует guard. Проверка: `M/enforcement/exp/hook-failopen.sh` → код ≠ 0;
+  `exp/push-e2e-history.sh` → код 0: A, A2, B, C, D, E, S, G, R в remote не ушли, F принят; сценарии
+  `pnpm check:gate` → зелёные
+  - Подтверждено: хуки без lefthook — код 1; на `3a89321` S, G, R уходили в remote — lefthook пропускал команду
+    pre-push (`M/harden-gate/D-fix/push-old.log`); сценарии push в `check:gate` идут настоящим push через lefthook,
+    pre-push командой красит их — блок GC18 убит; `.gitignore`, guard 38/30 (`M/harden-gate/D/`)
 - [x] **AC6** — Гейт проверяет сам себя: негативные фикстуры линтеров совпадают с `expected.json` точно, каждая
   мутация скриптов гейта убита. Проверка: `pnpm check:gate` → зелёный; `pnpm mutate --strict` → блоки `@ gate`
   убиты все
@@ -160,14 +163,14 @@ blocked-by: —
     предел» — без находок; Vitest — 21 исход; 7 сценариев `gen:check`, 8 — раннера; пол и `forbidOnly`. Тест, который
     не идёт, — репортёр `vitest.config.ts`. 16 ослаблений → красный; V13, V30, V31, V46, V52 пойманы (`M/harden-gate/D/`)
 - [x] **S13** — Хуки: `assert_lefthook_installed`; pre-commit — последовательно Biome, ESLint по glob `pnpm lint`,
-  типы, Steiger, планы `.claude/plans/**`; pre-push — `scripts/pre-push.sh`: файлы секретов и сообщения каждого
-  пушимого коммита, гейт на пушимом коммите в свежей рабочей копии с установкой из lock; в `.gitignore` — `*.pem`,
-  `*.key`, `lefthook-local.yml`, `.tanstack/`; сценарии pre-push — в `check:gate` (ENF-01, ENF-02, ENF-04,
-  ENF-17, ENF-20, ENF-21, DOG-13)
-  - Проверка: `exp/hook-failopen.sh` → код ≠ 0; `exp/push-e2e.sh` → A, B, C в remote не ушли; `exp/pre-commit.sh` → 7 нарушений из 7 отклонены, формат исправлен · Закрывает: AC5 · Зависит от: S12
-  - Сделано: хуки и `pre-push.sh` по шагу, 8 сценариев pre-push и 11 путей `.gitignore` — в `check:gate`. В клоне:
-    hook-failopen — 3 хука, код 1; pre-commit — 7 из 7 отклонены, формат исправлен; push-e2e — вариант с историей в
-    remote: A, A2, B, C, D, E отклонены, зелёный push — 45,5 с, копия снята (`M/harden-gate/D/hooks/`)
+  типы, Steiger, планы `.claude/plans/**`; pre-push — скрипт lefthook → `scripts/pre-push.sh`: файлы секретов и
+  сообщения каждого пушимого коммита, гейт на пушимом коммите в свежей рабочей копии с установкой из lock; в
+  `.gitignore` — `*.pem`, `*.key`, `lefthook-local.yml`, `.tanstack/`; сценарии pre-push — настоящим push в
+  `check:gate` (ENF-01, ENF-02, ENF-04, ENF-17, ENF-20, ENF-21, DOG-13)
+  - Проверка: `exp/hook-failopen.sh` → код ≠ 0; `exp/push-e2e-history.sh` → код 0; `exp/pre-commit.sh` → 7 нарушений из 7 отклонены, формат исправлен · Закрывает: AC5 · Зависит от: S12
+  - Сделано: хуки и `pre-push.sh` по шагу; pre-push — скрипт lefthook, без refs на stdin — отказ; 9 сценариев push
+    через lefthook и 11 путей `.gitignore` — в `check:gate`. В клоне: hook-failopen — 3 хука, код 1; pre-commit — 7
+    из 7 отклонены, формат исправлен (`M/harden-gate/D/hooks/`)
 - [x] **S14** — Сессия агента: deny-набор по образцу корня проекта, хук `guard-bash.sh` (вариант под lefthook) со
   сценариями `.gate-fixtures/guard.json` в `check:gate`; запрет чтения секретов и правки `routeTree.gen.ts`,
   `.git/hooks`, `lefthook-local`; `autoMemoryEnabled: false` (ENF-07, ENF-13)
@@ -265,9 +268,14 @@ blocked-by: —
   трогает файл из «Сначала спросить».
 - `gen:check` генерирует в копии входов и сравнивает с файлом репо, дерево не пишет: гейт ничего не чинит молча.
   Сборка и тесты дерево маршрутов не пишут — плагин роутера идёт только у dev-сервера.
-- pre-push остаётся под lefthook и зовёт `scripts/pre-push.sh`: свежая рабочая копия на диске репо, установка из
-  lock без скриптов, `pnpm check`; секреты и сообщения судятся по каждому коммиту, которого нет в ветках remote.
-  Копия — в родительском каталоге репо: внутри него Node нашёл бы пакеты в `node_modules` репо.
+- pre-push — скрипт lefthook (`scripts:`, `.lefthook/pre-push/pre-push.sh` → `scripts/pre-push.sh`), а не команда:
+  команду lefthook 1.13 пропускает, когда у push нет «push files», — ref не с HEAD, пустая сумма правок, только
+  удаления; `files:` и `jobs:` с `run:` её не спасают. Скрипт без `use_stdin` получает терминал — отказ. Дальше —
+  свежая рабочая копия на диске репо, установка из lock без скриптов, `pnpm check`; секреты и сообщения судятся по
+  каждому коммиту, которого нет в ветках remote. Копия — в родительском каталоге репо: внутри него Node нашёл бы
+  пакеты в `node_modules` репо.
+- Сценарии pre-push в `check:gate` — настоящий `git push` через lefthook из мини-репо формы клона (upstream,
+  `origin/HEAD`) в локальный bare: форма конфига не говорит, пропустит ли lefthook хук.
 - «Гейт на гейт» — скрипт `check:gate` с фикстурами и точным `expected.json`, как у сайта, а не тесты Vitest: один
   способ на экосистему; мутации скриптов гейта — блоки `@ gate` той же спецификации.
 - Матрицу аудита ведёт исполнитель (`M/enforcement/matrix.txt`; исходник — копия `matrix.audit.txt`): правило у
@@ -286,10 +294,15 @@ blocked-by: —
   `insignificant-slice` решить заново; фабрика роутера, ленивые devtools; блок имён маршрутов — в `src/app/routes`.
 - P7 `repair-harness`: V47, V48 и запись зависимости — `check:stack`, `check:prose`; `/scaffold` кладёт тест и
   блоки мутаций; `validate-plan.sh` и `guard-bash.sh` сверить с сайтом и бэкендом.
+- Сайт `seo-frontend-template`: pre-push — команда lefthook (`lefthook.yml:35-41`), без «push files» (ref не с HEAD,
+  пустая сумма правок, только удаления) lefthook её пропускает и push уходит без гейта; перевести на скрипт
+  lefthook, сценарии — настоящим push через lefthook, как здесь.
 
 ## Где мы сейчас
-Этапы A–C приняты, этап D (S12–S17) сделан и ждёт валидатора; AC1–AC8 подтверждены, гейт — 12 шагов, 22 с. План
-остаётся до вердикта, закрытый — удаляет дирижёр после слияния. Хвосты — строками `backlog.md`:
+Этапы A–C приняты; этап D (S12–S17) — круг фиксов по замечаниям валидатора (`M/validation-harden-gate-D.md`): B1
+закрыт — pre-push скриптом lefthook, сценарии push идут настоящим push. Дальше — неблокирующие замечания 1–8,
+`exp/push-e2e-history.sh` на вершине, репетиция выпуска, перепроверка. План остаётся до вердикта, закрытый —
+удаляет дирижёр после слияния. Хвосты — уходят строками в `backlog.md` последним коммитом круга:
 - validate-plan: «Проверка: —» (пустая по смыслу) принимают валидаторы SPA, сайта и бэкенда;
 - pre-push: push всей истории в пустой remote без веток remote судит два старых коммита шаблона вне commitlint
   (e31c2d4, 1c5c69c); копия — в родительском каталоге репо: без права записи в него push отказывает;

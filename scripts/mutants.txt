@@ -358,7 +358,7 @@ scripts/pre-push.sh
 ## GP03 pre-push — сообщение пушимого коммита не судится commitlint
 @ gate
 scripts/pre-push.sh
--     if ! out=$(git log -1 --format=%B "$c" | "$tools/node_modules/.bin/commitlint" --cwd "$tools" 2>&1); then
+-     if ! out=$(git log -1 --format=%B "$c" | "$root/node_modules/.bin/commitlint" --cwd "$root" 2>&1); then
 +     if false; then
 
 ## GP04 pre-push — коммиты из веток remote судятся снова: push всей истории с её старыми правилами
@@ -545,6 +545,16 @@ lefthook.yml
 @ gate
 lefthook.yml
 -       use_stdin: true
+
+## GC18 hooks — pre-push командой lefthook: push без «push files» уходит без гейта
+@ gate
+lefthook.yml
+-   scripts:
+-     "pre-push.sh":
+-       runner: bash
++   commands:
++     check:
++       run: bash scripts/pre-push.sh
 
 ## GC15 config — коду кабинета видны глобалы Node: process и Buffer в браузере падают
 @ gate

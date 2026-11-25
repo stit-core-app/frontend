@@ -31,9 +31,11 @@ commit-msg:
       run: pnpm commitlint --edit {1}
 
 pre-push:
-  commands:
-    check:
-      # Файлы секретов и сообщения пушимых коммитов, затем pnpm check на пушимом коммите в свежей рабочей
-      # копии; refs пушимого — на stdin хука.
+  # Скрипт, а не команда: команду lefthook пропускает, когда у push нет «push files» (ref не с HEAD, сумма правок
+  # пуста, коммиты только удаляют файлы). .lefthook/pre-push/pre-push.sh зовёт scripts/pre-push.sh: файлы секретов
+  # и сообщения пушимых коммитов, затем pnpm check на пушимом коммите в свежей рабочей копии; refs пушимого — на
+  # stdin хука.
+  scripts:
+    "pre-push.sh":
+      runner: bash
       use_stdin: true
-      run: bash scripts/pre-push.sh

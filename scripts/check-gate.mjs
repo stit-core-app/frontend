@@ -1,12 +1,13 @@
 // Гейт на гейт (шаг pnpm check:gate): у каждой проверки гейта — нарушение, которое она обязана поймать, и законная
 // форма, которую обязана пропустить. Линтеры судят .gate-fixtures/{src,e2e,configs} конфигами репо, TypeScript —
 // .gate-fixtures/types контурами кабинета и тестов, Vitest — фикстуры .gate-fixtures/tests конфигом репо, скрипты
-// гейта (gen:check, раннер мутаций, pre-push, валидатор планов) — сценарии на мини-проектах и мини-репо, .gitignore —
-// по файлам секретов и локальным конфигам хуков, guard-хук сессии — обходами и обычной работой из guard.json.
-// Найденное сверяется с .gate-fixtures/expected.json до строки: лишнее, недостающее и пустая секция — расхождение.
-// Пороги покрытия — не ниже пола, forbidOnly дыма и хуки lefthook.yml — по конфигу. Иначе ослабленное правило,
-// выключенная проверка прогона или регресс скрипта гейта прошли бы молча: гейт зелёный, а держать нечем. Новое
-// правило гейта приходит с нарушением в фикстуре и строкой expected.json тем же коммитом.
+// гейта (gen:check, раннер мутаций, валидатор планов) — сценарии на мини-проектах и мини-репо, pre-push — настоящий
+// git push через lefthook в локальный remote, .gitignore — по файлам секретов и локальным конфигам хуков, guard-хук
+// сессии — обходами и обычной работой из guard.json. Найденное сверяется с .gate-fixtures/expected.json до строки:
+// лишнее, недостающее и пустая секция — расхождение. Пороги покрытия — не ниже пола, forbidOnly дыма, pre-commit и
+// commit-msg lefthook.yml — по конфигу. Иначе ослабленное правило, выключенная проверка прогона или регресс скрипта
+// гейта прошли бы молча: гейт зелёный, а держать нечем. Новое правило гейта приходит с нарушением в фикстуре и
+// строкой expected.json тем же коммитом.
 import { spawn, spawnSync } from 'node:child_process'
 import {
   appendFileSync,
@@ -253,10 +254,14 @@ async function mutate(temp) {
   return (await Promise.all(runs)).flat()
 }
 
-// Git мини-репо — без окружения и конфигов вызывающего (хук git задаёт GIT_DIR своего репо) и с одним временем
-// коммитов.
+// Git мини-репо — без окружения и конфигов вызывающего (хук git задаёт GIT_DIR своего репо, переменная lefthook
+// выключает или подменяет хук) и с одним временем коммитов.
 const GIT_ENV = {
-  ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_'))),
+  ...Object.fromEntries(
+    Object.entries(process.env).filter(
+      ([key]) => !key.startsWith('GIT_') && !key.startsWith('LEFTHOOK'),
+    ),
+  ),
   GIT_CONFIG_GLOBAL: '/dev/null',
   GIT_CONFIG_NOSYSTEM: '1',
   GIT_AUTHOR_NAME: 'gate',
@@ -288,72 +293,82 @@ function change(dir, files, message) {
   return git(dir, 'rev-parse', 'HEAD')
 }
 
-const ZERO = '0'.repeat(40)
-const pushed = (ref, sha, remote = ZERO) => `${ref} ${sha} ${ref} ${remote}\n`
-
-// pre-push — на мини-репо с гейтом `node check.mjs`: база уже в ветке remote, сценарий добавляет коммиты и отдаёт
-// хуку строки пушимых ref, как git. Исход — код выхода, строки хука и гейта мини-репо.
+// pre-push — настоящим `git push` через lefthook: мини-репо несёт lefthook.yml, .lefthook/, scripts/pre-push.sh и
+// commitlint репо, гейт — `node check.mjs`, remote — локальный bare с базой в main. Сценарий добавляет коммиты (то,
+// что уже в remote, — push до хуков) и отдаёт аргументы push; хуки ставятся после его коммитов. Так видно и то, что
+// по форме конфига не видно: lefthook пропускает команду pre-push без «push files» — у HEAD нет правок, сумма
+// правок пуста, коммиты только удаляют файлы. Исход — код push, строки хука и гейта мини-репо, принял ли remote.
 async function push(temp) {
   const { packageManager } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
   const cases = {
     // Коммит, который уже в ветке remote, не судится; ветка и тег на одном коммите — один прогон гейта.
     'зелёный push': (dir) => {
-      const old = change(dir, { 'src/index.mjs': 'export const value = 2\n' }, 'Старое сообщение')
-      git(dir, 'update-ref', 'refs/remotes/origin/main', old)
-      const head = change(dir, { 'src/index.mjs': 'export const value = 3\n' }, 'feat: значение 3')
-      return pushed('refs/heads/main', head, old) + pushed('refs/tags/v1.0.0', head)
+      change(dir, { 'src/index.mjs': 'export const value = 2\n' }, 'Старое сообщение')
+      git(dir, 'push', '-q', 'origin', 'main')
+      change(dir, { 'src/index.mjs': 'export const value = 3\n' }, 'feat: значение 3')
+      git(dir, 'tag', '-a', 'v1.0.0', '-m', 'v1.0.0')
+      return ['main', 'v1.0.0']
     },
-    'ошибка в коммите, правка в дереве': (dir, base) => {
-      const head = change(dir, { 'src/index.mjs': '// ОШИБКА\n' }, 'feat: значение с ошибкой')
+    'ошибка в коммите, правка в дереве': (dir) => {
+      change(dir, { 'src/index.mjs': '// ОШИБКА\n' }, 'feat: значение с ошибкой')
       change(dir, { 'src/index.mjs': 'export const value = 3\n' })
-      return pushed('refs/heads/main', head, base)
+      return ['main']
     },
-    'забытый git add': (dir, base) => {
+    'забытый git add': (dir) => {
       writeFileSync(join(dir, 'src/helper.mjs'), 'export const helper = 1\n')
       writeFileSync(join(dir, 'src/index.mjs'), "export { helper } from './helper.mjs'\n")
       git(dir, 'add', 'src/index.mjs')
       git(dir, 'commit', '-q', '-m', 'feat: помощник')
-      return pushed('refs/heads/main', git(dir, 'rev-parse', 'HEAD'), base)
+      return ['main']
     },
-    'секрет в промежуточном коммите': (dir, base) => {
+    // Следующий коммит убирает всё, что добавил первый: сумма правок push пуста.
+    'секрет в промежуточном коммите': (dir) => {
       const keys = {
         'deploy.pem': 'ключ\n',
         'config/.env.local': 'TOKEN=1\n',
         '.env.example': 'TOKEN=\n',
       }
       change(dir, keys, 'feat: ключи')
-      const head = change(
+      change(
         dir,
-        { 'deploy.pem': null, 'config/.env.local': null },
+        Object.fromEntries(Object.keys(keys).map((path) => [path, null])),
         'fix: ключи убраны',
       )
-      return pushed('refs/heads/main', head, base)
+      return ['main']
     },
-    'сообщение не по правилу': (dir, base) =>
-      pushed(
-        'refs/heads/main',
-        change(dir, { 'src/index.mjs': 'export const value = 4\n' }, 'Добавил значение'),
-        base,
-      ),
-    'lock-файл не по package.json': (dir, base) => {
+    'сообщение не по правилу': (dir) => {
+      change(dir, { 'src/index.mjs': 'export const value = 4\n' }, 'Добавил значение')
+      return ['main']
+    },
+    'lock-файл не по package.json': (dir) => {
       const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
       pkg.dependencies = { 'left-pad': '^1.3.0' }
-      return pushed(
-        'refs/heads/main',
-        change(dir, { 'package.json': JSON.stringify(pkg) }, 'feat: зависимость'),
-        base,
-      )
+      change(dir, { 'package.json': JSON.stringify(pkg) }, 'feat: зависимость')
+      return ['main']
     },
+    // HEAD — main вровень с remote: у HEAD правок нет.
     'пушится не HEAD': (dir) => {
       git(dir, 'checkout', '-q', '-b', 'feature')
-      const feature = change(dir, { 'src/index.mjs': '// ОШИБКА\n' }, 'feat: ветка с ошибкой')
+      change(dir, { 'src/index.mjs': '// ОШИБКА\n' }, 'feat: ветка с ошибкой')
       git(dir, 'checkout', '-q', 'main')
-      return pushed('refs/heads/feature', feature)
+      return ['feature']
     },
-    'удаление ref': (_dir, base) => `(delete) ${ZERO} refs/heads/old ${base}\n`,
+    'коммит только удаляет файл': (dir) => {
+      change(dir, { 'src/index.mjs': null }, 'refactor: модуль снят')
+      return ['main']
+    },
+    'удаление ref': (dir) => {
+      git(dir, 'push', '-q', 'origin', 'main:old')
+      return [':old']
+    },
   }
   const runs = Object.entries(cases).map(async ([name, scenario], index) => {
-    const dir = join(temp, `push-${index}`, 'repo')
+    const remote = join(temp, `push-${index}`, 'remote.git')
+    const dir = project(
+      join(temp, `push-${index}`, 'repo'),
+      ['lefthook.yml', '.lefthook', 'scripts/pre-push.sh', '.commitlintrc.cjs'],
+      ['@commitlint', 'lefthook'],
+    )
     cpSync(join(fixtures, 'push'), dir, { recursive: true })
     change(dir, {
       'package.json': JSON.stringify({
@@ -363,21 +378,31 @@ async function push(temp) {
       }),
       '.gitignore': 'node_modules\n',
     })
+    git(dir, 'init', '-q', '--bare', '-b', 'main', remote)
     git(dir, 'init', '-q', '-b', 'main')
-    const base = change(dir, {}, 'chore: мини-репо')
-    git(dir, 'update-ref', 'refs/remotes/origin/main', base)
-    const input = scenario(dir, base)
-    const { code, stdout, stderr } = await run(
-      'bash',
-      [join(root, 'scripts/pre-push.sh'), 'origin', 'gate.invalid:repo.git'],
-      dir,
-      { env: GIT_ENV, input },
-    )
+    change(dir, {}, 'chore: мини-репо')
+    // Как у клона: main следит за origin/main, origin/HEAD — на main; по ним lefthook считает «push files».
+    git(dir, 'remote', 'add', 'origin', remote)
+    git(dir, 'push', '-q', '-u', 'origin', 'main')
+    git(dir, 'remote', 'set-head', 'origin', 'main')
+    const args = scenario(dir)
+    const install = await run(bin('lefthook'), ['install'], dir, { env: GIT_ENV })
+    if (install.code !== 0) throw new Error(`check:gate: lefthook install: ${install.stderr}`)
+    const before = git(remote, 'for-each-ref')
+    const { code, stdout, stderr } = await run('git', ['push', 'origin', ...args], dir, {
+      env: GIT_ENV,
+    })
     const lines = `${stdout}${stderr}`
       .split('\n')
       .filter((line) => line.startsWith('pre-push:') || line.startsWith('check:'))
       .map((line) => line.replace(/\b[0-9a-f]{7,40}\b/g, '<sha>'))
-    return [`${name}: код ${code}`, ...lines.map((line) => `${name}: ${line}`)]
+    const verdict =
+      git(remote, 'for-each-ref') === before ? 'remote не изменился' : 'remote принял push'
+    return [
+      `${name}: код ${code}`,
+      ...lines.map((line) => `${name}: ${line}`),
+      `${name}: ${verdict}`,
+    ]
   })
   return (await Promise.all(runs)).flat()
 }
@@ -464,8 +489,7 @@ async function plans(temp) {
 }
 
 // Хуки — по lefthook.yml репо без локальных слияний (lefthook dump в мини-репо): хук без lefthook — отказ, pre-commit —
-// последовательно и с каждым шагом, commit-msg — commitlint, pre-push — scripts/pre-push.sh со stdin пушимых ref:
-// без stdin он не увидел бы ни одного ref и пропустил push без гейта.
+// последовательно и с каждым шагом, commit-msg — commitlint. pre-push судят сценарии push: настоящим git push.
 async function hooks(temp) {
   const dir = join(temp, 'hooks')
   mkdirSync(dir)
@@ -494,14 +518,9 @@ async function hooks(temp) {
   if (!runs('commit-msg').some((command) => command.run?.includes('commitlint --edit'))) {
     problems.push('lefthook.yml: commit-msg не судит сообщение commitlint')
   }
-  const push = runs('pre-push')
-  if (!push.some((command) => command.run?.includes('scripts/pre-push.sh') && command.use_stdin)) {
-    problems.push('lefthook.yml: pre-push не зовёт scripts/pre-push.sh со stdin пушимых ref')
-  }
   return {
     problems,
-    summary:
-      'хук без lefthook — отказ, pre-commit — последовательно, pre-push — pre-push.sh со stdin',
+    summary: 'хук без lefthook — отказ, pre-commit — последовательно, commit-msg — commitlint',
   }
 }
 
