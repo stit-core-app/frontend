@@ -94,8 +94,9 @@ paths: ["src/**/*.test.{ts,tsx}", "src/**/testing/**", "e2e/**", "vitest.*.ts", 
 `pnpm test` — шаг гейта `pnpm check` (состав — `CLAUDE.md` § Гейт). Его роняют упавший тест,
 забытый `.only` (`allowOnly: false`; ещё раньше — Biome `noFocusedTests` в `pnpm lint`), тест без единой
 проверки (`requireAssertions`), тест, который не идёт, — пропуск и заглушка в любой форме: цепочка
-(`test.skip.each`), опция `{ skip: true }`, `ctx.skip()`, `skipIf` (репортёр `vitest.config.ts`; прогон с
-`-t` не судится), — и покрытие ниже порогов. Дым `pnpm test:e2e` — шаг гейта после `build` и `size`, идёт
+(`test.skip.each`), опция `{ skip: true }`, `ctx.skip()`, `skipIf`, — и тест, который ждёт падения
+(`.fails` в любой форме; репортёр `vitest.config.ts`, прогон с `-t` не судится), — и покрытие ниже порогов.
+Дым `pnpm test:e2e` — шаг гейта после `build` и `size`, идёт
 по их сборке; его роняют упавший сценарий, `test.only` (`forbidOnly`) и запрос к API без обработчика, а
 `test.skip` и `test.fixme` — `pnpm lint` (плагин `biome-plugins/no-disabled-tests.grit`). Chromium
 Playwright ставится один раз — быстрый старт `README.md`. Сами эти проверки держит `pnpm check:gate`:

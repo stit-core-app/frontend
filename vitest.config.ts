@@ -2,10 +2,10 @@ import { defineConfig, mergeConfig } from 'vitest/config'
 import type { Reporter } from 'vitest/node'
 import viteConfig from './vite.config.ts'
 
-// Тест, который не идёт, проходит зелёным и не проверяет ничего: пропуск и заглушка в любой форме — цепочка
-// (`test.skip.each`), опция `{ skip: true }`, `ctx.skip()`, `skipIf` — роняют прогон. Отбор по имени (`-t`)
-// пропускает остальные тесты по замыслу: такой прогон не судится.
-function everyTestRuns(): Reporter {
+// Тест, который не идёт или ждёт падения, проходит зелёным и не проверяет ничего: пропуск и заглушка в любой форме —
+// цепочка (`test.skip.each`), опция `{ skip: true }`, `ctx.skip()`, `skipIf` — и `.fails` в любой форме роняют
+// прогон. Отбор по имени (`-t`) пропускает остальные тесты по замыслу: такой прогон не судится.
+function everyTestChecks(): Reporter {
   let byName = false
   return {
     onInit(vitest) {
@@ -18,10 +18,20 @@ function everyTestRuns(): Reporter {
           (test) => `${module.relativeModuleId} › ${test.fullName}`,
         ),
       )
-      if (idle.length === 0) return
+      const inverted = modules.flatMap((module) =>
+        [...module.children.allTests()]
+          .filter((test) => test.options.fails === true)
+          .map((test) => `${module.relativeModuleId} › ${test.fullName}`),
+      )
       for (const test of idle) console.error(`Тест не идёт: ${test}`)
-      console.error('Пропуск и заглушка не проверяют ничего: напиши проверку или убери тест.')
-      process.exitCode = 1
+      for (const test of inverted) console.error(`Тест ждёт падения: ${test}`)
+      if (idle.length > 0) {
+        console.error('Пропуск и заглушка не проверяют ничего: напиши проверку или убери тест.')
+      }
+      if (inverted.length > 0) {
+        console.error('.fails зелёный, пока проверка падает: напиши проверку, которая проходит.')
+      }
+      if (idle.length + inverted.length > 0) process.exitCode = 1
     },
   }
 }
@@ -35,7 +45,7 @@ export default mergeConfig(
       allowOnly: false,
       environment: './vitest.environment.ts',
       setupFiles: ['./vitest.setup.ts'],
-      reporters: ['default', everyTestRuns()],
+      reporters: ['default', everyTestChecks()],
       // Тест без единой проверки зелёный всегда — он обязан что-то утверждать.
       expect: { requireAssertions: true },
       coverage: {

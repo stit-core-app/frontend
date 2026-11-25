@@ -337,12 +337,15 @@
     "Тест не идёт: .gate-fixtures/tests/skip.test.ts › из тела > ctx.skip()",
     "Тест не идёт: .gate-fixtures/tests/skip.test.ts › из тела > skip(true) из контекста",
     "Тест не идёт: .gate-fixtures/tests/skip.test.ts › describe.skip > внутри",
+    "Тест ждёт падения: .gate-fixtures/tests/fails.test.ts › it.fails",
+    "Тест ждёт падения: .gate-fixtures/tests/fails.test.ts › { fails: true }",
+    "Тест ждёт падения: .gate-fixtures/tests/fails.test.ts › test.fails.each 1",
     "упал: .gate-fixtures/tests/assertions.test.ts › без проверки — Error: expected any number of assertion…",
     "упал: .gate-fixtures/tests/only.test.ts › only — Error: [Vitest] Unexpected .only modifier…",
     "упал: .gate-fixtures/tests/unhandled.test.ts › запрос без обработчика посреди файла роняет свой тест — Error: Запрос без обработчика: GET /api/v1/stats",
     "упал: .gate-fixtures/tests/unhandled.test.ts › с подменёнными таймерами запрос без обработчика роняет свой тест — Error: Запрос без обработчика: GET /api/v1/stats",
     "упал: .gate-fixtures/tests/unhandled.test.ts › запрос без обработчика в последнем тесте файла роняет его — Error: Запрос без обработчика: GET /api/v1/last",
-    "прошло 5"
+    "прошло 8"
   ],
   "gen": [
     "как в репо: код 0",

@@ -527,8 +527,14 @@ vitest.config.ts
 ## GC10 config — тест, который не идёт, проходит прогон
 @ gate
 vitest.config.ts
--       reporters: ['default', everyTestRuns()],
+-       reporters: ['default', everyTestChecks()],
 +       reporters: ['default'],
+
+## GC24 config — тест .fails зелёный, пока его проверка падает
+@ gate
+vitest.config.ts
+-           .filter((test) => test.options.fails === true)
++           .filter(() => false)
 
 ## GC11 config — порог покрытия ниже пола
 @ gate

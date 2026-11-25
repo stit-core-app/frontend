@@ -144,7 +144,8 @@ function recipe() {
     : 'рецепт rule tests-pipeline — разошёлся с правилом'
 }
 
-// Vitest — конфигом репо: окружение, setupFiles, allowOnly, requireAssertions и репортёр «тест не идёт».
+// Vitest — конфигом репо: окружение, setupFiles, allowOnly, requireAssertions и репортёр «тест не идёт или ждёт
+// падения».
 // Исход — код выхода, строки репортёра, упавшие тесты с первой строкой ошибки и число прошедших.
 async function vitest(temp) {
   const json = join(temp, 'vitest.json')
@@ -154,7 +155,7 @@ async function vitest(temp) {
     root,
   )
   const lines = [`код ${code}`, recipe()]
-  lines.push(...stderr.split('\n').filter((line) => line.startsWith('Тест не идёт: ')))
+  lines.push(...stderr.split('\n').filter((line) => /^Тест (не идёт|ждёт падения): /.test(line)))
   const { numPassedTests, testResults } = JSON.parse(readFileSync(json, 'utf8'))
   for (const file of testResults) {
     const name = relative(root, file.name)
