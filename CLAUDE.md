@@ -70,7 +70,8 @@ kind + slug. Артефакты платформы — локальные `docs/
 | `pnpm gen` | дерево маршрутов `src/app/router/routeTree.gen.ts` по `src/pages` (TanStack Router CLI) |
 | `pnpm check` | **гейт** — состав ниже |
 
-Перед claim «готово» / push — **`pnpm check`** (его же гоняет `lefthook pre-push`).
+Перед claim «готово» / push — **`pnpm check`** (его же гоняет pre-push — на пушимом коммите в свежей рабочей
+копии).
 
 ### Гейт
 
@@ -142,8 +143,10 @@ kind + slug. Артефакты платформы — локальные `docs/
 - **Conventional Commits**: `feat|fix|refactor|docs|test|chore|meta|perf|style`,
   формат `<type>(<scope>)?: <subject>`, subject ≤ 72
 - **Push в `main` разрешён** (прямой или через PR); линейная история
-- Хуки ставит `pnpm prepare` (`lefthook install`): pre-commit — Biome и ESLint по
-  staged, commit-msg — commitlint, pre-push — `pnpm check`
+- Хуки ставит `pnpm install` (скрипт `prepare` — `lefthook install`), хук без lefthook — отказ:
+  pre-commit — последовательно Biome и ESLint по staged, типы, Steiger, планы; commit-msg —
+  commitlint; pre-push — `scripts/pre-push.sh`: файлы секретов и сообщения пушимых коммитов, затем
+  `pnpm check` на пушимом коммите в свежей рабочей копии рядом с репо с установкой из его lock-файла
 
 ## Границы
 

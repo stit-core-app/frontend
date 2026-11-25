@@ -1,11 +1,12 @@
 // Гейт на гейт (шаг pnpm check:gate): у каждой проверки гейта — нарушение, которое она обязана поймать, и законная
 // форма, которую обязана пропустить. Линтеры судят .gate-fixtures/{src,e2e,configs} конфигами репо, Vitest —
-// фикстуры .gate-fixtures/tests конфигом репо, скрипты гейта (gen:check, раннер мутаций) — сценарии на
-// мини-проектах во временном каталоге. Найденное сверяется с .gate-fixtures/expected.json до строки: лишнее,
+// фикстуры .gate-fixtures/tests конфигом репо, скрипты гейта (gen:check, раннер мутаций, pre-push) — сценарии на
+// мини-проектах и мини-репо во временном каталоге, .gitignore — по файлам секретов и локальным конфигам хуков.
+// Найденное сверяется с .gate-fixtures/expected.json до строки: лишнее,
 // недостающее и пустая секция — расхождение. Пороги покрытия — не ниже пола, forbidOnly дыма включён. Иначе
 // ослабленное правило, выключенная проверка прогона или регресс скрипта гейта прошли бы молча: гейт зелёный, а
 // держать нечем. Новое правило гейта приходит с нарушением в фикстуре и строкой expected.json тем же коммитом.
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import {
   appendFileSync,
   cpSync,
@@ -17,7 +18,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, relative, resolve } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 const root = resolve(import.meta.dirname, '..')
@@ -29,13 +30,14 @@ const FLOOR = { statements: 95, branches: 90, functions: 95, lines: 95 }
 // Что судят линтеры: код кабинета, дым и конфиг инструмента — те же виды файлов, что в репо.
 const TARGETS = ['src', 'e2e', 'configs']
 
-function run(command, args, cwd) {
+function run(command, args, cwd, { env = process.env, input } = {}) {
   return new Promise((done, fail) => {
     const child = spawn(command, args, {
       cwd,
-      env: { ...process.env, FORCE_COLOR: '0' },
-      stdio: ['ignore', 'pipe', 'pipe'],
+      env: { ...env, FORCE_COLOR: '0' },
+      stdio: [input === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'],
     })
+    child.stdin?.end(input)
     let stdout = ''
     let stderr = ''
     child.stdout.on('data', (chunk) => {
@@ -230,6 +232,164 @@ async function mutate(temp) {
   return (await Promise.all(runs)).flat()
 }
 
+// Git мини-репо — без окружения и конфигов вызывающего (хук git задаёт GIT_DIR своего репо) и с одним временем
+// коммитов.
+const GIT_ENV = {
+  ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_'))),
+  GIT_CONFIG_GLOBAL: '/dev/null',
+  GIT_CONFIG_NOSYSTEM: '1',
+  GIT_AUTHOR_NAME: 'gate',
+  GIT_AUTHOR_EMAIL: 'gate@example.com',
+  GIT_AUTHOR_DATE: '2026-01-01T00:00:00Z',
+  GIT_COMMITTER_NAME: 'gate',
+  GIT_COMMITTER_EMAIL: 'gate@example.com',
+  GIT_COMMITTER_DATE: '2026-01-01T00:00:00Z',
+}
+
+function git(dir, ...args) {
+  const result = spawnSync('git', args, { cwd: dir, env: GIT_ENV, encoding: 'utf8' })
+  if (result.status !== 0) throw new Error(`check:gate: git ${args.join(' ')}: ${result.stderr}`)
+  return result.stdout.trim()
+}
+
+// Правка дерева мини-репо: файлы (null — удалить) и, с сообщением, коммит всего дерева.
+function change(dir, files, message) {
+  for (const [path, content] of Object.entries(files)) {
+    if (content === null) rmSync(join(dir, path))
+    else {
+      mkdirSync(dirname(join(dir, path)), { recursive: true })
+      writeFileSync(join(dir, path), content)
+    }
+  }
+  if (message === undefined) return undefined
+  git(dir, 'add', '-A')
+  git(dir, 'commit', '-q', '-m', message)
+  return git(dir, 'rev-parse', 'HEAD')
+}
+
+const ZERO = '0'.repeat(40)
+const pushed = (ref, sha, remote = ZERO) => `${ref} ${sha} ${ref} ${remote}\n`
+
+// pre-push — на мини-репо с гейтом `node check.mjs`: база уже в ветке remote, сценарий добавляет коммиты и отдаёт
+// хуку строки пушимых ref, как git. Исход — код выхода, строки хука и гейта мини-репо.
+async function push(temp) {
+  const { packageManager } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+  const cases = {
+    // Коммит, который уже в ветке remote, не судится; ветка и тег на одном коммите — один прогон гейта.
+    'зелёный push': (dir) => {
+      const old = change(dir, { 'src/index.mjs': 'export const value = 2\n' }, 'Старое сообщение')
+      git(dir, 'update-ref', 'refs/remotes/origin/main', old)
+      const head = change(dir, { 'src/index.mjs': 'export const value = 3\n' }, 'feat: значение 3')
+      return pushed('refs/heads/main', head, old) + pushed('refs/tags/v1.0.0', head)
+    },
+    'ошибка в коммите, правка в дереве': (dir, base) => {
+      const head = change(dir, { 'src/index.mjs': '// ОШИБКА\n' }, 'feat: значение с ошибкой')
+      change(dir, { 'src/index.mjs': 'export const value = 3\n' })
+      return pushed('refs/heads/main', head, base)
+    },
+    'забытый git add': (dir, base) => {
+      writeFileSync(join(dir, 'src/helper.mjs'), 'export const helper = 1\n')
+      writeFileSync(join(dir, 'src/index.mjs'), "export { helper } from './helper.mjs'\n")
+      git(dir, 'add', 'src/index.mjs')
+      git(dir, 'commit', '-q', '-m', 'feat: помощник')
+      return pushed('refs/heads/main', git(dir, 'rev-parse', 'HEAD'), base)
+    },
+    'секрет в промежуточном коммите': (dir, base) => {
+      const keys = {
+        'deploy.pem': 'ключ\n',
+        'config/.env.local': 'TOKEN=1\n',
+        '.env.example': 'TOKEN=\n',
+      }
+      change(dir, keys, 'feat: ключи')
+      const head = change(
+        dir,
+        { 'deploy.pem': null, 'config/.env.local': null },
+        'fix: ключи убраны',
+      )
+      return pushed('refs/heads/main', head, base)
+    },
+    'сообщение не по правилу': (dir, base) =>
+      pushed(
+        'refs/heads/main',
+        change(dir, { 'src/index.mjs': 'export const value = 4\n' }, 'Добавил значение'),
+        base,
+      ),
+    'lock-файл не по package.json': (dir, base) => {
+      const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
+      pkg.dependencies = { 'left-pad': '^1.3.0' }
+      return pushed(
+        'refs/heads/main',
+        change(dir, { 'package.json': JSON.stringify(pkg) }, 'feat: зависимость'),
+        base,
+      )
+    },
+    'пушится не HEAD': (dir) => {
+      git(dir, 'checkout', '-q', '-b', 'feature')
+      const feature = change(dir, { 'src/index.mjs': '// ОШИБКА\n' }, 'feat: ветка с ошибкой')
+      git(dir, 'checkout', '-q', 'main')
+      return pushed('refs/heads/feature', feature)
+    },
+    'удаление ref': (_dir, base) => `(delete) ${ZERO} refs/heads/old ${base}\n`,
+  }
+  const runs = Object.entries(cases).map(async ([name, scenario], index) => {
+    const dir = join(temp, `push-${index}`, 'repo')
+    cpSync(join(fixtures, 'push'), dir, { recursive: true })
+    change(dir, {
+      'package.json': JSON.stringify({
+        private: true,
+        packageManager,
+        scripts: { check: 'node check.mjs' },
+      }),
+      '.gitignore': 'node_modules\n',
+    })
+    git(dir, 'init', '-q', '-b', 'main')
+    const base = change(dir, {}, 'chore: мини-репо')
+    git(dir, 'update-ref', 'refs/remotes/origin/main', base)
+    const input = scenario(dir, base)
+    const { code, stdout, stderr } = await run(
+      'bash',
+      [join(root, 'scripts/pre-push.sh'), 'origin', 'gate.invalid:repo.git'],
+      dir,
+      { env: GIT_ENV, input },
+    )
+    const lines = `${stdout}${stderr}`
+      .split('\n')
+      .filter((line) => line.startsWith('pre-push:') || line.startsWith('check:'))
+      .map((line) => line.replace(/\b[0-9a-f]{7,40}\b/g, '<sha>'))
+    return [`${name}: код ${code}`, ...lines.map((line) => `${name}: ${line}`)]
+  })
+  return (await Promise.all(runs)).flat()
+}
+
+// .gitignore — по смыслу: файлы секретов и локальные конфиги хуков в git не попадают, шаблоны env и дерево
+// маршрутов — попадают.
+function ignore(temp) {
+  const dir = join(temp, 'ignore')
+  mkdirSync(dir)
+  cpSync(join(root, '.gitignore'), join(dir, '.gitignore'))
+  git(dir, 'init', '-q')
+  const paths = [
+    'deploy.pem',
+    'certs/server.key',
+    '.env',
+    'config/.env.local',
+    '.env.production',
+    '.env.example',
+    '.env.local.example',
+    'lefthook-local.yml',
+    '.lefthook-local.yaml',
+    '.tanstack/tmp/route.tsx',
+    'src/app/router/routeTree.gen.ts',
+  ]
+  return paths.map((path) => {
+    const { status } = spawnSync('git', ['check-ignore', '--no-index', '-q', path], {
+      cwd: dir,
+      env: GIT_ENV,
+    })
+    return `${path}: ${status === 0 ? 'в игноре' : 'в git'}`
+  })
+}
+
 async function floors() {
   const load = async (path) => (await import(pathToFileURL(join(root, path)).href)).default
   const thresholds = (await load('vitest.config.ts')).test?.coverage?.thresholds ?? {}
@@ -265,27 +425,38 @@ for (const tool of LINTERS) {
     Array.from({ length: count }, () => `${file}  ${rule}`),
   )
 }
-for (const section of ['vitest', 'gen', 'mutate']) want[section] = expected[section] ?? []
+const SCRIPTS = ['vitest', 'gen', 'mutate', 'push', 'ignore']
+for (const section of SCRIPTS) want[section] = expected[section] ?? []
 
 const temp = mkdtempSync(join(tmpdir(), 'check-gate-'))
 let found
 let floorProblems
 try {
-  const [b, e, s, v, g, m, f] = await Promise.all([
+  const [b, e, s, v, g, m, p, f] = await Promise.all([
     biome(),
     eslint(),
     steiger(),
     vitest(temp),
     gen(temp),
     mutate(temp),
+    push(temp),
     floors(),
   ])
-  found = { biome: b, eslint: e, steiger: s, vitest: v, gen: g, mutate: m }
+  found = {
+    biome: b,
+    eslint: e,
+    steiger: s,
+    vitest: v,
+    gen: g,
+    mutate: m,
+    push: p,
+    ignore: ignore(temp),
+  }
   floorProblems = f
 } finally {
   rmSync(temp, { recursive: true, force: true })
 }
-for (const section of ['vitest', 'gen', 'mutate']) {
+for (const section of SCRIPTS) {
   found[section] = found[section].map((line) => expectedKey(line, want[section]))
 }
 

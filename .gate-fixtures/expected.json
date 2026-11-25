@@ -340,5 +340,43 @@
     "прогон: «=» неверна: W1",
     "прогон: якорь устарел: A1",
     "прогон: не разбирается: B1"
+  ],
+  "push": [
+    "зелёный push: код 0",
+    "зелёный push: pre-push: refs/heads/main — pnpm check в свежей рабочей копии <sha>",
+    "зелёный push: check: зелёный",
+    "ошибка в коммите, правка в дереве: код 1",
+    "ошибка в коммите, правка в дереве: pre-push: refs/heads/main — pnpm check в свежей рабочей копии <sha>",
+    "ошибка в коммите, правка в дереве: pre-push: pnpm check на <sha> красный — push отклонён",
+    "ошибка в коммите, правка в дереве: check: ОШИБКА в src/index.mjs",
+    "забытый git add: код 1",
+    "забытый git add: pre-push: refs/heads/main — pnpm check в свежей рабочей копии <sha>",
+    "забытый git add: pre-push: pnpm check на <sha> красный — push отклонён",
+    "забытый git add: check: модуль не загрузился — ERR_MODULE_NOT_FOUND",
+    "секрет в промежуточном коммите: код 1",
+    "секрет в промежуточном коммите: pre-push: коммит <sha> несёт файл секрета: config/.env.local deploy.pem",
+    "сообщение не по правилу: код 1",
+    "сообщение не по правилу: pre-push: коммит <sha> — сообщение не по commitlint:",
+    "lock-файл не по package.json: код 1",
+    "lock-файл не по package.json: pre-push: refs/heads/main — pnpm check в свежей рабочей копии <sha>",
+    "lock-файл не по package.json: pre-push: установка из lock-файла <sha> не прошла — lock-файл не по package.json или пакета нет",
+    "пушится не HEAD: код 1",
+    "пушится не HEAD: pre-push: refs/heads/feature — pnpm check в свежей рабочей копии <sha>",
+    "пушится не HEAD: pre-push: pnpm check на <sha> красный — push отклонён",
+    "пушится не HEAD: check: ОШИБКА в src/index.mjs",
+    "удаление ref: код 0"
+  ],
+  "ignore": [
+    "deploy.pem: в игноре",
+    "certs/server.key: в игноре",
+    ".env: в игноре",
+    "config/.env.local: в игноре",
+    ".env.production: в игноре",
+    ".env.example: в git",
+    ".env.local.example: в git",
+    "lefthook-local.yml: в игноре",
+    ".lefthook-local.yaml: в игноре",
+    ".tanstack/tmp/route.tsx: в игноре",
+    "src/app/router/routeTree.gen.ts: в git"
   ]
 }

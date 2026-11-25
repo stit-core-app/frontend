@@ -1,16 +1,28 @@
+# Хук без lefthook (рабочая копия без node_modules, снятый worktree, на который указывает хук) — отказ, а не
+# молчаливый пропуск.
+assert_lefthook_installed: true
+
 pre-commit:
-  parallel: true
+  # Biome и ESLint правят одни и те же файлы: последовательно, чтобы правка одного не стёрла правку другого.
+  parallel: false
   commands:
     biome:
-      glob: "*.{ts,tsx,js,jsx,json,jsonc,css}"
-      run: pnpm biome check --write --no-errors-on-unmatched {staged_files}
+      glob: "*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,json,jsonc,css}"
+      run: pnpm biome check --write --error-on-warnings --no-errors-on-unmatched {staged_files}
       stage_fixed: true
     eslint:
-      glob: "src/**/*.{ts,tsx}"
-      run: pnpm eslint --fix --no-error-on-unmatched-pattern {staged_files}
+      # Те же файлы, что судит `pnpm lint`: код, дым, скрипты и конфиги.
+      glob: "*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"
+      run: pnpm eslint --fix --max-warnings 0 --no-error-on-unmatched-pattern --no-warn-ignored {staged_files}
       stage_fixed: true
+    types:
+      glob: "*.{ts,tsx,mts,cts}"
+      run: pnpm typecheck
+    steiger:
+      glob: "src/**"
+      run: pnpm steiger
     plans:
-      glob: ".claude/plans/*.md"
+      glob: ".claude/plans/**"
       run: bash scripts/validate-plan.sh
 
 commit-msg:
@@ -19,7 +31,9 @@ commit-msg:
       run: pnpm commitlint --edit {1}
 
 pre-push:
-  parallel: false
   commands:
     check:
-      run: pnpm check
+      # Файлы секретов и сообщения пушимых коммитов, затем pnpm check на пушимом коммите в свежей рабочей
+      # копии; refs пушимого — на stdin хука.
+      use_stdin: true
+      run: bash scripts/pre-push.sh

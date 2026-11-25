@@ -10,6 +10,11 @@ coverage
 .env.*
 !.env.example
 !.env.local.example
+*.pem
+*.key
+
+lefthook-local.*
+.lefthook-local.*
 
 .claude/settings.local.json
 
@@ -24,6 +29,7 @@ coverage
 !.vscode/settings.json
 
 src/app/router/routeTree.gen.ts.tmp
+.tanstack/
 
 test-results
 playwright-report
