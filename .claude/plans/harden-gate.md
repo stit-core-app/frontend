@@ -161,18 +161,19 @@ blocked-by: —
   - Проверка: `pnpm check:gate` → зелёный; правило выключено в конфиге → красный; формы обхода и законные формы `M/validation-harden-gate-C.md` и `M/harden-gate/C-fix/drv2/` — в фикстурах; `driver.sh --only V46` → поймано · Закрывает: AC3, AC6 · Зависит от: S8, S9, S10, S11
   - Сделано: `check:gate` после `steiger`: Biome 64 (выбор файлов — репо, у каждого вида — находка), ESLint 43, Steiger
     12, законные формы и «известный предел» — без находок; Vitest — 24 исхода; 7 сценариев `gen:check`, 8 — раннера;
-    пол и объём покрытия, `forbidOnly`, шаги `check` по таблице `CLAUDE.md`, флаги `test` и `lint`. Тест, который не
-    идёт или ждёт падения, — репортёр `vitest.config.ts`. Ослабления → красный: 16 (`M/harden-gate/D/`) и W05,
-    W20–W22, W24, X02 валидатора; V13, V30, V31, V46, V52 пойманы
+    пол и объём покрытия, пути вне выбора Biome и ESLint, `forbidOnly`, шаги `check` по таблице `CLAUDE.md`, флаги
+    `test` и `lint`. Тест, который не идёт или ждёт падения, — репортёр `vitest.config.ts`. Ослабления → красный: 16
+    (`M/harden-gate/D/`) и W05, W20–W22, W24, W26, X02 валидатора; V13, V30, V31, V46, V52 пойманы
 - [x] **S13** — Хуки: `assert_lefthook_installed`; pre-commit — последовательно Biome, ESLint по glob `pnpm lint`,
   типы, Steiger, планы `.claude/plans/**`; pre-push — скрипт lefthook → `scripts/pre-push.sh`: файлы секретов и
   сообщения каждого пушимого коммита, гейт на пушимом коммите в свежей рабочей копии с установкой из lock; в
   `.gitignore` — `*.pem`, `*.key`, `lefthook-local.yml`, `.tanstack/`; сценарии pre-push — настоящим push в
   `check:gate` (ENF-01, ENF-02, ENF-04, ENF-17, ENF-20, ENF-21, DOG-13)
   - Проверка: `exp/hook-failopen.sh` → код ≠ 0; `exp/push-e2e-history.sh` → код 0; `exp/pre-commit.sh` → 7 нарушений из 7 отклонены, формат исправлен · Закрывает: AC5 · Зависит от: S12
-  - Сделано: хуки и `pre-push.sh` по шагу; pre-push — исполняемый скрипт lefthook, без refs на stdin — отказ; 9
-    сценариев push через lefthook (код, remote и дерево после push) и 11 путей `.gitignore` — в `check:gate`. В клоне:
-    hook-failopen — 3 хука, код 1; pre-commit — 7 из 7 отклонены, формат исправлен (`M/harden-gate/D/hooks/`)
+  - Сделано: хуки и `pre-push.sh` по шагу; pre-push — исполняемый скрипт lefthook, без refs на stdin — отказ; в
+    `check:gate` — 9 сценариев push через lefthook (код, remote и дерево после push), 6 сообщений commitlint и 11
+    путей `.gitignore`. В клоне: hook-failopen — 3 хука, код 1; pre-commit — 7 из 7 отклонены, формат исправлен
+    (`M/harden-gate/D/hooks/`)
 - [x] **S14** — Сессия агента: deny-набор по образцу корня проекта, хук `guard-bash.sh` (вариант под lefthook) со
   сценариями `.gate-fixtures/guard.json` в `check:gate`; запрет чтения секретов и правки `routeTree.gen.ts`,
   `.git/hooks`, `lefthook-local`; `autoMemoryEnabled: false` (ENF-07, ENF-13)
@@ -247,8 +248,9 @@ blocked-by: —
 - Фикстуры `check:gate` — мини-репо: его конфиги расширяют конфиги репо вместе с выбором файлов (у каждого вида из
   `files.includes` Biome — фикстура с находкой), пути считаются от `.gate-fixtures/`, каталог плагинов Biome — ссылка
   на `biome-plugins/`. Скрипты гейта судятся на мини-проектах во временном каталоге: под `node_modules` Biome файлы
-  не судит. Из конфигов читаются пол и объём покрытия, `forbidOnly`, шаги `check` против таблицы `CLAUDE.md`, флаги
-  `test` и `lint`, pre-commit; остальное — по поведению.
+  не судит. Из конфигов читаются пол и объём покрытия, пути вне выбора Biome и ESLint (фикстура есть не у каждого
+  каталога), `forbidOnly`, шаги `check` против таблицы `CLAUDE.md`, флаги `test` и `lint`, pre-commit; остальное —
+  по поведению: правила commitlint — сообщениями, как V40 матрицы.
 - Контуры типов — `tsconfig.json` со ссылками на app, test и node; тестам типы Node не видны: они идут в
   happy-dom, как браузер. Ссылки сборка образа читает все — `tsconfig.*.json` в `.dockerignore` (без них образ
   не собирается). Приведение типа ESLint запрещает коду кабинета, mock-слой и тесты вне правила.
@@ -305,14 +307,16 @@ blocked-by: —
 - Сайт `seo-frontend-template`: pre-push — команда lefthook (`lefthook.yml:35-41`), без «push files» (ref не с HEAD,
   пустая сумма правок, только удаления) lefthook её пропускает и push уходит без гейта; перевести на скрипт
   lefthook, сценарии — настоящим push через lefthook, как здесь. Фикстурный `biome.gate.json` подменяет
-  `files.includes` репо — выбор файлов Biome гейт на гейт не видит. Guard-хук: `push --mirror` — отказ,
+  `files.includes` репо — выбор файлов Biome гейт на гейт не видит: фикстура на каждый вид файла и сверка путей вне
+  выбора, как здесь; правила commitlint — сообщениями в гейте на гейт. Guard-хук: `push --mirror` — отказ,
   `core.hooksPath` в кавычках — только значением `-c`, ключом `git config` и в присваивании.
 
 ## Где мы сейчас
 Этапы A–C приняты; этап D (S12–S17) — круг фиксов по замечаниям валидатора (`M/validation-harden-gate-D.md`): B1
-закрыт — pre-push скриптом lefthook, сценарии push идут настоящим push. Дальше — неблокирующие замечания 1–8,
-`exp/push-e2e-history.sh` на вершине, репетиция выпуска, перепроверка. План остаётся до вердикта, закрытый —
-удаляет дирижёр после слияния. Хвосты — уходят строками в `backlog.md` последним коммитом круга:
+закрыт — pre-push скриптом lefthook, сценарии push идут настоящим push; неблокирующие 1, 2, 4, 5, 8 закрыты —
+выбор файлов линтеров, флаги и шаги `package.json`, pre-commit и правила commitlint судит `check:gate`. Дальше —
+хвосты в `backlog.md`, `exp/push-e2e-history.sh` на вершине, репетиция выпуска, перепроверка. План остаётся до
+вердикта, закрытый — удаляет дирижёр после слияния. Хвосты — уходят строками в `backlog.md` последним коммитом круга:
 - validate-plan: «Проверка: —» (пустая по смыслу) принимают валидаторы SPA, сайта и бэкенда;
 - pre-push: push всей истории в пустой remote без веток remote судит два старых коммита шаблона вне commitlint
   (e31c2d4, 1c5c69c); копия — в родительском каталоге репо: без права записи в него push отказывает;

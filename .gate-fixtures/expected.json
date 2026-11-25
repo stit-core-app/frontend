@@ -439,6 +439,22 @@
     "удаление ref: код 0",
     "удаление ref: remote принял push"
   ],
+  "commitlint": [
+    "без типа: код 1",
+    "без типа: ✖ subject-empty",
+    "без типа: ✖ type-empty",
+    "тип вне перечня: код 1",
+    "тип вне перечня: ✖ type-enum",
+    "регистр и точка: код 1",
+    "регистр и точка: ✖ subject-full-stop",
+    "регистр и точка: ✖ type-case",
+    "регистр и точка: ✖ type-enum",
+    "subject в 73 знака: код 1",
+    "subject в 73 знака: ✖ subject-max-length",
+    "строка тела в 101 знак: код 1",
+    "строка тела в 101 знак: ✖ body-max-line-length",
+    "законное: код 0"
+  ],
   "ignore": [
     "deploy.pem: в игноре",
     "certs/server.key: в игноре",

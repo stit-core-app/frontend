@@ -592,6 +592,26 @@ lefthook.yml
 biome.jsonc
 -       "**/*.tsx",
 
+## GC25 config — каталог вынут из выбора файлов Biome: его код не судит ни одно правило Biome
+@ gate
+biome.jsonc
+-       "!**/dist",
++       "!**/dist",
++       "!**/src/widgets",
+
+## GC26 config — каталог в ignores ESLint: правила с типами и компилятора React его не судят
+@ gate
+eslint.config.js
+-       'dist',
++       'dist',
++       'src/widgets',
+
+## GC27 config — subject до 200 знаков: commit-msg и pre-push пропускают сообщение длиннее правила
+@ gate
+.commitlintrc.cjs
+-     'subject-max-length': [2, 'always', 72],
++     'subject-max-length': [2, 'always', 200],
+
 ## GC21 config — шаг test без покрытия: пороги не читает никто
 @ gate
 package.json

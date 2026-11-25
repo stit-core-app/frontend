@@ -2,13 +2,13 @@
 // форма, которую обязана пропустить. Линтеры судят .gate-fixtures/{src,e2e,configs} конфигами репо вместе с выбором
 // файлов (у каждого вида файла — своя находка), TypeScript — .gate-fixtures/types контурами кабинета и тестов,
 // Vitest — фикстуры .gate-fixtures/tests конфигом репо, скрипты гейта (gen:check, раннер мутаций, валидатор планов) —
-// сценарии на мини-проектах и мини-репо, pre-push — настоящий git push через lefthook в локальный remote,
-// .gitignore — по файлам секретов и локальным конфигам хуков, guard-хук сессии — обходами и обычной работой из
-// guard.json. Найденное сверяется с .gate-fixtures/expected.json до строки: лишнее, недостающее и пустая секция —
-// расхождение. Пороги и объём покрытия, forbidOnly дыма, состав и флаги шагов package.json, pre-commit и commit-msg
-// lefthook.yml — по конфигу. Иначе ослабленное правило, выключенная проверка прогона или регресс скрипта гейта прошли
-// бы молча: гейт зелёный, а держать нечем. Новое правило гейта приходит с нарушением в фикстуре и строкой
-// expected.json тем же коммитом.
+// сценарии на мини-проектах и мини-репо, pre-push — настоящий git push через lefthook в локальный remote, commitlint —
+// сообщениями по его правилам, .gitignore — по файлам секретов и локальным конфигам хуков, guard-хук сессии —
+// обходами и обычной работой из guard.json. Найденное сверяется с .gate-fixtures/expected.json до строки: лишнее,
+// недостающее и пустая секция — расхождение. Пороги и объём покрытия, пути вне выбора линтеров, forbidOnly дыма,
+// состав и флаги шагов package.json, pre-commit и commit-msg lefthook.yml — по конфигу. Иначе ослабленное правило,
+// выключенная проверка прогона или регресс скрипта гейта прошли бы молча: гейт зелёный, а держать нечем. Новое
+// правило гейта приходит с нарушением в фикстуре и строкой expected.json тем же коммитом.
 import { spawn, spawnSync } from 'node:child_process'
 import {
   appendFileSync,
@@ -23,6 +23,7 @@ import {
 import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import ts from 'typescript'
 
 const root = resolve(import.meta.dirname, '..')
 const fixtures = join(root, '.gate-fixtures')
@@ -37,6 +38,28 @@ const CODE = ['ts', 'tsx', 'mts', 'cts', 'js', 'jsx', 'mjs', 'cjs']
 const BIOME = [...CODE, 'json', 'jsonc', 'css']
 // Что судят линтеры: код кабинета, дым и конфиг инструмента — те же виды файлов, что в репо.
 const TARGETS = ['src', 'e2e', 'configs']
+// Вне выбора линтеров — сборка, отчёты, пакеты, сгенерированное (дерево маршрутов, worker MSW, config.js образа) и
+// фикстуры: их судит этот скрипт своим конфигом.
+const UNLINTED = {
+  biome: [
+    '!**/dist',
+    '!**/coverage',
+    '!**/node_modules',
+    '!**/routeTree.gen.ts',
+    '!**/public/mockServiceWorker.js',
+    '!**/public/config.js',
+    '!**/.gate-fixtures',
+  ],
+  eslint: [
+    'dist',
+    'coverage',
+    'node_modules',
+    'src/app/router/routeTree.gen.ts',
+    'public/mockServiceWorker.js',
+    'public/config.js',
+    '.gate-fixtures',
+  ],
+}
 
 function run(command, args, cwd, { env = process.env, input } = {}) {
   return new Promise((done, fail) => {
@@ -414,6 +437,31 @@ async function push(temp) {
   return (await Promise.all(runs)).flat()
 }
 
+// commitlint — конфигом репо, как хуки commit-msg и pre-push: нарушение — отказ с именем правила, законное
+// сообщение (subject ровно 72 знака, строка тела ровно 100, строка соавтора) — пропуск. Иначе ослабленный
+// .commitlintrc.cjs — длина subject, перечень типов, длина строки тела — прошёл бы молча.
+async function commits() {
+  const text = (length) => 'я'.repeat(length)
+  const cases = {
+    'без типа': 'Добавил страницу настроек',
+    'тип вне перечня': 'wip: черновик',
+    'регистр и точка': 'Feat(Auth): Добавить вход.',
+    'subject в 73 знака': `feat: ${text(73)}`,
+    'строка тела в 101 знак': `feat(auth): вход\n\n${text(101)}`,
+    законное: `feat(profile): ${text(72)}\n\n${text(100)}\n\nCo-Authored-By: Claude <noreply@anthropic.com>`,
+  }
+  const runs = Object.entries(cases).map(async ([name, message]) => {
+    const { code, stdout } = await run(bin('commitlint'), ['--cwd', root], root, {
+      input: `${message}\n`,
+    })
+    const rules = [...stdout.matchAll(/^([✖⚠]).*\[([\w-]+)\]$/gm)].map(
+      ([, sign, rule]) => `${sign} ${rule}`,
+    )
+    return [`${name}: код ${code}`, ...rules.map((rule) => `${name}: ${rule}`)]
+  })
+  return (await Promise.all(runs)).flat()
+}
+
 // .gitignore — по смыслу: файлы секретов и локальные конфиги хуков в git не попадают, шаблоны env и дерево
 // маршрутов — попадают.
 function ignore(temp) {
@@ -474,6 +522,31 @@ async function floors() {
   return {
     problems,
     summary: 'пороги покрытия не ниже пола, объём — весь src, forbidOnly дыма включён',
+  }
+}
+
+// Выбор файлов линтеров — по конфигам: из files.includes Biome и глобальных ignores ESLint вынуты только известные
+// пути. Вид файла, снятый из выбора, ловят фикстуры; путь, вынутый из выбора, — только эта сверка: фикстура есть не
+// у каждого каталога, а вынутый файл не судит ни одно правило линтера.
+async function selection() {
+  const text = readFileSync(join(root, 'biome.jsonc'), 'utf8')
+  const { config } = ts.parseConfigFileTextToJson('biome.jsonc', text)
+  const eslint = (await import(pathToFileURL(join(root, 'eslint.config.js')).href)).default
+  // Глобальный ignores — блок без других ключей; ignores рядом с files сужает блок, а не выбор.
+  const ignored = eslint
+    .filter((block) => Object.keys(block).every((key) => key === 'ignores' || key === 'name'))
+    .flatMap((block) => block.ignores)
+  const problems = [
+    ...(config.files?.includes ?? [])
+      .filter((path) => path.startsWith('!') && !UNLINTED.biome.includes(path))
+      .map((path) => `biome.jsonc: ${path} в files.includes — путь вне выбора Biome`),
+    ...ignored
+      .filter((path) => !UNLINTED.eslint.includes(path))
+      .map((path) => `eslint.config.js: ${path} в ignores — путь вне выбора ESLint`),
+  ]
+  return {
+    problems,
+    summary: 'вне выбора линтеров — только сборка, отчёты, пакеты, сгенерированное и фикстуры',
   }
 }
 
@@ -649,14 +722,14 @@ for (const tool of LINTERS) {
     Array.from({ length: count }, () => `${file}  ${rule}`),
   )
 }
-const SCRIPTS = ['vitest', 'gen', 'mutate', 'push', 'ignore', 'plans']
+const SCRIPTS = ['vitest', 'gen', 'mutate', 'push', 'commitlint', 'ignore', 'plans']
 for (const section of SCRIPTS) want[section] = expected[section] ?? []
 
 const temp = mkdtempSync(join(tmpdir(), 'check-gate-'))
 let found
 let direct
 try {
-  const [b, e, s, t, v, g, m, p, l, f, r, h] = await Promise.all([
+  const [b, e, s, t, v, g, m, p, c, l, f, x, r, h] = await Promise.all([
     biome(),
     eslint(),
     steiger(),
@@ -665,8 +738,10 @@ try {
     gen(temp),
     mutate(temp),
     push(temp),
+    commits(),
     plans(temp),
     floors(),
+    selection(),
     guard(),
     hooks(temp),
   ])
@@ -679,10 +754,11 @@ try {
     gen: g,
     mutate: m,
     push: p,
+    commitlint: c,
     ignore: ignore(temp),
     plans: l,
   }
-  direct = { пол: f, шаги: steps(), guard: r, хуки: h }
+  direct = { пол: f, выбор: x, шаги: steps(), guard: r, хуки: h }
 } finally {
   rmSync(temp, { recursive: true, force: true })
 }
