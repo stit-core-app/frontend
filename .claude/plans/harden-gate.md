@@ -168,9 +168,9 @@ blocked-by: —
   `.gitignore` — `*.pem`, `*.key`, `lefthook-local.yml`, `.tanstack/`; сценарии pre-push — настоящим push в
   `check:gate` (ENF-01, ENF-02, ENF-04, ENF-17, ENF-20, ENF-21, DOG-13)
   - Проверка: `exp/hook-failopen.sh` → код ≠ 0; `exp/push-e2e-history.sh` → код 0; `exp/pre-commit.sh` → 7 нарушений из 7 отклонены, формат исправлен · Закрывает: AC5 · Зависит от: S12
-  - Сделано: хуки и `pre-push.sh` по шагу; pre-push — скрипт lefthook, без refs на stdin — отказ; 9 сценариев push
-    через lefthook и 11 путей `.gitignore` — в `check:gate`. В клоне: hook-failopen — 3 хука, код 1; pre-commit — 7
-    из 7 отклонены, формат исправлен (`M/harden-gate/D/hooks/`)
+  - Сделано: хуки и `pre-push.sh` по шагу; pre-push — исполняемый скрипт lefthook, без refs на stdin — отказ; 9
+    сценариев push через lefthook (код, remote и дерево после push) и 11 путей `.gitignore` — в `check:gate`. В клоне:
+    hook-failopen — 3 хука, код 1; pre-commit — 7 из 7 отклонены, формат исправлен (`M/harden-gate/D/hooks/`)
 - [x] **S14** — Сессия агента: deny-набор по образцу корня проекта, хук `guard-bash.sh` (вариант под lefthook) со
   сценариями `.gate-fixtures/guard.json` в `check:gate`; запрет чтения секретов и правки `routeTree.gen.ts`,
   `.git/hooks`, `lefthook-local`; `autoMemoryEnabled: false` (ENF-07, ENF-13)
@@ -270,7 +270,8 @@ blocked-by: —
   Сборка и тесты дерево маршрутов не пишут — плагин роутера идёт только у dev-сервера.
 - pre-push — скрипт lefthook (`scripts:`, `.lefthook/pre-push/pre-push.sh` → `scripts/pre-push.sh`), а не команда:
   команду lefthook 1.13 пропускает, когда у push нет «push files», — ref не с HEAD, пустая сумма правок, только
-  удаления; `files:` и `jobs:` с `run:` её не спасают. Скрипт без `use_stdin` получает терминал — отказ. Дальше —
+  удаления; `files:` и `jobs:` с `run:` её не спасают. Скрипт без `use_stdin` получает терминал — отказ; в git он
+  исполняемый: бит исполнения lefthook ставит сам, и неисполняемый после первого push висит правкой. Дальше —
   свежая рабочая копия на диске репо, установка из lock без скриптов, `pnpm check`; секреты и сообщения судятся по
   каждому коммиту, которого нет в ветках remote. Копия — в родительском каталоге репо: внутри него Node нашёл бы
   пакеты в `node_modules` репо.

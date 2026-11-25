@@ -388,7 +388,8 @@ async function push(temp) {
     const args = scenario(dir)
     const install = await run(bin('lefthook'), ['install'], dir, { env: GIT_ENV })
     if (install.code !== 0) throw new Error(`check:gate: lefthook install: ${install.stderr}`)
-    const before = git(remote, 'for-each-ref')
+    const refs = git(remote, 'for-each-ref')
+    const tree = git(dir, 'status', '--porcelain')
     const { code, stdout, stderr } = await run('git', ['push', 'origin', ...args], dir, {
       env: GIT_ENV,
     })
@@ -396,13 +397,12 @@ async function push(temp) {
       .split('\n')
       .filter((line) => line.startsWith('pre-push:') || line.startsWith('check:'))
       .map((line) => line.replace(/\b[0-9a-f]{7,40}\b/g, '<sha>'))
-    const verdict =
-      git(remote, 'for-each-ref') === before ? 'remote не изменился' : 'remote принял push'
-    return [
-      `${name}: код ${code}`,
-      ...lines.map((line) => `${name}: ${line}`),
-      `${name}: ${verdict}`,
-    ]
+    lines.push(git(remote, 'for-each-ref') === refs ? 'remote не изменился' : 'remote принял push')
+    // Хук дерево не трогает: lefthook ставит скрипту бит исполнения сам, и неисполняемый в git скрипт после
+    // первого push висит правкой.
+    const after = git(dir, 'status', '--porcelain')
+    if (after !== tree) lines.push(`push изменил дерево — ${after.replaceAll('\n', '; ')}`)
+    return [`${name}: код ${code}`, ...lines.map((line) => `${name}: ${line}`)]
   })
   return (await Promise.all(runs)).flat()
 }

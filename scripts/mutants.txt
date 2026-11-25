@@ -390,6 +390,13 @@ scripts/pre-push.sh
 -   [[ -n $local_sha && ! $local_sha =~ ^0+$ ]] || continue
 +   [[ -n $local_sha ]] || continue
 
+## GP09 pre-push — без refs на stdin ждёт ввода с терминала: пустой ввод пропустил бы push без гейта
+@ gate
+= сценарии push дают refs на stdin; терминал получает только скрипт без use_stdin — этот отказ убивает GC14
+scripts/pre-push.sh
+- if [ -t 0 ]; then
++ if false; then
+
 ## GN01 gen-check — сгенерированный файл не сверяется со свежей генерацией
 @ gate
 scripts/gen-check.mjs
