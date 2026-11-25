@@ -3,9 +3,34 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import testingLibrary from 'eslint-plugin-testing-library'
 import tseslint from 'typescript-eslint'
 
-// Граница линтеров: синтаксические правила судит Biome (biome.jsonc), здесь — правила с типами, правила
-// компилятора React и то, чего у Biome нет: директивы в комментариях, подпись элемента управления,
-// testing-library. Одно правило — один судья: набор, в котором есть правила Biome, сюда не подключается.
+// Граница линтеров: синтаксические правила судит Biome (biome.jsonc), здесь — правила с типами,
+// правила компилятора React и то, чего у Biome нет: директивы в комментариях, подпись элемента
+// управления, testing-library, мёртвое присваивание и регулярное выражение, которое не разбирается.
+// Одно правило — один судья: набор, в котором есть правила Biome, сюда не подключается.
+
+// Директиву Biome и покрытия правило узнаёт так же, как сами инструменты: в любом месте комментария,
+// в JSDoc-форме, через любой пробельный символ между словами. Комментарий до первого и после
+// последнего токена файла плагину GritQL не виден, поэтому правило здесь, а не в biome-plugins/.
+const suppression = /biome-ignore|(?:istanbul|[cv]8|node:coverage)\s+ignore/
+const noSuppression = {
+  meta: {
+    type: 'problem',
+    messages: {
+      found:
+        'Подавление в коде не действует: исключение из правила — блок biome.jsonc, из покрытия — exclude в vitest.config.ts, с причиной.',
+    },
+  },
+  create: (context) => ({
+    Program() {
+      for (const comment of context.sourceCode.getAllComments()) {
+        if (suppression.test(comment.value)) {
+          context.report({ loc: comment.loc, messageId: 'found' })
+        }
+      }
+    },
+  }),
+}
+
 export default tseslint.config(
   {
     ignores: [
@@ -31,6 +56,7 @@ export default tseslint.config(
     plugins: {
       'react-hooks': reactHooks,
       'jsx-a11y': jsxA11y,
+      local: { rules: { 'no-suppression': noSuppression } },
     },
     rules: {
       // Синтаксическую часть набора typescript-eslint судит Biome: noVar, useConst, noArguments,
@@ -48,26 +74,12 @@ export default tseslint.config(
       // выражение, которое не разбирается.
       'no-useless-assignment': 'error',
       'no-invalid-regexp': 'error',
-      // Подавление в коде — ошибка: директивы TypeScript, Biome и покрытия. Комментарии GritQL-плагинам
-      // Biome не видны, поэтому его директивы судит это правило — в любом месте комментария: Biome и
-      // покрытие читают и JSDoc-форму, а начало и конец участка покрытие ищет посреди строки.
+      // Подавление в коде — ошибка: директивы TypeScript всех форм и директивы Biome и покрытия.
       '@typescript-eslint/ban-ts-comment': [
         'error',
         { 'ts-expect-error': true, 'ts-ignore': true, 'ts-nocheck': true },
       ],
-      'no-warning-comments': [
-        'error',
-        {
-          terms: [
-            'biome-ignore',
-            'v8 ignore',
-            'c8 ignore',
-            'istanbul ignore',
-            'node:coverage ignore',
-          ],
-          location: 'anywhere',
-        },
-      ],
+      'local/no-suppression': 'error',
       // Кнопка и ссылка без доступного имени (иконка без подписи) — ошибка: экранный диктор их не назовёт.
       // Набор — strict-вариант jsx-a11y; у Biome такого правила нет.
       'jsx-a11y/control-has-associated-label': [
