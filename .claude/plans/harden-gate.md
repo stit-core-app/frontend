@@ -286,7 +286,7 @@ blocked-by: —
   схемой `shared/config` (V29), `prepare` вне git, версии тестового контура (STK-08), knip (V45), бюджет по
   замыканию и защита лимитов (V36, V37, V46), `engine-strict`; строки матрицы вернуть в `fail` с именем правила;
   `.dockerignore` и `deployment.md`: `vitest.setup.ts` и `tsr.config.json` — не входы сборки (`tsc -b` и плагина
-  роутера в `build` нет), контекст — с `tsconfig.*.json`.
+  роутера в `build` нет), контекст — с `tsconfig.*.json`; `url.parse` pnpm 10.0 на отказе `deps:check` — версия pnpm.
 - P3 `backend-contract`: API-заглушку дыма заменить заглушкой по спеке; mock-ручки — id и форма ошибок.
 - P4 `ui-foundation`: V10, V11, V22, V24, V51 — в `fail` с именем правила; исключение Base UI в запрете UI-китов;
   `noSecrets` на русских строках каталогов — блок `biome.jsonc`; директива Biome в CSS — в машину с правилами CSS.
@@ -297,4 +297,4 @@ blocked-by: —
 
 ## Где мы сейчас
 Этапы A и B приняты и влиты в `main`; AC1 и AC4 подтверждены. Этап C (S7–S11) сделан, валидатор — FAIL
-(`M/validation-harden-gate-C.md`); фиксы: B1–B4, неблокирующие 1–4 и 6 закрыты. Дальше — перепроверка, этап D.
+(`M/validation-harden-gate-C.md`): B1–B4 и неблокирующие 1–4, 6 исправлены, 5 и 8 — в Handoff. Дальше — перепроверка.
