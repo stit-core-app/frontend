@@ -1,7 +1,7 @@
 import { factory, nullable, primaryKey } from '@mswjs/data'
 
-// In-memory ORM-зеркало доменных сущностей. Имена и поля приходят из
-// docs/domains/<context>/* (через fsd-deep-dive). Здесь — reference-набор
+// In-memory ORM-зеркало сущностей FSD-карты strategy: поля — как у схем сущностей
+// (контракт API бэкенда, без него — источник сущности). Здесь — reference-набор
 // под учебные слайсы (session/user/todo).
 export const db = factory({
   user: {

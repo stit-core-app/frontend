@@ -21,7 +21,7 @@ description: Разложить один FSD-слайс (entity, feature, widget
   существующими слайсами.
 
 Тип и slug берутся из аргумента (`/scaffold <kind> <slug>`) и записи карты; что
-создавать — из kind и колонок записи (`entities`: `source`, `поля`; `features`:
+создавать — из kind и колонок записи (`entities`: `source`; `features`:
 `entities`, `результат`; `pages`: `path`, `guard`, композиция). Юзера спрашивай
 одним раундом и только о том, чего запись не определяет: опциональные сегменты
 (`lib/`, `ui/` у entity) и нужен ли mock-handler.
@@ -38,6 +38,18 @@ src/entities/<slug>/
 ├─ index.ts                # public API
 └─ model/schema.test.ts    # тест схемы
 ```
+
+Поля сущности задаёт её `source`: у агрегата или сущности домена
+`<svc>/<ctx>/<Name>` — раздел `## Properties` файла
+`services/<svc>/domains/<ctx>/<Name>.md`, у объекта оперирования
+(`data-items[].id` в `interface/<surface>/story-map.yaml` и
+`story-map.<имя>.yaml`) — атрибуты объекта глоссария `object.md`, к которому
+ведёт его связь `refs` рода «соответствует». Форму `model/schema.ts` задаёт
+контракт API бэкенда (`openapi.json`), без контракта — источник: имя поля —
+slug атрибута или имя свойства в `snake_case` (`visit-date`, `VisitDate` →
+`visit_date`). Контракт и источник разошлись — код расхождение не сглаживает,
+а возвращает в strategy или бэкенду. Канон — «Поля и форма на проводе» в
+`<strategy-path>/docs/projects/_template/fsd/_template/entities.md`.
 
 ### feature
 
