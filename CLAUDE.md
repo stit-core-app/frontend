@@ -43,7 +43,7 @@ Biome 2 + ESLint 9 + Steiger / Vitest 4 + Playwright / pnpm 10 / lefthook.
 **FSD-карта проектируется в соседнем `<org>/strategy`** (форк
 `business-strategy-template`): слой `docs/projects/<slug>/fsd/<surface>/` —
 карта слайсов (entities · features · pages · widgets · app · shared-*),
-восходящая к ситуациям/экранам/доменам; там её ведёт его `/fsd-deep-dive`.
+восходящая к рабочим историям, экранам и доменам; там её ведёт его `/fsd-deep-dive`.
 Этот репо её **читает** (cross-repo, read-only): `/scaffold` и `/de-template`
 разворачивают stable-записи в код и сами выводят `src/<layer>/<slice>/` из
 kind + slug. Артефакты платформы — локальные `docs/stack/` (8 kinds). Код

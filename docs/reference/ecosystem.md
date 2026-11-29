@@ -34,7 +34,7 @@
 
 | шаблон → форк | роль |
 |---|---|
-| `business-strategy-template` → `<org>/strategy` | design-time source of truth: бизнес, AJTBD, SWOT, карта гипотез, карта процесса-опыта, продукты (vision/surface, interface, screens, fsd, telegram-bot-flow, mobile, services + domains), ИТ-периметр |
+| `business-strategy-template` → `<org>/strategy` | design-time source of truth: бизнес, AJTBD, SWOT, карта гипотез, карта процесса-опыта, продукты (vision/surface, interface — карта реализации историй, screens, fsd, слой страницы сайта, дизайн, telegram-bot-flow, mobile, services + domains), ИТ-периметр |
 | `project-infra-template-compose` → `<org>/infra` | runtime проекта (docker-compose на VPS) и **хаб**: программы сквозных задач, выкатка тегов (`make bump`) |
 | `go-backend-template` → `<org>/backend` | Go-сервис |
 | `spa-frontend-template` → `<org>/frontend` | React SPA (кабинет, всё за логином) — этот репо |
@@ -74,7 +74,7 @@
 | источник | потребитель | что |
 |---|---|---|
 | `strategy`: `docs/projects/<slug>/fsd/<surface>/` | этот репо | **stable-карта слайсов** — вход `/scaffold` и `/de-template`; `src/`-пути выводятся из kind + slug |
-| `strategy`: `docs/projects/<slug>/{interface,screens}/<surface>/` + продуктовые файлы | этот репо | контекст: ситуации, экраны, блоки, данные |
+| `strategy`: `docs/projects/<slug>/{interface,screens}/<surface>/` + продуктовые файлы | этот репо | контекст: истории и формы реализации, экраны, блоки, объекты оперирования |
 | `strategy`: `docs/projects/<slug>/services/<svc>/domains/` | этот репо | DDD-сущности — источник entities и mock-слоя |
 | `backend`: OpenAPI (`/openapi.json`) | этот репо | контракт HTTP API — референс для рукописных zod-схем |
 | этот репо: образ `<registry>/<org>/frontend:vX.Y.Z` | `infra` | `/release` пушит; выкатка — `make bump SVC=frontend TAG=<v>` в `<org>/infra` (правит `FRONTEND_TAG` в `.env` VPS) |

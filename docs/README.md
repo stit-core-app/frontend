@@ -26,10 +26,12 @@
   strategy-репо), здесь read-only.
 - `vision.md` + таблицы user/capability/surface/… — product-файлы в корне
   папки проекта.
-- `interface/<surface>/` — who, stage, situation, zone, block, ux-substrate,
-  data-items (контекст).
+- `interface/<surface>/` — контекст: `story-map.yaml` (истории, носители,
+  формы реализации, объекты оперирования, блоки и группы), `ia.yaml` (зоны,
+  узлы навигации, сценарии), `story-map.md` (читаемый вид обоих).
 - `services/<svc>/domains/<ctx>/` — DDD-артефакты бэкенда (если есть).
-- `screens/<surface>/` — flow, screen, block, shell (контекст композиции).
+- `screens/<surface>/` — flow, screen, block, shell, свод `map.md` и тексты
+  интерфейса `texts.md` (контекст композиции).
 
 Контракт read-only и односторонний: этот репо в strategy не пишет.
 
