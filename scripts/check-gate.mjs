@@ -249,7 +249,7 @@ async function gen(temp) {
     const dir = project(
       join(temp, `gen-${index}`),
       ['scripts/gen-check.mjs', 'tsr.config.json', 'src/pages', tree, worker],
-      ['msw'],
+      ['msw', '@tanstack'],
     )
     change(dir)
     return scenario(name, dir, process.execPath, ['scripts/gen-check.mjs'])
@@ -273,7 +273,11 @@ async function mutate(temp) {
     ['прогон --strict без выживших', 'strict', '--strict'],
   ]
   const runs = cases.map(([name, spec, flag], index) => {
-    const dir = project(join(temp, `mutate-${index}`), ['scripts/mutate.mjs'], ['vitest'])
+    const dir = project(
+      join(temp, `mutate-${index}`),
+      ['scripts/mutate.mjs'],
+      ['vitest', '@biomejs'],
+    )
     cpSync(join(fixtures, 'mutate'), dir, {
       recursive: true,
       filter: (path) => !path.includes('/specs'),
