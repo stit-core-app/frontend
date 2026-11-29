@@ -20,6 +20,8 @@ Feature-Sliced Design под линтером, mock-режим из коробк
 
 > Разработка идёт в приватном Gitea (`git.stit.tech/stit-core/spa-frontend-template`), публичное зеркало — [github.com/stit-core/spa-frontend-template](https://github.com/stit-core/spa-frontend-template). Как с ним работать вне инфраструктуры stit — в [профиле stit-core](https://github.com/stit-core).
 
+> **Статус: шаблон в доработке.** Идёт аудит и доработка по программе [`.claude/plans/audit-program.md`](.claude/plans/audit-program.md), где остановились — в её разделе «Где мы сейчас». Незавершённые треки живут в ветках `audit/harden-runtime` и `audit/ui-foundation` и в `main` не слиты. Брать шаблон — из `main`; новые правки ложатся туда же, ветки треков перебазируются поверх.
+
 ---
 
 ## Стек
