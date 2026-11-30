@@ -931,3 +931,15 @@ src/pages/projects.$project.maps.$map.lazy.tsx
 src/shared/api/mock/handlers/maps.ts
 -       if (!session) return new HttpResponse(null, { status: 401 })
 +       if (session === undefined) return new HttpResponse(null, { status: 401 })
+
+## K48 map-view — кнопку мыши отпустили за окном: карта липнет к вернувшемуся указателю
+@ unit
+src/widgets/map-canvas/lib/view.ts
+-     if (event.buttons === 0) {
++     if (event.buttons < 0) {
+
+## K49 map-view — полоса прокрутки вместе с окном тащит и карту
+@ unit
+src/widgets/map-canvas/lib/view.ts
+-     if (from.x > clientWidth || from.y > clientHeight) return
++     if (from.x > clientWidth && from.y > clientHeight) return

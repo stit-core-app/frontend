@@ -46,6 +46,7 @@ export interface ViewEvents {
 
 interface Drag {
   pointer: number
+  // Точка окна, где нажата кнопка.
   from: Point
   // Прокрутка в начале перетаскивания; null — указатель ещё почти не сдвинулся.
   scroll: Point | null
@@ -210,16 +211,25 @@ export class MapView {
   #down(event: PointerEvent) {
     this.#dragged = false
     if (event.button !== 0 || event.pointerType === 'touch') return
-    const from = { x: event.clientX, y: event.clientY }
+    const { clientWidth, clientHeight } = this.#parts.frame
+    const from = this.#at(event)
+    // полосу прокрутки двигает браузер
+    if (from.x > clientWidth || from.y > clientHeight) return
     this.#drag = { pointer: event.pointerId, from, scroll: null }
   }
 
   #move(event: PointerEvent) {
     const drag = this.#drag
     if (drag?.pointer !== event.pointerId) return
+    // кнопку отпустили за окном: без этого карта липла бы к вернувшемуся указателю
+    if (event.buttons === 0) {
+      this.#up(event)
+      return
+    }
     const { frame } = this.#parts
-    const x = event.clientX - drag.from.x
-    const y = event.clientY - drag.from.y
+    const at = this.#at(event)
+    const x = at.x - drag.from.x
+    const y = at.y - drag.from.y
     if (!drag.scroll) {
       if (Math.hypot(x, y) < DRAG) return
       this.#halt()

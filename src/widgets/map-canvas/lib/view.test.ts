@@ -58,8 +58,9 @@ function setup(width = 4000, height = 2000) {
     return event.defaultPrevented
   }
   const pointer = (type: string, x: number, y: number, more: PointerEventInit = {}) => {
-    const init = { clientX: x, clientY: y, pointerId: 1, pointerType: 'mouse', bubbles: true }
-    find('button').dispatchEvent(new PointerEvent(type, { ...init, ...more }))
+    const mouse = { pointerId: 1, pointerType: 'mouse', buttons: 1, bubbles: true }
+    const init = { ...mouse, clientX: x, clientY: y, ...more }
+    find('button').dispatchEvent(new PointerEvent(type, init))
   }
   const click = (selector: string, detail = 1) => {
     const event = new MouseEvent('click', { detail, bubbles: true, cancelable: true })
@@ -288,6 +289,34 @@ describe('перетаскивание', () => {
     pointer('pointerup', 300, 300, { pointerId: 2 })
     pointer('pointermove', 300, 300)
     expect(frame.scrollLeft).toBe(start + 100)
+  })
+
+  it('кнопку отпустили за окном — вернувшийся указатель карту не двигает', () => {
+    const { frame, pointer } = setup()
+    const start = FIELD_X - 24
+
+    pointer('pointerdown', 110, 300)
+    pointer('pointermove', 300, 300, { buttons: 0 })
+    pointer('pointermove', 500, 300)
+    expect(frame.scrollLeft).toBe(start)
+
+    pointer('pointerdown', 400, 300)
+    pointer('pointermove', 300, 300)
+    expect(frame).toHaveAttribute('data-panning')
+    pointer('pointermove', 200, 300, { buttons: 0 })
+    expect(frame).not.toHaveAttribute('data-panning')
+    expect(frame.scrollLeft).toBe(start + 100)
+  })
+
+  it('полосы прокрутки справа и снизу двигает браузер, а не перетаскивание', () => {
+    const { frame, pointer } = setup()
+
+    pointer('pointerdown', 1105, 300)
+    pointer('pointermove', 1105, 400)
+    pointer('pointerdown', 400, 655)
+    pointer('pointermove', 500, 655)
+
+    expect([frame.scrollLeft, frame.scrollTop]).toEqual([FIELD_X - 24, FIELD_Y - 24])
   })
 
   it('прерванное перетаскивание кончается, новое нажатие снова выбирает', () => {
