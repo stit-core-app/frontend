@@ -1,5 +1,5 @@
 ---
-description: Тестовая дисциплина — где живут тесты, что покрывают, что в gate.
+description: Тестовая дисциплина — где живут тесты, что покрывают, что в гейте.
 paths: ["src/**/*.test.{ts,tsx}", "src/**/testing/**", "e2e/**", "vitest.*.ts", "scripts/mutate.mjs", "scripts/mutants.txt"]
 ---
 

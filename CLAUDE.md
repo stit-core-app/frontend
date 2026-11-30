@@ -3,7 +3,7 @@
 Шаблон React SPA: TypeScript 6 / Vite 8 / React 19.2 + Compiler 1.0 /
 TanStack Router (file-based) + Query + Form / Zustand / Zod 4 (рукописные
 контракты API, без кодогена) / Tailwind v4 / MSW для mock-режима /
-Lingui 5 runtime-only i18n / Sentry condit. + web-vitals /
+Lingui 5 runtime-only i18n / Sentry по DSN + web-vitals /
 Biome 2 + ESLint 9 + Steiger / Vitest 4 + Playwright / pnpm 10 / lefthook.
 
 Этот файл — **ядро (always-on) + роутер**. Детали — в `docs/`, контекстные

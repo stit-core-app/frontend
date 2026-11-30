@@ -20,7 +20,7 @@ Feature-Sliced Design под линтером, mock-режим из коробк
 
 > Разработка идёт в приватном Gitea (`git.stit.tech/stit-core/spa-frontend-template`), публичное зеркало — [github.com/stit-core/spa-frontend-template](https://github.com/stit-core/spa-frontend-template). Как с ним работать вне инфраструктуры stit — в [профиле stit-core](https://github.com/stit-core).
 
-> **Статус: шаблон в доработке.** Идёт аудит и доработка по программе [`.claude/plans/audit-program.md`](.claude/plans/audit-program.md), где остановились — в её разделе «Где мы сейчас». Незавершённые треки живут в ветках `audit/harden-runtime` и `audit/ui-foundation` и в `main` не слиты. Брать шаблон — из `main`; новые правки ложатся туда же, ветки треков перебазируются поверх.
+> **Статус: шаблон полуготов.** Идёт аудит и доработка по программе [`.claude/plans/audit-program.md`](.claude/plans/audit-program.md), где остановились — в её разделе «Где мы сейчас». Незавершённые треки живут в ветках `audit/harden-runtime` и `audit/ui-foundation` и в `main` не слиты. Брать шаблон — из `main`; новые правки ложатся туда же, ветки треков перебазируются поверх.
 
 ---
 
@@ -59,7 +59,7 @@ pnpm dev             # mock-режим по умолчанию → http://localh
    └─ /de-template    → разворот фундамента, свои слайсы через /scaffold
 3. pnpm dev           → SPA крутится в mock-режиме
 4. когда бэк появится → zod-схемы сущностей по контракту, VITE_API_MODE=real
-5. pnpm check → /release → образ в registry → rollout в <org>/infra (make bump)
+5. pnpm check → /release → образ в registry → выкатка через <org>/infra (make bump)
 ```
 
 FSD-карта (`../strategy/docs/projects/<slug>/fsd/<surface>/`, cross-repo) и
@@ -120,6 +120,7 @@ CSS-переменные, тема через `data-scheme`); вендорные
 | [`docs/reference/architecture.md`](docs/reference/architecture.md) | FSD, слои, public API |
 | [`docs/reference/ecosystem.md`](docs/reference/ecosystem.md) | соседи по экосистеме, когда SPA / когда сайт, контракты |
 | [`docs/reference/deployment.md`](docs/reference/deployment.md) | Docker + nginx + runtime config |
+| [`docs/reference/observability.md`](docs/reference/observability.md) | Sentry, web-vitals |
 | [`CLAUDE.md`](CLAUDE.md) | гайд для агента (ядро + роутер) |
 
 ## Часть экосистемы stit

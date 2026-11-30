@@ -6,8 +6,8 @@
 непустой `SENTRY_DSN`. Загружается через `dynamic import` — без DSN в проде
 ни байта Sentry в бандл не попадает.
 
-DSN — **public by design**. Sentry-сервер режет по origin (CSP allowed
-origins в настройках проекта), rate-limit'ит spam. Лежать в фронт-бандле
+DSN — **public by design**: Sentry-сервер режет события по origin (список
+разрешённых — в настройках проекта) и лимитирует поток. Отдавать DSN в браузер
 безопасно.
 
 ### Как поднять SaaS

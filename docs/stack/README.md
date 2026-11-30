@@ -1,7 +1,7 @@
 # Stack-артефакты
 
 Дизайн платформы/стека фронта — **первичный source of truth** и **вход для
-скила `/de-template`**: 8 singleton-артефактов, по одному на kind,
+скилла `/de-template`**: 8 singleton-артефактов, по одному на kind,
 заполняются через `/stack-deep-dive`.
 
 Где FSD-карта в `../strategy` (`docs/projects/<slug>/fsd/<surface>/`)

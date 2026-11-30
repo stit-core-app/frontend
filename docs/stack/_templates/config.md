@@ -32,7 +32,7 @@ Zod в `src/shared/config/index.ts`. Адрес API ключом не задаё
 ## Секреты
 
 Cookie-auth: сервер выставляет httpOnly cookie сессии. Фронт токены не хранит.
-DSN Sentry public-by-design, безопасно в бандле.
+DSN Sentry — public by design, безопасно в runtime config.
 
 ## Generates
 

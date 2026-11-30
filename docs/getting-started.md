@@ -24,12 +24,12 @@ TanStack Router/Query, MSW для mock-режима, UI-компоненты п�
 2. /init-service      → оркестратор онбординга:
    ├─ привязка к FSD-карте из ../strategy (проектируется там его /fsd-deep-dive)
    ├─ /stack-deep-dive → проектирование стека (docs/stack/*)
-   ├─ gate: stack stable + stable-записи FSD-карты + state чист
+   ├─ гейт: stack stable + stable-записи FSD-карты + state чист
    └─ /de-template    → разворот фундамента, /scaffold для каждого своего
                         слайса, затем prune reference-слайсов
 3. pnpm dev → SPA крутится в mock-режиме
 4. (когда бэк появится) zod-схемы сущностей по контракту → переключи VITE_API_MODE=real
-5. pnpm check → /release → образ в registry → rollout в <org>/infra (make bump)
+5. pnpm check → /release → образ в registry → выкатка через <org>/infra (make bump)
 ```
 
 ## Шаг 0: подготовка
@@ -49,7 +49,7 @@ pnpm install
 pnpm exec playwright install chromium
 ```
 
-## Шаг 1: смартдев
+## Шаг 1: `/smartdev`
 
 В Claude Code:
 
@@ -57,18 +57,18 @@ pnpm exec playwright install chromium
 /smartdev
 ```
 
-Покажет состояние: ветка, drift, активный план, gate'ы. На свежем форке
+Покажет состояние: ветка, drift, активный план, гейты. На свежем форке
 скажет «начни с /init-service».
 
-## Шаг 2: /init-service
+## Шаг 2: `/init-service`
 
-Скил сам проводит по этапам:
+Скилл сам проводит по этапам:
 
 1. **Привязка к FSD-карте** — карта слайсов проектируется в соседнем
    `<org>/strategy` (слой `docs/projects/<slug>/fsd/<surface>/`, его
    `/fsd-deep-dive`); здесь фиксируются поля `project-slug` / `strategy-path`
    (дефолт `../strategy`) / `surface` в `docs/stack/service.md`. Соседа нет —
-   скил подскажет спроектировать карту там и вернуться.
+   скилл подскажет спроектировать карту там и вернуться.
 2. **`/stack-deep-dive`** — добивает `docs/stack/{service,runtime,config,routing,api,styling,observability,dependencies}.md`
    поверх базовых выборов шаблона.
 3. После stable (stack + записи FSD-карты) запускает **`/de-template`** —
@@ -98,7 +98,7 @@ VITE_API_TARGET=https://api.dev.example.com
 `src/entities/<name>/model/schema.ts` (`/openapi.json` бэка — референс);
 ответы парсятся схемой прямо в `queryFn`/`mutationFn`.
 
-## Gate перед push
+## Гейт перед push
 
 ```bash
 pnpm check   # гейт: состав — CLAUDE.md § Гейт
@@ -108,7 +108,7 @@ Pre-push гоняет тот же гейт на пушимом коммите в
 
 ## Когда что-то идёт не так
 
-- **`/smartdev`** покажет состояние и подскажет, в какой режим/скил идти
+- **`/smartdev`** покажет состояние и подскажет, в какой режим или скилл идти
 - **Артефакты не stable** → стек — `/stack-deep-dive` здесь; FSD-карта —
   `/fsd-deep-dive` в `<org>/strategy`
-- **Reference-слайсы мешают** — удаляются `/de-template` (см. его references/prune.md)
+- **Reference-слайсы мешают** — удаляются `/de-template` (см. его `references/prune.md`)

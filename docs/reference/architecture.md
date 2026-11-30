@@ -90,6 +90,6 @@ features/<slice>/
 - A11y — `axe-core` на компонент-уровне (`expectNoA11yViolations` из `@/shared/lib/testing`),
   `@axe-core/playwright` в дыме — на каждой его странице в обеих схемах
 
-## Gate `pnpm check`
+## Гейт `pnpm check`
 
 Состав гейта — `CLAUDE.md` § Гейт.
