@@ -17,12 +17,12 @@
 ## Шаблоны и соседи
 
 Шаблоны `stit-core/*` форкаются в репо клиентской орги `<org>/*`. Проект — папка
-`~/git/<org>/`: в её корне — карта проекта `CLAUDE.md` и общие настройки сессии, в
-папках корня — форки орги sibling-checkout'ами (`../<name>`). Из корня ведётся вся
-работа ([`project-root.md`](https://github.com/stit-core/project-infra-template-compose/blob/main/docs/reference/project-root.md)):
+`~/git/<org>/` из шаблона корня `harness-template`: в её корне — карта проекта
+`CLAUDE.md` и общие настройки сессии, в папках корня — форки орги sibling-checkout'ами
+(`../<name>`). Из корня ведётся вся работа ([`project-root.md`](https://github.com/stit-core/project-infra-template-compose/blob/main/docs/reference/project-root.md)):
 
 ```
-~/git/<org>/   ← корень проекта (<org>/project): CLAUDE.md, .claude/settings.json, local/
+~/git/<org>/   ← harness-template (<org>/harness): CLAUDE.md, .claude/, local/
 ├─ strategy/   ← business-strategy-template
 ├─ infra/      ← project-infra-template-compose (хаб)
 ├─ frontend/   ← spa-frontend-template (этот репо)
@@ -34,6 +34,7 @@
 
 | шаблон → форк | роль |
 |---|---|
+| `harness-template` → `<org>/harness` | корень проекта: карта проекта `CLAUDE.md`, общие настройки сессии, скиллы корня |
 | `business-strategy-template` → `<org>/strategy` | design-time source of truth: бизнес, AJTBD, SWOT, карта гипотез, карта процесса-опыта, продукты (vision/surface, interface — карта реализации историй, screens, fsd, слой страницы сайта, дизайн, telegram-bot-flow, mobile, services + domains), ИТ-периметр |
 | `project-infra-template-compose` → `<org>/infra` | runtime проекта (docker-compose на VPS) и **хаб**: программы сквозных задач, выкатка тегов (`make bump`) |
 | `go-backend-template` → `<org>/backend` | Go-сервис |
@@ -43,16 +44,20 @@
 | `mobile-template` → `<org>/mobile` | KMP-приложение Android + iOS; релиз — в магазины |
 
 Библиотеки: `golibinfra` (Go-киты для Go-сервисов) и `pylibinfra` (Python-киты;
-потребитель — `telegram-bot-template`). Итого 7 шаблонов и 2 библиотеки; этот репо
+потребитель — `telegram-bot-template`). Итого 8 шаблонов и 2 библиотеки; этот репо
 библиотеки экосистемы не потребляет.
 
 ## Как сюда приходят
 
-1. **Корень проекта — первым.** Заводится папка `~/git/<org>/` с картой проекта
-   `CLAUDE.md`; в неё клонируются все репо проекта (этот — в `frontend/`), и из неё
-   ведётся вся работа — одной сессией Claude Code.
+1. **Корень проекта — первым.** Папка `~/git/<org>/` с картой проекта `CLAUDE.md`
+   заводится из шаблона корня `harness-template`; в неё клонируются все репо проекта
+   (этот — в `frontend/`), и из неё ведётся вся работа — одной сессией Claude Code.
 2. **Сначала проектирование — `<org>/strategy`.** До кода там проектируется всё, что
-   можно, в том числе FSD-карта поверхности, которую реализует этот репо. Код
+   можно, по порядку: материалы заказчика и верхние слои по желанию → продукт и,
+   примерно параллельно, набросок дизайн-системы → Карта реализации историй → экраны,
+   тексты интерфейса, компоненты дизайн-системы → макет → FSD-карта → домены, сервисы,
+   ИТ-периметр. FSD-карта поверхности, которую реализует этот репо, — после принятого
+   макета. Порядок — рекомендация: пропуск пишется долгом и работу не держит. Код
    начинается, когда проект продуман.
 3. **Реализация — из корня.** Сессия корня (или её фоновый агент) приходит сюда, в
    `frontend/`, с задачей или фазой программы и работает **обвязкой этого репо**:
@@ -86,9 +91,9 @@ Registry — Gitea `git.stit.tech` (путь образа `pnpm release` бер�
 
 ## Шаблон vs проект
 
-Шаблоны живут под оргом `stit-core` и форкаются через Gitea «Use this template».
-Этот фронт-шаблон проходит `/init-service` → `/de-template`, после чего
-становится независимым проектом.
+Шаблоны живут под оргом `stit-core`; этот форкается через Gitea «Use this
+template», проходит `/init-service` → `/de-template` и после этого становится
+независимым проектом.
 
 Канон карты экосистемы и флоу — `docs/reference/ecosystem.md` инфра-репо
 (`../infra/docs/reference/ecosystem.md`, шаблон `project-infra-template-compose`).

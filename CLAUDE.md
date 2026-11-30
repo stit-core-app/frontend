@@ -110,7 +110,7 @@ Claim «готово» и коммит — только когда:
 | Тема | Где |
 |---|---|
 | Архитектура FSD, слои, public API | `docs/reference/architecture.md` + rule `fsd-architecture` |
-| Экосистема: 7 шаблонов + 2 библиотеки, корень проекта и соседи, когда SPA / когда сайт, контракты, флоу (из корня проекта или прямой заход) | `docs/reference/ecosystem.md` |
+| Экосистема: 8 шаблонов + 2 библиотеки, корень проекта и соседи, когда SPA / когда сайт, контракты, флоу (из корня проекта или прямой заход) | `docs/reference/ecosystem.md` |
 | Observability (Sentry, web-vitals) | `docs/reference/observability.md` |
 | Deployment (Dockerfile, nginx, runtime config) | `docs/reference/deployment.md` |
 | Тесты | rule `tests-pipeline` |
