@@ -48,11 +48,15 @@ describe('startMockWorker', () => {
     vi.advanceTimersByTime(2000)
     expect(JSON.parse(localStorage.getItem('app.mock.db.v1') ?? '{}')).toMatchObject({ todos: [] })
 
+    // Перезагрузка страницы: база в памяти пуста.
     db.user.deleteMany({ where: {} })
     db.session.deleteMany({ where: {} })
+    db.project.deleteMany({ where: {} })
+    db.map.deleteMany({ where: {} })
     await startMockWorker()
 
     expect([db.user.count(), db.session.count(), db.todo.count()]).toEqual([1, 1, 0])
+    expect([db.project.count(), db.map.count()]).toEqual([2, 4])
   })
 
   it('сценарий error — ручки worker отвечают 500', async () => {

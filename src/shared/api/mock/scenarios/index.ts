@@ -1,5 +1,5 @@
 import type { DB } from '../db'
-import { makeTodo, makeUser } from '../seeds/factories'
+import { makeTodo, makeUser, seedProjects } from '../seeds/factories'
 
 export type Scenario = 'empty' | 'populated' | 'authenticated' | 'error'
 
@@ -25,18 +25,31 @@ function resetDb(db: DB) {
   db.user.deleteMany({ where: {} })
   db.session.deleteMany({ where: {} })
   db.todo.deleteMany({ where: {} })
+  db.project.deleteMany({ where: {} })
+  db.map.deleteMany({ where: {} })
   setSessionCookie(null)
 }
 
+// Вход один: логин analitik, пароль password123. По email входит учебная форма шаблона.
+function makeMe(db: DB) {
+  return makeUser(db, {
+    login: 'analitik',
+    email: 'me@example.com',
+    password: 'password123',
+    name: 'Я',
+  })
+}
+
 function seedPopulated(db: DB) {
-  const me = makeUser(db, { email: 'me@example.com', password: 'password123', name: 'Я' })
+  const me = makeMe(db)
   for (let i = 0; i < 5; i += 1) makeUser(db)
   for (let i = 0; i < 3; i += 1) makeTodo(db, me.id, false)
   for (let i = 0; i < 2; i += 1) makeTodo(db, me.id, true)
+  seedProjects(db)
 }
 
 function seedAuthenticated(db: DB) {
-  const me = makeUser(db, { email: 'me@example.com', password: 'password123', name: 'Я' })
+  const me = makeMe(db)
   db.session.create({
     id: BOOTSTRAP_SESSION_ID,
     userId: me.id,
@@ -44,6 +57,7 @@ function seedAuthenticated(db: DB) {
     createdAt: new Date().toISOString(),
   })
   for (let i = 0; i < 3; i += 1) makeTodo(db, me.id, false)
+  seedProjects(db)
   // Хендлеры ищут сессию по cookie — «уже залогинен» требует и cookie в браузере.
   setSessionCookie(BOOTSTRAP_SESSION_ID)
 }

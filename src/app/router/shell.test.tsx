@@ -1,0 +1,273 @@
+import { act, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { renderApp } from '@/app/testing'
+import { type SaveStatus, useSaveStatus } from '@/entities/save-status'
+import {
+  db,
+  expectNoA11yViolations,
+  HttpResponse,
+  http,
+  server,
+  setScenario,
+  setupMockApi,
+} from '@/shared/lib/testing'
+
+setupMockApi('authenticated')
+
+const MAP = '/projects/klinika/maps/zapis-k-vrachu'
+
+const sections = () => within(screen.getByRole('navigation', { name: 'Разделы' }))
+// Имя карты со статусом: запятая между ними скрыта от глаз, и вокруг неё в имени появляется пробел.
+const named = (text: string) => new RegExp(`^${text.replace(', ', ' ?, ?')}$`)
+const findScreen = (name: string) => screen.findByRole('heading', { level: 1, name })
+
+function open(path: string) {
+  const view = renderApp(path)
+  const go = (to: string) => act(() => view.router.history.push(to))
+  return { ...view, go, user: userEvent.setup() }
+}
+
+// Хранилище оболочки одно на файл, и этот тест первый: карт ещё не открывали.
+describe('«Карта» и «Файлы»', () => {
+  it('ведут туда, где карту выбирают, а после первой открытой — к последней', async () => {
+    const { go } = open('/')
+    const hrefs = () =>
+      ['Карта', 'Файлы'].map((name) => sections().getByRole('link', { name }).getAttribute('href'))
+
+    await findScreen('Проекты заказчиков')
+    expect(hrefs()).toEqual(['/', '/'])
+
+    go('/projects/klinika')
+    await findScreen('Карты проекта «Клиника»')
+    await waitFor(() => expect(hrefs()).toEqual(['/projects/klinika', '/projects/klinika']))
+
+    go(`${MAP}/changes`)
+    await findScreen('Неразобранные правки')
+    await waitFor(() => expect(hrefs()).toEqual([MAP, `${MAP}/files`]))
+
+    go('/learning')
+    await findScreen('База знаний')
+    expect(hrefs()).toEqual([MAP, `${MAP}/files`])
+
+    go('/projects/stit-core')
+    await findScreen('Карты проекта «stit-core»')
+    await waitFor(() => expect(hrefs()).toEqual(['/projects/stit-core', '/projects/stit-core']))
+
+    // Карты по этому адресу нет: она не запоминается, выход — к последней настоящей.
+    go('/projects/klinika/maps/net-takoj')
+    await findScreen('Страница не найдена')
+    await waitFor(() => expect(hrefs()).toEqual([MAP, `${MAP}/files`]))
+  })
+})
+
+describe('шапка', () => {
+  it('метод: выбрана КПО, остальные — «скоро» и не переключаются', async () => {
+    const { user, container } = open('/')
+    const button = await screen.findByRole('button', {
+      name: 'Метод: КПО Карта процесса-опыта',
+      expanded: false,
+    })
+
+    await user.click(button)
+    const menu = within(screen.getByRole('menu', { name: 'Метод' }))
+    const kpo = menu.getByRole('menuitemradio', { name: 'КПО Карта процесса-опыта', checked: true })
+    const soon = menu.getAllByRole('menuitemradio', { checked: false })
+    expect(kpo).toHaveFocus()
+    expect(soon.map((item) => item.textContent)).toEqual([
+      'КРИ Карта реализации историй скоро',
+      'КГ Карта гипотез скоро',
+      'SWOT LinkedSWOT скоро',
+    ])
+    for (const item of soon) expect(item).toHaveAttribute('aria-disabled', 'true')
+    expect(kpo).toHaveAttribute('aria-disabled', 'false')
+    await expectNoA11yViolations(container)
+
+    await user.click(soon[0] as HTMLElement)
+    expect(button).toHaveAttribute('aria-expanded', 'true')
+
+    await user.click(kpo)
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+    expect(button).toHaveFocus()
+  })
+
+  it('карта: имя и статус, в списке — карты проекта; выбор открывает карту и закрывает список', async () => {
+    const { user, router, container } = open(MAP)
+    await user.click(
+      await screen.findByRole('button', { name: named('Карта: Запись к врачу, черновик') }),
+    )
+
+    const maps = within(screen.getByRole('navigation', { name: 'Клиника' }))
+    expect(
+      maps.getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')]),
+    ).toEqual([
+      ['Дозвон в клинику, черновик', '/projects/klinika/maps/dozvon-v-kliniku'],
+      ['Забор биоматериала, устойчивая', '/projects/klinika/maps/zabor-biomateriala'],
+      ['Запись к врачу, черновик', MAP],
+      ['Все карты проекта', '/projects/klinika'],
+      ['Проекты', '/'],
+    ])
+    expect(maps.getAllByRole('link', { current: 'page' })).toHaveLength(1)
+    expect(maps.getByRole('link', { current: 'page' })).toHaveFocus()
+    expect(maps.getByRole('link', { name: named('Запись к врачу, черновик') })).toHaveFocus()
+    await expectNoA11yViolations(container)
+
+    await user.click(maps.getByRole('link', { name: named('Забор биоматериала, устойчивая') }))
+    await findScreen('Карта «Забор биоматериала»')
+    expect(router.state.location.pathname).toBe('/projects/klinika/maps/zabor-biomateriala')
+    expect(
+      screen.getByRole('button', {
+        name: named('Карта: Забор биоматериала, устойчивая'),
+        expanded: false,
+      }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Клиника' })).not.toBeInTheDocument()
+  })
+
+  it('без карты — имя проекта, без проекта переключателя нет', async () => {
+    const { user } = open('/projects/stit-core')
+    await user.click(await screen.findByRole('button', { name: 'Проект: stit-core' }))
+
+    const maps = within(screen.getByRole('navigation', { name: 'stit-core' }))
+    expect(maps.getByRole('link', { name: 'Все карты проекта', current: 'page' })).toHaveFocus()
+    expect(
+      maps.getByRole('link', { name: named('Как работать со stit-core, только чтение') }),
+    ).toBeInTheDocument()
+
+    await user.click(maps.getByRole('link', { name: 'Проекты' }))
+    await findScreen('Проекты заказчиков')
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: /^(Проект|Карта): / })).not.toBeInTheDocument(),
+    )
+  })
+
+  it('запись правок: идёт, записано с временем, не записано; до первой правки строки нет', async () => {
+    open(MAP)
+    const header = within(await screen.findByRole('banner'))
+    const set = (status: SaveStatus) => act(() => useSaveStatus.getState().setStatus(status))
+    expect(header.queryByRole('status')).not.toBeInTheDocument()
+
+    set({ kind: 'saving' })
+    expect(header.getByRole('status')).toHaveTextContent('Правка записывается')
+
+    set({ kind: 'written', at: new Date(2026, 0, 2, 9, 5) })
+    expect(header.getByRole('status')).toHaveTextContent('Записано в 09:05')
+
+    set({ kind: 'failed' })
+    expect(header.getByRole('alert')).toHaveTextContent('Правка не записана')
+    expect(header.queryByRole('status')).not.toBeInTheDocument()
+
+    set({ kind: 'idle' })
+    expect(header.queryByRole('alert')).not.toBeInTheDocument()
+  })
+})
+
+describe('левая панель', () => {
+  it('полоска — с именами и подсказками, раскрытая — с подписями; на другом экране такая же', async () => {
+    const { user, go, container } = open('/learning')
+    const toggle = await screen.findByRole('button', {
+      name: 'Развернуть панель разделов',
+      expanded: false,
+    })
+    const names = ['Карта', 'Файлы', 'База знаний', 'Помощь']
+    expect(
+      sections()
+        .getAllByRole('link')
+        .map((link) => link.title),
+    ).toEqual(names)
+    expect(sections().getByRole('button', { name: 'Профиль' })).toHaveAttribute('title', 'Профиль')
+    expect(sections().queryByText('Файлы')).not.toBeInTheDocument()
+    await expectNoA11yViolations(container)
+
+    await user.click(toggle)
+    expect(toggle).toHaveAccessibleName('Свернуть панель разделов')
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    const links = sections().getAllByRole('link')
+    expect(links.map((link) => link.textContent)).toEqual(names)
+    for (const link of links) expect(link).not.toHaveAttribute('title')
+    expect(sections().getByText('Профиль')).toBeInTheDocument()
+    await expectNoA11yViolations(container)
+
+    go('/')
+    await findScreen('Проекты заказчиков')
+    expect(sections().getByText('Файлы')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Свернуть панель разделов' }))
+    expect(sections().queryByText('Файлы')).not.toBeInTheDocument()
+  })
+
+  it('«Помощь» ведёт в Базу знаний, но текущей там отмечена только она сама', async () => {
+    open('/learning')
+    await findScreen('База знаний')
+
+    expect(sections().getByRole('link', { name: 'Помощь' })).toHaveAttribute('href', '/learning')
+    expect(sections().getAllByRole('link', { current: 'page' })).toEqual([
+      sections().getByRole('link', { name: 'База знаний' }),
+    ])
+  })
+})
+
+describe('выход', () => {
+  it('завершает сессию на сервере и ведёт на вход; у гостя нет ни шапки, ни разделов', async () => {
+    const { user, router, container } = open(MAP)
+    await user.click(await screen.findByRole('button', { name: 'Профиль' }))
+    const menu = within(screen.getByRole('menu', { name: 'Меню кабинета' }))
+    expect(menu.getByRole('menuitem', { name: 'Выйти' })).toHaveFocus()
+    await expectNoA11yViolations(container)
+
+    await user.click(menu.getByRole('menuitem', { name: 'Выйти' }))
+
+    await findScreen('Вход')
+    expect(router.state.location.href).toBe('/login')
+    expect(db.session.count()).toBe(0)
+    expect(screen.queryByRole('banner')).not.toBeInTheDocument()
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+  })
+
+  it('не прошёл — сказано в меню, человек остаётся на экране', async () => {
+    const { user, router } = open('/learning')
+    server.use(http.post('/api/v1/auth/logout', () => HttpResponse.json(null, { status: 500 })))
+
+    await user.click(await screen.findByRole('button', { name: 'Профиль' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Выйти' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Не удалось выйти')
+    expect(router.state.location.pathname).toBe('/learning')
+    expect(db.session.count()).toBe(1)
+  })
+
+  it('гость на входе не видит ни шапки, ни разделов', async () => {
+    setScenario('populated')
+    open('/login')
+
+    await findScreen('Вход')
+    expect(screen.queryByRole('banner')).not.toBeInTheDocument()
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+  })
+})
+
+describe('карта и панель элемента', () => {
+  it('элемент открывает панель рядом с картой, а сама карта не размонтируется', async () => {
+    const { user, go, container } = open(MAP)
+    await findScreen('Карта «Запись к врачу»')
+    const canvas = screen.getByText('Холста карты пока нет')
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
+
+    go(`${MAP}/elements/tochka-3`)
+    const panel = await screen.findByRole('complementary', { name: 'Элемент карты' })
+    expect(within(panel).getByRole('heading', { name: 'tochka-3' })).toBeVisible()
+    expect(screen.getByRole('main')).not.toContainElement(panel)
+    expect(screen.getByText('Холста карты пока нет')).toBe(canvas)
+    await expectNoA11yViolations(container)
+
+    await user.click(screen.getByRole('button', { name: 'Скрыть панель' }))
+    expect(screen.getByRole('button', { name: 'Показать панель: tochka-3' })).toBeInTheDocument()
+
+    go(`${MAP}/elements/tochka-4`)
+    expect(await screen.findByRole('heading', { name: 'tochka-4' })).toBeVisible()
+    expect(screen.getByText('Холста карты пока нет')).toBe(canvas)
+
+    go(MAP)
+    await waitFor(() => expect(screen.queryByRole('complementary')).not.toBeInTheDocument())
+    expect(screen.getByText('Холста карты пока нет')).toBe(canvas)
+  })
+})

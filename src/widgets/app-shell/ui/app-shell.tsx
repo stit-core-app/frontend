@@ -1,53 +1,49 @@
-import { Link, Outlet } from '@tanstack/react-router'
-import { useLogoutMutation, useSession } from '@/entities/session'
-import { ThemeSwitcher, useThemeEffect } from '@/features/theme'
+import { Outlet, useMatches } from '@tanstack/react-router'
+import { useSession } from '@/entities/session'
+import { cn } from '@/shared/lib'
+import { SidePanelProvider, SidePanelSlot } from '@/shared/ui/side-panel'
+import { useHere } from '../lib/use-here'
+import { AppHeader } from './app-header'
+import { AppSidebar } from './app-sidebar'
 
 export function AppShell() {
-  useThemeEffect()
-  const { isAuthenticated, session } = useSession()
-  const logout = useLogoutMutation()
+  const { isAuthenticated } = useSession()
+  const { project, map } = useHere()
+  const section = useMatches({
+    select: (matches) => matches.findLast((match) => match.staticData.section)?.staticData.section,
+  })
+  const canvas = useMatches({
+    select: (matches) => matches.some((match) => match.staticData.canvas),
+  })
 
   return (
-    <div className="min-h-full flex flex-col">
-      <header className="flex items-center justify-between px-6 py-3 border-b border-divider">
-        <nav className="flex gap-4 items-center">
-          <Link to="/" className="font-semibold">
-            SPA
-          </Link>
-          {isAuthenticated && (
-            <>
-              <Link to="/profile" className="text-body-sm">
-                Профиль
-              </Link>
-              <Link to="/todos" className="text-body-sm">
-                Задачи
-              </Link>
-            </>
+    <SidePanelProvider>
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] min-h-full desktop:h-full bg-canvas">
+        {isAuthenticated && (
+          <>
+            <AppHeader project={project} map={map} />
+            <AppSidebar section={section} project={project?.slug} map={map?.slug} />
+          </>
+        )}
+        <div
+          className={cn(
+            'relative isolate flex min-w-0 min-h-0',
+            isAuthenticated
+              ? 'bg-sheet border-t border-l border-subtle rounded-tl-sheet overflow-hidden'
+              : 'col-span-2 row-span-2',
           )}
-        </nav>
-        <div className="flex gap-3 items-center">
-          <ThemeSwitcher />
-          {isAuthenticated ? (
-            <button
-              type="button"
-              onClick={() => logout.mutate()}
-              className="text-body-sm px-3 py-1 rounded-control border border-divider"
-            >
-              Выйти ({session?.email})
-            </button>
-          ) : (
-            <Link
-              to="/login"
-              className="text-body-sm px-3 py-1 rounded-control bg-action-bg text-action-fg"
-            >
-              Войти
-            </Link>
-          )}
+        >
+          <main
+            className={cn(
+              'isolate flex-1 min-w-0',
+              canvas ? 'overflow-hidden' : 'p-page overflow-auto overscroll-contain',
+            )}
+          >
+            <Outlet />
+          </main>
+          <SidePanelSlot />
         </div>
-      </header>
-      <main className="flex-1 px-6 py-8">
-        <Outlet />
-      </main>
-    </div>
+      </div>
+    </SidePanelProvider>
   )
 }

@@ -6,12 +6,12 @@ import { App } from './root'
 setupMockApi('populated')
 
 describe('App', () => {
-  it('собирает провайдеры и роутер: гость на главной видит заголовок и вход', async () => {
+  it('собирает провайдеры и роутер: гость на главной попадает на вход', async () => {
     await initI18n()
 
     render(<App />)
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'SPA' })).toBeInTheDocument()
-    expect(await screen.findByRole('link', { name: 'Войти' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Вход' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Войти' })).toBeInTheDocument()
   })
 })

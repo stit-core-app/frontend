@@ -48,7 +48,7 @@ Biome 2 + ESLint 9 + Steiger / Vitest 4 + Playwright / pnpm 10 / lefthook.
 разворачивают stable-записи в код и сами выводят `src/<layer>/<slice>/` из
 kind + slug. Артефакты платформы — локальные `docs/stack/` (8 kinds). Код
 пишется/генерируется по артефактам, не наоборот. Reference-слайсы
-`features/auth`, `pages/profile`, `pages/todos`, `features/theme` — учебные
+`features/auth`, `pages/profile`, `pages/todos` — учебные
 образцы: изучить, потом удалить под свой проект (через `/de-template`).
 
 Резолв соседа — sibling-checkout в корне проекта: поля `project-slug` / `strategy-path`
@@ -91,7 +91,7 @@ kind + slug. Артефакты платформы — локальные `docs/
 | `check:gate` | гейт на гейт по `.gate-fixtures/`: линтеры с выбором файлов репо, контуры TypeScript, проверки Vitest и сценарии `gen:check`, раннера мутаций, push через lefthook в локальный remote, сообщений commitlint и валидатора планов ловят ровно `expected.json`; guard-хук отказывает каждому обходу `guard.json`; пороги покрытия не ниже пола и объём — весь `src`, вне выбора линтеров — только сборка, отчёты, пакеты, сгенерированное и фикстуры, `forbidOnly` дыма, шаги `check` — по этой таблице, `test` — с покрытием, `lint` — без предупреждений, pre-commit и commit-msg `lefthook.yml` — по конфигу |
 | `build` | prod-сборку |
 | `size` | бюджеты размера `.size-limit.cjs` |
-| `test:e2e` | браузерный дым по сборке шага `build`: вход, охрана, задачи после перезагрузки, выход, ошибка сервера, axe в обеих схемах; нужен Chromium Playwright |
+| `test:e2e` | браузерный дым по сборке шага `build`: вход с возвратом туда, куда шли, охрана, оболочка и её раскладка, одна тёмная тема, задачи после перезагрузки, выход, ошибка сервера, axe на каждом экране; нужен Chromium Playwright |
 
 ## Готово
 

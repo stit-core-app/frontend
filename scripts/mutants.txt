@@ -191,25 +191,7 @@ src/pages/todos.tsx
 -   if (todos.length === 0) {
 +   if (todos.length === 1) {
 
-# --- Store темы и хук применения, разбор runtime-конфига, i18n
-
-## T01 component — кнопка темы не переключает схему
-@ unit
-src/features/theme/ui/theme-switcher.tsx
--         onClick={() => setScheme(scheme === 'light' ? 'dark' : 'light')}
-+         onClick={() => setScheme(scheme === 'light' ? 'light' : 'dark')}
-
-## T02 store — ключ хранилища предпочтений сменился: тема и язык пользователя теряются после релиза
-@ unit
-src/features/theme/model/store.ts
--     { name: 'app.theme.v1' },
-+     { name: 'app.theme' },
-
-## T03 hook — схема пишется не в тот атрибут <html>: токены темы не переключаются
-@ unit
-src/features/theme/lib/use-theme-effect.ts
--     document.documentElement.dataset.scheme = scheme
-+     document.documentElement.dataset.theme = scheme
+# --- Разбор runtime-конфига, i18n
 
 ## C01 config — prod-сборка без API_MODE стартует в mock-режиме (MSW вместо бэкенда)
 @ unit
@@ -308,6 +290,241 @@ src/entities/todo/ui/todo-item.tsx
 src/shared/ui/page-header/page-header.tsx
 -         <h1 className="text-heading-lg font-semibold">{title}</h1>
 +         <h2 className="text-heading-lg font-semibold">{title}</h2>
+
+# --- Кабинет: проект и карта, вход, охрана и маршруты, оболочка, меню, панель справа, мок-слой
+
+## K01 query — проект: 404 перестал значить «нет такого» — вместо «не найдено» человек видит сбой сервиса
+@ unit
+src/entities/project/api/queries.ts
+-         if (error instanceof ApiError && error.status === 404) return null
++         if (error instanceof ApiError && error.status === 410) return null
+
+## K02 query — адрес проекта уходит в путь как есть: «a/b» попадает на чужую ручку
+@ unit
+src/entities/project/api/queries.ts
+-         return ProjectSchema.parse(await apiClient.get(`/v1/projects/${encodeURIComponent(slug)}`))
++         return ProjectSchema.parse(await apiClient.get(`/v1/projects/${slug}`))
+
+## K03 component — MapStatus: у закрытой карты «только чтение» не видно
+@ unit
+src/entities/project/ui/map-status.tsx
+-   if (readOnly) return <>только чтение</>
++   if (readOnly && status === 'draft') return <>только чтение</>
+
+## K04 schema — SignInSchema: логин из одних пробелов проходит проверку формы
+@ unit
+src/features/sign-in/model/schema.ts
+-   login: z.string().trim().min(1, { message: 'Введите логин' }),
++   login: z.string().min(1, { message: 'Введите логин' }),
+
+## K05 mutation — неверная пара показана как сбой сервиса
+@ unit
+src/features/sign-in/api/sign-in.ts
+-   401: 'Неверный логин или пароль',
++   403: 'Неверный логин или пароль',
+
+## K06 mutation — вход не кладёт сессию в кеш: охрана кабинета возвращает на /login
+@ unit
+src/features/sign-in/api/sign-in.ts
+-       qc.setQueryData(sessionQueryKey, session)
++       qc.setQueryData([...sessionQueryKey, session.userId], session)
+
+## K07 form — отказ сервера считается входом: форма уводит гостя в кабинет
+@ unit
+src/features/sign-in/ui/sign-in-form.tsx
+-       if (session) onSignedIn()
++       if (session !== undefined) onSignedIn()
+
+## K08 form — логин уходит с пробелами по краям: верная пара отвергнута
+@ unit
+src/features/sign-in/ui/sign-in-form.tsx
+-       const session = await signIn.mutateAsync(SignInSchema.parse(value)).catch(() => null)
++       const session = await signIn
++         .mutateAsync({ ...SignInSchema.parse(value), ...value })
++         .catch(() => null)
+
+## K09 form — текст ошибки не связан с полем: программа чтения его не называет
+@ unit
+src/features/sign-in/ui/sign-in-form.tsx
+-         aria-describedby={error === undefined ? undefined : errorId}
++         aria-describedby={error === undefined ? errorId : undefined}
+
+## K10 route — охрана кабинета пропускает гостя
+@ unit
+src/pages/_cabinet.tsx
+-     if (session) return
++     if (session !== undefined) return
+
+## K11 route — после входа теряются параметры адреса, куда шёл человек
+@ unit
+src/pages/_cabinet.tsx
+-       search: location.href === '/' ? {} : { redirect: location.href },
++       search: location.href === '/' ? {} : { redirect: location.pathname },
+
+## K12 route — адрес возврата пишется и для стартового экрана
+@ unit
+src/pages/_cabinet.tsx
+-       search: location.href === '/' ? {} : { redirect: location.href },
++       search: location.href === '' ? {} : { redirect: location.href },
+
+## K13 route — адрес возврата ведёт на чужой хост
+@ unit
+src/pages/login.tsx
+-     .regex(/^\/(?![/\\])/)
++     .regex(/^\//)
+
+## K14 route — проекта на сервере нет, а экран открывается
+@ unit
+src/pages/_cabinet.projects.$project.tsx
+-     if (!project) throw notFound()
++     if (project === undefined) throw notFound()
+
+## K15 route — карты в проекте нет, а экран открывается
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map.tsx
+-     if (!map) throw notFound()
++     if (project === undefined) throw notFound()
+
+## K16 route — подготовка к встрече выделяет «Карту», а не «Файлы»
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map.preps.$prep.tsx
+-   staticData: { section: 'files' },
++   staticData: { section: 'map' },
+
+## K17 route — другой элемент не открывает панель, которую скрыли у прежнего
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.tsx
+-   return <ElementPanel key={element} element={element} />
++   return <ElementPanel element={element} />
+
+## K18 widget — раздел слева берётся у внешнего маршрута: на «Файлах» выделена «Карта»
+@ unit
+src/widgets/app-shell/ui/app-shell.tsx
+-     select: (matches) => matches.findLast((match) => match.staticData.section)?.staticData.section,
++     select: (matches) => matches.find((match) => match.staticData.section)?.staticData.section,
+
+## K19 hook — оболочка запоминает адрес, по которому карты нет: «Карта» ведёт на «не найдено»
+@ unit
+src/widgets/app-shell/lib/use-here.ts
+-   const mapSlug = map?.slug
++   const mapSlug = map?.slug ?? params.map
+
+## K20 lib — «Карта» ведёт к последней карте, а не к открытой
+@ unit
+src/widgets/app-shell/lib/place.ts
+-   if (here.project !== undefined && here.map !== undefined) {
++   if (!last && here.project !== undefined && here.map !== undefined) {
+
+## K21 lib — из другого проекта «Карта» уводит в чужую последнюю карту
+@ unit
+src/widgets/app-shell/lib/place.ts
+-   if (last && (here.project === undefined || here.project === last.project)) {
++   if (last) {
+
+## K22 store — ключ хранилища оболочки сменился: раскрытая панель и последняя карта теряются после релиза
+@ unit
+src/widgets/app-shell/model/store.ts
+-     { name: 'app.shell.v1' },
++     { name: 'app.shell' },
+
+## K23 widget — «Файлы» ведут не к файлам карты
+@ unit
+src/widgets/app-shell/ui/app-sidebar.tsx
+-     to: '/projects/$project/maps/$map/files',
++     to: '/projects/$project/maps/$map/version',
+
+## K24 widget — текущий раздел отмечает роутер по адресу: в Базе знаний выделена и «Помощь»
+@ unit
+src/widgets/app-shell/ui/app-sidebar.tsx
+-       aria-current={current ? 'page' : undefined}
++       aria-current={current ? 'page' : anchor['aria-current']}
+
+## K25 widget — после выхода человек остаётся на экране кабинета
+@ unit
+src/widgets/app-shell/ui/app-sidebar.tsx
+-     await navigate({ to: '/login' })
++     await Promise.resolve(navigate)
+
+## K26 widget — метод, которого ещё нет, выбирается: меню закрывается, будто он открыт
+@ unit
+src/widgets/app-shell/ui/app-header.tsx
+-                 onClick={method.ready ? close : undefined}
++                 onClick={method.ready ? close : toggle}
+
+## K27 widget — переключатель называет проект картой, а карту проектом
+@ unit
+src/widgets/app-shell/ui/app-header.tsx
+-         <span className="sr-only">{map ? 'Карта: ' : 'Проект: '}</span>
++         <span className="sr-only">{map ? 'Проект: ' : 'Карта: '}</span>
+
+## K28 hook — меню: Esc закрывает, но фокус на кнопку не возвращается
+@ unit
+src/shared/lib/use-menu.ts
+-         setOpen(false)
+-         buttonRef.current?.focus()
+-         return
++         setOpen(false)
++         return
+
+## K29 hook — меню: стрелка вверх с первой строки никуда не ведёт
+@ unit
+src/shared/lib/use-menu.ts
+-   ArrowUp: (at, count) => (at - 1 + count) % count,
++   ArrowUp: (at) => Math.max(0, at - 1),
+
+## K30 hook — меню открывается не на выбранной строке
+@ unit
+src/shared/lib/use-menu.ts
+-     const start = marked ?? first[0]
++     const start = first[0] ?? marked
+
+## K31 hook — меню закрывается от нажатия на собственную строку
+@ unit
+src/shared/lib/use-menu.ts
+-       if (target instanceof Node && !box.contains(target)) setOpen(false)
++       if (target instanceof Node && box.contains(target)) setOpen(false)
+
+## K32 component — скрытая панель теряет набранное и прокрутку
+@ unit
+src/shared/ui/side-panel/side-panel.tsx
+-           {children}
++           {open && children}
+
+## K33 mock — GET /projects/:project отдаёт карты чужих проектов
+@ unit
+src/shared/api/mock/handlers/projects.ts
+-         where: { projectSlug: { equals: project.slug } },
++         where: { projectSlug: { notEquals: project.slug } },
+
+## K34 mock — проект отдаётся гостю
+@ unit
+src/shared/api/mock/handlers/projects.ts
+-       if (!session) return new HttpResponse(null, { status: 401 })
++       if (session === undefined) return new HttpResponse(null, { status: 401 })
+
+## K35 mock — пустой логин входит первым попавшимся пользователем
+@ unit
+src/shared/api/mock/handlers/auth.ts
+-       const who = body.login
++       const who = body.login !== undefined
+
+## K36 mock — снимок базы теряет карты: после перезагрузки проекты пустые
+@ unit
+src/shared/api/mock/persist.ts
+-     for (const m of snap.maps) db.map.create(m)
++     for (const m of snap.maps) db.map.delete({ where: { id: { equals: m.id } } })
+
+## K37 widget — сеанс кончился, а экран винит сервис
+@ unit
+src/widgets/app-shell/ui/service-screens.tsx
+-     error instanceof ApiError && error.status === 401 ? SIGNED_OUT : SERVICE_DOWN
++     error instanceof ApiError && error.status === 403 ? SIGNED_OUT : SERVICE_DOWN
+
+## K38 widget — «Войти» не спрашивает сессию: охрана пускает по памяти, и экран ошибки остаётся
+@ unit
+src/widgets/app-shell/ui/service-screens.tsx
+-     await qc.refetchQueries({ queryKey: sessionQueryKey })
++     await qc.cancelQueries({ queryKey: sessionQueryKey })
 
 # --- Гейт на гейт: скрипты и конфиги гейта — их держит check:gate
 

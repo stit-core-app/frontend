@@ -1,19 +1,42 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderApp } from '@/app/testing'
-import { db, expectNoA11yViolations, setScenario, setupMockApi } from '@/shared/lib/testing'
+import {
+  db,
+  expectNoA11yViolations,
+  HttpResponse,
+  http,
+  server,
+  setScenario,
+  setupMockApi,
+} from '@/shared/lib/testing'
 
 setupMockApi('authenticated')
 
+const MAP = '/projects/klinika/maps/zapis-k-vrachu'
+
+async function signIn() {
+  const user = userEvent.setup()
+  await user.type(await screen.findByLabelText('Логин'), 'analitik')
+  await user.type(screen.getByLabelText('Пароль'), 'password123')
+  await user.click(screen.getByRole('button', { name: 'Войти' }))
+}
+
 describe('охрана маршрутов', () => {
-  it.each(['/todos', '/profile'])('гость на %s уходит на /login', async (path) => {
-    setScenario('populated')
+  it.each(['/todos', '/profile'])(
+    'гость на %s уходит на /login, без захода на другие экраны',
+    async (path) => {
+      setScenario('populated')
 
-    const { router } = renderApp(path)
+      const { router } = renderApp(path)
+      const visited: string[] = []
+      router.history.subscribe(({ location }) => visited.push(location.pathname))
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Вход' })).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/login')
-  })
+      expect(await screen.findByRole('heading', { level: 1, name: 'Вход' })).toBeInTheDocument()
+      expect(router.state.location.pathname).toBe('/login')
+      expect(visited).toEqual(['/login'])
+    },
+  )
 
   it('вошедший на /login уходит в кабинет', async () => {
     const { router } = renderApp('/login')
@@ -30,18 +53,142 @@ describe('охрана маршрутов', () => {
     expect(await screen.findByRole('button', { name: 'Войти' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/login')
   })
+
+  it.each([
+    ['/learning', 'База знаний'],
+    [`${MAP}/files?tab=a`, 'Файлы карты «Запись к врачу»'],
+    ['/net-takogo-adresa', 'Страница не найдена'],
+  ])('гость на %s входит и попадает туда, куда шёл', async (path, heading) => {
+    setScenario('populated')
+
+    const { router } = renderApp(path)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Вход' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/login')
+    expect(router.state.location.search).toEqual({ redirect: path })
+
+    await signIn()
+    expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeInTheDocument()
+    expect(router.state.location.href).toBe(path)
+  })
+
+  it('со стартового экрана адреса возврата нет: после входа — он же', async () => {
+    setScenario('populated')
+
+    const { router } = renderApp('/')
+    await screen.findByRole('heading', { level: 1, name: 'Вход' })
+    expect(router.state.location.href).toBe('/login')
+
+    await signIn()
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Проекты заказчиков' }),
+    ).toBeInTheDocument()
+    expect(router.state.location.href).toBe('/')
+  })
+
+  it.each(['//evil.example', '/\\evil.example', 'https://evil.example', 'learning'])(
+    'адрес возврата %s — не адрес кабинета: после входа — стартовый экран',
+    async (target) => {
+      setScenario('populated')
+
+      const { router } = renderApp(`/login?redirect=${encodeURIComponent(target)}`)
+      await signIn()
+
+      await screen.findByRole('heading', { level: 1, name: 'Проекты заказчиков' })
+      expect(router.state.location.href).toBe('/')
+    },
+  )
+})
+
+describe('экраны кабинета', () => {
+  it.each([
+    ['/', 'Проекты заказчиков', []],
+    ['/learning', 'База знаний', ['База знаний']],
+    ['/projects/klinika', 'Карты проекта «Клиника»', ['Карта']],
+    [MAP, 'Карта «Запись к врачу»', ['Карта']],
+    [`${MAP}/elements/tochka-3`, 'Карта «Запись к врачу»', ['Карта']],
+    [`${MAP}/changes`, 'Неразобранные правки', ['Карта']],
+    [`${MAP}/version`, 'Версия карты «Запись к врачу»', ['Карта']],
+    [`${MAP}/files`, 'Файлы карты «Запись к врачу»', ['Файлы']],
+    [`${MAP}/preps/pervaya`, 'Подготовка к встрече', ['Файлы']],
+    ['/net-takogo-adresa', 'Страница не найдена', []],
+  ])('%s — «%s», выделенный раздел: %j', async (path, heading, sections) => {
+    const { container } = renderApp(path)
+
+    expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeInTheDocument()
+    const nav = screen.getByRole('navigation', { name: 'Разделы' })
+    const current = within(nav).queryAllByRole('link', { current: 'page' })
+    expect(current.map((link) => link.getAttribute('aria-label'))).toEqual(sections)
+    await expectNoA11yViolations(container)
+  })
+
+  it.each([
+    '/projects/net-takogo',
+    '/projects/net-takogo/maps/zapis-k-vrachu',
+    '/projects/klinika/maps/kak-rabotat',
+    '/projects/klinika/maps/net-takoj/files',
+  ])(
+    '%s — такого на сервере нет: «не найдено» внутри оболочки, выход — к проектам',
+    async (path) => {
+      renderApp(path)
+
+      expect(
+        await screen.findByRole('heading', { level: 1, name: 'Страница не найдена' }),
+      ).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: 'К проектам заказчиков' })).toHaveAttribute(
+        'href',
+        '/',
+      )
+      expect(screen.getByRole('navigation', { name: 'Разделы' })).toBeInTheDocument()
+    },
+  )
+
+  it('сбой сервиса — сказано, что делать; «Повторить» загружает экран', async () => {
+    const user = userEvent.setup()
+    let broken = true
+    server.use(
+      http.get('/api/v1/projects/:project', () =>
+        broken ? HttpResponse.json(null, { status: 500 }) : undefined,
+      ),
+    )
+    const { container } = renderApp('/projects/klinika')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Сервис кабинета не отвечает')
+    await expectNoA11yViolations(container)
+
+    broken = false
+    await user.click(screen.getByRole('button', { name: 'Повторить' }))
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Карты проекта «Клиника»' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('сеанс кончился на сервере — сказано войти заново, после входа открывается тот же экран', async () => {
+    const user = userEvent.setup()
+    const { container, router } = renderApp('/learning')
+    await screen.findByRole('heading', { level: 1, name: 'База знаний' })
+
+    setScenario('populated')
+    await act(() => router.navigate({ to: '/projects/$project', params: { project: 'klinika' } }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Сеанс закончился')
+    await expectNoA11yViolations(container)
+
+    await user.click(screen.getByRole('button', { name: 'Войти' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Вход' })).toBeInTheDocument()
+    await signIn()
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Карты проекта «Клиника»' }),
+    ).toBeInTheDocument()
+  })
 })
 
 describe('/todos', () => {
-  it('показывает задачи пользователя и разделы кабинета в шапке', async () => {
+  it('показывает задачи пользователя', async () => {
     const { container } = renderApp('/todos')
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Задачи' })).toBeInTheDocument()
-    expect(screen.getAllByRole('listitem')).toHaveLength(3)
-    const nav = screen.getByRole('navigation')
-    expect(within(nav).getByRole('link', { name: 'Профиль' })).toHaveAttribute('href', '/profile')
-    expect(within(nav).getByRole('link', { name: 'Задачи' })).toHaveAttribute('href', '/todos')
-    expect(screen.getByRole('button', { name: 'Выйти (me@example.com)' })).toBeInTheDocument()
+    const main = within(screen.getByRole('main'))
+    expect(main.getAllByRole('listitem')).toHaveLength(3)
     await expectNoA11yViolations(container)
   })
 
@@ -55,7 +202,8 @@ describe('/todos', () => {
 
     expect(await screen.findByText('Купить молоко')).toBeInTheDocument()
     await waitFor(() => expect(db.todo.count()).toBe(4))
-    await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(4))
+    const main = within(screen.getByRole('main'))
+    await waitFor(() => expect(main.getAllByRole('listitem')).toHaveLength(4))
     expect(input).toHaveValue('')
   })
 
@@ -69,7 +217,8 @@ describe('/todos', () => {
     await waitFor(() => expect(screen.getAllByRole('checkbox')[0]).toBeChecked())
 
     await user.click(screen.getAllByRole('button', { name: /^Delete / })[0] as HTMLElement)
-    await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(2))
+    const main = within(screen.getByRole('main'))
+    await waitFor(() => expect(main.getAllByRole('listitem')).toHaveLength(2))
   })
 
   it('пустой список — подсказка вместо списка', async () => {
@@ -78,7 +227,7 @@ describe('/todos', () => {
     renderApp('/todos')
 
     expect(await screen.findByText('Пока пусто. Добавь первую задачу.')).toBeInTheDocument()
-    expect(screen.queryByRole('list')).not.toBeInTheDocument()
+    expect(within(screen.getByRole('main')).queryByRole('list')).not.toBeInTheDocument()
   })
 })
 
@@ -90,28 +239,5 @@ describe('/profile', () => {
     const card = screen.getByRole('article')
     expect(within(card).getByText('Я')).toBeInTheDocument()
     expect(within(card).getByText('me@example.com')).toBeInTheDocument()
-  })
-})
-
-describe('app-shell', () => {
-  it('гостю — только главная и «Войти»', async () => {
-    setScenario('populated')
-
-    renderApp('/')
-
-    expect(await screen.findByRole('link', { name: 'Войти' })).toHaveAttribute('href', '/login')
-    const nav = screen.getByRole('navigation')
-    expect(within(nav).getAllByRole('link')).toHaveLength(1)
-    expect(screen.queryByRole('button', { name: /Выйти/ })).not.toBeInTheDocument()
-  })
-
-  it('«Выйти» завершает сессию на сервере и возвращает шапку гостя', async () => {
-    const user = userEvent.setup()
-    renderApp('/')
-
-    await user.click(await screen.findByRole('button', { name: /Выйти/ }))
-
-    expect(await screen.findByRole('link', { name: 'Войти' })).toBeInTheDocument()
-    expect(db.session.count()).toBe(0)
   })
 })

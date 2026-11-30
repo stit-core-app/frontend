@@ -17,7 +17,7 @@ app → pages → widgets → features → entities → shared
 | `app/` | bootstrap (`main.tsx`, `init.ts`), providers, router-config, root-стили |
 | `pages/` | 1 page = 1 route (file-based TanStack Router); page-локальная композиция |
 | `widgets/` | переиспользуемые UI-блоки на ≥2 pages (Header, Sidebar, AppShell…) |
-| `features/` | пользовательские сценарии (LoginForm, CreateTodo, ThemeSwitcher) |
+| `features/` | пользовательские сценарии (SignInForm, CreateTodo) |
 | `entities/` | доменные сущности (Session, User, Todo) — schema + queries + ui-presenter |
 | `shared/` | инфра: api-клиент, mock-слой, config, i18n, lib, ui-компоненты |
 
@@ -63,8 +63,8 @@ features/<slice>/
 ## UI-компоненты
 
 Все компоненты пишутся в проекте и опираются только на собственный токен-слой
-(`app/styles/index.css` — Tailwind v4 `@theme` + семантические переменные,
-тема через `data-scheme`); вендорные UI-киты не подключаются.
+(`app/styles/index.css` — роли Tailwind v4 `@theme` поверх значений ДС из
+`tokens.css`, тема одна — тёмная); вендорные UI-киты не подключаются.
 
 - `shared/ui/` — переиспользуемые примитивы и обёртки с layout-/biz-семантикой
   (PageHeader, DataTable…)

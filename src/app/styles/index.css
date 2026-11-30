@@ -1,72 +1,123 @@
 @import "tailwindcss";
+/* Значения дизайн-системы — производный файл ДС strategy: меняется заменой целиком. */
+@import "./tokens.css";
+@import "./fonts.css";
 
 /*
- * Собственный токен-слой SPA. Компоненты опираются только на эти семантические
- * утилиты/переменные — это и делает их design-system-agnostic и темизируемыми:
- * тема переключается сменой data-scheme на <html> (features/theme), значения
- * семантических цветов переопределяются ниже.
+ * Слой ролей поверх значений ДС — единственное место, которое знает её переменные: компонент берёт роль утилитой, и
+ * замена файла токенов перекрашивает кабинет без правки кода. Тема одна — тёмная, переключать нечего.
+ * Ключ цвета — в пространстве имён своего свойства: роль фона не становится цветом текста, а имя ключа не совпадает
+ * с переменной ДС (одноимённая пара — ссылка на себя).
  */
-
-@theme {
-  --font-sans:
-    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-
-  --text-body-sm: 0.8125rem;
-  --text-body-sm--line-height: 1.25rem;
-  --text-body-md: 0.9375rem;
-  --text-body-md--line-height: 1.5rem;
-  --text-heading-lg: 1.5rem;
-  --text-heading-lg--line-height: 2rem;
-
-  --radius-control: 0.5rem;
-}
-
-/* Цвета — семантические; утилита компилируется в var(--scheme-*), значение
- * которого зависит от data-scheme (см. блоки ниже). */
 @theme inline {
-  --color-app-bg: var(--scheme-app-bg);
-  --color-app-fg: var(--scheme-app-fg);
-  --color-surface-muted: var(--scheme-surface-muted);
-  --color-divider: var(--scheme-divider);
-  --color-muted: var(--scheme-muted);
-  --color-danger: var(--scheme-danger);
-  --color-action-bg: var(--scheme-action-bg);
-  --color-action-fg: var(--scheme-action-fg);
+  --font-sans: var(--primitive-font-family-sans);
+
+  --background-color-canvas: var(--color-bg-canvas);
+  --background-color-surface: var(--color-bg-surface);
+  --background-color-raised: var(--color-bg-surface-raised);
+  --background-color-sheet: var(--color-bg-sheet);
+  --background-color-row-hover: var(--color-bg-surface-hover);
+  --background-color-control: var(--color-bg-component);
+  --background-color-control-hover: var(--color-bg-component-hover);
+  --background-color-control-active: var(--color-bg-component-active);
+  --background-color-selected: var(--color-bg-selected);
+  --background-color-emphasis: var(--color-border-emphasis);
+  --background-color-divider: var(--color-border-subtle);
+  --background-color-accent: var(--color-accent-solid);
+  --background-color-accent-hover: var(--color-accent-solid-hover);
+  --background-color-accent-active: var(--color-accent-solid-active);
+
+  --text-color-primary: var(--color-text-primary);
+  --text-color-secondary: var(--color-text-secondary);
+  --text-color-on-accent: var(--color-text-on-accent);
+
+  --border-color-subtle: var(--color-border-subtle);
+  --border-color-strong: var(--color-border-strong);
+  --border-color-emphasis: var(--color-border-emphasis);
+
+  /* Имена ролей учебных слайсов шаблона, значения — ДС. Отдельного цвета ошибки у неё нет: ошибку несут слово, вес и
+   * толщина границы. */
+  --color-surface-muted: var(--color-bg-surface);
+  --color-divider: var(--color-border-strong);
+  --color-muted: var(--color-text-secondary);
+  --color-danger: var(--color-text-primary);
+  --color-action-bg: var(--color-accent-solid);
+  --color-action-fg: var(--color-text-on-accent);
+
+  /* Роль текста — одна утилита: кегль, интерлиньяж, насыщенность и трекинг. */
+  --text-caption: var(--type-caption-size);
+  --text-caption--line-height: var(--type-caption-leading);
+  --text-caption--letter-spacing: var(--type-caption-tracking);
+  --text-caption-strong: var(--type-caption-strong-size);
+  --text-caption-strong--line-height: var(--type-caption-strong-leading);
+  --text-caption-strong--font-weight: var(--type-caption-strong-weight);
+  --text-caption-strong--letter-spacing: var(--type-caption-strong-tracking);
+  --text-body: var(--type-body-size);
+  --text-body--line-height: var(--type-body-leading);
+  --text-body-strong: var(--type-body-strong-size);
+  --text-body-strong--line-height: var(--type-body-strong-leading);
+  --text-body-strong--font-weight: var(--type-body-strong-weight);
+  --text-section: var(--type-section-size);
+  --text-section--line-height: var(--type-section-leading);
+  --text-section--font-weight: var(--type-section-weight);
+  --text-title-lg: var(--type-title-lg-size);
+  --text-title-lg--line-height: var(--type-title-lg-leading);
+  --text-title-lg--font-weight: var(--type-title-lg-weight);
+  --text-title-lg--letter-spacing: var(--type-title-lg-tracking);
+
+  /* Имена шаблона для его учебных слайсов. */
+  --text-body-sm: var(--type-caption-size);
+  --text-body-sm--line-height: var(--type-caption-leading);
+  --text-body-md: var(--type-body-size);
+  --text-body-md--line-height: var(--type-body-leading);
+  --text-heading-lg: var(--type-title-lg-size);
+  --text-heading-lg--line-height: var(--type-title-lg-leading);
+
+  --radius-control: var(--radius-md);
+  --radius-sheet: var(--radius-lg);
+
+  --shadow-overlay: var(--elevation-overlay);
+
+  --z-index-nav: var(--z-dropdown);
+  --z-index-app-bar: var(--z-app-bar);
+
+  --spacing-topbar: var(--size-panel-topbar);
+  --spacing-rail: var(--size-panel-rail);
+  --spacing-sidebar: var(--size-panel-sidebar);
+  --spacing-detail: var(--size-panel-detail);
+  --spacing-control: var(--size-control-md);
+  --spacing-row-nav: var(--size-row-nav);
+  --spacing-row-menu: var(--size-row-menu-shell);
+  --spacing-menu-min: var(--size-overlay-menu-min);
+  --spacing-popover: var(--size-overlay-popover);
+  --spacing-menu-max: var(--size-panel-detail);
+  --spacing-page: var(--space-inset-page);
+  /* Слот строки записи: в нём целиком помещается «Правка записывается» с индикатором. У ДС такого размера нет. */
+  --spacing-save-slot: 168px;
+
+  /* Граница раскладки — значением: в условии @media `var()` не работает. Совпадает с `breakpoint.desktop` ДС. */
+  --breakpoint-desktop: 1024px;
 }
 
-:root,
-[data-scheme="light"] {
-  --scheme-app-bg: #fafafa;
-  --scheme-app-fg: #0a0a0a;
-  --scheme-surface-muted: #f4f4f5;
-  --scheme-divider: #e4e4e7;
-  --scheme-muted: #71717a;
-  --scheme-danger: #dc2626;
-  --scheme-action-bg: #18181b;
-  --scheme-action-fg: #fafafa;
-}
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
 
-[data-scheme="dark"] {
-  --scheme-app-bg: #0a0a0a;
-  --scheme-app-fg: #fafafa;
-  --scheme-surface-muted: #18181b;
-  --scheme-divider: #27272a;
-  --scheme-muted: #a1a1aa;
-  --scheme-danger: #f87171;
-  --scheme-action-bg: #fafafa;
-  --scheme-action-fg: #18181b;
-}
+  body {
+    margin: 0;
+    -webkit-font-smoothing: antialiased;
+    @apply bg-canvas text-body text-primary;
+  }
 
-html,
-body,
-#root {
-  height: 100%;
-}
+  :focus-visible {
+    outline: var(--border-width-focus) solid var(--color-focus-ring);
+    outline-offset: var(--border-offset-focus);
+  }
 
-body {
-  margin: 0;
-  background: var(--scheme-app-bg);
-  color: var(--scheme-app-fg);
-  font-family: var(--font-sans);
-  -webkit-font-smoothing: antialiased;
+  ::selection {
+    background: var(--color-selection-bg);
+  }
 }

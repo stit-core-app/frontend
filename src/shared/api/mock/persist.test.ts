@@ -21,7 +21,10 @@ describe('снимок mock-базы', () => {
       users: db.user.getAll(),
       sessions: db.session.getAll(),
       todos: db.todo.getAll(),
+      projects: db.project.getAll(),
+      maps: db.map.getAll(),
     }
+    expect(before.maps).toHaveLength(4)
 
     saveSnapshot(db)
     loadScenario(db, 'empty')
@@ -31,11 +34,18 @@ describe('снимок mock-базы', () => {
       users: db.user.getAll(),
       sessions: db.session.getAll(),
       todos: db.todo.getAll(),
+      projects: db.project.getAll(),
+      maps: db.map.getAll(),
     }).toEqual(before)
   })
 
   it('битый снимок — false, а не падение старта', () => {
     localStorage.setItem(KEY, '{не json')
+    expect(loadSnapshot(db)).toBe(false)
+  })
+
+  it('снимок без проектов и карт — false: базу засеет сценарий, а не оставит без них', () => {
+    localStorage.setItem(KEY, JSON.stringify({ users: [], sessions: [], todos: [] }))
     expect(loadSnapshot(db)).toBe(false)
   })
 

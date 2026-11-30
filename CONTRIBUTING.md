@@ -18,8 +18,8 @@
   pnpm dev            # mock-режим → http://localhost:5173
   ```
 
-- Reference-слайсы (`features/auth`, `pages/profile`, `pages/todos`,
-  `features/theme`) — учебные образцы (изучить, потом удалить через `/de-template`);
+- Reference-слайсы (`features/auth`, `pages/profile`, `pages/todos`) —
+  учебные образцы (изучить, потом удалить через `/de-template`);
   правки в них уместны только если чинят сам референс.
 
 ## Принципы
@@ -29,7 +29,7 @@
   реэкспорт мимо своего каталога — плагин Biome.
 - **Public API** — `index.ts` на каждом слайсе/сегменте, explicit re-exports (не `export *`).
 - **UI-компоненты пишутся в проекте.** Они опираются только на собственный
-  токен-слой (`src/app/styles/index.css`, тема через `data-scheme`), вендорные
+  токен-слой (`src/app/styles/index.css`, тема одна — тёмная), вендорные
   UI-киты не подключаются; место — `shared/ui/` (переиспользуемое) или `ui/`-сегмент
   слайса. Rule `shared-ui`.
 - **Секреты не в бандле.** Access-token не в localStorage; в `import.meta.env.VITE_*` —

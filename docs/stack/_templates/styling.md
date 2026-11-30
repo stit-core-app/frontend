@@ -9,11 +9,11 @@ status: draft
 
 ## Источники
 
-- **Токен-слой**: собственный — `src/app/styles/index.css` (Tailwind v4 `@theme`
-  + семантические CSS-переменные); вендорные UI-киты и их токены не используются.
+- **Токен-слой**: собственный — роли в `src/app/styles/index.css` (Tailwind v4
+  `@theme`) поверх значений ДС strategy в `src/app/styles/tokens.css` (файл
+  меняется заменой целиком); вендорные UI-киты и их токены не используются.
 - **CSS framework**: Tailwind v4 (Oxide engine, `@theme`)
-- **Темизация**: смена `data-scheme` на `<html>` переопределяет значения
-  семантических токенов в `index.css`
+- **Темизация**: тема одна — тёмная, её задаёт `tokens.css`; переключателя нет
 
 ## Корневой импорт
 
@@ -21,16 +21,16 @@ status: draft
 
 ```css
 @import "tailwindcss";
+@import "./tokens.css"; /* значения ДС */
+@import "./fonts.css"; /* @font-face шрифта ДС */
 
-@theme { /* типографика, радиусы, шрифты */ }
-@theme inline { /* семантические цвета → var(--scheme-*) */ }
+@theme inline { /* роль → переменная ДС */ }
 ```
 
 ## Темизация — оси
 
 | ось | значения | управляется через |
 |---|---|---|
-| `data-scheme` | `light` / `dark` | `features/theme` store |
 | `data-brand` | _список_ | _когда_ |
 | `data-density` | `comfortable` / `compact` | _когда_ |
 

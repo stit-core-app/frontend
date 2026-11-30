@@ -9,14 +9,26 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './../../pages/__root'
-import { Route as IndexRouteImport } from './../../pages/index'
+import { Route as CabinetRouteImport } from './../../pages/_cabinet'
 import { Route as LoginRouteImport } from './../../pages/login'
 import { Route as ProfileRouteImport } from './../../pages/profile'
 import { Route as TodosRouteImport } from './../../pages/todos'
+import { Route as CabinetIndexRouteImport } from './../../pages/_cabinet.index'
+import { Route as CabinetSplatRouteImport } from './../../pages/_cabinet.$'
+import { Route as CabinetLearningRouteImport } from './../../pages/_cabinet.learning'
+import { Route as CabinetProjectsProjectRouteImport } from './../../pages/_cabinet.projects.$project'
+import { Route as CabinetProjectsProjectIndexRouteImport } from './../../pages/_cabinet.projects.$project.index'
+import { Route as CabinetProjectsProjectMapsMapRouteImport } from './../../pages/_cabinet.projects.$project.maps.$map'
+import { Route as CabinetProjectsProjectMapsMapCanvasRouteImport } from './../../pages/_cabinet.projects.$project.maps.$map._canvas'
+import { Route as CabinetProjectsProjectMapsMapChangesRouteImport } from './../../pages/_cabinet.projects.$project.maps.$map.changes'
+import { Route as CabinetProjectsProjectMapsMapFilesRouteImport } from './../../pages/_cabinet.projects.$project.maps.$map.files'
+import { Route as CabinetProjectsProjectMapsMapVersionRouteImport } from './../../pages/_cabinet.projects.$project.maps.$map.version'
+import { Route as CabinetProjectsProjectMapsMapCanvasIndexRouteImport } from './../../pages/_cabinet.projects.$project.maps.$map._canvas.index'
+import { Route as CabinetProjectsProjectMapsMapPrepsPrepRouteImport } from './../../pages/_cabinet.projects.$project.maps.$map.preps.$prep'
+import { Route as CabinetProjectsProjectMapsMapCanvasElementsElementRouteImport } from './../../pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const CabinetRoute = CabinetRouteImport.update({
+  id: '/_cabinet',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -34,36 +46,192 @@ const TodosRoute = TodosRouteImport.update({
   path: '/todos',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CabinetIndexRoute = CabinetIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => CabinetRoute,
+} as any)
+const CabinetSplatRoute = CabinetSplatRouteImport.update({
+  id: '/$',
+  path: '/$',
+  getParentRoute: () => CabinetRoute,
+} as any)
+const CabinetLearningRoute = CabinetLearningRouteImport.update({
+  id: '/learning',
+  path: '/learning',
+  getParentRoute: () => CabinetRoute,
+} as any)
+const CabinetProjectsProjectRoute = CabinetProjectsProjectRouteImport.update({
+  id: '/projects/$project',
+  path: '/projects/$project',
+  getParentRoute: () => CabinetRoute,
+} as any)
+const CabinetProjectsProjectIndexRoute =
+  CabinetProjectsProjectIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => CabinetProjectsProjectRoute,
+  } as any)
+const CabinetProjectsProjectMapsMapRoute =
+  CabinetProjectsProjectMapsMapRouteImport.update({
+    id: '/maps/$map',
+    path: '/maps/$map',
+    getParentRoute: () => CabinetProjectsProjectRoute,
+  } as any)
+const CabinetProjectsProjectMapsMapCanvasRoute =
+  CabinetProjectsProjectMapsMapCanvasRouteImport.update({
+    id: '/_canvas',
+    getParentRoute: () => CabinetProjectsProjectMapsMapRoute,
+  } as any).lazy(() =>
+    import('./../../pages/_cabinet.projects.$project.maps.$map._canvas.lazy').then(
+      (d) => d.Route,
+    ),
+  )
+const CabinetProjectsProjectMapsMapChangesRoute =
+  CabinetProjectsProjectMapsMapChangesRouteImport.update({
+    id: '/changes',
+    path: '/changes',
+    getParentRoute: () => CabinetProjectsProjectMapsMapRoute,
+  } as any)
+const CabinetProjectsProjectMapsMapFilesRoute =
+  CabinetProjectsProjectMapsMapFilesRouteImport.update({
+    id: '/files',
+    path: '/files',
+    getParentRoute: () => CabinetProjectsProjectMapsMapRoute,
+  } as any)
+const CabinetProjectsProjectMapsMapVersionRoute =
+  CabinetProjectsProjectMapsMapVersionRouteImport.update({
+    id: '/version',
+    path: '/version',
+    getParentRoute: () => CabinetProjectsProjectMapsMapRoute,
+  } as any)
+const CabinetProjectsProjectMapsMapCanvasIndexRoute =
+  CabinetProjectsProjectMapsMapCanvasIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => CabinetProjectsProjectMapsMapCanvasRoute,
+  } as any)
+const CabinetProjectsProjectMapsMapPrepsPrepRoute =
+  CabinetProjectsProjectMapsMapPrepsPrepRouteImport.update({
+    id: '/preps/$prep',
+    path: '/preps/$prep',
+    getParentRoute: () => CabinetProjectsProjectMapsMapRoute,
+  } as any)
+const CabinetProjectsProjectMapsMapCanvasElementsElementRoute =
+  CabinetProjectsProjectMapsMapCanvasElementsElementRouteImport.update({
+    id: '/elements/$element',
+    path: '/elements/$element',
+    getParentRoute: () => CabinetProjectsProjectMapsMapCanvasRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
+  '/': typeof CabinetIndexRoute
   '/login': typeof LoginRoute
   '/profile': typeof ProfileRoute
   '/todos': typeof TodosRoute
+  '/$': typeof CabinetSplatRoute
+  '/learning': typeof CabinetLearningRoute
+  '/projects/$project': typeof CabinetProjectsProjectRouteWithChildren
+  '/projects/$project/': typeof CabinetProjectsProjectIndexRoute
+  '/projects/$project/maps/$map': typeof CabinetProjectsProjectMapsMapRouteWithChildren
+  '/projects/$project/maps/$map/changes': typeof CabinetProjectsProjectMapsMapChangesRoute
+  '/projects/$project/maps/$map/files': typeof CabinetProjectsProjectMapsMapFilesRoute
+  '/projects/$project/maps/$map/version': typeof CabinetProjectsProjectMapsMapVersionRoute
+  '/projects/$project/maps/$map/preps/$prep': typeof CabinetProjectsProjectMapsMapPrepsPrepRoute
+  '/projects/$project/maps/$map/': typeof CabinetProjectsProjectMapsMapCanvasIndexRoute
+  '/projects/$project/maps/$map/elements/$element': typeof CabinetProjectsProjectMapsMapCanvasElementsElementRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/profile': typeof ProfileRoute
   '/todos': typeof TodosRoute
+  '/$': typeof CabinetSplatRoute
+  '/learning': typeof CabinetLearningRoute
+  '/': typeof CabinetIndexRoute
+  '/projects/$project': typeof CabinetProjectsProjectIndexRoute
+  '/projects/$project/maps/$map': typeof CabinetProjectsProjectMapsMapCanvasIndexRoute
+  '/projects/$project/maps/$map/changes': typeof CabinetProjectsProjectMapsMapChangesRoute
+  '/projects/$project/maps/$map/files': typeof CabinetProjectsProjectMapsMapFilesRoute
+  '/projects/$project/maps/$map/version': typeof CabinetProjectsProjectMapsMapVersionRoute
+  '/projects/$project/maps/$map/preps/$prep': typeof CabinetProjectsProjectMapsMapPrepsPrepRoute
+  '/projects/$project/maps/$map/elements/$element': typeof CabinetProjectsProjectMapsMapCanvasElementsElementRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
+  '/_cabinet': typeof CabinetRouteWithChildren
   '/login': typeof LoginRoute
   '/profile': typeof ProfileRoute
   '/todos': typeof TodosRoute
+  '/_cabinet/$': typeof CabinetSplatRoute
+  '/_cabinet/learning': typeof CabinetLearningRoute
+  '/_cabinet/': typeof CabinetIndexRoute
+  '/_cabinet/projects/$project': typeof CabinetProjectsProjectRouteWithChildren
+  '/_cabinet/projects/$project/': typeof CabinetProjectsProjectIndexRoute
+  '/_cabinet/projects/$project/maps/$map': typeof CabinetProjectsProjectMapsMapRouteWithChildren
+  '/_cabinet/projects/$project/maps/$map/_canvas': typeof CabinetProjectsProjectMapsMapCanvasRouteWithChildren
+  '/_cabinet/projects/$project/maps/$map/changes': typeof CabinetProjectsProjectMapsMapChangesRoute
+  '/_cabinet/projects/$project/maps/$map/files': typeof CabinetProjectsProjectMapsMapFilesRoute
+  '/_cabinet/projects/$project/maps/$map/version': typeof CabinetProjectsProjectMapsMapVersionRoute
+  '/_cabinet/projects/$project/maps/$map/preps/$prep': typeof CabinetProjectsProjectMapsMapPrepsPrepRoute
+  '/_cabinet/projects/$project/maps/$map/_canvas/': typeof CabinetProjectsProjectMapsMapCanvasIndexRoute
+  '/_cabinet/projects/$project/maps/$map/_canvas/elements/$element': typeof CabinetProjectsProjectMapsMapCanvasElementsElementRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login' | '/profile' | '/todos'
+  fullPaths:
+    | '/'
+    | '/login'
+    | '/profile'
+    | '/todos'
+    | '/$'
+    | '/learning'
+    | '/projects/$project'
+    | '/projects/$project/'
+    | '/projects/$project/maps/$map'
+    | '/projects/$project/maps/$map/changes'
+    | '/projects/$project/maps/$map/files'
+    | '/projects/$project/maps/$map/version'
+    | '/projects/$project/maps/$map/preps/$prep'
+    | '/projects/$project/maps/$map/'
+    | '/projects/$project/maps/$map/elements/$element'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/login' | '/profile' | '/todos'
-  id: '__root__' | '/' | '/login' | '/profile' | '/todos'
+  to:
+    | '/login'
+    | '/profile'
+    | '/todos'
+    | '/$'
+    | '/learning'
+    | '/'
+    | '/projects/$project'
+    | '/projects/$project/maps/$map'
+    | '/projects/$project/maps/$map/changes'
+    | '/projects/$project/maps/$map/files'
+    | '/projects/$project/maps/$map/version'
+    | '/projects/$project/maps/$map/preps/$prep'
+    | '/projects/$project/maps/$map/elements/$element'
+  id:
+    | '__root__'
+    | '/_cabinet'
+    | '/login'
+    | '/profile'
+    | '/todos'
+    | '/_cabinet/$'
+    | '/_cabinet/learning'
+    | '/_cabinet/'
+    | '/_cabinet/projects/$project'
+    | '/_cabinet/projects/$project/'
+    | '/_cabinet/projects/$project/maps/$map'
+    | '/_cabinet/projects/$project/maps/$map/_canvas'
+    | '/_cabinet/projects/$project/maps/$map/changes'
+    | '/_cabinet/projects/$project/maps/$map/files'
+    | '/_cabinet/projects/$project/maps/$map/version'
+    | '/_cabinet/projects/$project/maps/$map/preps/$prep'
+    | '/_cabinet/projects/$project/maps/$map/_canvas/'
+    | '/_cabinet/projects/$project/maps/$map/_canvas/elements/$element'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
+  CabinetRoute: typeof CabinetRouteWithChildren
   LoginRoute: typeof LoginRoute
   ProfileRoute: typeof ProfileRoute
   TodosRoute: typeof TodosRoute
@@ -71,11 +239,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
+    '/_cabinet': {
+      id: '/_cabinet'
+      path: ''
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+      preLoaderRoute: typeof CabinetRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -99,11 +267,181 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TodosRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_cabinet/': {
+      id: '/_cabinet/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof CabinetIndexRouteImport
+      parentRoute: typeof CabinetRoute
+    }
+    '/_cabinet/$': {
+      id: '/_cabinet/$'
+      path: '/$'
+      fullPath: '/$'
+      preLoaderRoute: typeof CabinetSplatRouteImport
+      parentRoute: typeof CabinetRoute
+    }
+    '/_cabinet/learning': {
+      id: '/_cabinet/learning'
+      path: '/learning'
+      fullPath: '/learning'
+      preLoaderRoute: typeof CabinetLearningRouteImport
+      parentRoute: typeof CabinetRoute
+    }
+    '/_cabinet/projects/$project': {
+      id: '/_cabinet/projects/$project'
+      path: '/projects/$project'
+      fullPath: '/projects/$project'
+      preLoaderRoute: typeof CabinetProjectsProjectRouteImport
+      parentRoute: typeof CabinetRoute
+    }
+    '/_cabinet/projects/$project/': {
+      id: '/_cabinet/projects/$project/'
+      path: '/'
+      fullPath: '/projects/$project/'
+      preLoaderRoute: typeof CabinetProjectsProjectIndexRouteImport
+      parentRoute: typeof CabinetProjectsProjectRoute
+    }
+    '/_cabinet/projects/$project/maps/$map': {
+      id: '/_cabinet/projects/$project/maps/$map'
+      path: '/maps/$map'
+      fullPath: '/projects/$project/maps/$map'
+      preLoaderRoute: typeof CabinetProjectsProjectMapsMapRouteImport
+      parentRoute: typeof CabinetProjectsProjectRoute
+    }
+    '/_cabinet/projects/$project/maps/$map/_canvas': {
+      id: '/_cabinet/projects/$project/maps/$map/_canvas'
+      path: ''
+      fullPath: '/projects/$project/maps/$map'
+      preLoaderRoute: typeof CabinetProjectsProjectMapsMapCanvasRouteImport
+      parentRoute: typeof CabinetProjectsProjectMapsMapRoute
+    }
+    '/_cabinet/projects/$project/maps/$map/changes': {
+      id: '/_cabinet/projects/$project/maps/$map/changes'
+      path: '/changes'
+      fullPath: '/projects/$project/maps/$map/changes'
+      preLoaderRoute: typeof CabinetProjectsProjectMapsMapChangesRouteImport
+      parentRoute: typeof CabinetProjectsProjectMapsMapRoute
+    }
+    '/_cabinet/projects/$project/maps/$map/files': {
+      id: '/_cabinet/projects/$project/maps/$map/files'
+      path: '/files'
+      fullPath: '/projects/$project/maps/$map/files'
+      preLoaderRoute: typeof CabinetProjectsProjectMapsMapFilesRouteImport
+      parentRoute: typeof CabinetProjectsProjectMapsMapRoute
+    }
+    '/_cabinet/projects/$project/maps/$map/version': {
+      id: '/_cabinet/projects/$project/maps/$map/version'
+      path: '/version'
+      fullPath: '/projects/$project/maps/$map/version'
+      preLoaderRoute: typeof CabinetProjectsProjectMapsMapVersionRouteImport
+      parentRoute: typeof CabinetProjectsProjectMapsMapRoute
+    }
+    '/_cabinet/projects/$project/maps/$map/_canvas/': {
+      id: '/_cabinet/projects/$project/maps/$map/_canvas/'
+      path: '/'
+      fullPath: '/projects/$project/maps/$map/'
+      preLoaderRoute: typeof CabinetProjectsProjectMapsMapCanvasIndexRouteImport
+      parentRoute: typeof CabinetProjectsProjectMapsMapCanvasRoute
+    }
+    '/_cabinet/projects/$project/maps/$map/preps/$prep': {
+      id: '/_cabinet/projects/$project/maps/$map/preps/$prep'
+      path: '/preps/$prep'
+      fullPath: '/projects/$project/maps/$map/preps/$prep'
+      preLoaderRoute: typeof CabinetProjectsProjectMapsMapPrepsPrepRouteImport
+      parentRoute: typeof CabinetProjectsProjectMapsMapRoute
+    }
+    '/_cabinet/projects/$project/maps/$map/_canvas/elements/$element': {
+      id: '/_cabinet/projects/$project/maps/$map/_canvas/elements/$element'
+      path: '/elements/$element'
+      fullPath: '/projects/$project/maps/$map/elements/$element'
+      preLoaderRoute: typeof CabinetProjectsProjectMapsMapCanvasElementsElementRouteImport
+      parentRoute: typeof CabinetProjectsProjectMapsMapCanvasRoute
+    }
   }
 }
 
+interface CabinetProjectsProjectMapsMapCanvasRouteChildren {
+  CabinetProjectsProjectMapsMapCanvasIndexRoute: typeof CabinetProjectsProjectMapsMapCanvasIndexRoute
+  CabinetProjectsProjectMapsMapCanvasElementsElementRoute: typeof CabinetProjectsProjectMapsMapCanvasElementsElementRoute
+}
+
+const CabinetProjectsProjectMapsMapCanvasRouteChildren: CabinetProjectsProjectMapsMapCanvasRouteChildren =
+  {
+    CabinetProjectsProjectMapsMapCanvasIndexRoute:
+      CabinetProjectsProjectMapsMapCanvasIndexRoute,
+    CabinetProjectsProjectMapsMapCanvasElementsElementRoute:
+      CabinetProjectsProjectMapsMapCanvasElementsElementRoute,
+  }
+
+const CabinetProjectsProjectMapsMapCanvasRouteWithChildren =
+  CabinetProjectsProjectMapsMapCanvasRoute._addFileChildren(
+    CabinetProjectsProjectMapsMapCanvasRouteChildren,
+  )
+
+interface CabinetProjectsProjectMapsMapRouteChildren {
+  CabinetProjectsProjectMapsMapCanvasRoute: typeof CabinetProjectsProjectMapsMapCanvasRouteWithChildren
+  CabinetProjectsProjectMapsMapChangesRoute: typeof CabinetProjectsProjectMapsMapChangesRoute
+  CabinetProjectsProjectMapsMapFilesRoute: typeof CabinetProjectsProjectMapsMapFilesRoute
+  CabinetProjectsProjectMapsMapVersionRoute: typeof CabinetProjectsProjectMapsMapVersionRoute
+  CabinetProjectsProjectMapsMapPrepsPrepRoute: typeof CabinetProjectsProjectMapsMapPrepsPrepRoute
+}
+
+const CabinetProjectsProjectMapsMapRouteChildren: CabinetProjectsProjectMapsMapRouteChildren =
+  {
+    CabinetProjectsProjectMapsMapCanvasRoute:
+      CabinetProjectsProjectMapsMapCanvasRouteWithChildren,
+    CabinetProjectsProjectMapsMapChangesRoute:
+      CabinetProjectsProjectMapsMapChangesRoute,
+    CabinetProjectsProjectMapsMapFilesRoute:
+      CabinetProjectsProjectMapsMapFilesRoute,
+    CabinetProjectsProjectMapsMapVersionRoute:
+      CabinetProjectsProjectMapsMapVersionRoute,
+    CabinetProjectsProjectMapsMapPrepsPrepRoute:
+      CabinetProjectsProjectMapsMapPrepsPrepRoute,
+  }
+
+const CabinetProjectsProjectMapsMapRouteWithChildren =
+  CabinetProjectsProjectMapsMapRoute._addFileChildren(
+    CabinetProjectsProjectMapsMapRouteChildren,
+  )
+
+interface CabinetProjectsProjectRouteChildren {
+  CabinetProjectsProjectIndexRoute: typeof CabinetProjectsProjectIndexRoute
+  CabinetProjectsProjectMapsMapRoute: typeof CabinetProjectsProjectMapsMapRouteWithChildren
+}
+
+const CabinetProjectsProjectRouteChildren: CabinetProjectsProjectRouteChildren =
+  {
+    CabinetProjectsProjectIndexRoute: CabinetProjectsProjectIndexRoute,
+    CabinetProjectsProjectMapsMapRoute:
+      CabinetProjectsProjectMapsMapRouteWithChildren,
+  }
+
+const CabinetProjectsProjectRouteWithChildren =
+  CabinetProjectsProjectRoute._addFileChildren(
+    CabinetProjectsProjectRouteChildren,
+  )
+
+interface CabinetRouteChildren {
+  CabinetSplatRoute: typeof CabinetSplatRoute
+  CabinetLearningRoute: typeof CabinetLearningRoute
+  CabinetIndexRoute: typeof CabinetIndexRoute
+  CabinetProjectsProjectRoute: typeof CabinetProjectsProjectRouteWithChildren
+}
+
+const CabinetRouteChildren: CabinetRouteChildren = {
+  CabinetSplatRoute: CabinetSplatRoute,
+  CabinetLearningRoute: CabinetLearningRoute,
+  CabinetIndexRoute: CabinetIndexRoute,
+  CabinetProjectsProjectRoute: CabinetProjectsProjectRouteWithChildren,
+}
+
+const CabinetRouteWithChildren =
+  CabinetRoute._addFileChildren(CabinetRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
+  CabinetRoute: CabinetRouteWithChildren,
   LoginRoute: LoginRoute,
   ProfileRoute: ProfileRoute,
   TodosRoute: TodosRoute,
