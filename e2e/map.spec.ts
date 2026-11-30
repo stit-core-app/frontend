@@ -16,31 +16,55 @@ async function boxOf(locator: Locator) {
   return box
 }
 
-test('карта: настоящие размеры текстов — подписи и знаки не лежат друг на друге', async ({
+test('карта: настоящие размеры текстов — строки, знаки и линии не лежат друг на друге', async ({
   page,
 }) => {
-  const overlaps = await page.evaluate(() => {
-    // подпись зоны — по ширине блока, а не строк: справа от коротких строк её блок может задеть соседей
-    const items = [...document.querySelectorAll('.xpm-sign, .xpm-text > :not(.xpm-zone-text)')]
-    const boxes = items.map((item) => ({
-      name: item.getAttribute('aria-label') ?? item.textContent,
-      box: item.getBoundingClientRect(),
-    }))
-    return boxes.flatMap(({ name, box }, index) =>
-      boxes
+  const problems = await page.evaluate(() => {
+    const range = document.createRange()
+    // Строки текста и знак каждого узла и каждой подписи карты.
+    const owners = [...document.querySelectorAll('.xpm-node, .xpm-text')].map((owner) => {
+      const boxes = [...owner.querySelectorAll('.xpm-sign')].map((x) => x.getBoundingClientRect())
+      const walker = document.createTreeWalker(owner, NodeFilter.SHOW_TEXT)
+      while (walker.nextNode()) {
+        range.selectNodeContents(walker.currentNode)
+        boxes.push(...range.getClientRects())
+      }
+      return { name: owner.textContent.slice(0, 40), boxes }
+    })
+    // Буквы — без верхней и нижней пятой строки: подпись ветки у ромба и подпись линии над блоком касаются
+    // соседних строк полями, а не буквами.
+    const meet = (a: DOMRect, b: DOMRect) =>
+      a.left < b.right - 2 &&
+      b.left < a.right - 2 &&
+      a.top + a.height / 5 < b.bottom - b.height / 5 &&
+      b.top + b.height / 5 < a.bottom - a.height / 5
+    const texts = owners.flatMap(({ name, boxes }, index) =>
+      owners
         .slice(index + 1)
-        .filter(
-          ({ box: other }) =>
-            box.left < other.right - 1 &&
-            other.left < box.right - 1 &&
-            box.top < other.bottom - 1 &&
-            other.top < box.bottom - 1,
-        )
+        .filter((other) => boxes.some((box) => other.boxes.some((x) => meet(box, x))))
         .map((other) => `${name} × ${other.name}`),
     )
+    const lines = [...document.querySelectorAll<SVGPathElement>('.xpm-line')].flatMap((line) => {
+      const matrix = line.getScreenCTM()
+      const length = line.getTotalLength()
+      const points = Array.from({ length: Math.ceil(length * 4) }, (_, step) =>
+        line.getPointAtLength(step / 4).matrixTransform(matrix ?? undefined),
+      )
+      return owners
+        .filter(({ boxes }) =>
+          boxes.some((box) =>
+            points.some(
+              ({ x, y }) =>
+                box.left + 2 < x && x < box.right - 2 && box.top + 2 < y && y < box.bottom - 2,
+            ),
+          ),
+        )
+        .map(({ name }) => `линия × ${name}`)
+    })
+    return [...texts, ...lines]
   })
 
-  expect(overlaps).toEqual([])
+  expect(problems).toEqual([])
   await expect(page.getByText('Этим линиям на карте нет места')).toHaveCount(0)
 })
 

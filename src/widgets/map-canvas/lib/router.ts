@@ -71,8 +71,9 @@ export class Router {
   readonly #xi = new Map<string, number>()
   readonly #yi = new Map<string, number>()
   readonly #at = new Map<string, string>()
-  readonly #points = new Map<string, { wire: Wire; kind: 'h' | 'v' | 'x' }[]>()
-  readonly #edges = new Map<string, Wire[]>()
+  // Линии в клетках сетки и на её рёбрах; ключи — числа: поиск пути смотрит сюда на каждом шаге.
+  readonly #points = new Map<number, { wire: Wire; kind: 'h' | 'v' | 'x' }[]>()
+  readonly #edges = new Map<number, Wire[]>()
 
   constructor(
     model: Model,
@@ -156,6 +157,14 @@ export class Router {
     this.ys.push(line)
   }
 
+  #cell(x: number, y: number): number {
+    return y * this.xs.length + x
+  }
+
+  #edge([x0, y0]: Cell, [x1, y1]: Cell): number {
+    return 2 * this.#cell(Math.min(x0, x1), Math.min(y0, y1)) + (y0 === y1 ? 1 : 0)
+  }
+
   #node(r: number, c: number): string | undefined {
     return this.#at.get(`${r}:${c}`)
   }
@@ -173,7 +182,7 @@ export class Router {
       const gutter = this.x('G', get(this.#col, wire.to), GUTTER / 2)
       for (let k = 0; k < OVER; k += 1) {
         const y = this.y('U', rowIndex(model, wire.from), k)
-        append(this.#points, `${gutter},${y}`, { wire, kind: 'v' })
+        append(this.#points, this.#cell(gutter, y), { wire, kind: 'v' })
       }
     }
     for (const [event, point] of model.attach) {
@@ -183,8 +192,10 @@ export class Router {
   }
 
   #occupy(x: number, from: number, to: number, wire: Wire) {
-    for (let y = from; y <= to; y += 1) append(this.#points, `${x},${y}`, { wire, kind: 'v' })
-    for (let y = from; y < to; y += 1) append(this.#edges, edgeKey([x, y], [x, y + 1]), wire)
+    for (let y = from; y <= to; y += 1) {
+      append(this.#points, this.#cell(x, y), { wire, kind: 'v' })
+      if (y < to) append(this.#edges, this.#edge([x, y], [x, y + 1]), wire)
+    }
   }
 
   #rank(wire: Wire): [number, number] {
@@ -315,7 +326,9 @@ export class Router {
     const lastBegin = source === undefined ? -1 : this.x('G', source + 1, GUTTER - 1)
     const firstFinal = this.x('G', target)
     const ends = [wire.from, wire.to]
-    const seen = new Set<string>()
+    const seen = new Uint8Array(DIRECTIONS.length * this.xs.length * this.ys.length)
+    const state = (x: number, y: number, d: Direction) =>
+      DIRECTIONS.length * this.#cell(x, y) + DIRECTIONS.indexOf(d)
     const heap = new Heap<Step>()
     for (const { cell, cost } of starts) {
       heap.push(cost, { x: cell[0], y: cell[1], d: exit, from: null })
@@ -324,19 +337,18 @@ export class Router {
     for (let item = heap.pop(); item; item = heap.pop()) {
       const { weight, value: step } = item
       const { x, y, d, from } = step
-      const state = `${x},${y}${d}`
-      if (seen.has(state)) continue
-      seen.add(state)
+      if (seen[state(x, y, d)]) continue
+      seen[state(x, y, d)] = 1
       if (x === goal[0] && y === goal[1] && from && (d === 'R' || (fromTop && d === 'D'))) {
         return { cells: trace(step), cost: weight }
       }
-      const before = from ? (this.#edges.get(edgeKey([from.x, from.y], [x, y])) ?? []) : []
+      const before = from ? (this.#edges.get(this.#edge([from.x, from.y], [x, y])) ?? []) : []
       for (const next of DIRECTIONS) {
         if (next === OPPOSITE[d] || (!from && next !== d)) continue
         const [dx, dy] = STEP[next]
         const gridX = this.xs[x + dx]
         const gridY = this.ys[y + dy]
-        if (!gridX || !gridY || seen.has(`${x + dx},${y + dy}${next}`)) continue
+        if (!gridX || !gridY || seen[state(x + dx, y + dy, next)]) continue
         const here = nth(this.ys, y)
         // возврат идёт влево только над своим рядом
         if (
@@ -356,7 +368,7 @@ export class Router {
         // не сквозь свой же знак; в знак — только слева
         if (gridX.type === 'V' && !isGoal && there !== undefined) continue
         if (gridX.type === 'S' && there === wire.to) continue
-        const shared = this.#edges.get(edgeKey([x, y], [x + dx, y + dy])) ?? []
+        const shared = this.#edges.get(this.#edge([x, y], [x + dx, y + dy])) ?? []
         const begin = y === ownRow && next === 'R' && x < lastBegin
         const final = y === targetRow && next === 'R' && firstFinal <= x
         if (!shared.every((other) => this.#together(wire, other, begin, final))) continue
@@ -393,7 +405,7 @@ export class Router {
     before: readonly Wire[],
   ): number | null {
     let cost = 0
-    for (const { wire, kind } of this.#points.get(`${x},${y}`) ?? []) {
+    for (const { wire, kind } of this.#points.get(this.#cell(x, y)) ?? []) {
       if (shared.includes(wire) || before.includes(wire)) continue
       if (next !== d || kind !== (level(d) ? 'v' : 'h')) return null
       // слившиеся линии — одно пересечение
@@ -407,11 +419,11 @@ export class Router {
     cells.forEach((cell, index) => {
       const before = cells[index - 1]
       const after = cells[index + 1]
-      if (after) append(this.#edges, edgeKey(cell, after), wire)
+      if (after) append(this.#edges, this.#edge(cell, after), wire)
       let kind: 'h' | 'v' | 'x' = 'x'
       if (before && after && before[1] === cell[1] && cell[1] === after[1]) kind = 'h'
       else if (before && after && before[0] === cell[0] && cell[0] === after[0]) kind = 'v'
-      append(this.#points, `${cell[0]},${cell[1]}`, { wire, kind })
+      append(this.#points, this.#cell(...cell), { wire, kind })
     })
     this.routes.push(route)
   }
@@ -423,9 +435,6 @@ const tableRows = (model: Model) => (id: string) => {
   const node = nodeOf(model, id)
   return node.type === 'trigger' ? (node.table?.rows.length ?? 0) : 0
 }
-
-const edgeKey = (a: Cell, b: Cell) =>
-  a[1] === b[1] ? `h${Math.min(a[0], b[0])},${a[1]}` : `v${a[0]},${Math.min(a[1], b[1])}`
 
 const compare = (a: readonly number[], b: readonly number[]) =>
   a.reduce((difference, value, k) => difference || value - nth(b, k), 0)
