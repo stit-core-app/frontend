@@ -771,8 +771,8 @@ src/widgets/map-canvas/lib/block.ts
 ## K21 map-zoom — колесо с Ctrl меняет масштаб в обратную сторону
 @ unit
 src/widgets/map-canvas/lib/zoom.ts
-- export const wheelZoom = (z: number, deltaY: number) => clampZoom(z * Math.exp(-deltaY * 0.0015))
-+ export const wheelZoom = (z: number, deltaY: number) => clampZoom(z * Math.exp(deltaY * 0.0015))
+- export const wheelZoom = (z: number, deltaY: number) => clampZoom(z * Math.exp(-deltaY * 0.002))
++ export const wheelZoom = (z: number, deltaY: number) => clampZoom(z * Math.exp(deltaY * 0.002))
 
 ## K22 map-zoom — «Вся карта» растягивает маленькую карту крупнее 100 %
 @ unit
@@ -798,3 +798,136 @@ src/widgets/map-canvas/lib/zoom.ts
 src/widgets/map-canvas/lib/geometry.ts
 -   return node.wip ? 0.9 : 0.5
 +   return 0.5
+
+## K26 map-view — после перетаскивания карты отпущенная кнопка мыши выбирает знак
+@ unit
+src/widgets/map-canvas/lib/view.ts
+-     this.#dragged = this.#drag.scroll !== null
++     this.#dragged = false
+
+## K27 map-view — колесо с Ctrl меняет масштаб вокруг края окна, а не вокруг указателя
+@ unit
+src/widgets/map-canvas/lib/view.ts
+-     this.#show(zoom, this.#held(zoom, this.#at(event)))
++     this.#show(zoom, this.#held(zoom, { ...this.#at(event), x: 0 }))
+
+## K28 map-view — колесо с Ctrl вместе с картой увеличивает страницу браузера
+@ unit
+src/widgets/map-canvas/lib/view.ts
+-     event.preventDefault()
+-     const step = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? LINE : 1
++     const step = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? LINE : 1
+
+## K29 map-view — колесо без Ctrl меняет масштаб: карту не прокрутить
+@ unit
+src/widgets/map-canvas/lib/view.ts
+-     if (!event.ctrlKey && !event.metaKey) return
++     if (event.altKey) return
+
+## K30 map-view — при сокращённом движении масштаб всё равно меняется плавно
+@ unit
+src/widgets/map-canvas/lib/view.ts
+-     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
++     if (window.matchMedia('(prefers-reduced-motion: none)').matches) {
+
+## K31 map-view — второе нажатие «Приблизить» подряд теряется: ступень считается от масштаба в пути
+@ unit
+src/widgets/map-canvas/lib/view.ts
+-     this.#glideTo(zoomStep(this.#goal, direction))
++     this.#glideTo(zoomStep(this.#zoom, direction))
+
+## K32 map-view — дрожание руки при нажатии на знак двигает карту вместо выбора
+@ unit
+src/widgets/map-canvas/lib/view.ts
+-       if (Math.hypot(x, y) < DRAG) return
++       if (Math.hypot(x, y) < DRAG - DRAG) return
+
+## K33 map-view — закрытое окно карты слушает события дальше
+@ unit
+src/widgets/map-canvas/lib/view.ts
+-     for (const remove of this.#listeners) remove()
++     this.#listeners.length = 0
+
+## K34 map-view — сочетания браузера с Ctrl и Cmd карта забирает себе
+@ unit
+src/widgets/map-canvas/lib/view.ts
+-     if (event.ctrlKey || event.metaKey || event.altKey) return
++     if (event.altKey) return
+
+## K35 map-view — нажатие на подпись знака снимает выбор, как на пустое место
+@ unit
+src/widgets/map-canvas/lib/view.ts
+-     if (target instanceof Element && !target.closest('button, [data-node]')) this.#events.onClear()
++     if (target instanceof Element && !target.closest('button')) this.#events.onClear()
+
+## K36 map-measure — ширина подписи узла берётся по коробке блока: линиям не остаётся места
+@ unit
+src/widgets/map-canvas/lib/measure.ts
+-     const own = TIGHT.test(key) ? textRight(item, left) - left : width
++     const own = TIGHT.test('') ? textRight(item, left) - left : width
+
+## K37 map-geometry — подпись события в ряду вех стоит под ромбом, а раскладка держит ей место справа
+@ unit
+src/widgets/map-canvas/lib/geometry.ts
+-     ? { marginTop: (side - NAME_UP) * UNIT, marginLeft: GAP * UNIT }
++     ? { marginTop: (side + NAME_UP) * UNIT, marginLeft: GAP * UNIT }
+
+## K38 component — нажатие на знак не отдаёт выбор наружу
+@ unit
+src/widgets/map-canvas/ui/map-sheet.tsx
+-         onClick={() => onSelect({ kind: 'node', id: node.id })}
++         onClick={() => onSelect(null)}
+
+## K39 component — выбрана дорожка, а отмечен ещё и узел с тем же id
+@ unit
+src/widgets/map-canvas/ui/map-sheet.tsx
+-           pressed={selected?.kind === 'node' && selected.id === place.node.id}
++           pressed={selected?.id === place.node.id}
+
+## K40 component — у самого крупного масштаба «Приблизить» выглядит доступной
+@ unit
+src/widgets/map-canvas/ui/zoom-toolbar.tsx
+-         limit={zoom >= ZOOM_MAX ? `Это самый крупный масштаб — ${percent} %` : ''}
++         limit={zoom > ZOOM_MAX ? `Это самый крупный масштаб — ${percent} %` : ''}
+
+## K41 component — взаимодействие рисуется сплошной линией тока, а ток — точками
+@ unit
+src/widgets/map-canvas/ui/map-lines.tsx
+-             className={kind === 'flow' ? 'xpm-line' : 'xpm-line xpm-dots'}
++             className={kind === 'touch' ? 'xpm-line' : 'xpm-line xpm-dots'}
+
+## K42 component — штриховая линия тока рисуется сплошной, а сплошная — штрихами
+@ unit
+src/widgets/map-canvas/ui/map-lines.tsx
+-             strokeDasharray={kind === 'flow' && dashed ? dashArray(part) : undefined}
++             strokeDasharray={kind === 'flow' && !dashed ? dashArray(part) : undefined}
+
+## K43 component — таблица решений точки рисуется вопросом триггера
+@ unit
+src/widgets/map-canvas/ui/texts.tsx
+- export const hasAnswers = (node: XpmNode) => node.type === 'trigger' && node.table !== undefined
++ export const hasAnswers = (node: XpmNode) => node.table !== undefined
+
+## K44 route — карта пускает гостя: вместо входа он получает экран ошибки
+@ unit
+src/pages/projects.$project.maps.$map.tsx
+-     if (!session) throw redirect({ to: '/login' })
++     if (session === undefined) throw redirect({ to: '/login' })
+
+## K45 route — карты нет, а страница винит сбой и зовёт повторить
+@ unit
+src/pages/projects.$project.maps.$map.lazy.tsx
+-   if (error instanceof ApiError && error.status === 404) {
++   if (error instanceof ApiError && error.status === 410) {
+
+## K46 route — карта пропадает с экрана, если обновить её не вышло
+@ unit
+src/pages/projects.$project.maps.$map.lazy.tsx
+-   if (data) return <OpenedMap key={`${project}/${map}`} content={data.content} />
++   if (data && !error) return <OpenedMap key={`${project}/${map}`} content={data.content} />
+
+## K47 mock — карта отдаётся по чужой сессии: завершённая пускает, как действующая
+@ unit
+src/shared/api/mock/handlers/maps.ts
+-       if (!session) return new HttpResponse(null, { status: 401 })
++       if (session === undefined) return new HttpResponse(null, { status: 401 })

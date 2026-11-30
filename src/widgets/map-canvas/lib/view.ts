@@ -1,0 +1,267 @@
+import {
+  easeOut,
+  FIELD_X,
+  FIELD_Y,
+  fitZoom,
+  mapPointAt,
+  type Point,
+  scrollFor,
+  VIEW_PAD,
+  wheelZoom,
+  ZOOM_START,
+  zoomStep,
+} from './zoom'
+
+// Сколько длится переход к новому масштабу, мс.
+const GLIDE = 200
+// С какого сдвига указателя в пикселях нажатие — перетаскивание карты, а не выбор знака.
+const DRAG = 4
+// На сколько пикселей карту сдвигает Shift со стрелкой.
+const SHIFT = 120
+// Высота строки в пикселях: часть мышей считает прокрутку строками.
+const LINE = 16
+
+const ARROWS = new Map([
+  ['ArrowLeft', { x: -SHIFT, y: 0 }],
+  ['ArrowRight', { x: SHIFT, y: 0 }],
+  ['ArrowUp', { x: 0, y: -SHIFT }],
+  ['ArrowDown', { x: 0, y: SHIFT }],
+])
+
+// Окно с прокруткой, лист с полями вокруг карты и сама карта, которую лист показывает в масштабе. root — окно
+// вместе с панелью вида поверх него.
+export interface ViewParts {
+  root: HTMLElement
+  frame: HTMLElement
+  sizer: HTMLElement
+  stage: HTMLElement
+}
+
+export interface ViewEvents {
+  // Новый масштаб; при плавном переходе — сразу тот, к которому он идёт.
+  onZoom: (zoom: number) => void
+  // Нажатие на пустое место или Esc.
+  onClear: () => void
+}
+
+interface Drag {
+  pointer: number
+  from: Point
+  // Прокрутка в начале перетаскивания; null — указатель ещё почти не сдвинулся.
+  scroll: Point | null
+}
+
+// Вид карты в окне: масштаб и место. Кадры движения правят стили и прокрутку сами, без перерисовки React.
+export class MapView {
+  readonly #parts: ViewParts
+  readonly #events: ViewEvents
+  readonly #listeners: (() => void)[] = []
+  #width = 0
+  #height = 0
+  #zoom = ZOOM_START
+  // Масштаб, к которому идёт переход: его показывает панель, от него считается следующий шаг.
+  #goal = ZOOM_START
+  #frame = 0
+  #opened = false
+  #drag: Drag | null = null
+  // Перетаскивание кончилось: следующий за ним click ничего не выбирает.
+  #dragged = false
+
+  constructor(parts: ViewParts, events: ViewEvents) {
+    this.#parts = parts
+    this.#events = events
+    const { root, frame } = parts
+    this.#listen(root, 'wheel', (event) => this.#wheel(event), { passive: false })
+    this.#listen(frame, 'pointerdown', (event) => this.#down(event))
+    this.#listen(frame, 'pointermove', (event) => this.#move(event))
+    this.#listen(frame, 'pointerup', (event) => this.#up(event))
+    this.#listen(frame, 'pointercancel', (event) => this.#up(event))
+    this.#listen(frame, 'click', (event) => this.#click(event), { capture: true })
+    this.#listen(frame, 'keydown', (event) => this.#key(event))
+  }
+
+  close() {
+    this.#halt()
+    for (const remove of this.#listeners) remove()
+  }
+
+  // Размер карты в пикселях на 100 %. Первый показ — с её левого верхнего угла, дальше вид остаётся на месте.
+  resize(width: number, height: number) {
+    this.#width = width
+    this.#height = height
+    const start = { x: FIELD_X - VIEW_PAD, y: FIELD_Y - VIEW_PAD }
+    this.#show(this.#zoom, this.#opened ? this.#scroll() : start)
+    this.#opened = true
+  }
+
+  // Ступень мельче или крупнее вокруг середины окна.
+  step(direction: 1 | -1) {
+    this.#glideTo(zoomStep(this.#goal, direction))
+  }
+
+  // «Вся карта»: посередине окна, а если не помещается и в самом мелком масштабе, видно её начало.
+  whole() {
+    const { clientWidth: width, clientHeight: height } = this.#parts.frame
+    const zoom = fitZoom({ width, height }, { width: this.#width, height: this.#height })
+    this.#glide(zoom, {
+      x: FIELD_X - Math.max((width - this.#width * zoom) / 2, VIEW_PAD),
+      y: FIELD_Y - Math.max((height - this.#height * zoom) / 2, VIEW_PAD),
+    })
+  }
+
+  #listen<Type extends keyof HTMLElementEventMap>(
+    target: HTMLElement,
+    type: Type,
+    listener: (event: HTMLElementEventMap[Type]) => void,
+    options: AddEventListenerOptions = {},
+  ) {
+    target.addEventListener(type, listener, options)
+    this.#listeners.push(() => target.removeEventListener(type, listener, options))
+  }
+
+  #scroll(): Point {
+    const { scrollLeft: x, scrollTop: y } = this.#parts.frame
+    return { x, y }
+  }
+
+  // Точка окна под указателем.
+  #at({ clientX, clientY }: MouseEvent): Point {
+    const { left, top } = this.#parts.frame.getBoundingClientRect()
+    return { x: clientX - left, y: clientY - top }
+  }
+
+  #show(zoom: number, scroll: Point) {
+    const { frame, sizer, stage } = this.#parts
+    this.#zoom = zoom
+    sizer.style.width = `${this.#width * zoom + 2 * FIELD_X}px`
+    sizer.style.height = `${this.#height * zoom + 2 * FIELD_Y}px`
+    stage.style.transform = `scale(${zoom})`
+    // обводки и зоны нажатия держат размер на экране
+    stage.style.setProperty('--map-z', String(zoom))
+    frame.scrollLeft = scroll.x
+    frame.scrollTop = scroll.y
+  }
+
+  #aim(zoom: number) {
+    if (zoom === this.#goal) return
+    this.#goal = zoom
+    this.#events.onZoom(zoom)
+  }
+
+  // Прокрутка, при которой в новом масштабе точка карты под at остаётся на месте.
+  #held(zoom: number, at: Point): Point {
+    return scrollFor(mapPointAt(this.#scroll(), at, this.#zoom), at, zoom)
+  }
+
+  // Переход остановлен на полпути: масштаб — тот, что на экране.
+  #halt() {
+    cancelAnimationFrame(this.#frame)
+    this.#aim(this.#zoom)
+  }
+
+  #glideTo(zoom: number) {
+    const { clientWidth, clientHeight } = this.#parts.frame
+    this.#glide(zoom, this.#held(zoom, { x: clientWidth / 2, y: clientHeight / 2 }))
+  }
+
+  // Плавный переход к масштабу и месту; при сокращённом движении — сразу.
+  #glide(goal: number, end: Point) {
+    cancelAnimationFrame(this.#frame)
+    this.#aim(goal)
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      this.#show(goal, end)
+      return
+    }
+    const from = this.#zoom
+    const start = this.#scroll()
+    const began = performance.now()
+    const tick = (now: number) => {
+      const share = Math.max(0, (now - began) / GLIDE)
+      if (share >= 1) {
+        this.#show(goal, end)
+        return
+      }
+      const eased = easeOut(share)
+      const zoom = from * (goal / from) ** eased
+      // место меняется вместе с масштабом, иначе точка под серединой окна в пути уплывает
+      const way = goal === from ? eased : (zoom - from) / (goal - from)
+      this.#show(zoom, {
+        x: start.x + (end.x - start.x) * way,
+        y: start.y + (end.y - start.y) * way,
+      })
+      this.#frame = requestAnimationFrame(tick)
+    }
+    this.#frame = requestAnimationFrame(tick)
+  }
+
+  // Колесо с Ctrl или Cmd (его же присылает щипок тачпада) меняет масштаб вокруг указателя, без них окно
+  // прокручивается само.
+  #wheel(event: WheelEvent) {
+    this.#halt()
+    if (!event.ctrlKey && !event.metaKey) return
+    event.preventDefault()
+    const step = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? LINE : 1
+    const zoom = wheelZoom(this.#zoom, event.deltaY * step)
+    this.#show(zoom, this.#held(zoom, this.#at(event)))
+    this.#aim(zoom)
+  }
+
+  // Касание прокручивает окно само, перетаскивает карту основная кнопка мыши или пера.
+  #down(event: PointerEvent) {
+    this.#dragged = false
+    if (event.button !== 0 || event.pointerType === 'touch') return
+    const from = { x: event.clientX, y: event.clientY }
+    this.#drag = { pointer: event.pointerId, from, scroll: null }
+  }
+
+  #move(event: PointerEvent) {
+    const drag = this.#drag
+    if (drag?.pointer !== event.pointerId) return
+    const { frame } = this.#parts
+    const x = event.clientX - drag.from.x
+    const y = event.clientY - drag.from.y
+    if (!drag.scroll) {
+      if (Math.hypot(x, y) < DRAG) return
+      this.#halt()
+      drag.scroll = this.#scroll()
+      frame.dataset.panning = ''
+      frame.setPointerCapture(event.pointerId)
+    }
+    frame.scrollLeft = drag.scroll.x - x
+    frame.scrollTop = drag.scroll.y - y
+  }
+
+  #up(event: PointerEvent) {
+    if (this.#drag?.pointer !== event.pointerId) return
+    this.#dragged = this.#drag.scroll !== null
+    this.#drag = null
+    delete this.#parts.frame.dataset.panning
+  }
+
+  #click(event: MouseEvent) {
+    // у нажатия с клавиатуры detail — 0: к перетаскиванию оно не относится
+    if (this.#dragged && event.detail > 0) {
+      event.stopPropagation()
+      event.preventDefault()
+      this.#dragged = false
+      return
+    }
+    const { target } = event
+    if (target instanceof Element && !target.closest('button, [data-node]')) this.#events.onClear()
+  }
+
+  #key(event: KeyboardEvent) {
+    if (event.ctrlKey || event.metaKey || event.altKey) return
+    const arrow = event.shiftKey ? ARROWS.get(event.key) : undefined
+    if (arrow) {
+      this.#halt()
+      const { x, y } = this.#scroll()
+      this.#show(this.#zoom, { x: x + arrow.x, y: y + arrow.y })
+    } else if (event.key === '+' || event.key === '=') this.step(1)
+    else if (event.key === '-') this.step(-1)
+    else if (event.key === '0') this.#glideTo(1)
+    else if (event.key === 'Escape') this.#events.onClear()
+    else return
+    event.preventDefault()
+  }
+}

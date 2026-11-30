@@ -1,1 +1,2 @@
-export { layoutMap } from './lib/layout'
+export type { MapSelection } from './model/selection'
+export { MapCanvas } from './ui/map-canvas'

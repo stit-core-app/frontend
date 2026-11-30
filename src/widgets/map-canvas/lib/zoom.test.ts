@@ -4,8 +4,8 @@ describe('ступени масштаба', () => {
   it.each([
     [0.75, 1, 1],
     [0.8, 1, 1],
-    [1, 1, 1.25],
-    [0.75, -1, 0.67],
+    [1, 1, 1.5],
+    [0.75, -1, 0.5],
     [0.8, -1, 0.75],
     [0.1, 1, 0.25],
   ] as const)('от %s в сторону %s — %s', (zoom, direction, next) => {
@@ -29,8 +29,8 @@ it('движение масштаба начинается быстро и за�
 
 describe('колесо с Ctrl', () => {
   it('от себя — ближе, на себя — дальше', () => {
-    expect(wheelZoom(1, -100)).toBeCloseTo(1.1618)
-    expect(wheelZoom(1, 100)).toBeCloseTo(0.8607)
+    expect(wheelZoom(1, -100)).toBeCloseTo(1.2214)
+    expect(wheelZoom(1, 100)).toBeCloseTo(0.8187)
   })
 
   it('за пределы не выходит', () => {

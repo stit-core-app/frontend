@@ -1,6 +1,6 @@
 // Масштаб окна полотна: раскладка всегда на 100 %, окно показывает её в масштабе. Поля вокруг карты — в
 // пикселях экрана: полотно двигается свободно, карта не прилипает к краям окна.
-export const ZOOM_STEPS = [0.1, 0.25, 0.33, 0.5, 0.67, 0.75, 1, 1.25, 1.5, 2] as const
+export const ZOOM_STEPS = [0.1, 0.25, 0.5, 0.75, 1, 1.5, 2] as const
 export const ZOOM_MIN = 0.1
 export const ZOOM_MAX = 2
 export const ZOOM_START = 0.75
@@ -28,7 +28,7 @@ export function zoomStep(z: number, direction: 1 | -1): number {
 }
 
 // Ctrl и колесо: масштаб меняется плавно, пропорционально прокрутке колеса.
-export const wheelZoom = (z: number, deltaY: number) => clampZoom(z * Math.exp(-deltaY * 0.0015))
+export const wheelZoom = (z: number, deltaY: number) => clampZoom(z * Math.exp(-deltaY * 0.002))
 
 // «Вся карта»: карта целиком в окне с отступом, не крупнее 100 %.
 export function fitZoom(

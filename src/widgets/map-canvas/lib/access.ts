@@ -1,8 +1,8 @@
 import { invariant } from '@/shared/lib'
 
 // Раскладка ходит по индексам и ключам, которые построила сама: пустое место — её ошибка, а не ошибка карты.
-export function need<T>(value: T | undefined): T {
-  invariant(value !== undefined, 'раскладка карты обратилась к пустому месту')
+export function need<T>(value: T | null | undefined): T {
+  invariant(value !== undefined && value !== null, 'раскладка карты обратилась к пустому месту')
   return value
 }
 

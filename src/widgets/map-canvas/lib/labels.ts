@@ -7,6 +7,7 @@ import {
   HAT_TOP,
   half,
   hits,
+  NAME_UP,
   near,
   overlaps,
   type Point,
@@ -116,7 +117,7 @@ export class Labels {
       this.#solid.push([x - wide, y - (node.optional ? HAT_TOP : side), x + wide, y + side])
       this.#solid.push(
         layout.track.has(id)
-          ? boxAt(x + side + GAP, y - 0.375, size)
+          ? boxAt(x + side + GAP, y - NAME_UP, size)
           : boxAt(x + side, y + GAP, size),
       )
     }

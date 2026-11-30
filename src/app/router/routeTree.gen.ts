@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './../../pages/index'
 import { Route as LoginRouteImport } from './../../pages/login'
 import { Route as ProfileRouteImport } from './../../pages/profile'
 import { Route as TodosRouteImport } from './../../pages/todos'
+import { Route as ProjectsProjectMapsMapRouteImport } from './../../pages/projects.$project.maps.$map'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -34,18 +35,27 @@ const TodosRoute = TodosRouteImport.update({
   path: '/todos',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProjectsProjectMapsMapRoute = ProjectsProjectMapsMapRouteImport.update({
+  id: '/projects/$project/maps/$map',
+  path: '/projects/$project/maps/$map',
+  getParentRoute: () => rootRouteImport,
+} as any).lazy(() =>
+  import('./../../pages/projects.$project.maps.$map.lazy').then((d) => d.Route),
+)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/profile': typeof ProfileRoute
   '/todos': typeof TodosRoute
+  '/projects/$project/maps/$map': typeof ProjectsProjectMapsMapRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/profile': typeof ProfileRoute
   '/todos': typeof TodosRoute
+  '/projects/$project/maps/$map': typeof ProjectsProjectMapsMapRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -53,13 +63,21 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/profile': typeof ProfileRoute
   '/todos': typeof TodosRoute
+  '/projects/$project/maps/$map': typeof ProjectsProjectMapsMapRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login' | '/profile' | '/todos'
+  fullPaths:
+    '/' | '/login' | '/profile' | '/todos' | '/projects/$project/maps/$map'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/login' | '/profile' | '/todos'
-  id: '__root__' | '/' | '/login' | '/profile' | '/todos'
+  to: '/' | '/login' | '/profile' | '/todos' | '/projects/$project/maps/$map'
+  id:
+    | '__root__'
+    | '/'
+    | '/login'
+    | '/profile'
+    | '/todos'
+    | '/projects/$project/maps/$map'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -67,6 +85,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   ProfileRoute: typeof ProfileRoute
   TodosRoute: typeof TodosRoute
+  ProjectsProjectMapsMapRoute: typeof ProjectsProjectMapsMapRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -99,6 +118,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TodosRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/projects/$project/maps/$map': {
+      id: '/projects/$project/maps/$map'
+      path: '/projects/$project/maps/$map'
+      fullPath: '/projects/$project/maps/$map'
+      preLoaderRoute: typeof ProjectsProjectMapsMapRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -107,6 +133,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   ProfileRoute: ProfileRoute,
   TodosRoute: TodosRoute,
+  ProjectsProjectMapsMapRoute: ProjectsProjectMapsMapRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

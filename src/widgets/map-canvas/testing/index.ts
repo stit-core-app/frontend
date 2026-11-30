@@ -1,6 +1,6 @@
 // Опора тестов холста: маленькие карты и размеры текстов.
 import { type XpmMap, XpmMapSchema } from '@/entities/xpm-map'
-import type { Box, Size } from '../lib/geometry'
+import { type Box, type Size, UNIT } from '../lib/geometry'
 import type { MapLayout } from '../lib/layout'
 
 type Extra = Record<string, unknown>
@@ -86,4 +86,14 @@ export function overlaps(layout: MapLayout): string[] {
       .filter(([, other]) => crosses(box, other))
       .map(([other]) => `${name} × ${other}`),
   )
+}
+
+// Браузер теста текст не раскладывает: размеры текстов замера — те же, что у тестов раскладки, подпись узла —
+// по одной строке.
+export function stubTextSizes(sizes: Record<string, Size> = {}) {
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    const key = this instanceof HTMLElement ? this.dataset.size : undefined
+    const [width, height] = key === undefined ? [0, 0] : sizeOf(key, sizes)
+    return new DOMRect(0, 0, width * UNIT, height * UNIT)
+  })
 }

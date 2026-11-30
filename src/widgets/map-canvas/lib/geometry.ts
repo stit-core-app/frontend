@@ -10,6 +10,8 @@ export const ARROW_HALF = 0.225
 // Высота «шляпки» над опциональной точкой: радиус дуги и половина её толщины.
 export const HAT = 0.8
 export const HAT_TOP = 0.86
+// На сколько строка имени события в ряду вех поднята над осью его ромба.
+export const NAME_UP = 0.375
 
 export type Point = readonly [x: number, y: number]
 export type Segment = readonly [from: Point, to: Point]
@@ -29,6 +31,15 @@ export function half(node: XpmNode): number {
   if (node.type === 'trigger') return 0.85
   if (node.type === 'event') return 0.6
   return node.wip ? 0.9 : 0.5
+}
+
+// Отступ подписи от квадрата знака, в px: она справа под знаком, а у события в ряду вех — справа от него, имя
+// вровень с осью ромба.
+export function labelMargin(node: XpmNode, strip: boolean) {
+  const side = half(node)
+  return strip
+    ? { marginTop: (side - NAME_UP) * UNIT, marginLeft: GAP * UNIT }
+    : { marginTop: (side + GAP) * UNIT }
 }
 
 // Доли отрезка, между которыми он идёт внутри прямоугольника, или null.

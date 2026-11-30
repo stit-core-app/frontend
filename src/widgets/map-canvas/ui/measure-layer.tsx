@@ -1,0 +1,97 @@
+import type { ReactNode, Ref } from 'react'
+import { type Model, nodeOf } from '../lib/model'
+import { STRIP_WIDTHS, sizeKey, ZONE_WIDTHS } from '../lib/sizes'
+import {
+  ChannelText,
+  DelayText,
+  hasAnswers,
+  JointMark,
+  LineText,
+  NodeLabel,
+  Question,
+  ZoneText,
+} from './texts'
+
+// Все тексты карты на 100 %, скрыто: по их размерам строится раскладка, а рисует лист те же компоненты.
+export function MeasureLayer({ model, ref }: { model: Model; ref: Ref<HTMLDivElement> }) {
+  const { channels, wires } = model
+  const nodes = model.placed.map((id) => nodeOf(model, id))
+  return (
+    <div ref={ref} className="xpm-measure" aria-hidden="true" inert>
+      {nodes.map((node) => (
+        <Measured key={node.id} size={sizeKey.label(node.id)}>
+          <NodeLabel node={node} channels={channels} strip={null} />
+        </Measured>
+      ))}
+      {model.strip.flatMap((id) =>
+        STRIP_WIDTHS.map((width) => (
+          <Measured key={`${id} ${width}`} size={sizeKey.strip(id, width)}>
+            <NodeLabel node={nodeOf(model, id)} channels={channels} strip={width} />
+          </Measured>
+        )),
+      )}
+      {nodes.filter(hasAnswers).map((node) => (
+        <Measured key={node.id} size={sizeKey.question(node.id)}>
+          <Question node={node} />
+        </Measured>
+      ))}
+      {nodes
+        .filter(({ type }) => type === 'point')
+        .map((node) => (
+          <Measured key={node.id} size={sizeKey.joint(node.id)}>
+            <JointMark node={node} model={model} />
+          </Measured>
+        ))}
+      {wires
+        .filter(({ label }) => label)
+        .map((wire) => (
+          <Measured key={wire.n} size={sizeKey.line(wire.n)}>
+            <LineText wire={wire} model={model} />
+          </Measured>
+        ))}
+      {wires
+        .filter(({ channel }) => channel)
+        .map((wire) => (
+          <Measured key={wire.n} size={sizeKey.channel(wire.n)}>
+            <ChannelText wire={wire} channels={channels} />
+          </Measured>
+        ))}
+      {wires
+        .filter(({ delay }) => delay)
+        .map((wire) => (
+          <Measured key={wire.n} size={sizeKey.delay(wire.n)}>
+            <DelayText wire={wire} />
+          </Measured>
+        ))}
+      {model.stages.map(({ id, name }) => (
+        <Measured key={id} size={sizeKey.stage(id)}>
+          <span className="xpm-stage-name">{name}</span>
+        </Measured>
+      ))}
+      {model.rows.map(({ lane, id, name }) => (
+        <Measured key={`${lane}/${id}`} size={sizeKey.row(lane, id)}>
+          <span className="xpm-row-name">{name}</span>
+        </Measured>
+      ))}
+      {model.corridors.map(({ id, note }) => (
+        <Measured key={id} size={sizeKey.corridor(id)}>
+          <span className="xpm-line-text">{note}</span>
+        </Measured>
+      ))}
+      {model.zones.flatMap((zone) =>
+        ZONE_WIDTHS.map((width) => (
+          <Measured key={`${zone.id} ${width}`} size={sizeKey.zone(zone.id, width)}>
+            <ZoneText zone={zone} width={width} />
+          </Measured>
+        )),
+      )}
+      <Measured size={sizeKey.unknown}>
+        <span className="xpm-unknown">?</span>
+      </Measured>
+    </div>
+  )
+}
+
+const Measured = ({ size, children }: { size: string; children: ReactNode }) => (
+  <div data-size={size}>{children}</div>
+)

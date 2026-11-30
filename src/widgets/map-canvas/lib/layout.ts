@@ -10,6 +10,7 @@ import {
   HAT_TOP,
   half,
   hits,
+  NAME_UP,
   near,
   type Point,
   type Segment,
@@ -631,8 +632,8 @@ export class Layout {
         {
           x0: axis + 1.1 + GAP,
           x1: axis + 0.6 + GAP + width,
-          up: 0.375,
-          down: height - 0.375,
+          up: NAME_UP,
+          down: height - NAME_UP,
         },
       )
     }

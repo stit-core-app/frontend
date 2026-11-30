@@ -1,6 +1,6 @@
 import { makeMap } from '../testing'
 import { append, need, nth } from './access'
-import { clip, half, hits, overlaps, segments } from './geometry'
+import { clip, half, hits, labelMargin, overlaps, segments } from './geometry'
 import { Heap } from './heap'
 
 describe('размеры знаков', () => {
@@ -15,6 +15,18 @@ describe('размеры знаков', () => {
 
   it('точка — d, кольцо «в разработке» — 1,8 d, ромб триггера — 1,7 d, события — 1,2 d', () => {
     expect(nodes.map(half)).toEqual([0.5, 0.9, 0.85, 0.6])
+  })
+
+  it('подпись — на 0,25 d ниже знака, а у события в ряду вех — правее, имя вровень с ромбом', () => {
+    const [point, , , event] = nodes.map((node) => [
+      labelMargin(node, false),
+      labelMargin(node, true),
+    ])
+
+    expect(point?.[0]).toEqual({ marginTop: 24 })
+    expect(event?.[0]).toEqual({ marginTop: 27.2 })
+    expect(event?.[1]?.marginLeft).toBe(8)
+    expect(event?.[1]?.marginTop).toBeCloseTo(7.2)
   })
 })
 
