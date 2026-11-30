@@ -1,0 +1,26 @@
+import type { Size } from './geometry'
+
+// Размеры текстов карты в d меряет браузер; раскладка берёт их по ключу.
+export type SizeOf = (key: string) => Size
+
+export const sizeKey = {
+  // подпись узла вместе с блоком под ней
+  label: (id: string) => `label:${id}`,
+  // то же у события в ряду вех: блок шире
+  strip: (id: string, width: number) => `strip-${width}:${id}`,
+  // имя триггера с таблицей решений справа
+  question: (id: string) => `question:${id}`,
+  joint: (id: string) => `joint:${id}`,
+  line: (n: number) => `line:${n}`,
+  channel: (n: number) => `channel:${n}`,
+  delay: (n: number) => `delay:${n}`,
+  stage: (id: string) => `stage:${id}`,
+  row: (lane: string, row: string) => `row:${lane}/${row}`,
+  corridor: (id: string) => `corridor:${id}`,
+  zone: (id: string, width: number) => `zone-${width}:${id}`,
+  unknown: 'unknown',
+} as const
+
+// Ширина подписи события в ряду вех и подписи зоны — на выбор, в px на 100 %.
+export const STRIP_WIDTHS = [640, 448, 256] as const
+export const ZONE_WIDTHS = [256, 384, 512, 704] as const

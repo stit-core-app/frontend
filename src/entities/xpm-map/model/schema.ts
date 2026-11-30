@@ -1,0 +1,231 @@
+import { z } from 'zod'
+
+// Карта процесса-опыта по схеме слоя КПО (map.schema.json скилла xpm-deep-dive, формат 4): только узлы и
+// связи, без координат и цветов — раскладку строит холст. Связи между частями (дорожка узла, концы линии)
+// схема не проверяет: это находки xpm.py check, холст пропускает битую ссылку.
+
+const ID = /^[0-9A-Za-zА-Яа-яЁё][0-9A-Za-zА-Яа-яЁё._-]*$/
+const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/
+const DATE = /^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/
+const ADDRESS = /^[a-z]+:[a-z][a-z0-9-]*(:\S+)?$/
+// Список — регулярным выражением, а не z.enum: noSecrets принимает слово «управляющее» в строке за ключ.
+const EVENT_ROLE = /^(?:старт|веха|управляющее|зарубка|внешний сигнал)$/
+
+const Text = z.string().min(1, { message: 'Пустой текст' })
+const Id = z
+  .string()
+  .regex(ID, { message: 'Id — буквы и цифры, затем ещё точка, дефис и подчёркивание' })
+const Slug = z.string().regex(SLUG, { message: 'Slug — латиница в нижнем регистре и дефисы' })
+const Texts = z.array(Text)
+
+const ClaimSchema = z.object({
+  state: z.enum(['допущение', 'подтверждено']),
+  by: Text,
+  at: z.string().regex(DATE, { message: 'Дата — ГГГГ-ММ-ДД' }),
+  origin: z.enum(['слова', 'материал', 'эксперт', 'агент']),
+})
+
+const RefSchema = z.object({
+  ref: z.string().regex(ADDRESS, { message: 'Адрес — <слой>:<вид>:<slug>' }),
+  rel: z.enum([
+    'источник',
+    'раскрывает',
+    'соответствует',
+    'служит',
+    'проверяет',
+    'воплощает',
+    'возвращает',
+  ]),
+  why: z.string().optional(),
+  claim: ClaimSchema.optional(),
+})
+
+const Refs = z.array(RefSchema)
+const MeansStatus = z.enum(['есть', 'строим', 'кандидат'])
+const Form = z.enum(['человек', 'машина'])
+
+const PassportSchema = z.object({
+  name: Text,
+  system: Text.optional(),
+  purpose: Text.optional(),
+  position: Text.optional(),
+  modality: z.enum(['как есть', 'как будет', 'гибрид']),
+  pair: Slug.optional(),
+  perspective: z.enum(['путь героя', 'конвейер ценности', 'временной цикл']).optional(),
+  boundary: z.object({ start: Text.optional(), end: Text.optional() }).optional(),
+  status: z.enum(['draft', 'stable']),
+  authors: Texts.optional(),
+  context: z.string().optional(),
+  refs: Refs.optional(),
+})
+
+const LaneSchema = z.object({
+  id: Id,
+  name: Text,
+  kind: z.enum(['актор', 'агент']),
+  form: Form.optional(),
+  external: z.boolean().optional(),
+  refs: Refs.optional(),
+  note: z.string().optional(),
+  rows: z
+    .array(z.object({ id: Id, name: z.string().optional(), channel: Id.optional() }))
+    .optional(),
+})
+
+const StageSchema = z.object({ id: Id, name: Text, from: Id })
+
+const ChannelSchema = z.object({
+  id: Id,
+  name: Text,
+  refs: Refs.optional(),
+  note: z.string().optional(),
+})
+
+const ItemSchema = z.union([
+  Text,
+  z.object({
+    text: Text,
+    nature: z.enum(['данные', 'вещь']).optional(),
+    channel: Id.optional(),
+  }),
+])
+
+const RemedySchema = z.union([Text, z.object({ text: Text, status: MeansStatus })])
+
+const ParticipantSchema = z.union([
+  Text,
+  z.object({ name: Text, form: Form.optional(), refs: Refs.optional() }),
+])
+
+const TableSchema = z.object({
+  columns: Texts,
+  rows: z.array(z.object({ cells: Texts, to: Id.optional(), verdict: Text.optional() })),
+})
+
+// Поля, которых у вида узла не бывает (allOf схемы слоя).
+const FORBIDDEN = {
+  point: ['role', 'source', 'code', 'attach'],
+  trigger: ['role', 'attach', 'optional', 'condition', 'control', 'joint'],
+  event: ['table', 'optional', 'condition', 'control', 'joint'],
+} as const
+
+const NodeFields = z.object({
+  id: Id,
+  type: z.enum(['point', 'trigger', 'event']),
+  lane: Id,
+  row: Id.optional(),
+  name: Text,
+  note: z.string().optional(),
+  at: z.int().min(0).optional(),
+  edge: z.enum(['начало', 'продолжение']).optional(),
+  control: z.enum(['под контролем', 'вне контроля']).optional(),
+  control_reason: z.string().optional(),
+  optional: z.boolean().optional(),
+  condition: z.string().optional(),
+  joint: z.array(ParticipantSchema).optional(),
+  wip: z.boolean().optional(),
+  basis: z.enum(['решение', 'изменение', 'контакт']).optional(),
+  channels: z.array(Id).optional(),
+  in: z.array(ItemSchema).optional(),
+  out: z.array(ItemSchema).optional(),
+  actions: Texts.optional(),
+  barriers: z
+    .array(
+      z.object({
+        text: Text,
+        remedies: z.array(RemedySchema).optional(),
+        basis: z.enum(['исследование', 'гипотеза', 'допущение']).optional(),
+      }),
+    )
+    .optional(),
+  means: z.array(z.object({ text: Text, status: MeansStatus, channel: Id.optional() })).optional(),
+  ideas: Texts.optional(),
+  insights: Texts.optional(),
+  thoughts: Texts.optional(),
+  feelings: Texts.optional(),
+  sections: z.record(z.string(), Texts).optional(),
+  map: Slug.optional(),
+  refs: Refs.optional(),
+  table: TableSchema.optional(),
+  role: z.string().regex(EVENT_ROLE, { message: 'Назначения события нет в списке' }).optional(),
+  source: z.string().optional(),
+  code: z.string().optional(),
+  attach: Id.optional(),
+})
+
+const NodeSchema = NodeFields.superRefine((node, ctx) => {
+  for (const key of FORBIDDEN[node.type]) {
+    if (node[key] !== undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [key],
+        message: `Поле ${key} не бывает у узла ${node.type}`,
+      })
+    }
+  }
+  const rowKey = node.type === 'point' ? 'to' : node.type === 'trigger' ? 'verdict' : null
+  node.table?.rows.forEach((row, i) => {
+    if (rowKey !== null && row[rowKey] !== undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['table', 'rows', i, rowKey],
+        message: `Строка таблицы ${node.type} не держит поле ${rowKey}`,
+      })
+    }
+  })
+})
+
+const LinkSchema = z.object({
+  from: Id,
+  to: Id,
+  type: z.enum(['ток', 'взаимодействие']),
+  style: z.enum(['сплошная', 'штриховая']).optional(),
+  back: z.boolean().optional(),
+  direction: z.enum(['направленное', 'синхронное']).optional(),
+  label: z.string().optional(),
+  channel: Id.optional(),
+  delay: z.object({ time: z.string().optional(), reason: z.string().optional() }).optional(),
+})
+
+const ZoneSchema = z.object({
+  id: Id,
+  kind: z.enum(['серая зона', 'белое пятно']),
+  from: Id,
+  to: Id,
+  lanes: z.array(Id).optional(),
+  note: z.string().optional(),
+})
+
+const CorridorSchema = z.object({
+  id: Id,
+  from: Id,
+  to: Id.optional(),
+  event: Id,
+  note: z.string().optional(),
+})
+
+export const XpmMapSchema = z.object({
+  xpm: z.literal(4, { message: 'Версия формата карты — 4' }),
+  map: PassportSchema,
+  lanes: z.array(LaneSchema).min(1, { message: 'У карты нет дорожек' }),
+  stages: z.array(StageSchema).optional(),
+  channels: z.array(ChannelSchema).optional(),
+  nodes: z.array(NodeSchema),
+  links: z.array(LinkSchema).optional(),
+  zones: z.array(ZoneSchema).optional(),
+  corridors: z.array(CorridorSchema).optional(),
+  legend: z.array(z.object({ sign: Text, meaning: Text })).optional(),
+})
+
+// Ответ API карты: где лежит и содержимое по схеме слоя.
+export const XpmMapResponseSchema = z.object({
+  project: Slug,
+  slug: Slug,
+  content: XpmMapSchema,
+})
+
+export type XpmMap = z.infer<typeof XpmMapSchema>
+export type XpmMapResponse = z.infer<typeof XpmMapResponseSchema>
+export type XpmNode = XpmMap['nodes'][number]
+export type XpmLane = XpmMap['lanes'][number]
+export type XpmLink = NonNullable<XpmMap['links']>[number]

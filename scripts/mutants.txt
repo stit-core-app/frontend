@@ -647,3 +647,154 @@ tsconfig.test.json
 @ gate
 src/shared/config/env.d.ts
 -   strictImportMetaEnv: unknown
+
+# --- Карта процесса-опыта: схема слоя, запрос, раскладка, линии, подписи и масштаб
+
+## K01 schema — карта другой версии формата принимается как своя
+@ unit
+src/entities/xpm-map/model/schema.ts
+-   xpm: z.literal(4, { message: 'Версия формата карты — 4' }),
++   xpm: z.number({ message: 'Версия формата карты — 4' }),
+
+## K02 schema — у триггера принимаются участники: по схеме слоя они бывают только у точки
+@ unit
+src/entities/xpm-map/model/schema.ts
+-   trigger: ['role', 'attach', 'optional', 'condition', 'control', 'joint'],
++   trigger: ['role', 'attach', 'optional', 'condition', 'control'],
+
+## K03 query — имена из адреса страницы не кодируются: «../» ведёт запрос на чужой путь API
+@ unit
+src/entities/xpm-map/api/queries.ts
+-           `/v1/projects/${encodeURIComponent(project)}/maps/${encodeURIComponent(map)}`,
++           `/v1/projects/${project}/maps/${map}`,
+
+## K04 map-model — линия к узлу, которого на карте нет, попадает в раскладку и роняет холст
+@ unit
+src/widgets/map-canvas/lib/model.ts
+-     if (!nodes.has(from) || !nodes.has(to) || from === to || strip.includes(to)) return
++     if (!nodes.has(from) || from === to || strip.includes(to)) return
+
+## K05 map-columns — направленное взаимодействие не держит концы в одном столбце
+@ unit
+src/widgets/map-canvas/lib/columns.ts
+-   const pairs = ends(wires.filter((wire) => wire.kind === 'touch' && !wire.slant))
++   const pairs = ends(wires.filter((wire) => wire.sync && !wire.slant))
+
+## K06 map-columns — ток по кругу: возвратом становится линия вперёд, а не назад
+@ unit
+src/widgets/map-canvas/lib/columns.ts
+-         get(order, wire.to) < get(order, wire.from) &&
++         get(order, wire.to) > get(order, wire.from) &&
+
+## K07 map-columns — возврат двигает столбцы, как обычная линия: карта с возвратом не раскладывается
+@ unit
+src/widgets/map-canvas/lib/columns.ts
+-   const ahead = () => [...ends(flows.filter((wire) => !wire.back)), ...rest]
++   const ahead = () => [...ends(flows), ...rest]
+
+## K08 map-router — ветка тока ложится на взаимодействие
+@ unit
+src/widgets/map-canvas/lib/router.ts
+-     if (b.kind !== 'flow') return false
++     if (b.kind !== 'flow') return true
+
+## K09 map-router — сливаются линии к разным знакам: по карте не понять, куда какая идёт
+@ unit
+src/widgets/map-canvas/lib/router.ts
+-     return a.to === b.to && (alike || final)
++     return a.to !== b.to && (alike || final)
+
+## K10 map-router — возврат входит в опциональную точку сверху, сквозь её «шляпку»
+@ unit
+src/widgets/map-canvas/lib/router.ts
+-       node.optional === true ||
+
+## K11 map-layout — ряд встаёт под самый глубокий блок дорожки, даже если тот не над ним
+@ unit
+src/widgets/map-canvas/lib/layout.ts
+-               if (touches(other, p.x0, p.x1)) at = Math.max(at, other.low + SPACE.rows + p.up)
++               at = Math.max(at, other.low + SPACE.rows + p.up)
+
+## K12 map-layout — линия, которой не нашлось пути, пропадает молча
+@ unit
+src/widgets/map-canvas/lib/layout.ts
+-     if (loose) missed.push(...model.wires.splice(model.wires.indexOf(failed), 1))
++     if (loose) missed.concat(model.wires.splice(model.wires.indexOf(failed), 1))
+
+## K13 map-layout — наклонная линия ложится на чужой блок
+@ unit
+src/widgets/map-canvas/lib/layout.ts
+-     if (free(to)) return [from, to]
++     if (free(to) || down !== 0) return [from, to]
+
+## K14 map-layout — сверху линия входит в «шляпку» опциональной точки
+@ unit
+src/widgets/map-canvas/lib/layout.ts
+-     return down < 0 && node.optional ? Math.max(half(node), HAT) : half(node)
++     return down > 0 && node.optional ? Math.max(half(node), HAT) : half(node)
+
+## K15 map-labels — подписи ложатся на линии карты
+@ unit
+src/widgets/map-canvas/lib/labels.ts
+-       ({ owner, segment }) => (owner === null || owner !== own) && hits(segment, box, margin),
++       ({ owner, segment }) => owner === null && owner !== own && hits(segment, box, margin),
+
+## K16 map-labels — подписи тесно, а раздвигается не тот просвет
+@ unit
+src/widgets/map-canvas/lib/labels.ts
+-         columns.add(Math.max(...ends.map((id) => get(col, id))))
++         columns.add(Math.min(...ends.map((id) => get(col, id))))
+
+## K17 map-paths — линия заходит под свою подпись
+@ unit
+src/widgets/map-canvas/lib/paths.ts
+-   const start = inside[0] * whole - air
++   const start = inside[0] * whole + air
+
+## K18 map-paths — излом наклонной линии скругляется дугой прямого угла
+@ unit
+src/widgets/map-canvas/lib/paths.ts
+-   if (!near(cos, 0)) return 0
+
+## K19 map-block — под знаком видны заголовки пустых разделов
+@ unit
+src/widgets/map-canvas/lib/block.ts
+-     [items, barriers, table].some((content) => content !== undefined && content.length > 0),
++     [items, barriers, table].some((content) => content !== undefined),
+
+## K20 map-block — таблица решений триггера повторяется в его блоке
+@ unit
+src/widgets/map-canvas/lib/block.ts
+-     { title: 'Таблица решений', table: node.type === 'trigger' ? [] : decisionTable(node) },
++     { title: 'Таблица решений', table: decisionTable(node) },
+
+## K21 map-zoom — колесо с Ctrl меняет масштаб в обратную сторону
+@ unit
+src/widgets/map-canvas/lib/zoom.ts
+- export const wheelZoom = (z: number, deltaY: number) => clampZoom(z * Math.exp(-deltaY * 0.0015))
++ export const wheelZoom = (z: number, deltaY: number) => clampZoom(z * Math.exp(deltaY * 0.0015))
+
+## K22 map-zoom — «Вся карта» растягивает маленькую карту крупнее 100 %
+@ unit
+src/widgets/map-canvas/lib/zoom.ts
+-     (view.height - 2 * VIEW_PAD) / map.height,
+-     1,
++     (view.height - 2 * VIEW_PAD) / map.height,
+
+## K23 map-zoom — у масштаба нет верхнего предела
+@ unit
+src/widgets/map-canvas/lib/zoom.ts
+- export const clampZoom = (z: number) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z))
++ export const clampZoom = (z: number) => Math.max(ZOOM_MIN, z)
+
+## K24 map-zoom — точка карты под курсором уезжает при смене масштаба
+@ unit
+src/widgets/map-canvas/lib/zoom.ts
+-   x: (scroll.x + at.x - FIELD_X) / z,
++   x: (scroll.x + at.x) / z - FIELD_X,
+
+## K25 map-geometry — знак «в работе» считается не больше обычного: линии заходят под его кольцо
+@ unit
+src/widgets/map-canvas/lib/geometry.ts
+-   return node.wip ? 0.9 : 0.5
++   return 0.5
