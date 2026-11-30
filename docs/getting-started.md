@@ -34,6 +34,14 @@ TanStack Router/Query, MSW для mock-режима, UI-компоненты п�
 
 ## Шаг 0: подготовка
 
+В клоне форка (`~/git/<org>/frontend`) — remote шаблона без его тегов, push в него закрыт: иначе
+случайный push проекта уйдёт в шаблон, а через его зеркало — на GitHub.
+
+```bash
+git remote add --no-tags template git@git.stit.tech:stit-core/spa-frontend-template.git
+git remote set-url --push template no_push
+```
+
 ```bash
 # Node 24 (через nvm/asdf)
 nvm use
