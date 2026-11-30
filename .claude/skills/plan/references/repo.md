@@ -16,6 +16,8 @@
 - **Типовые проверки шагов:** `pnpm vitest run <путь>` → passed · `pnpm test` → passed ·
   `pnpm mutate <id> …` → убиты · `pnpm steiger` → без нарушений · `pnpm build` → собрано ·
   `pnpm test:e2e` → passed · `pnpm check` → зелёный.
+- **Показ результата:** экран в браузере на моках — `pnpm dev` → http://localhost:5173, в отчёте —
+  адрес экрана и сценарий моков.
 - **Handoff:** в хаб `<org>/infra` — новый образ и новые runtime-ключи env: блок INFRA HANDOFF
   печатает `pnpm release` (skill `/release`), под ним — разделы `## Handoff` активных планов; в
   `<org>/strategy` — расхождение с FSD-картой (карта правится только там, её скиллами).
