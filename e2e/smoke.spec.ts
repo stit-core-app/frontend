@@ -5,7 +5,7 @@ import { expect, test } from './fixtures'
 const MAP = '/projects/klinika/maps/zapis-k-vrachu'
 
 async function signIn(page: Page, password: string) {
-  await page.getByLabel('Логин').fill('analitik')
+  await page.getByLabel('Почта').fill('me@example.com')
   await page.getByLabel('Пароль').fill(password)
   await page.getByRole('button', { name: 'Войти' }).click()
 }
@@ -27,7 +27,7 @@ test('вход: неверная пара — сообщение, верная �
   await expect(page).toHaveURL(`/login?redirect=${encodeURIComponent(MAP)}`)
 
   await signIn(page, 'не-тот-пароль')
-  await expect(page.getByRole('alert')).toHaveText('Неверный логин или пароль')
+  await expect(page.getByRole('alert')).toHaveText('Неверная почта или пароль')
 
   await signIn(page, 'password123')
   await expect(page).toHaveURL(MAP)
@@ -267,6 +267,6 @@ test('доступность раскрытого: меню, список кар
 
   await page.getByRole('menuitem', { name: 'Выйти' }).click()
   await page.getByRole('button', { name: 'Войти' }).click()
-  await expect(page.getByText('Введите логин')).toBeVisible()
+  await expect(page.getByText('Введите почту')).toBeVisible()
   await expectAccessible(page, 'ошибки полей входа')
 })

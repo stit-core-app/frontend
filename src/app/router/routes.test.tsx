@@ -18,7 +18,7 @@ const MAP = '/projects/klinika/maps/zapis-k-vrachu'
 
 async function signIn() {
   const user = userEvent.setup()
-  await user.type(await screen.findByLabelText('Логин'), 'analitik')
+  await user.type(await screen.findByLabelText('Почта'), 'me@example.com')
   await user.type(screen.getByLabelText('Пароль'), 'password123')
   await user.click(screen.getByRole('button', { name: 'Войти' }))
 }

@@ -6,7 +6,6 @@ faker.seed(42)
 export function makeUser(db: DB, overrides: Partial<Parameters<DB['user']['create']>[0]> = {}) {
   return db.user.create({
     id: faker.string.uuid(),
-    login: '',
     email: faker.internet.email().toLowerCase(),
     password: 'password123',
     name: faker.person.fullName(),

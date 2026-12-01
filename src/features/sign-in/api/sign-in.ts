@@ -4,7 +4,7 @@ import { ApiError, apiClient } from '@/shared/api'
 import type { SignInInput } from '../model/schema'
 
 const REFUSALS: Record<number, string> = {
-  401: 'Неверный логин или пароль',
+  401: 'Неверная почта или пароль',
   429: 'Слишком много попыток. Подождите и попробуйте ещё раз',
 }
 

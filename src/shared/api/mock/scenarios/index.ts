@@ -30,14 +30,9 @@ function resetDb(db: DB) {
   setSessionCookie(null)
 }
 
-// Вход один: логин analitik, пароль password123. По email входит учебная форма шаблона.
+// Вход один: почта me@example.com, пароль password123.
 function makeMe(db: DB) {
-  return makeUser(db, {
-    login: 'analitik',
-    email: 'me@example.com',
-    password: 'password123',
-    name: 'Я',
-  })
+  return makeUser(db, { email: 'me@example.com', password: 'password123', name: 'Я' })
 }
 
 function seedPopulated(db: DB) {

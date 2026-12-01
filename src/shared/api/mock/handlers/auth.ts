@@ -4,13 +4,9 @@ import type { DB } from '../db'
 export function authHandlers(db: DB) {
   return [
     http.post('/api/v1/auth/login', async ({ request, cookies: _cookies }) => {
-      // Кабинет шлёт логин, учебная форма шаблона — email.
-      const body = (await request.json()) as { login?: string; email?: string; password: string }
-      const who = body.login
-        ? { login: { equals: body.login } }
-        : { email: { equals: String(body.email) } }
+      const body = (await request.json()) as { email: string; password: string }
       const user = db.user.findFirst({
-        where: { ...who, password: { equals: body.password } },
+        where: { email: { equals: body.email }, password: { equals: body.password } },
       })
       if (!user) return HttpResponse.json({ message: 'invalid credentials' }, { status: 401 })
       const session = db.session.create({

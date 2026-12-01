@@ -311,17 +311,18 @@ src/entities/project/ui/map-status.tsx
 -   if (readOnly) return <>только чтение</>
 +   if (readOnly && status === 'draft') return <>только чтение</>
 
-## K04 schema — SignInSchema: логин из одних пробелов проходит проверку формы
+## K04 schema — SignInSchema: почта из одних пробелов — «введите полностью» вместо «введите почту»
 @ unit
 src/features/sign-in/model/schema.ts
--   login: z.string().trim().min(1, { message: 'Введите логин' }),
-+   login: z.string().min(1, { message: 'Введите логин' }),
+-     .trim()
+-     .min(1, { message: 'Введите почту', abort: true })
++     .min(1, { message: 'Введите почту', abort: true })
 
 ## K05 mutation — неверная пара показана как сбой сервиса
 @ unit
 src/features/sign-in/api/sign-in.ts
--   401: 'Неверный логин или пароль',
-+   403: 'Неверный логин или пароль',
+-   401: 'Неверная почта или пароль',
++   403: 'Неверная почта или пароль',
 
 ## K06 mutation — вход не кладёт сессию в кеш: охрана кабинета возвращает на /login
 @ unit
@@ -335,7 +336,7 @@ src/features/sign-in/ui/sign-in-form.tsx
 -       if (session) onSignedIn()
 +       if (session !== undefined) onSignedIn()
 
-## K08 form — логин уходит с пробелами по краям: верная пара отвергнута
+## K08 form — почта уходит с пробелами по краям: верная пара отвергнута
 @ unit
 src/features/sign-in/ui/sign-in-form.tsx
 -       const session = await signIn.mutateAsync(SignInSchema.parse(value)).catch(() => null)
@@ -502,11 +503,11 @@ src/shared/api/mock/handlers/projects.ts
 -       if (!session) return new HttpResponse(null, { status: 401 })
 +       if (session === undefined) return new HttpResponse(null, { status: 401 })
 
-## K35 mock — пустой логин входит первым попавшимся пользователем
+## K35 mock — пустая почта входит первым попавшимся пользователем
 @ unit
 src/shared/api/mock/handlers/auth.ts
--       const who = body.login
-+       const who = body.login !== undefined
+-         where: { email: { equals: body.email }, password: { equals: body.password } },
++         where: { email: { contains: body.email }, password: { equals: body.password } },
 
 ## K36 mock — снимок базы теряет карты: после перезагрузки проекты пустые
 @ unit
@@ -1220,3 +1221,15 @@ src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
 src/app/router/index.ts
 -     !router.state.matches.some((match) => match.staticData.canvas === true),
 +     router.state.matches.every((match) => match.staticData.section !== 'files'),
+
+## K98 schema — SignInSchema: почта без «@» проходит проверку формы
+@ unit
+src/features/sign-in/model/schema.ts
+- const EMAIL = /^[^\s@]+@[^\s@]+$/
++ const EMAIL = /^[^\s]+$/
+
+## K99 schema — SignInSchema: форма строже бэкенда — адрес без точки в домене не войдёт
+@ unit
+src/features/sign-in/model/schema.ts
+- const EMAIL = /^[^\s@]+@[^\s@]+$/
++ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/

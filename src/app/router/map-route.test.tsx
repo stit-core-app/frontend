@@ -152,7 +152,7 @@ describe('страница карты', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Сеанс закончился')
     await user.click(screen.getByRole('button', { name: 'Войти' }))
-    await user.type(await screen.findByLabelText('Логин'), 'analitik')
+    await user.type(await screen.findByLabelText('Почта'), 'me@example.com')
     await user.type(screen.getByLabelText('Пароль'), 'password123')
     await user.click(screen.getByRole('button', { name: 'Войти' }))
 

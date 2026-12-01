@@ -38,19 +38,14 @@ describe('вход и сессия', () => {
     expect((await call('GET', '/session')).status).toBe(200)
   })
 
-  it('кабинет входит по логину: чужой пароль, email вместо логина и пустой логин — 401', async () => {
+  it('почта, которой нет, и пустая почта с верным паролем — 401', async () => {
     setScenario('populated')
-    const signIn = (login: string, password: string) =>
-      call('POST', '/auth/login', { login, password })
+    const signIn = (email: string) =>
+      call('POST', '/auth/login', { email, password: 'password123' })
 
-    expect((await signIn('analitik', 'nope')).status).toBe(401)
-    expect((await signIn('me@example.com', 'password123')).status).toBe(401)
-    expect((await signIn('', 'password123')).status).toBe(401)
+    expect((await signIn('net-takoj@example.com')).status).toBe(401)
+    expect((await signIn('')).status).toBe(401)
     expect(db.session.count()).toBe(0)
-
-    const granted = await signIn('analitik', 'password123')
-    expect(granted.status).toBe(200)
-    expect(await granted.json()).toMatchObject({ email: 'me@example.com' })
   })
 
   it('сценарий authenticated — сессия уже есть; выход её завершает', async () => {

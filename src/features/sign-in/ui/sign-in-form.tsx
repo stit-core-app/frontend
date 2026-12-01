@@ -6,13 +6,14 @@ import { type SignInInput, SignInSchema } from '../model/schema'
 interface TextFieldProps {
   label: string
   type: 'text' | 'password'
+  inputMode?: 'email'
   autoComplete: 'username' | 'current-password'
   value: string
   error: string | undefined
   onChange: (value: string) => void
 }
 
-function TextField({ label, type, autoComplete, value, error, onChange }: TextFieldProps) {
+function TextField({ label, value, error, onChange, ...input }: TextFieldProps) {
   const id = useId()
   const errorId = `${id}-error`
   return (
@@ -21,9 +22,8 @@ function TextField({ label, type, autoComplete, value, error, onChange }: TextFi
         {label}
       </label>
       <input
+        {...input}
         id={id}
-        type={type}
-        autoComplete={autoComplete}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         aria-invalid={error !== undefined}
@@ -47,7 +47,7 @@ export function SignInForm({ onSignedIn }: SignInFormProps) {
   const signIn = useSignInMutation()
 
   const form = useForm({
-    defaultValues: { login: '', password: '' } satisfies SignInInput,
+    defaultValues: { email: '', password: '' } satisfies SignInInput,
     validators: { onChange: SignInSchema },
     onSubmit: async ({ value }) => {
       // Отказ показывает signIn.error; без перехвата он ушёл бы в unhandled rejection.
@@ -65,11 +65,13 @@ export function SignInForm({ onSignedIn }: SignInFormProps) {
       }}
       className="flex flex-col gap-4"
     >
-      <form.Field name="login">
+      <form.Field name="email">
         {(field) => (
+          // Не type="email": его значение браузер правит сам — домен кириллицей станет punycode, и вход не найдёт адрес.
           <TextField
-            label="Логин"
+            label="Почта"
             type="text"
+            inputMode="email"
             autoComplete="username"
             value={field.state.value}
             error={field.state.meta.errors[0]?.message}
