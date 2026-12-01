@@ -1,6 +1,6 @@
 import type { XpmNode } from '@/entities/xpm-map'
+import { keyed } from '@/shared/lib'
 import { type BlockItem, type BlockSection, blockSections, signalSource } from '../lib/block'
-import { keyed } from '../lib/keyed'
 import { type Model, nodeOf, type Wire } from '../lib/model'
 import { Icon } from './icon'
 

@@ -35,6 +35,19 @@ describe('учебная карта', () => {
     expect(within(canvas).getAllByRole('button', { name: /, 1$/ })).toHaveLength(1)
     await expectNoA11yViolations(container)
   })
+
+  it('карточка выбранной точки показывает имя, примечание, вход и выход', {
+    timeout: 20_000,
+  }, async () => {
+    renderApp(`${CLINIC}/elements/point-11`)
+    const panel = within(
+      await screen.findByRole('complementary', { name: 'Элемент карты' }, { timeout: 10_000 }),
+    )
+    expect(panel.getByRole('heading', { name: 'Оплата анализов' })).toBeVisible()
+    expect(panel.getByText('₽ — только анализы вне полиса')).toBeVisible()
+    expect(panel.getByText('направление с перечнем анализов')).toBeVisible()
+    expect(panel.getByText('чек и договор')).toBeVisible()
+  })
 })
 
 describe('страница карты', () => {

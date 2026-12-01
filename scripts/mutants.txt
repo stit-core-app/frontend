@@ -394,7 +394,7 @@ src/pages/_cabinet.projects.$project.maps.$map.preps.$prep.tsx
 
 ## K17 route — другой элемент не открывает панель, которую скрыли у прежнего
 @ unit
-src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.tsx
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
 -   return <ElementPanel key={element} element={element} />
 +   return <ElementPanel element={element} />
 

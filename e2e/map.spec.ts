@@ -163,7 +163,7 @@ test('карта: дорожка в адресе, пустое место сни
   const trigger = page.getByRole('button', { name: /, Т1$/ })
   await expect(trigger).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByRole('button', { pressed: true })).toHaveCount(1)
-  await expect(panel.getByRole('heading', { name: 'trigger-Т1' })).toBeVisible()
+  await expect(panel.getByRole('heading', { name: 'Запишусь на сайте?' })).toBeVisible()
 })
 
 test('карта: «Назад» и «Вперёд» меняют выбор, а место и масштаб карты остаются', async ({
@@ -251,7 +251,7 @@ test('карта: доступность — axe с контрастом', async
 
 test('карта с открытым элементом: доступность — axe с контрастом', async ({ page }) => {
   await page.getByRole('button', { name: /, 1$/ }).first().click()
-  await expect(page.getByRole('heading', { name: 'point-1' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Хочу к врачу!' })).toBeVisible()
 
   await expectAccessible(page)
 })

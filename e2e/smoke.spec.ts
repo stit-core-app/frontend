@@ -87,7 +87,7 @@ test('раскладка: рамка во всё окно без прокрут�
   await api.scenario('authenticated')
   await page.goto(`${MAP}/elements/point-3`)
   const panel = page.getByRole('complementary', { name: 'Элемент карты' })
-  await expect(panel.getByRole('heading', { name: 'point-3' })).toBeVisible()
+  await expect(panel.getByRole('heading', { name: 'Дозвон в клинику' })).toBeVisible()
 
   expect(await page.getByRole('banner').boundingBox()).toEqual({
     x: 0,
@@ -117,7 +117,9 @@ test('раскладка: рамка во всё окно без прокрут�
   const place = await toggle.boundingBox()
   expect(place).toMatchObject({ x: 1384, width: 32, height: 32 })
   await toggle.click()
-  await expect(panel.getByRole('button', { name: 'Показать панель: point-3' })).toBeVisible()
+  await expect(
+    panel.getByRole('button', { name: 'Показать панель: Дозвон в клинику' }),
+  ).toBeVisible()
   expect(await toggle.boundingBox()).toEqual(place)
 
   await page.getByRole('button', { name: 'Развернуть панель разделов' }).click()

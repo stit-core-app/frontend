@@ -122,7 +122,11 @@ const CabinetProjectsProjectMapsMapCanvasElementsElementRoute =
     id: '/elements/$element',
     path: '/elements/$element',
     getParentRoute: () => CabinetProjectsProjectMapsMapCanvasRoute,
-  } as any)
+  } as any).lazy(() =>
+    import('./../../pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy').then(
+      (d) => d.Route,
+    ),
+  )
 
 export interface FileRoutesByFullPath {
   '/': typeof CabinetIndexRoute
