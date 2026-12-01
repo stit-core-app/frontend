@@ -64,10 +64,14 @@ test('оболочка: выбор карты, возврат к последн�
   await expect(page.getByRole('navigation', { name: 'Клиника' })).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Развернуть панель разделов' }).click()
-  await page.getByRole('link', { name: 'База знаний' }).click()
+  const sections = page.getByRole('navigation', { name: 'Разделы' })
+  await expect(sections.getByRole('link')).toHaveText(['Карта', 'Файлы', 'Помощь'])
+  await page.getByRole('link', { name: 'Помощь' }).click()
   await expect(page).toHaveURL('/learning')
+  await expect(page.getByRole('heading', { level: 1, name: 'База знаний' })).toBeVisible()
   await page.reload()
   await expect(page.getByRole('button', { name: 'Свернуть панель разделов' })).toBeVisible()
+  await expect(sections.locator('[aria-current="page"]')).toHaveText(['Помощь'])
 
   await page.getByRole('link', { name: 'Файлы' }).click()
   await expect(page).toHaveURL(`${other}/files`)

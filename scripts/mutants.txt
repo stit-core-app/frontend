@@ -434,7 +434,7 @@ src/widgets/app-shell/ui/app-sidebar.tsx
 -     to: '/projects/$project/maps/$map/files',
 +     to: '/projects/$project/maps/$map/version',
 
-## K24 widget — текущий раздел отмечает роутер по адресу: в Базе знаний выделена и «Помощь»
+## K24 widget — текущий раздел отмечает роутер по адресу: на списке проектов выделены «Карта» и «Файлы»
 @ unit
 src/widgets/app-shell/ui/app-sidebar.tsx
 -       aria-current={current ? 'page' : undefined}
@@ -1233,3 +1233,14 @@ src/features/sign-in/model/schema.ts
 src/features/sign-in/model/schema.ts
 - const EMAIL = /^[^\s@]+@[^\s@]+$/
 + const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+## K100 widget — на экране статей «Помощь» не отмечена, а на остальных — отмечена
+@ unit
+src/widgets/app-shell/ui/app-sidebar.tsx
+-           current={section === 'help'}
++           current={section !== 'help'}
+
+## K101 route — экран статей не объявляет свой раздел: в панели ничего не отмечено
+@ unit
+src/pages/_cabinet.learning.tsx
+-   staticData: { section: 'help' },

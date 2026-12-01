@@ -5,7 +5,7 @@ import { cn, useMenu } from '@/shared/lib'
 import { type Place, placeOf } from '../lib/place'
 import type { Section } from '../model/route-data'
 import { useShellStore } from '../model/store'
-import { FilesIcon, HelpIcon, KnowledgeIcon, MapIcon, PanelIcon, ProfileIcon } from './icons'
+import { FilesIcon, HelpIcon, MapIcon, PanelIcon, ProfileIcon } from './icons'
 import { menuRow, menuSheet } from './menu-classes'
 
 const navRow =
@@ -50,7 +50,7 @@ interface NavAnchorProps extends ComponentProps<'a'> {
 }
 
 // Текущий раздел объявляет экран. Роутер отметил бы ссылку по адресу: «Карта», которая ведёт к списку проектов,
-// стала бы текущей на нём самом, «Помощь» — в Базе знаний.
+// стала бы текущей на нём самом.
 const NavLink = createLink(({ wide, label, icon, current = false, ...anchor }: NavAnchorProps) => (
   <a
     {...anchor}
@@ -164,18 +164,15 @@ export function AppSidebar({ section, project, map }: AppSidebarProps) {
             current={section === 'files'}
           />
         </li>
-        <li>
-          <NavLink
-            to="/learning"
-            wide={wide}
-            label="База знаний"
-            icon={<KnowledgeIcon />}
-            current={section === 'knowledge'}
-          />
-        </li>
       </ul>
       <div className="flex flex-col gap-1 mt-auto">
-        <NavLink to="/learning" wide={wide} label="Помощь" icon={<HelpIcon />} />
+        <NavLink
+          to="/learning"
+          wide={wide}
+          label="Помощь"
+          icon={<HelpIcon />}
+          current={section === 'help'}
+        />
         <ProfileMenu wide={wide} />
       </div>
     </nav>

@@ -37,6 +37,8 @@ describe('«Карта» и «Файлы»', () => {
 
     await findScreen('Проекты заказчиков')
     expect(hrefs()).toEqual(['/', '/'])
+    // Обе ведут на открытый экран, но он не их раздел.
+    expect(sections().queryAllByRole('link', { current: 'page' })).toEqual([])
 
     go('/projects/klinika')
     await findScreen('Карты проекта «Клиника»')
@@ -169,7 +171,7 @@ describe('левая панель', () => {
       name: 'Развернуть панель разделов',
       expanded: false,
     })
-    const names = ['Карта', 'Файлы', 'База знаний', 'Помощь']
+    const names = ['Карта', 'Файлы', 'Помощь']
     expect(
       sections()
         .getAllByRole('link')
@@ -196,14 +198,19 @@ describe('левая панель', () => {
     expect(sections().queryByText('Файлы')).not.toBeInTheDocument()
   })
 
-  it('«Помощь» ведёт в Базу знаний, но текущей там отмечена только она сама', async () => {
-    open('/learning')
-    await findScreen('База знаний')
+  it('«Помощь» открывает статьи и на их экране отмечена — только она', async () => {
+    const { user, router } = open('/')
+    await findScreen('Проекты заказчиков')
+    const help = sections().getByRole('link', { name: 'Помощь' })
+    expect(help).not.toHaveAttribute('aria-current')
 
-    expect(sections().getByRole('link', { name: 'Помощь' })).toHaveAttribute('href', '/learning')
+    await user.click(help)
+    await findScreen('База знаний')
+    expect(router.state.location.pathname).toBe('/learning')
     expect(sections().getAllByRole('link', { current: 'page' })).toEqual([
-      sections().getByRole('link', { name: 'База знаний' }),
+      sections().getByRole('link', { name: 'Помощь' }),
     ])
+    expect(sections().queryByRole('link', { name: 'База знаний' })).not.toBeInTheDocument()
   })
 })
 
