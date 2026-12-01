@@ -99,6 +99,30 @@
   --breakpoint-desktop: 1024px;
 }
 
+/* Цвета холста карты. Обычные переменные, а не @theme: холст — ленивый стиль со своими правилами, а из темы Tailwind
+ * оставляет только то, что нашёл в этом файле и в утилитах. */
+:root {
+  --map-paper: var(--color-map-paper);
+  --map-ink: var(--color-map-ink);
+  --map-note: var(--color-map-note);
+  --map-rule: var(--color-map-rule);
+  --map-lane-1: var(--color-map-lane-1);
+  --map-lane-2: var(--color-map-lane-2);
+  --map-lane-3: var(--color-map-lane-3);
+  --map-lane-4: var(--color-map-lane-4);
+  --map-lane-5: var(--color-map-lane-5);
+  --map-lane-6: var(--color-map-lane-6);
+  --map-barrier-mark: var(--color-map-barrier-mark);
+  --map-barrier-text: var(--color-map-barrier-text);
+  --map-zone: var(--color-map-zone);
+  --map-corridor: var(--color-map-corridor);
+  --map-control: var(--color-map-control);
+  --map-hover: var(--color-map-hover);
+  --map-press: var(--color-map-press);
+  --map-disabled: var(--color-map-disabled);
+  --map-shadow: var(--color-map-shadow);
+}
+
 @layer base {
   html,
   body,

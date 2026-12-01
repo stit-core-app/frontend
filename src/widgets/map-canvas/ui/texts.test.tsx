@@ -1,0 +1,197 @@
+import { render, screen, within } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import { need } from '../lib/access'
+import { buildModel, nodeOf } from '../lib/model'
+import { event, flow, lane, makeMap, point, touch, trigger } from '../testing'
+import {
+  ChannelText,
+  DelayText,
+  hasAnswers,
+  JointMark,
+  LineText,
+  NodeLabel,
+  Question,
+  ZoneText,
+} from './texts'
+
+const model = (parts: Record<string, unknown>) => buildModel(makeMap(parts))
+
+function draw(ui: ReactNode) {
+  const { container } = render(ui)
+  const { innerHTML: html, textContent: text } = container
+  return { html, text }
+}
+
+// Подпись первого узла карты.
+function label(node: Record<string, unknown>, strip: number | null = null) {
+  const built = model({ nodes: [node], channels: [{ id: 'mail', name: 'Почта' }] })
+  const id = need(built.ids[0])
+  return render(<NodeLabel node={nodeOf(built, id)} channels={built.channels} strip={strip} />)
+}
+
+describe('подпись узла', () => {
+  it('имя с номером, уточнение и источник сигнала; пустого блока нет', () => {
+    const { container } = label(
+      event('С1', 'a', { name: 'Звонок', note: 'С 8 до 20', source: 'АТС', code: '200' }),
+    )
+
+    expect(container.textContent).toBe('Звонок, С1С 8 до 20АТС, код 200')
+    expect(screen.getByText('С 8 до 20')).toHaveStyle({ maxWidth: '256px' })
+    expect(container.innerHTML).not.toContain('xpm-block')
+  })
+
+  it('у события в ряду вех имя — одной строкой, тексты под ним — своей ширины', () => {
+    label(event('С1', 'a', { name: 'Звонок', note: 'С 8 до 20' }), 448)
+
+    expect(screen.getByText('Звонок')).toHaveClass('xpm-name-line')
+    expect(screen.getByText('С 8 до 20')).toHaveStyle({ maxWidth: '448px' })
+  })
+
+  it('у узла дорожки имя переносится по строкам', () => {
+    label(point('1', 'a', { name: 'Запись' }))
+
+    expect(screen.getByText('Запись')).not.toHaveClass('xpm-name-line')
+  })
+
+  it('разделы блока: канал и вещь у пункта, пометка средства', () => {
+    label(
+      point('1', 'a', {
+        in: [{ text: 'Талон', nature: 'вещь', channel: 'mail' }, 'Паспорт'],
+        means: [
+          { text: 'Запись', status: 'есть' },
+          { text: 'Чат', status: 'строим' },
+        ],
+      }),
+    )
+
+    expect(screen.getByText('Вход')).toHaveClass('xpm-section-title')
+    expect(screen.getByText('Талон')).toHaveTextContent('Почта: Талонвещь')
+    expect(screen.getByText('Паспорт')).toHaveTextContent(/^Паспорт$/)
+    expect(screen.getByText('есть')).toHaveAttribute('data-status', 'есть')
+    expect(screen.getByText('строим')).toHaveAttribute('data-status', 'строим')
+  })
+
+  it('барьер — с основанием и средствами снятия; одинаковые пункты видны все', () => {
+    label(
+      point('1', 'a', {
+        barriers: [
+          { text: 'Долго ждать', basis: 'гипотеза', remedies: ['Запись', 'Запись'] },
+          { text: 'Далеко' },
+        ],
+      }),
+    )
+
+    expect(screen.getByText('Долго ждать')).toHaveClass('xpm-barrier')
+    expect(screen.getByText('Долго ждать')).toHaveTextContent('Долго ждать(гипотеза)ЗаписьЗапись')
+    expect(screen.getByText('Далеко')).toHaveTextContent(/^Далеко$/)
+  })
+
+  it('таблица решений точки — с заголовками и вердиктом', () => {
+    const rows = [
+      { cells: ['Да'], verdict: 'Записать' },
+      { cells: ['Нет'], verdict: 'Отказать' },
+    ]
+    label(point('1', 'a', { table: { columns: ['Есть время'], rows } }))
+    const table = screen.getByRole('table')
+    const texts = (role: string) =>
+      within(table)
+        .getAllByRole(role)
+        .map(({ textContent }) => textContent)
+
+    expect(texts('columnheader')).toEqual(['Есть время', 'Вердикт'])
+    expect(texts('row')).toEqual(['Есть времяВердикт', 'ДаЗаписать', 'НетОтказать'])
+    expect(table).toHaveClass('xpm-table')
+    expect(table).toHaveStyle({ gridTemplateColumns: 'repeat(2, minmax(min-content, auto))' })
+  })
+})
+
+describe('вопрос триггера', () => {
+  const table = { columns: ['Что', 'Кто'], rows: [{ cells: ['Анализы', 'Врач'], to: '1' }] }
+
+  it('таблица решений стоит рядом с именем', () => {
+    const { container } = label(trigger('Т1', 'a', { name: 'Что нужно', table }))
+
+    expect(container.textContent).toBe('Что нужно, Т1ЧтоКтоАнализыВрач')
+    expect(container.innerHTML).toContain('xpm-question')
+    expect(screen.getByRole('table')).toHaveClass('xpm-answers')
+    expect(screen.getByRole('table')).toHaveStyle({ gridTemplateColumns: 'repeat(2, max-content)' })
+  })
+
+  it('без таблицы вопроса нет — обычная подпись', () => {
+    const built = model({ nodes: [trigger('Т1'), trigger('Т2', 'a', { table }), point('1')] })
+    render(<Question node={nodeOf(built, 'Т1')} />)
+
+    expect(built.ids.filter((id) => hasAnswers(nodeOf(built, id)))).toEqual(['Т2'])
+    expect(screen.getByRole('table')).toHaveStyle({ gridTemplateColumns: 'repeat(1, max-content)' })
+  })
+})
+
+describe('участники совместной точки', () => {
+  // Значок человека рисует круг, значок машины — прямоугольник.
+  function mark(node: Record<string, unknown>) {
+    const built = model({ lanes: [lane('a', { form: 'машина' })], nodes: [node] })
+    const { html, text } = draw(<JointMark node={nodeOf(built, '1')} model={built} />)
+    return { text, icons: html.match(/<(?:circle|rect)/g) }
+  }
+
+  it('значок и имя у каждого; без указания формы участник — человек', () => {
+    const joint = ['Опекун', { name: 'Бот', form: 'машина' }]
+
+    expect(mark(point('1', 'a', { joint }))).toEqual({
+      text: '+ Опекун, Бот',
+      icons: ['<circle', '<rect'],
+    })
+  })
+
+  it('имён нет — значок своей дорожки', () => {
+    expect(mark(point('1'))).toEqual({ text: '', icons: ['<rect'] })
+  })
+})
+
+describe('подписи линий и зон', () => {
+  const built = model({
+    nodes: [trigger('Т1'), point('1'), point('2', 'b')],
+    links: [
+      flow('Т1', '1', { label: 'да' }),
+      touch('Т1', '2', { label: 'спросить', channel: 'mail', delay: { time: 'сутки' } }),
+      touch('1', '2', { channel: 'нет', delay: { time: 'час', reason: 'Очередь' } }),
+    ],
+    channels: [{ id: 'mail', name: 'Почта' }],
+  })
+  const wire = (index: number) => need(built.wires[index])
+
+  it('ветка триггера — курсивом, остальные линии — обычным текстом', () => {
+    render(<LineText wire={wire(0)} model={built} />)
+    render(<LineText wire={wire(1)} model={built} />)
+
+    expect(screen.getByText('да')).toHaveClass('xpm-branch')
+    expect(screen.getByText('спросить')).toHaveClass('xpm-line-text')
+  })
+
+  it('канал — именем, а неизвестный — своим id', () => {
+    render(<ChannelText wire={wire(1)} channels={built.channels} />)
+    render(<ChannelText wire={wire(2)} channels={built.channels} />)
+
+    expect(screen.getByText('Почта')).toBeInTheDocument()
+    expect(screen.getByText('нет')).toBeInTheDocument()
+  })
+
+  it('у задержки причина стоит под временем, если она есть', () => {
+    expect(draw(<DelayText wire={wire(1)} />).html).toBe(
+      '<div class="xpm-delay"><div>сутки</div></div>',
+    )
+    expect(draw(<DelayText wire={wire(2)} />).text).toBe('часОчередь')
+    expect(screen.getByText('Очередь')).toHaveClass('xpm-dim')
+  })
+
+  it('зона названа по виду; заметка — если есть', () => {
+    const ends = { from: '1', to: '1' }
+    const gray = { id: 'z1', kind: 'серая зона' as const, note: 'Не знаем, кто звонит', ...ends }
+    const blank = { id: 'z2', kind: 'белое пятно' as const, ...ends }
+    const { html, text } = draw(<ZoneText zone={gray} width={384} />)
+
+    expect(text).toBe('Серая зонаНе знаем, кто звонит')
+    expect(html).toContain('max-width: 384px')
+    expect(draw(<ZoneText zone={blank} width={256} />).text).toBe('Белое пятно')
+  })
+})

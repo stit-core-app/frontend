@@ -1,0 +1,569 @@
+/* Холст карты процесса-опыта. Размеры знаков и текстов — в пикселях на 100 %: окно меняет масштаб карты целиком.
+ * Цвета — роли --map-* слоя токенов, шрифт — страницы. */
+
+.xpm-map {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  background: var(--map-paper);
+  color: var(--map-ink);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* Окно и лист */
+
+.xpm-window {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  /* знак в фокусе не уходит под панель вида */
+  scroll-padding: 24px 24px 80px;
+  scrollbar-color: var(--map-control) transparent;
+  cursor: grab;
+  user-select: none;
+}
+
+.xpm-window:focus-visible {
+  outline: 3px solid var(--map-ink);
+  outline-offset: -3px;
+}
+
+.xpm-window button {
+  cursor: pointer;
+}
+
+.xpm-window[data-panning],
+.xpm-window[data-panning] button {
+  cursor: grabbing;
+}
+
+.xpm-sizer {
+  position: relative;
+  overflow: hidden;
+}
+
+.xpm-stage {
+  position: absolute;
+  transform-origin: 0 0;
+}
+
+.xpm-band {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  border-top: 1px solid var(--map-rule);
+}
+
+.xpm-lines {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* Скрытый слой замера: тексты лежат в нём на 100 %, каждый сам по себе */
+
+.xpm-measure {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+.xpm-measure > div {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+}
+
+/* Линии, зоны и коридоры: единица — d */
+
+.xpm-line {
+  fill: none;
+  stroke: var(--map-ink);
+  stroke-width: 0.12;
+  stroke-linejoin: round;
+}
+
+.xpm-dots {
+  stroke-dasharray: 0 0.5;
+  stroke-linecap: round;
+}
+
+.xpm-arrow {
+  fill: var(--map-ink);
+}
+
+.xpm-gray-zone {
+  fill: var(--map-zone);
+}
+
+.xpm-unknown-zone {
+  fill: var(--map-paper);
+  stroke: var(--map-note);
+  stroke-width: 0.12;
+  stroke-dasharray: 0.7 0.5;
+}
+
+.xpm-corridor {
+  fill: var(--map-corridor);
+}
+
+/* Знаки */
+
+.xpm-solid {
+  fill: var(--map-ink);
+}
+
+.xpm-hollow {
+  fill: var(--map-paper);
+  stroke: var(--map-ink);
+  stroke-width: 0.12;
+}
+
+.xpm-ring {
+  fill: none;
+  stroke: var(--map-ink);
+  stroke-width: 0.06;
+}
+
+.xpm-node {
+  position: absolute;
+  display: flex;
+  align-items: flex-start;
+  border-radius: 4px;
+}
+
+.xpm-node:has(> .xpm-sign:hover) {
+  outline: calc(1px / var(--map-z, 1)) solid var(--map-note);
+  outline-offset: calc(4px / var(--map-z, 1));
+}
+
+.xpm-node:has(> .xpm-sign[aria-pressed="true"]) {
+  outline: calc(2px / var(--map-z, 1)) solid var(--map-ink);
+  outline-offset: calc(4px / var(--map-z, 1));
+}
+
+.xpm-sign {
+  position: relative;
+  flex: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+}
+
+.xpm-sign svg {
+  display: block;
+  overflow: visible;
+}
+
+/* зона нажатия — не меньше 24 px на экране при любом масштабе */
+.xpm-sign::after,
+.xpm-role::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, calc(24px / var(--map-z, 1)));
+  height: max(100%, calc(24px / var(--map-z, 1)));
+  transform: translate(-50%, -50%);
+  content: "";
+}
+
+.xpm-sign:focus-visible,
+.xpm-role:focus-visible {
+  outline: calc(2px / var(--map-z, 1)) solid var(--map-ink);
+  outline-offset: calc(4px / var(--map-z, 1));
+}
+
+/* Подпись узла и блок под ней */
+
+.xpm-label {
+  width: max-content;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.xpm-name {
+  max-width: 256px;
+  font-size: 19.2px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.xpm-name-line {
+  max-width: none;
+  white-space: nowrap;
+}
+
+.xpm-dim {
+  color: var(--map-note);
+}
+
+.xpm-id {
+  color: var(--map-note);
+  font-weight: 400;
+}
+
+.xpm-question {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  width: max-content;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.xpm-question > .xpm-name {
+  width: 147.2px;
+}
+
+.xpm-answers {
+  display: grid;
+  column-gap: 16px;
+  margin-top: -8px;
+}
+
+.xpm-answers :is(thead, tbody, tr),
+.xpm-table :is(thead, tbody, tr) {
+  display: contents;
+}
+
+.xpm-answers :is(th, td) {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  box-sizing: border-box;
+  padding: 0;
+  border-bottom: 1px solid var(--map-rule);
+  white-space: nowrap;
+}
+
+.xpm-table {
+  display: grid;
+  column-gap: 16px;
+}
+
+.xpm-table :is(th, td) {
+  padding: 4px 0;
+  border-bottom: 1px solid var(--map-rule);
+}
+
+.xpm-answers th,
+.xpm-table th {
+  font-weight: 700;
+  text-align: left;
+}
+
+.xpm-block {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: max-content;
+  margin-top: 8px;
+}
+
+.xpm-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.xpm-section-title {
+  color: var(--map-note);
+  font-weight: 600;
+}
+
+.xpm-item {
+  padding-left: 0.5em;
+  text-indent: -0.5em;
+}
+
+.xpm-mark {
+  margin-left: 0.3em;
+  color: var(--map-note);
+}
+
+.xpm-tag {
+  display: inline-block;
+  margin-left: 0.3em;
+  padding: 0 4px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-indent: 0;
+  white-space: nowrap;
+}
+
+.xpm-tag[data-status="есть"] {
+  border-color: var(--map-ink);
+  background: var(--map-ink);
+  color: var(--map-paper);
+}
+
+.xpm-tag[data-status="строим"] {
+  border-color: var(--map-ink);
+}
+
+.xpm-tag[data-status="кандидат"] {
+  padding: 0;
+  color: var(--map-note);
+}
+
+.xpm-barrier {
+  position: relative;
+  padding-left: 16px;
+  color: var(--map-barrier-text);
+}
+
+.xpm-barrier::before {
+  position: absolute;
+  top: 8px;
+  left: 0;
+  width: 8px;
+  height: 8px;
+  background: var(--map-barrier-mark);
+  content: "";
+}
+
+.xpm-remedy {
+  margin-top: 4px;
+  padding-left: 1.25em;
+  color: var(--map-ink);
+  text-indent: -1.25em;
+}
+
+.xpm-remedy::before {
+  display: inline-block;
+  width: 1.25em;
+  text-indent: 0;
+  content: "→" / "";
+}
+
+/* Подписи карты */
+
+.xpm-text {
+  position: absolute;
+  line-height: 0;
+}
+
+.xpm-line-text {
+  display: inline-block;
+  font-size: 16px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.xpm-branch {
+  display: inline-block;
+  padding: 0 8px;
+  font-size: 14.4px;
+  font-style: italic;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.xpm-stage-name,
+.xpm-row-name {
+  display: inline-block;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.xpm-stage-name {
+  font-size: 35.2px;
+}
+
+.xpm-row-name {
+  color: var(--map-note);
+  font-size: 12.8px;
+}
+
+.xpm-joint {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  width: max-content;
+  font-size: 16px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.xpm-zone-text {
+  display: flex;
+  flex-direction: column;
+  width: max-content;
+  color: var(--map-note);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.xpm-zone-title {
+  color: var(--map-ink);
+  font-weight: 600;
+}
+
+.xpm-delay {
+  width: 256px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.xpm-unknown {
+  display: inline-block;
+  color: var(--map-note);
+  font-size: 64px;
+  line-height: 1.25;
+}
+
+.xpm-icon {
+  flex: none;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Столбец имён дорожек — часть карты: двигается и меняет масштаб вместе с ней */
+
+.xpm-lane {
+  position: absolute;
+  left: 0;
+  width: 180px;
+  box-sizing: border-box;
+  padding: 8px 12px 8px 16px;
+  border-top: 1px solid var(--map-rule);
+  border-right: 1px solid var(--map-rule);
+}
+
+.xpm-role {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: -4px -8px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+}
+
+.xpm-role > .xpm-icon {
+  margin-top: 2px;
+}
+
+.xpm-role:hover {
+  background: color-mix(in srgb, currentcolor 10%, transparent);
+}
+
+.xpm-role[aria-pressed="true"] {
+  box-shadow: 0 0 0 calc(2px / var(--map-z, 1)) currentcolor;
+}
+
+.xpm-external {
+  display: block;
+  padding-left: 24px;
+  color: var(--map-note);
+  font-size: 12px;
+  line-height: 20px;
+}
+
+/* Панель вида и сообщения */
+
+.xpm-dock {
+  position: absolute;
+  right: 0;
+  bottom: 16px;
+  left: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.xpm-toolbar {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--map-control);
+  border-radius: 8px;
+  background: var(--map-paper);
+  box-shadow: 0 4px 0 0 var(--map-shadow);
+  pointer-events: auto;
+}
+
+.xpm-tool {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.xpm-tool:hover {
+  background: var(--map-hover);
+}
+
+.xpm-tool:active {
+  background: var(--map-press);
+}
+
+.xpm-tool[aria-disabled="true"] {
+  background: transparent;
+  color: var(--map-disabled);
+  cursor: default;
+}
+
+.xpm-tool:focus-visible {
+  outline: 2px solid var(--map-ink);
+  outline-offset: 2px;
+}
+
+.xpm-scale {
+  min-width: 56px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.xpm-message {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  width: max-content;
+  max-width: min(480px, calc(100% - 32px));
+  box-sizing: border-box;
+  padding: 8px 16px;
+  border: 1px solid var(--map-control);
+  border-radius: 8px;
+  background: var(--map-paper);
+  transform: translateX(-50%);
+  /* карта под сообщением двигается и масштабируется */
+  pointer-events: none;
+}

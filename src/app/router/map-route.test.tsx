@@ -1,0 +1,350 @@
+import { act, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { renderApp, setupSmallMap } from '@/app/testing'
+import {
+  db,
+  expectNoA11yViolations,
+  HttpResponse,
+  http,
+  server,
+  setScenario,
+  setupMockApi,
+} from '@/shared/lib/testing'
+
+setupMockApi('authenticated')
+
+const CLINIC = '/projects/klinika/maps/zapis-k-vrachu'
+const API = '/api/v1/projects/:project/maps/:map'
+
+const heading = (name: string) => screen.findByRole('heading', { level: 1, name })
+
+describe('учебная карта', () => {
+  // Большая карта раскладывается и ищется по ролям долго: ожидание и предел теста — с запасом.
+  it('открывается внутри оболочки: холст, знаки и панель вида', { timeout: 20_000 }, async () => {
+    const { container } = renderApp(CLINIC)
+
+    const canvas = await screen.findByRole(
+      'region',
+      { name: 'Запись к врачу' },
+      { timeout: 10_000 },
+    )
+    expect(await heading('Карта «Запись к врачу»')).toBeInTheDocument()
+    expect(screen.getByRole('main')).toContainElement(canvas)
+    expect(screen.getByRole('navigation', { name: 'Разделы' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Вся карта' })).toBeInTheDocument()
+    expect(within(canvas).getAllByRole('button', { name: /, 1$/ })).toHaveLength(1)
+    await expectNoA11yViolations(container)
+  })
+})
+
+describe('страница карты', () => {
+  setupSmallMap()
+
+  it('гость уходит на вход', async () => {
+    setScenario('populated')
+
+    const { router } = renderApp(CLINIC)
+
+    expect(await heading('Вход')).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/login')
+  })
+
+  it('имя карты — из списка карт проекта, как в шапке, а не из её содержимого', async () => {
+    db.map.update({ where: { slug: { equals: 'zapis-k-vrachu' } }, data: { name: 'Путь к врачу' } })
+
+    renderApp(CLINIC)
+
+    expect(await screen.findByRole('region', { name: 'Путь к врачу' })).toBeInTheDocument()
+    expect(await heading('Карта «Путь к врачу»')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Карта: Путь к врачу/ })).toBeInTheDocument()
+  })
+
+  it('содержимое спрашивает по адресу: карту своего проекта', async () => {
+    const asked: string[] = []
+    server.use(
+      http.get(API, ({ request }) => {
+        asked.push(new URL(request.url).pathname)
+      }),
+    )
+
+    renderApp('/projects/stit-core/maps/kak-rabotat')
+
+    expect(
+      await screen.findByRole('region', { name: 'Как работать со stit-core' }),
+    ).toBeInTheDocument()
+    expect(asked).toEqual(['/api/v1/projects/stit-core/maps/kak-rabotat'])
+  })
+
+  it('пока карта грузится, говорит об этом', async () => {
+    const reply = Promise.withResolvers<void>()
+    server.use(http.get(API, () => reply.promise.then(() => undefined)))
+
+    renderApp(`${CLINIC}/elements/point-1`)
+    expect(await screen.findByText('Карта открывается')).toHaveAttribute('role', 'status')
+    expect(await heading('Карта «Запись к врачу»')).toBeInTheDocument()
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
+
+    reply.resolve()
+    expect(await screen.findByRole('region', { name: 'Запись к врачу' })).toBeInTheDocument()
+    expect(screen.queryByText('Карта открывается')).not.toBeInTheDocument()
+    expect(await screen.findByRole('complementary', { name: 'Элемент карты' })).toBeInTheDocument()
+  })
+
+  it('новая карта без узлов — дорожки и что делать дальше', async () => {
+    const { container } = renderApp('/projects/klinika/maps/zabor-biomateriala')
+
+    const canvas = await screen.findByRole('region', { name: 'Забор биоматериала' })
+    expect(within(canvas).getByRole('button', { name: 'Участник' })).toBeInTheDocument()
+    expect(screen.getByText(/^Здесь появится карта процесса\./)).toBeInTheDocument()
+    await expectNoA11yViolations(container)
+  })
+
+  it('карта есть в списке, а содержимого нет — «Карта не найдена», без «Повторить»', async () => {
+    server.use(http.get(API, () => new HttpResponse(null, { status: 404 })))
+    const { container } = renderApp(`${CLINIC}/elements/point-1`)
+
+    expect(await heading('Карта не найдена')).toBeInTheDocument()
+    expect(
+      screen.getByText('Возможно, в адресе опечатка или карты нет в этом проекте'),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Повторить' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Разделы' })).toBeInTheDocument()
+    await expectNoA11yViolations(container)
+  })
+
+  it.each([
+    ['сервер ответил кодом 500', () => new HttpResponse(null, { status: 500 })],
+    [
+      'данные карты не подходят под её схему',
+      () => HttpResponse.json({ project: 'klinika', slug: 'zapis-k-vrachu', content: { xpm: 3 } }),
+    ],
+    ['нет связи с сервером', () => HttpResponse.error()],
+  ])('не открылась: %s — причина и «Повторить»', async (reason, respond) => {
+    const user = userEvent.setup()
+    server.use(http.get(API, respond, { once: true }))
+    const { container } = renderApp(CLINIC)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      `Кабинет не открыл карту: ${reason}. Проект и его карты на месте`,
+    )
+    expect(await heading('Карта «Запись к врачу»')).toBeInTheDocument()
+    await expectNoA11yViolations(container)
+
+    await user.click(screen.getByRole('button', { name: 'Повторить' }))
+    expect(await screen.findByRole('region', { name: 'Запись к врачу' })).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('сеанс кончился, пока карта открывалась, — сказано войти заново, после входа карта открыта', async () => {
+    const user = userEvent.setup()
+    server.use(
+      http.get(
+        API,
+        () => {
+          db.session.deleteMany({ where: {} })
+          return new HttpResponse(null, { status: 401 })
+        },
+        { once: true },
+      ),
+    )
+    const { router } = renderApp(CLINIC)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Сеанс закончился')
+    await user.click(screen.getByRole('button', { name: 'Войти' }))
+    await user.type(await screen.findByLabelText('Логин'), 'analitik')
+    await user.type(screen.getByLabelText('Пароль'), 'password123')
+    await user.click(screen.getByRole('button', { name: 'Войти' }))
+
+    expect(await screen.findByRole('region', { name: 'Запись к врачу' })).toBeInTheDocument()
+    expect(router.state.location.href).toBe(CLINIC)
+  })
+
+  it.each([500, 401])(
+    'карта на экране остаётся, когда обновить её не вышло: %i',
+    async (status) => {
+      const { queryClient } = renderApp(CLINIC)
+      const canvas = await screen.findByRole('region', { name: 'Запись к врачу' })
+      server.use(http.get(API, () => new HttpResponse(null, { status })))
+
+      await queryClient.refetchQueries({ queryKey: ['xpm-map'] })
+
+      await waitFor(() =>
+        expect(queryClient.getQueryState(['xpm-map', 'klinika', 'zapis-k-vrachu'])?.status).toBe(
+          'error',
+        ),
+      )
+      expect(screen.getByRole('region', { name: 'Запись к врачу' })).toBe(canvas)
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    },
+  )
+})
+
+const POINT = 'Выбор, 1'
+const LANE = 'Пациент'
+
+const scale = () =>
+  within(screen.getByRole('group', { name: 'Движение по карте' })).getByRole('status')
+
+describe('выбор на карте и адрес', () => {
+  setupSmallMap()
+
+  async function open(path: string) {
+    const user = userEvent.setup()
+    const { router } = renderApp(path)
+    const canvas = await screen.findByRole('region', { name: 'Запись к врачу' })
+    const inside = within(canvas)
+    return {
+      ...{ user, router, canvas },
+      sign: (name: string) => inside.getByRole('button', { name }),
+      // Кнопка без aria-label названа своим текстом.
+      selected: () =>
+        inside
+          .queryAllByRole('button', { pressed: true })
+          .map((button) => button.getAttribute('aria-label') ?? button.textContent),
+      path: () => decodeURI(router.state.location.pathname),
+      back: () => act(() => router.history.back()),
+      forward: () => act(() => router.history.forward()),
+    }
+  }
+
+  it.each([
+    [POINT, 'point-1'],
+    ['Есть время?, Т-1', 'trigger-Т-1'],
+    ['Симптомы, С1', 'event-С1'],
+    [LANE, 'lane-1'],
+  ])('%s: нажатие ведёт на elements/%s', async (name, element) => {
+    const { user, sign, selected, path } = await open(CLINIC)
+    expect(selected()).toEqual([])
+
+    await user.click(sign(name))
+    await waitFor(() => expect(selected()).toEqual([name]))
+    expect(path()).toBe(`${CLINIC}/elements/${element}`)
+    expect(screen.getByRole('complementary', { name: 'Элемент карты' })).toBeInTheDocument()
+  })
+
+  it.each([
+    ['point-1', POINT],
+    ['trigger-Т-1', 'Есть время?, Т-1'],
+    ['event-С1', 'Симптомы, С1'],
+    ['lane-1', LANE],
+  ])('прямая ссылка на elements/%s: выбрано «%s», панель открыта', async (element, name) => {
+    const { selected, path } = await open(`${CLINIC}/elements/${element}`)
+
+    expect(selected()).toEqual([name])
+    expect(path()).toBe(`${CLINIC}/elements/${element}`)
+    expect(screen.getByRole('complementary', { name: 'Элемент карты' })).toBeInTheDocument()
+  })
+
+  it.each(['point-2', 'event-1', 'lane-', 'node-1', 'tochka-1', '1'])(
+    'elements/%s на карте нет: она открыта, ничего не выбрано; пустое место ведёт на адрес карты',
+    async (element) => {
+      const { user, canvas, selected, path } = await open(`${CLINIC}/elements/${element}`)
+      expect(selected()).toEqual([])
+
+      await user.click(canvas)
+      await waitFor(() => expect(path()).toBe(CLINIC))
+    },
+  )
+
+  it('Esc и пустое место снимают выбор и ведут на адрес карты', async () => {
+    const { user, canvas, sign, selected, path } = await open(CLINIC)
+
+    await user.click(sign(POINT))
+    await waitFor(() => expect(selected()).toEqual([POINT]))
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(selected()).toEqual([]))
+    expect(path()).toBe(CLINIC)
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
+
+    await user.click(sign(LANE))
+    await waitFor(() => expect(selected()).toEqual([LANE]))
+    await user.click(canvas)
+    await waitFor(() => expect(selected()).toEqual([]))
+    expect(path()).toBe(CLINIC)
+  })
+
+  it('«Назад» и «Вперёд» ведут по выбранному', async () => {
+    const { user, sign, selected, path, back, forward } = await open(CLINIC)
+    await user.click(sign(POINT))
+    await waitFor(() => expect(selected()).toEqual([POINT]))
+    await user.click(sign(LANE))
+    await waitFor(() => expect(selected()).toEqual([LANE]))
+
+    back()
+    await waitFor(() => expect(selected()).toEqual([POINT]))
+    expect(path()).toBe(`${CLINIC}/elements/point-1`)
+
+    back()
+    await waitFor(() => expect(selected()).toEqual([]))
+    expect(path()).toBe(CLINIC)
+
+    forward()
+    await waitFor(() => expect(selected()).toEqual([POINT]))
+    expect(path()).toBe(`${CLINIC}/elements/point-1`)
+  })
+
+  it('холст один и тот же: масштаб не сбивают выбор, его снятие и «Назад»', async () => {
+    const { user, canvas, sign, selected, back } = await open(CLINIC)
+    const point = sign(POINT)
+    await user.click(screen.getByRole('button', { name: 'Приблизить' }))
+    expect(scale()).toHaveTextContent('100 %')
+
+    const same = () => {
+      expect(screen.getByRole('region', { name: 'Запись к врачу' })).toBe(canvas)
+      expect(sign(POINT)).toBe(point)
+      expect(scale()).toHaveTextContent('100 %')
+    }
+    await user.click(point)
+    await waitFor(() => expect(selected()).toEqual([POINT]))
+    same()
+
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(selected()).toEqual([]))
+    same()
+
+    back()
+    await waitFor(() => expect(selected()).toEqual([POINT]))
+    same()
+  })
+
+  it('у другой карты свой холст, даже если её уже открывали: масштаб прежней ей не достаётся', async () => {
+    const { user, router } = await open(CLINIC)
+    const go = async (path: string, name: string) => {
+      act(() => router.history.push(path))
+      return screen.findByRole('region', { name })
+    }
+    await go('/projects/klinika/maps/zabor-biomateriala', 'Забор биоматериала')
+    const canvas = await go(CLINIC, 'Запись к врачу')
+    await user.click(screen.getByRole('button', { name: 'Приблизить' }))
+    expect(scale()).toHaveTextContent('100 %')
+
+    const other = await go('/projects/klinika/maps/zabor-biomateriala', 'Забор биоматериала')
+    expect(other).not.toBe(canvas)
+    expect(scale()).toHaveTextContent('75 %')
+  })
+
+  it('повторное нажатие и снятие без выбора адрес не трогают: ни записи в истории, ни запроса', async () => {
+    let asked = 0
+    server.use(
+      http.get('/api/v1/projects/:project', () => {
+        asked += 1
+      }),
+    )
+    const { user, router, canvas, sign, selected } = await open(CLINIC)
+    const loads = vi.fn()
+    router.subscribe('onBeforeLoad', loads)
+
+    await user.click(canvas)
+    expect(router.history.length).toBe(1)
+    expect(loads).not.toHaveBeenCalled()
+
+    await user.click(sign(POINT))
+    await waitFor(() => expect(selected()).toEqual([POINT]))
+    await user.click(sign(POINT))
+    expect(selected()).toEqual([POINT])
+    expect(router.history.length).toBe(2)
+    expect(loads).toHaveBeenCalledOnce()
+    expect(asked).toBe(1)
+  })
+})

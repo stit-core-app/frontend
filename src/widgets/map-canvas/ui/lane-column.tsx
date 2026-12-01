@@ -1,0 +1,48 @@
+import { nth } from '../lib/access'
+import { UNIT } from '../lib/geometry'
+import type { MapLayout } from '../lib/layout'
+import type { Model } from '../lib/model'
+import type { MapSelection, Select } from '../model/selection'
+import { Icon } from './icon'
+import { laneTone } from './map-sheet'
+
+interface LaneColumnProps {
+  lanes: Model['lanes']
+  places: MapLayout['lanes']
+  selected: MapSelection | null
+  onSelect: Select
+}
+
+// Имена дорожек слева на карте.
+export function LaneColumn({ lanes, places, selected, onSelect }: LaneColumnProps) {
+  return (
+    <ul aria-label="Дорожки">
+      {lanes.map(({ id, name, form, external }, index) => {
+        const { top, bottom } = nth(places, index)
+        return (
+          <li
+            key={id}
+            className="xpm-lane"
+            style={{
+              top: top * UNIT,
+              height: (bottom - top) * UNIT,
+              background: laneTone(index),
+            }}
+          >
+            <button
+              type="button"
+              className="xpm-role"
+              aria-roledescription="дорожка"
+              aria-pressed={selected?.kind === 'lane' && selected.id === id}
+              onClick={() => onSelect({ kind: 'lane', id })}
+            >
+              <Icon form={form} size={16} />
+              {name}
+            </button>
+            {external && <span className="xpm-external">внешний</span>}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}

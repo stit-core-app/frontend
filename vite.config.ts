@@ -67,6 +67,9 @@ export default defineConfig(({ command, mode }) => {
                 test: /node_modules[\\/]@tanstack[\\/](?:react-router|router-core|history)/,
               },
               { name: 'query', test: /node_modules[\\/]@tanstack[\\/](?:react-query|query-core)/ },
+              // Код, который нужен и сразу, и ленивому экрану, сборщик выносит в отдельный чанк и называет его по
+              // одному из модулей — такого имени бюджет не знает. Здесь он весь в одном чанке с именем из бюджета.
+              { name: 'preload-helper', tags: ['$initial'], minShareCount: 2 },
             ],
           },
         },

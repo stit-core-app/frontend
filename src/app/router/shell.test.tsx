@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { renderApp } from '@/app/testing'
+import { renderApp, setupSmallMap } from '@/app/testing'
 import { type SaveStatus, useSaveStatus } from '@/entities/save-status'
 import {
   db,
@@ -13,6 +13,7 @@ import {
 } from '@/shared/lib/testing'
 
 setupMockApi('authenticated')
+setupSmallMap()
 
 const MAP = '/projects/klinika/maps/zapis-k-vrachu'
 
@@ -248,26 +249,27 @@ describe('выход', () => {
 describe('карта и панель элемента', () => {
   it('элемент открывает панель рядом с картой, а сама карта не размонтируется', async () => {
     const { user, go, container } = open(MAP)
-    await findScreen('Карта «Запись к врачу»')
-    const canvas = screen.getByText('Холста карты пока нет')
+    const findCanvas = () => screen.findByRole('region', { name: 'Запись к врачу' })
+    const canvas = await findCanvas()
+    expect(screen.getByRole('main')).toContainElement(canvas)
     expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
 
-    go(`${MAP}/elements/tochka-3`)
+    go(`${MAP}/elements/point-3`)
     const panel = await screen.findByRole('complementary', { name: 'Элемент карты' })
-    expect(within(panel).getByRole('heading', { name: 'tochka-3' })).toBeVisible()
+    expect(within(panel).getByRole('heading', { name: 'point-3' })).toBeVisible()
     expect(screen.getByRole('main')).not.toContainElement(panel)
-    expect(screen.getByText('Холста карты пока нет')).toBe(canvas)
+    expect(await findCanvas()).toBe(canvas)
     await expectNoA11yViolations(container)
 
     await user.click(screen.getByRole('button', { name: 'Скрыть панель' }))
-    expect(screen.getByRole('button', { name: 'Показать панель: tochka-3' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Показать панель: point-3' })).toBeInTheDocument()
 
-    go(`${MAP}/elements/tochka-4`)
-    expect(await screen.findByRole('heading', { name: 'tochka-4' })).toBeVisible()
-    expect(screen.getByText('Холста карты пока нет')).toBe(canvas)
+    go(`${MAP}/elements/point-4`)
+    expect(await screen.findByRole('heading', { name: 'point-4' })).toBeVisible()
+    expect(await findCanvas()).toBe(canvas)
 
     go(MAP)
     await waitFor(() => expect(screen.queryByRole('complementary')).not.toBeInTheDocument())
-    expect(screen.getByText('Холста карты пока нет')).toBe(canvas)
+    expect(await findCanvas()).toBe(canvas)
   })
 })

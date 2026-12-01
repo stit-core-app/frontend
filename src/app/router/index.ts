@@ -7,7 +7,9 @@ export const router = createRouter({
   context: { queryClient },
   defaultPreload: 'intent',
   defaultPreloadStaleTime: 0,
-  scrollRestoration: true,
+  // Своё место полотно держит само: роутер по «Назад» вернул бы окну карты прокрутку, но не масштаб, — карта прыгнула бы.
+  scrollRestoration: (): boolean =>
+    !router.state.matches.some((match) => match.staticData.canvas === true),
 })
 
 declare module '@tanstack/react-router' {

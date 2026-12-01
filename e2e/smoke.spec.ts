@@ -81,9 +81,9 @@ test('раскладка: рамка во всё окно без прокрут�
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await api.scenario('authenticated')
-  await page.goto(`${MAP}/elements/tochka-3`)
+  await page.goto(`${MAP}/elements/point-3`)
   const panel = page.getByRole('complementary', { name: 'Элемент карты' })
-  await expect(panel.getByRole('heading', { name: 'tochka-3' })).toBeVisible()
+  await expect(panel.getByRole('heading', { name: 'point-3' })).toBeVisible()
 
   expect(await page.getByRole('banner').boundingBox()).toEqual({
     x: 0,
@@ -100,6 +100,8 @@ test('раскладка: рамка во всё окно без прокрут�
     width: 1391,
     height: 851,
   })
+  const canvas = page.getByRole('region', { name: 'Запись к врачу' })
+  expect(await canvas.boundingBox()).toEqual(await page.getByRole('main').boundingBox())
   expect(await panel.locator('> div').boundingBox()).toEqual({
     x: 1080,
     y: 49,
@@ -111,7 +113,7 @@ test('раскладка: рамка во всё окно без прокрут�
   const place = await toggle.boundingBox()
   expect(place).toMatchObject({ x: 1384, width: 32, height: 32 })
   await toggle.click()
-  await expect(panel.getByRole('button', { name: 'Показать панель: tochka-3' })).toBeVisible()
+  await expect(panel.getByRole('button', { name: 'Показать панель: point-3' })).toBeVisible()
   expect(await toggle.boundingBox()).toEqual(place)
 
   await page.getByRole('button', { name: 'Развернуть панель разделов' }).click()
@@ -224,7 +226,7 @@ const PAGES = [
   ['authenticated', '/learning', 'База знаний'],
   ['authenticated', '/projects/klinika', 'Карты проекта «Клиника»'],
   ['authenticated', MAP, 'Карта «Запись к врачу»'],
-  ['authenticated', `${MAP}/elements/tochka-3`, 'Карта «Запись к врачу»'],
+  ['authenticated', `${MAP}/elements/point-3`, 'Карта «Запись к врачу»'],
   ['authenticated', `${MAP}/changes`, 'Неразобранные правки'],
   ['authenticated', `${MAP}/files`, 'Файлы карты «Запись к врачу»'],
   ['authenticated', `${MAP}/preps/pervaya`, 'Подготовка к встрече'],

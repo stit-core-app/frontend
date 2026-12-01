@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { renderApp } from '@/app/testing'
+import { renderApp, setupSmallMap } from '@/app/testing'
 import {
   db,
   expectNoA11yViolations,
@@ -12,6 +12,7 @@ import {
 } from '@/shared/lib/testing'
 
 setupMockApi('authenticated')
+setupSmallMap()
 
 const MAP = '/projects/klinika/maps/zapis-k-vrachu'
 
@@ -20,6 +21,14 @@ async function signIn() {
   await user.type(await screen.findByLabelText('Логин'), 'analitik')
   await user.type(screen.getByLabelText('Пароль'), 'password123')
   await user.click(screen.getByRole('button', { name: 'Войти' }))
+}
+
+// Выделенные пункты левой панели.
+function currentSections() {
+  const nav = within(screen.getByRole('navigation', { name: 'Разделы' }))
+  return nav
+    .queryAllByRole('link', { current: 'page' })
+    .map((link) => link.getAttribute('aria-label'))
 }
 
 describe('охрана маршрутов', () => {
@@ -104,8 +113,6 @@ describe('экраны кабинета', () => {
     ['/', 'Проекты заказчиков', []],
     ['/learning', 'База знаний', ['База знаний']],
     ['/projects/klinika', 'Карты проекта «Клиника»', ['Карта']],
-    [MAP, 'Карта «Запись к врачу»', ['Карта']],
-    [`${MAP}/elements/tochka-3`, 'Карта «Запись к врачу»', ['Карта']],
     [`${MAP}/changes`, 'Неразобранные правки', ['Карта']],
     [`${MAP}/version`, 'Версия карты «Запись к врачу»', ['Карта']],
     [`${MAP}/files`, 'Файлы карты «Запись к врачу»', ['Файлы']],
@@ -115,11 +122,23 @@ describe('экраны кабинета', () => {
     const { container } = renderApp(path)
 
     expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeInTheDocument()
-    const nav = screen.getByRole('navigation', { name: 'Разделы' })
-    const current = within(nav).queryAllByRole('link', { current: 'page' })
-    expect(current.map((link) => link.getAttribute('aria-label'))).toEqual(sections)
+    expect(currentSections()).toEqual(sections)
     await expectNoA11yViolations(container)
   })
+
+  it.each([MAP, `${MAP}/elements/point-3`])(
+    '%s — открытая карта, выделена «Карта»',
+    async (path) => {
+      const { container } = renderApp(path)
+
+      expect(await screen.findByRole('region', { name: 'Запись к врачу' })).toBeInTheDocument()
+      expect(
+        screen.getByRole('heading', { level: 1, name: 'Карта «Запись к врачу»' }),
+      ).toBeInTheDocument()
+      expect(currentSections()).toEqual(['Карта'])
+      await expectNoA11yViolations(container)
+    },
+  )
 
   it.each([
     '/projects/net-takogo',

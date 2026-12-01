@@ -1,0 +1,297 @@
+import { act, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
+import type { XpmMap } from '@/entities/xpm-map'
+import { expectNoA11yViolations } from '@/shared/lib/testing'
+import type { MapSelection } from '../model/selection'
+import { event, flow, lane, makeMap, point, stubTextSizes, touch, trigger } from '../testing'
+import { MapCanvas } from './map-canvas'
+
+const CLINIC = makeMap({
+  lanes: [
+    lane('a', { name: 'Пациент', rows: [{ id: 'r1', name: 'САЙТ' }] }),
+    lane('b', { name: 'Сайт клиники', form: 'машина', external: true }),
+  ],
+  stages: [{ id: 'э1', name: 'Выбор', from: '1' }],
+  nodes: [
+    point('1', 'a', { optional: true, joint: ['Опекун'] }),
+    trigger('Т1'),
+    point('2', 'b', { edge: 'начало', control: 'вне контроля', wip: true }),
+    point('3', 'a', { edge: 'продолжение' }),
+    event('С1', 'a', { role: 'веха', attach: '1' }),
+    event('С2', 'b'),
+  ],
+  links: [
+    flow('1', 'Т1'),
+    flow('Т1', '3', { label: 'да', style: 'штриховая' }),
+    touch('1', '2', { channel: 'mail', delay: { time: 'сутки' } }),
+    flow('С2', '3', { label: 'потом' }),
+  ],
+  channels: [{ id: 'mail', name: 'Почта' }],
+  zones: [
+    { id: 'z1', kind: 'серая зона', from: '3', to: '3', lanes: ['b'] },
+    { id: 'z2', kind: 'белое пятно', from: '1', to: '1', lanes: ['a'] },
+  ],
+  corridors: [{ id: 'k1', from: 'С1', event: 'С2', note: 'Ждёт визита' }],
+})
+
+// Страница вокруг холста: держит выбор и показывает его текстом.
+function Harness({ map }: { map: XpmMap }) {
+  const [selected, setSelected] = useState<MapSelection | null>(null)
+  return (
+    <>
+      <MapCanvas name="Карта" map={map} selected={selected} onSelect={setSelected} />
+      <output aria-label="выбор">{selected ? `${selected.kind} ${selected.id}` : 'нет'}</output>
+    </>
+  )
+}
+
+function setup(map = CLINIC) {
+  const { container, rerender, unmount } = render(<Harness map={map} />)
+  const { innerHTML: html } = container
+  return {
+    ...{ container, html, unmount },
+    user: userEvent.setup(),
+    show: (next: XpmMap) => rerender(<Harness map={next} />),
+    count: (className: string) => html.split(`class="${className}"`).length - 1,
+    selection: () => screen.getByRole('status', { name: 'выбор' }),
+  }
+}
+
+const sheet = () => within(screen.getByRole('region', { name: 'Карта' }))
+
+beforeEach(() => stubTextSizes())
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
+
+describe('карта на холсте', () => {
+  it('знаки узлов и дорожки — кнопками с именами', async () => {
+    const { container } = setup()
+    const names = sheet()
+      .getAllByRole('button')
+      .map((button) => button.getAttribute('aria-label') ?? button.textContent)
+
+    expect(names).toEqual([
+      ...['1', 'Т1', '2', '3', 'С1', 'С2'].map((id) => `Точка ${id}, ${id}`),
+      'Пациент',
+      'Сайт клиники',
+    ])
+    expect(
+      within(sheet().getByRole('list', { name: 'Дорожки' })).getAllByRole('listitem')[1],
+    ).toHaveTextContent('Сайт клиникивнешний')
+    await expectNoA11yViolations(container)
+  })
+
+  it('на листе — все подписи: этап, ряд, участники, линии, канал, задержка, зоны, коридор', () => {
+    setup()
+
+    for (const text of [
+      ...['Выбор', 'САЙТ', '+ Опекун', 'да', 'потом', 'Почта', 'сутки'],
+      ...['Серая зона', 'Белое пятно', '?', 'Ждёт визита'],
+    ]) {
+      expect(sheet().getByText(text), text).toBeInTheDocument()
+    }
+  })
+
+  it('на листе — все линии и знаки по их виду', () => {
+    const { count, html } = setup()
+
+    // четыре линии, «шляпка» и две стрелки границ: взаимодействие и ножка вехи — точками
+    expect(count('xpm-line xpm-dots')).toBe(2)
+    expect(count('xpm-arrow')).toBe(6)
+    expect(html.match(/stroke-dasharray/g)).toHaveLength(1)
+    expect(count('xpm-gray-zone')).toBe(1)
+    expect(count('xpm-unknown-zone')).toBe(1)
+    expect(count('xpm-corridor')).toBe(1)
+    expect(count('xpm-solid')).toBe(2)
+    expect(count('xpm-hollow')).toBe(4)
+    expect(count('xpm-ring')).toBe(1)
+  })
+
+  it('лист и окно — по размеру раскладки; подпись стоит под знаком, у вехи — справа от него', () => {
+    setup()
+    const sign = screen.getByRole('button', { name: 'Точка 3, 3' })
+    const milestone = screen.getByRole('button', { name: 'Точка С1, С1' })
+
+    expect(sign).toHaveStyle({ width: '32px', height: '32px' })
+    expect(milestone).toHaveStyle({ width: '38.4px', height: '38.4px' })
+  })
+})
+
+describe('выбор', () => {
+  it('нажатие на знак отдаёт узел наружу, на имя дорожки — дорожку', async () => {
+    const { user, selection } = setup()
+    const sign = screen.getByRole('button', { name: 'Точка 2, 2' })
+    const role = screen.getByRole('button', { name: 'Пациент' })
+
+    await user.click(sign)
+    expect(selection()).toHaveTextContent('node 2')
+    expect(sign).toHaveAttribute('aria-pressed', 'true')
+    expect(role).toHaveAttribute('aria-pressed', 'false')
+
+    await user.click(role)
+    expect(selection()).toHaveTextContent('lane a')
+    expect(sign).toHaveAttribute('aria-pressed', 'false')
+    expect(role).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('узел и дорожка с одним id — разный выбор', async () => {
+    const { user } = setup(
+      makeMap({ lanes: [lane('1', { name: 'Роль' })], nodes: [point('1', '1')] }),
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Роль' }))
+
+    expect(screen.getByRole('button', { name: 'Роль' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Точка 1, 1' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    )
+  })
+
+  it('Esc и нажатие на пустое место снимают выбор', async () => {
+    const { user, selection } = setup()
+
+    await user.click(screen.getByRole('button', { name: 'Точка 2, 2' }))
+    await user.keyboard('{Escape}')
+    expect(selection()).toHaveTextContent('нет')
+
+    await user.click(screen.getByRole('button', { name: 'Точка 2, 2' }))
+    await user.click(screen.getByRole('region', { name: 'Карта' }))
+    expect(selection()).toHaveTextContent('нет')
+  })
+})
+
+describe('масштаб', () => {
+  const reduced = () =>
+    vi.spyOn(window, 'matchMedia').mockReturnValue({
+      ...window.matchMedia('(prefers-reduced-motion: reduce)'),
+      matches: true,
+    })
+  const scale = () => within(screen.getByRole('group')).getByRole('status')
+  const tool = (name: string) => screen.getByRole('button', { name })
+
+  it('кнопки меняют его по ступеням и показывают', async () => {
+    reduced()
+    const { user } = setup()
+    expect(scale()).toHaveTextContent('75 %')
+
+    await user.click(tool('Приблизить'))
+    expect(scale()).toHaveTextContent('100 %')
+    await user.click(tool('Отдалить'))
+    await user.click(tool('Отдалить'))
+    expect(scale()).toHaveTextContent('50 %')
+  })
+
+  it('у предела кнопка не срабатывает и говорит почему', async () => {
+    reduced()
+    const { user } = setup()
+    const closer = tool('Приблизить')
+    const further = tool('Отдалить')
+    expect(closer).toHaveAttribute('title', 'Приблизить')
+
+    for (let turn = 0; turn < 3; turn += 1) await user.click(closer)
+    expect(scale()).toHaveTextContent('200 %')
+    expect(closer).toHaveAttribute('aria-disabled', 'true')
+    expect(closer).toHaveAttribute('title', 'Это самый крупный масштаб — 200 %')
+    expect(further).toHaveAttribute('aria-disabled', 'false')
+
+    // окно теста — без размера, поэтому «Вся карта» уходит на самый мелкий масштаб
+    await user.click(tool('Вся карта'))
+    expect(scale()).toHaveTextContent('10 %')
+    expect(further).toHaveAttribute('aria-disabled', 'true')
+    expect(further).toHaveAttribute('title', 'Это самый мелкий масштаб — 10 %')
+    expect(closer).toHaveAttribute('aria-disabled', 'false')
+  })
+})
+
+describe('раскладка и замер', () => {
+  // Наблюдатель размеров, который срабатывает по команде теста.
+  function observer() {
+    const fired: (() => void)[] = []
+    const closed = vi.fn()
+    class Observer {
+      readonly observe = vi.fn()
+      readonly unobserve = vi.fn()
+      readonly disconnect = closed
+      constructor(update: () => void) {
+        fired.push(update)
+      }
+    }
+    vi.stubGlobal('ResizeObserver', Observer)
+    return { closed, fire: () => act(() => fired.at(-1)?.()) }
+  }
+
+  it('размеры текстов изменились — карта раскладывается заново, а те же — нет', () => {
+    const { fire } = observer()
+    const { container } = setup(makeMap({ lanes: [lane('a')], nodes: [point('1'), point('2')] }))
+    const before = container.innerHTML
+
+    fire()
+    expect(container.innerHTML).toBe(before)
+
+    stubTextSizes({ label: [6, 9] })
+    fire()
+    expect(container.innerHTML).not.toBe(before)
+  })
+
+  it('другая карта — другие тексты и раскладка; наблюдатель прежней снят', () => {
+    const { closed } = observer()
+    const { show, unmount } = setup()
+
+    show(makeMap({ nodes: [point('9')] }))
+    expect(screen.getByRole('button', { name: 'Точка 9, 9' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Точка 1, 1' })).not.toBeInTheDocument()
+    expect(closed).toHaveBeenCalledOnce()
+
+    unmount()
+    expect(closed).toHaveBeenCalledTimes(2)
+  })
+
+  it('карта без узлов — дорожки и что делать дальше', () => {
+    setup(makeMap({ lanes: [lane('a', { name: 'Пациент' })], nodes: [] }))
+
+    expect(screen.getByRole('button', { name: 'Пациент' })).toBeInTheDocument()
+    expect(screen.getByText(/^Здесь появится карта процесса\./)).toBeInTheDocument()
+  })
+
+  it('линиям без места — сообщение с их концами, остальная карта видна', () => {
+    const ids = Array.from({ length: 12 }, (_, index) => String(index + 1))
+    setup(
+      makeMap({
+        lanes: [lane('a')],
+        nodes: ids.map((id) => point(id)),
+        links: [
+          ...ids.slice(1).map((id, index) => flow(String(index + 1), id)),
+          ...[1, 2, 3, 4, 5, 6].map((k) => flow(String(13 - k), String(k), { back: true })),
+        ],
+      }),
+    )
+
+    expect(screen.getByText(/^Этим линиям на карте нет места: \d+ → \d/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Точка 12, 12' })).toBeInTheDocument()
+  })
+
+  it('карта, которую не разложить, — причина вместо холста', () => {
+    setup(
+      makeMap({
+        nodes: [point('1'), point('2', 'b')],
+        links: [flow('1', '2'), touch('1', '2')],
+      }),
+    )
+
+    expect(
+      screen.getByText('Карта не разложилась. Error: ток ходит по кругу: 1 → 2'),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('region')).not.toBeInTheDocument()
+  })
+
+  it('линии и знаки рисунком не называются: имена дают кнопки и подписи', () => {
+    setup()
+
+    expect(screen.queryAllByRole('img')).toEqual([])
+  })
+})
