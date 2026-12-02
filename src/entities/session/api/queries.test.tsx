@@ -70,7 +70,7 @@ describe('useLogoutMutation', () => {
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
     )
     await queryClient.fetchQuery(sessionQueryOptions)
-    queryClient.setQueryData(['project', 'klinika'], { name: 'Клиника' })
+    queryClient.setQueryData(['project', 'clinic'], { name: 'Сеть клиник' })
     const { result } = renderHook(() => useLogoutMutation(), { wrapper })
 
     act(() => result.current.mutate())
@@ -78,6 +78,6 @@ describe('useLogoutMutation', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
     expect(db.session.count()).toBe(0)
     expect(queryClient.getQueryData(sessionQueryKey)).toBeNull()
-    expect(queryClient.getQueryState(['project', 'klinika'])?.isInvalidated).toBe(true)
+    expect(queryClient.getQueryState(['project', 'clinic'])?.isInvalidated).toBe(true)
   })
 })

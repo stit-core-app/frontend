@@ -46,7 +46,9 @@ const rows = (list: Awaited<ReturnType<typeof listOf>>, at: number) =>
 
 describe('listMapFiles', () => {
   it('папки карты и подготовок: пути от корня форка, корень, кто пишет, есть ли файл и его состояние', async () => {
-    const list = await listOf(files('klinika', 'zapis-k-vrachu'))
+    // Корень — у проекта заказчика: «Сеть клиник» по описи встроенная, здесь она — проект заказчика.
+    db.project.update({ where: { org: { equals: 'clinic' } }, data: { origin: 'connected' } })
+    const list = await listOf(files('clinic', 'zapis-k-vrachu'))
 
     expect(list).toMatchObject({
       map: 'zapis-k-vrachu',
@@ -84,7 +86,7 @@ describe('listMapFiles', () => {
   })
 
   it('карта без правок: записи не было, журнала и подготовки нет; у встроенного проекта нет корня', async () => {
-    const own = await listOf(files('klinika', 'zabor-biomateriala'))
+    const own = await listOf(files('clinic', 'zabor-biomateriala'))
     expect(own).not.toHaveProperty('written_at')
     expect(own.groups[0]?.files[0]).toMatchObject({ modified_at: '2026-11-29T10:00:00Z' })
     expect(own.groups[0]?.files[3]).toMatchObject({ name: 'map.changes.yaml', exists: false })
@@ -94,30 +96,30 @@ describe('listMapFiles', () => {
     const map = db.map.findFirst({ where: { projectId: { equals: builtin?.id ?? '' } } })
     const guide = await listOf(`/projects/${builtin?.id}/maps/${map?.map}/files`)
     expect(guide).not.toHaveProperty('root')
-    expect(guide).not.toHaveProperty('loaded')
+    expect(guide).toHaveProperty('loaded')
   })
 
   it('stale: файлы изменили в обход кабинета — у папки changed, у карты changed', async () => {
     setScenario('stale')
-    const list = await listOf(files('klinika', 'zapis-k-vrachu'))
+    const list = await listOf(files('clinic', 'zapis-k-vrachu'))
     expect(list.sync).toBe('changed')
     expect(list.groups[0]?.files[0]).toMatchObject({ name: 'map.yaml', state: 'changed' })
     expect(list.groups[0]?.files[1]).toMatchObject({ name: 'map.md', state: 'written' })
   })
 
   it('без входа — 401, карты нет — 404 EXCHANGE_MAP_NOT_FOUND', async () => {
-    const missing = await get(files('klinika', 'net-takoj'))
+    const missing = await get(files('clinic', 'net-takoj'))
     expect(missing.status).toBe(404)
     expect(await problemOf(missing)).toMatchObject({ code: 'EXCHANGE_MAP_NOT_FOUND' })
 
     setScenario('populated', { signedIn: false })
-    expect((await get(files('klinika', 'zapis-k-vrachu'))).status).toBe(401)
+    expect((await get(files('clinic', 'zapis-k-vrachu'))).status).toBe(401)
   })
 })
 
 describe('getMapFile', () => {
   it('файл текстом: карта — YAML из базы, её текст — Markdown; размер — байты UTF-8', async () => {
-    const yaml = await textOf(`${files('klinika', 'zapis-k-vrachu')}/map.yaml`)
+    const yaml = await textOf(`${files('clinic', 'zapis-k-vrachu')}/map.yaml`)
     expect(yaml).toMatchObject({
       name: 'map.yaml',
       path: 'docs/xpm/zapis-k-vrachu/map.yaml',
@@ -127,32 +129,32 @@ describe('getMapFile', () => {
     expect(yaml.size).toBe(new TextEncoder().encode(yaml.text).length)
     expect(yaml.sha256).toMatch(/^[0-9a-f]{64}$/)
 
-    const md = await textOf(`${files('klinika', 'zapis-k-vrachu')}/map.md`)
+    const md = await textOf(`${files('clinic', 'zapis-k-vrachu')}/map.md`)
     expect(md.text).toMatch(/^# Запись к врачу\n\nМодальность: как есть\.\n/)
     expect(md.text).toContain('| С1 | Появились симптомы | Пациент |')
 
-    const prep = await textOf(`${files('klinika', 'zapis-k-vrachu')}/prep.yaml`)
+    const prep = await textOf(`${files('clinic', 'zapis-k-vrachu')}/prep.yaml`)
     expect(prep.state).toBe('outside')
     expect(prep.text).toContain('questions:\n  - Сколько звонков теряется до ответа?\n')
 
-    const changes = await textOf(`${files('klinika', 'zapis-k-vrachu')}/map.changes.yaml`)
+    const changes = await textOf(`${files('clinic', 'zapis-k-vrachu')}/map.changes.yaml`)
     expect(changes.text).toContain('  - n: 1\n    action: изменить\n')
   })
 
   it('имени нет в наборе или файла нет на диске — 404 EXCHANGE_FILE_NOT_FOUND', async () => {
     for (const name of ['secret.yaml', 'map.marks.yaml']) {
-      const response = await get(`${files('klinika', 'zapis-k-vrachu')}/${name}`)
+      const response = await get(`${files('clinic', 'zapis-k-vrachu')}/${name}`)
       expect(response.status).toBe(404)
       expect(await problemOf(response)).toMatchObject({ code: 'EXCHANGE_FILE_NOT_FOUND' })
     }
-    const map = await get(`${files('klinika', 'net-takoj')}/map.yaml`)
+    const map = await get(`${files('clinic', 'net-takoj')}/map.yaml`)
     expect(await problemOf(map)).toMatchObject({ code: 'EXCHANGE_MAP_NOT_FOUND' })
   })
 
   it('partial-failure: дерево открылось, а файл — нет: 503 с причиной словами', async () => {
     setScenario('partial-failure')
-    expect((await get(files('klinika', 'zapis-k-vrachu'))).status).toBe(200)
-    const response = await get(`${files('klinika', 'zapis-k-vrachu')}/map.md`)
+    expect((await get(files('clinic', 'zapis-k-vrachu'))).status).toBe(200)
+    const response = await get(`${files('clinic', 'zapis-k-vrachu')}/map.md`)
     expect(response.status).toBe(503)
     expect(await problemOf(response)).toEqual({
       code: 'EXCHANGE_STRATEGY_UNAVAILABLE',
@@ -162,7 +164,7 @@ describe('getMapFile', () => {
 
   it('без входа — 401', async () => {
     setScenario('populated', { signedIn: false })
-    expect((await get(`${files('klinika', 'zapis-k-vrachu')}/map.md`)).status).toBe(401)
+    expect((await get(`${files('clinic', 'zapis-k-vrachu')}/map.md`)).status).toBe(401)
   })
 })
 

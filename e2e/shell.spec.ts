@@ -1,7 +1,7 @@
 import { expectAccessible } from './a11y'
 import { expect, test } from './fixtures'
 
-const MAP = '/projects/klinika/maps/zapis-k-vrachu'
+const MAP = '/projects/clinic/maps/zapis-k-vrachu'
 
 test('оболочка: выбор карты, возврат к последней, раскрытая панель после перезагрузки', async ({
   page,
@@ -9,12 +9,12 @@ test('оболочка: выбор карты, возврат к последн�
 }) => {
   await api.scenario('populated')
   await page.goto(MAP)
-  const other = '/projects/klinika/maps/zabor-biomateriala'
+  const other = '/projects/clinic/maps/zabor-biomateriala'
 
   await page.getByRole('button', { name: 'Карта: Запись к врачу' }).click()
   await page.getByRole('link', { name: 'Забор биоматериала' }).click()
   await expect(page).toHaveURL(other)
-  await expect(page.getByRole('navigation', { name: 'Клиника' })).toHaveCount(0)
+  await expect(page.getByRole('navigation', { name: 'Сеть клиник' })).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Развернуть панель разделов' }).click()
   const sections = page.getByRole('navigation', { name: 'Разделы' })
@@ -141,7 +141,7 @@ test('доступность раскрытого: меню, список кар
   await expectAccessible(page, 'меню методов')
 
   await page.getByRole('button', { name: 'Карта: Запись к врачу' }).click()
-  await expect(page.getByRole('navigation', { name: 'Клиника' })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Сеть клиник' })).toBeVisible()
   await expectAccessible(page, 'список карт')
 
   await page.getByRole('button', { name: 'Профиль' }).click()

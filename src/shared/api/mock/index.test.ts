@@ -45,7 +45,7 @@ describe('startMockWorker', () => {
     await startMockWorker()
     db.map.deleteMany({ where: { map: { equals: 'kak-rabotat' } } })
     vi.advanceTimersByTime(2000)
-    expect(JSON.parse(localStorage.getItem('app.mock.db.v4') ?? '{}')).toHaveProperty(
+    expect(JSON.parse(localStorage.getItem('app.mock.db.v5') ?? '{}')).toHaveProperty(
       'maps.length',
       3,
     )
@@ -104,7 +104,7 @@ describe('startMockWorker', () => {
     expect(reload).toHaveBeenCalledTimes(1)
 
     panel?.querySelector('button')?.click()
-    expect(localStorage.getItem('app.mock.db.v4')).toBeNull()
+    expect(localStorage.getItem('app.mock.db.v5')).toBeNull()
     expect(reload).toHaveBeenCalledTimes(2)
     reload.mockRestore()
   })
@@ -126,7 +126,7 @@ describe('switchScenario', () => {
     switchScenario('empty')
 
     expect([db.user.count(), db.project.count()]).toEqual([1, 0])
-    expect(JSON.parse(localStorage.getItem('app.mock.db.v4') ?? '{}')).toMatchObject({
+    expect(JSON.parse(localStorage.getItem('app.mock.db.v5') ?? '{}')).toMatchObject({
       projects: [],
     })
   })

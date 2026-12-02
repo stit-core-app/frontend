@@ -7,7 +7,7 @@ import { notFound, signedIn, unauthorized } from './session'
 
 // Содержание — у «Записи к врачу»: пример скилла xpm-deep-dive один в один, map.yaml в JSON. Остальные карты
 // проектов — новые: дорожка без узлов.
-const CONTENT = new Map<string, unknown>([['klinika/zapis-k-vrachu', clinicMap]])
+const CONTENT = new Map<string, unknown>([['clinic/zapis-k-vrachu', clinicMap]])
 
 const newMap = (name: string, status: string) => ({
   xpm: 4,
@@ -27,10 +27,9 @@ export function contentOf(db: DB, map: MapRow): unknown {
   return CONTENT.get(`${project?.org}/${map.map}`) ?? newMap(map.name, map.status)
 }
 
-// Только на чтение открыты встроенные карты кабинета и папки заказчика без записи; папку заказчика загрузил агент.
-function summaryOf(db: DB, map: MapRow) {
+// Только на чтение карту открывает лишь опись встроенного проекта; папку карты загрузили из файлов.
+function summaryOf(map: MapRow) {
   const loaded = map.loadedAt === null ? {} : { loaded: { at: map.loadedAt, by: 'агент' } }
-  const project = db.project.findFirst({ where: { id: { equals: map.projectId } } })
   return {
     map: map.map,
     name: map.name,
@@ -41,10 +40,7 @@ function summaryOf(db: DB, map: MapRow) {
     folder: map.readOnly
       ? {
           access: 'read-only',
-          read_only_reason:
-            project?.origin === 'builtin'
-              ? 'встроенный проект кабинета'
-              : 'папка стратегии открыта только на чтение',
+          read_only_reason: 'встроенный проект кабинета',
           sync: 'ok',
           ...loaded,
         }
@@ -55,7 +51,7 @@ function summaryOf(db: DB, map: MapRow) {
 // Карточка перечня: модальность — из паспорта карты, как у бэкенда: правка паспорта меняет и перечень.
 function cardOf(db: DB, map: MapRow) {
   return {
-    ...summaryOf(db, map),
+    ...summaryOf(map),
     modality: PassportSchema.parse(contentOf(db, map)).map.modality,
     ...(map.lastChangeAt !== null &&
       map.lastChangeBy !== null && {
@@ -63,15 +59,6 @@ function cardOf(db: DB, map: MapRow) {
       }),
     pending_count: map.pending,
   }
-}
-
-// У проекта заказчика первой идёт ссылка на карту по умолчанию встроенного проекта; её нет — ссылки нет.
-function linksOf(db: DB, project: { origin: string }) {
-  if (project.origin === 'builtin') return []
-  const guide = db.map.findFirst({ where: { default: { equals: true } } })
-  const home = db.project.findFirst({ where: { id: { equals: guide?.projectId ?? '' } } })
-  if (!guide || !home) return []
-  return [{ ...cardOf(db, guide), link: { project: home.id, org: home.org } }]
 }
 
 export const mapOf = (db: DB, project: string, map: string) =>
@@ -89,7 +76,7 @@ export function mapHandlers(db: DB) {
       })
       return HttpResponse.json(
         page(
-          [...linksOf(db, project), ...maps.map((map) => cardOf(db, map))],
+          maps.map((map) => cardOf(db, map)),
           new URL(request.url),
         ),
       )
@@ -101,7 +88,7 @@ export function mapHandlers(db: DB) {
       if (!map) return notFound()
       return HttpResponse.json({
         data: {
-          ...summaryOf(db, map),
+          ...summaryOf(map),
           source: '',
           content: contentOf(db, map),
           order: { stages: [], channels: [], nodes: [], zones: [], corridors: [] },

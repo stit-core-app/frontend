@@ -26,3 +26,6 @@ export const useShellStore = create<ShellState>()(
     { name: 'app.shell.v1' },
   ),
 )
+
+// Последняя открытая карта — куда вести после входа без адреса возврата; браузер её не помнит — null.
+export const lastMap = (): MapRef | null => useShellStore.getState().lastMap

@@ -10,11 +10,14 @@ export function page<T>(items: T[], url: URL) {
 
 type ProjectRow = ReturnType<DB['project']['getAll']>[number]
 
-// Порядок — как у бэкенда: встроенный учебный проект первым, за ним проекты по имени, при равных — по org.
-const byOrder = (a: ProjectRow, b: ProjectRow) =>
-  Number(b.origin === 'builtin') - Number(a.origin === 'builtin') ||
-  a.name.localeCompare(b.name, 'ru') ||
-  a.org.localeCompare(b.org)
+// Порядок — как у бэкенда: встроенные первыми, по описи образа; за ними проекты заказчиков по имени, при равных — по
+// org.
+function byOrder(a: ProjectRow, b: ProjectRow): number {
+  const builtin = Number(b.origin === 'builtin') - Number(a.origin === 'builtin')
+  if (builtin !== 0) return builtin
+  if (a.origin === 'builtin') return a.position - b.position
+  return a.name.localeCompare(b.name, 'ru') || a.org.localeCompare(b.org)
+}
 
 export function projectHandlers(db: DB) {
   return [

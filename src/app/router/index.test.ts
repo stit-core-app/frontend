@@ -4,7 +4,7 @@ import { router } from './index'
 
 setupMockApi('populated')
 
-const MAP = '/projects/klinika/maps/zapis-k-vrachu'
+const MAP = '/projects/clinic/maps/zapis-k-vrachu'
 
 describe('прокрутка при переходах', () => {
   it.each([

@@ -13,7 +13,7 @@ import {
 
 setupMockApi('populated')
 
-const CLINIC = '/projects/klinika/maps/zapis-k-vrachu'
+const CLINIC = '/projects/clinic/maps/zapis-k-vrachu'
 const API = '/api/projects/:id/maps/:map'
 
 const heading = (name: string) => screen.findByRole('heading', { level: 1, name })
@@ -105,7 +105,7 @@ describe('страница карты', () => {
   })
 
   it('новая карта без узлов — дорожки и что делать дальше', async () => {
-    const { container } = renderApp('/projects/klinika/maps/zabor-biomateriala')
+    const { container } = renderApp('/projects/clinic/maps/zabor-biomateriala')
 
     const canvas = await screen.findByRole('region', { name: 'Забор биоматериала' })
     expect(within(canvas).getByRole('button', { name: 'Участник' })).toBeInTheDocument()
@@ -181,7 +181,7 @@ describe('страница карты', () => {
       await queryClient.refetchQueries({ queryKey: ['xpm-map'] })
 
       await waitFor(() =>
-        expect(queryClient.getQueryState(['xpm-map', 'klinika', 'zapis-k-vrachu'])?.status).toBe(
+        expect(queryClient.getQueryState(['xpm-map', 'clinic', 'zapis-k-vrachu'])?.status).toBe(
           'error',
         ),
       )
@@ -326,13 +326,13 @@ describe('выбор на карте и адрес', () => {
       act(() => router.history.push(path))
       return screen.findByRole('region', { name })
     }
-    await go('/projects/klinika/maps/zabor-biomateriala', 'Забор биоматериала')
+    await go('/projects/clinic/maps/zabor-biomateriala', 'Забор биоматериала')
     const canvas = await go(CLINIC, 'Запись к врачу')
     await user.click(canvas)
     await user.keyboard('+')
     expect(scale()).toHaveTextContent('100 %')
 
-    const other = await go('/projects/klinika/maps/zabor-biomateriala', 'Забор биоматериала')
+    const other = await go('/projects/clinic/maps/zabor-biomateriala', 'Забор биоматериала')
     expect(other).not.toBe(canvas)
     expect(scale()).toHaveTextContent('75 %')
   })

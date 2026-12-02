@@ -124,7 +124,7 @@ describe('проекты', () => {
     })
   })
 
-  it('порядок — как у бэкенда: встроенный первым, за ним по имени, при равных — по org', async () => {
+  it('порядок — как у бэкенда: встроенные по описи, за ними заказчики по имени, при равных — по org', async () => {
     for (const [org, name] of [
       ['zavod-b', 'Завод'],
       ['apteka', 'Аптека'],
@@ -134,31 +134,22 @@ describe('проекты', () => {
     }
 
     expect(await (await call('GET', '/projects')).json()).toMatchObject({
-      data: ['stit-core', 'apteka', 'zavod-a', 'zavod-b', 'klinika'].map((org) => ({ org })),
+      data: ['stit-core', 'clinic', 'apteka', 'zavod-a', 'zavod-b'].map((org) => ({ org })),
     })
   })
 
   it('GET /projects/:id/maps — карты проекта по порядку, доступ, версия и правки', async () => {
     // Порядок — по месту карты, а не по заведению: «Забор» встаёт первым из своих.
     db.map.update({
-      where: { projectId: { equals: idOf('klinika') }, map: { equals: 'zabor-biomateriala' } },
+      where: { projectId: { equals: idOf('clinic') }, map: { equals: 'zabor-biomateriala' } },
       data: { position: -1 },
     })
 
-    const clinic: unknown = await (await call('GET', `/projects/${idOf('klinika')}/maps`)).json()
+    const clinic: unknown = await (await call('GET', `/projects/${idOf('clinic')}/maps`)).json()
 
-    // Первой — ссылка на карту по умолчанию встроенного проекта: поля — с его карты, «всего» считает и её.
-    expect(clinic).toMatchObject({ page: 1, size: 20, total: 4 })
+    expect(clinic).toMatchObject({ page: 1, size: 20, total: 3 })
     expect(clinic).toMatchObject({
       data: [
-        {
-          map: 'kak-rabotat',
-          name: 'Как работать со stit-core',
-          status: 'stable',
-          default: true,
-          link: { project: idOf('stit-core'), org: 'stit-core' },
-          folder: { access: 'read-only', read_only_reason: 'встроенный проект кабинета' },
-        },
         { map: 'zabor-biomateriala', status: 'stable', default: false },
         {
           map: 'zapis-k-vrachu',
@@ -179,43 +170,23 @@ describe('проекты', () => {
         { map: 'dozvon-v-kliniku', pending_count: 0, default: false },
       ],
     })
-    expect(clinic).not.toHaveProperty(['data', 2, 'link'])
-    expect(clinic).not.toHaveProperty(['data', 3, 'last_change'])
+    expect(clinic).not.toHaveProperty(['data', 2, 'last_change'])
 
+    // «stit-core»: одна карта — «Как работать», по умолчанию и правимая.
     const builtin: unknown = await (await call('GET', `/projects/${idOf('stit-core')}/maps`)).json()
     expect(builtin).toMatchObject({
       total: 1,
-      data: [
-        {
-          map: 'kak-rabotat',
-          default: true,
-          folder: {
-            access: 'read-only',
-            read_only_reason: 'встроенный проект кабинета',
-            sync: 'ok',
-          },
-        },
-      ],
+      data: [{ map: 'kak-rabotat', default: true, folder: { access: 'editable', sync: 'ok' } }],
     })
-    expect(builtin).not.toHaveProperty(['data', 0, 'folder', 'loaded'])
-    expect(builtin).not.toHaveProperty(['data', 0, 'link'])
   })
 
-  it('ссылку открывают через проект, где живёт карта: через проект заказчика её нет', async () => {
+  it('карта по умолчанию — в своём проекте и в getMap; в другом проекте её нет', async () => {
     const guide = `/projects/${idOf('stit-core')}/maps/kak-rabotat`
 
-    expect(await (await call('GET', guide)).json()).toMatchObject({ data: { default: true } })
-    expect(await (await call('GET', guide)).json()).not.toHaveProperty(['data', 'link'])
-    expect((await call('GET', `/projects/${idOf('klinika')}/maps/kak-rabotat`)).status).toBe(404)
-  })
-
-  it('карты по умолчанию нет — нет и ссылки', async () => {
-    db.map.update({ where: { map: { equals: 'kak-rabotat' } }, data: { default: false } })
-
-    expect(await (await call('GET', `/projects/${idOf('klinika')}/maps`)).json()).toMatchObject({
-      total: 3,
-      data: [{ map: 'zapis-k-vrachu' }, { map: 'dozvon-v-kliniku' }, { map: 'zabor-biomateriala' }],
+    expect(await (await call('GET', guide)).json()).toMatchObject({
+      data: { default: true, folder: { access: 'editable' } },
     })
+    expect((await call('GET', `/projects/${idOf('clinic')}/maps/kak-rabotat`)).status).toBe(404)
   })
 
   it('модальность в перечне — из паспорта карты: правка паспорта видна и в перечне', async () => {
@@ -225,9 +196,8 @@ describe('проекты', () => {
       data: { content: JSON.stringify({ xpm: 4, map: passport, lanes: [], nodes: [] }) },
     })
 
-    expect(await (await call('GET', `/projects/${idOf('klinika')}/maps`)).json()).toMatchObject({
+    expect(await (await call('GET', `/projects/${idOf('clinic')}/maps`)).json()).toMatchObject({
       data: [
-        { map: 'kak-rabotat', modality: 'как есть' },
         { map: 'zapis-k-vrachu', modality: 'как есть' },
         { map: 'dozvon-v-kliniku', modality: 'гибрид' },
         { map: 'zabor-biomateriala', modality: 'как есть' },
@@ -239,15 +209,15 @@ describe('проекты', () => {
     expect((await call('GET', '/projects/net-takogo/maps')).status).toBe(404)
 
     db.session.deleteMany({ where: {} })
-    expect((await call('GET', `/projects/${idOf('klinika')}/maps`)).status).toBe(401)
+    expect((await call('GET', `/projects/${idOf('clinic')}/maps`)).status).toBe(401)
 
     setScenario('populated', { signedIn: false })
-    expect((await call('GET', `/projects/${idOf('klinika')}/maps`)).status).toBe(401)
+    expect((await call('GET', `/projects/${idOf('clinic')}/maps`)).status).toBe(401)
   })
 })
 
 describe('сценарии', () => {
-  const clinicMap = () => `/projects/${idOf('klinika')}/maps/zapis-k-vrachu`
+  const clinicMap = () => `/projects/${idOf('clinic')}/maps/zapis-k-vrachu`
   const json = async (path: string): Promise<unknown> => (await call('GET', path)).json()
 
   it('закрытый список FSD-карты: тринадцать сценариев', () => {
@@ -288,11 +258,6 @@ describe('сценарии', () => {
     }
   })
 
-  it('псевдоним authenticated — тот же populated', () => {
-    setScenario('authenticated')
-    expect([db.session.count(), db.project.count(), db.map.count()]).toEqual([1, 2, 4])
-  })
-
   it('empty — первый запуск: учётная запись есть, проектов нет', async () => {
     setScenario('empty')
 
@@ -304,7 +269,7 @@ describe('сценарии', () => {
     setScenario('overflow-many')
 
     expect(await json('/projects?size=100')).toMatchObject({ size: 100, total: 120 })
-    expect(await json(`/projects/${idOf('klinika')}/maps?size=100`)).toMatchObject({ total: 150 })
+    expect(await json(`/projects/${idOf('clinic')}/maps?size=100`)).toMatchObject({ total: 150 })
   })
 
   it('loading-initial — проекты и карты в пути, учётная запись отвечает сразу', async () => {
@@ -346,22 +311,22 @@ describe('сценарии', () => {
   it('not-found — проект есть, карты «Запись к врачу» по адресу нет', async () => {
     setScenario('not-found')
 
-    expect(await json(`/projects/${idOf('klinika')}/maps`)).toMatchObject({ total: 3 })
+    expect(await json(`/projects/${idOf('clinic')}/maps`)).toMatchObject({ total: 2 })
     expect((await call('GET', clinicMap())).status).toBe(404)
   })
 
-  it('archived-deleted — проект «Клиника» в архиве', async () => {
+  it('archived-deleted — проект «Сеть клиник» в архиве', async () => {
     setScenario('archived-deleted')
 
     expect(await json('/projects')).toMatchObject({
       data: [
         { org: 'stit-core', state: 'active' },
-        { org: 'klinika', state: 'archived' },
+        { org: 'clinic', state: 'archived' },
       ],
     })
   })
 
-  it('read-only — карты «Клиники» устойчивые, папка открыта только на чтение с причиной', async () => {
+  it('read-only — карты «Сети клиник» устойчивые, папка по описи только на чтение с причиной', async () => {
     setScenario('read-only')
 
     expect(await json(clinicMap())).toMatchObject({
@@ -369,7 +334,7 @@ describe('сценарии', () => {
         status: 'stable',
         folder: {
           access: 'read-only',
-          read_only_reason: 'папка стратегии открыта только на чтение',
+          read_only_reason: 'встроенный проект кабинета',
         },
       },
     })

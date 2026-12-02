@@ -31,8 +31,8 @@ export const MapCardSchema = z.object({
   folder: z.object({ access: z.enum(['editable', 'read-only']) }),
   last_change: z.object({ at: z.string(), by: z.string() }).optional(),
   pending_count: z.number().int().min(0).default(0),
-  // Ссылка — карта встроенного проекта: org — проект, где она живёт и где её открывают. У своей карты поля нет.
-  link: z.object({ org: z.string().min(1) }).optional(),
+  // Карта по умолчанию — «Как работать со stit-core»: её кабинет открывает после первого входа.
+  default: z.boolean().default(false),
 })
 
 export const ProjectListSchema = list(ProjectViewSchema)
@@ -67,21 +67,15 @@ export interface ProjectMap {
   version: number
   pending: number
   lastChange: MapCard['last_change']
+  isDefault: boolean
 }
 
-// Ссылка в перечне проекта — карта встроенного проекта: org — адрес проекта, где её открывают.
-export interface LinkedMap extends ProjectMap {
-  org: string
-}
-
-// Проект с картами: в архиве его только читают. Ссылки — первыми в перечне, за ними свои карты; mapsTotal — сколько
-// карточек всего, со ссылками, когда пришла лишь страница.
+// Проект с картами: в архиве его только читают; mapsTotal — сколько карт всего, когда пришла лишь страница.
 export interface Project {
   id: string
   slug: string
   name: string
   archived: boolean
-  links: LinkedMap[]
   maps: ProjectMap[]
   mapsTotal: number
 }
@@ -102,5 +96,6 @@ export function toProjectMap(card: MapCard): ProjectMap {
     version: card.version,
     pending: card.pending_count,
     lastChange: card.last_change,
+    isDefault: card.default,
   }
 }

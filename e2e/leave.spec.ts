@@ -1,7 +1,7 @@
 import { expectAccessible } from './a11y'
 import { expect, test } from './fixtures'
 
-const CLINIC = '/projects/klinika/maps/zapis-k-vrachu'
+const CLINIC = '/projects/clinic/maps/zapis-k-vrachu'
 
 test('уход с незаписанной правкой: ссылка, «Назад» и «Вперёд» спрашивают окном кабинета, «Остаться» оставляет экран и адрес', async ({
   page,
@@ -9,7 +9,7 @@ test('уход с незаписанной правкой: ссылка, «На�
 }) => {
   await api.scenario('populated')
   // Запись до карты — для «Назад», после неё — для «Вперёд».
-  await page.goto('/projects/klinika')
+  await page.goto('/projects/clinic')
   await page
     .getByRole('article', { name: 'Запись к врачу' })
     .getByRole('link', { name: 'Запись к врачу' })

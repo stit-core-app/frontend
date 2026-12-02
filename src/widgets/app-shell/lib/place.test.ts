@@ -1,6 +1,6 @@
 import { placeOf } from './place'
 
-const last = { project: 'klinika', map: 'zapis' }
+const last = { project: 'clinic', map: 'zapis' }
 
 describe('placeOf', () => {
   it('открыта карта — к ней, даже если последней была другая', () => {
@@ -16,14 +16,14 @@ describe('placeOf', () => {
   })
 
   it('открыт проект — к последней карте, если она из него, иначе к его картам', () => {
-    expect(placeOf({ project: 'klinika', map: undefined }, last)).toEqual({ kind: 'map', ...last })
+    expect(placeOf({ project: 'clinic', map: undefined }, last)).toEqual({ kind: 'map', ...last })
     expect(placeOf({ project: 'stit-core', map: undefined }, last)).toEqual({
       kind: 'project',
       project: 'stit-core',
     })
-    expect(placeOf({ project: 'klinika', map: undefined }, null)).toEqual({
+    expect(placeOf({ project: 'clinic', map: undefined }, null)).toEqual({
       kind: 'project',
-      project: 'klinika',
+      project: 'clinic',
     })
   })
 })

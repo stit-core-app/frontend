@@ -9,7 +9,7 @@ import { MapCanvas } from './map-canvas'
 import type { SignNotice } from './map-notice'
 
 const MAP = makeMap({
-  lanes: [lane('a', { name: 'Пациент' }), lane('b', { name: 'Клиника' })],
+  lanes: [lane('a', { name: 'Пациент' }), lane('b', { name: 'Сеть клиник' })],
   nodes: [point('1', 'a'), point('2', 'a')],
   links: [flow('1', '2')],
 })

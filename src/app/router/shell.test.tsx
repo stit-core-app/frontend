@@ -16,7 +16,7 @@ import { closeToast, showToast } from '@/shared/ui/toast'
 setupMockApi('populated')
 setupSmallMap()
 
-const MAP = '/projects/klinika/maps/zapis-k-vrachu'
+const MAP = '/projects/clinic/maps/zapis-k-vrachu'
 
 const sections = () => within(screen.getByRole('navigation', { name: 'Разделы' }))
 // Имя карты со статусом: запятая между ними скрыта от глаз, и вокруг неё в имени появляется пробел.
@@ -41,9 +41,9 @@ describe('«Карта» и «Файлы»', () => {
     // Обе ведут на открытый экран, но он не их раздел.
     expect(sections().queryAllByRole('link', { current: 'page' })).toEqual([])
 
-    go('/projects/klinika')
-    await findScreen('Карты проекта «Клиника»')
-    await waitFor(() => expect(hrefs()).toEqual(['/projects/klinika', '/projects/klinika']))
+    go('/projects/clinic')
+    await findScreen('Карты проекта «Сеть клиник»')
+    await waitFor(() => expect(hrefs()).toEqual(['/projects/clinic', '/projects/clinic']))
 
     go(`${MAP}/changes`)
     await findScreen('Неразобранные правки')
@@ -58,7 +58,7 @@ describe('«Карта» и «Файлы»', () => {
     await waitFor(() => expect(hrefs()).toEqual(['/projects/stit-core', '/projects/stit-core']))
 
     // Карты по этому адресу нет: она не запоминается, выход — к последней настоящей.
-    go('/projects/klinika/maps/net-takoj')
+    go('/projects/clinic/maps/net-takoj')
     await findScreen('Страница не найдена')
     await waitFor(() => expect(hrefs()).toEqual([MAP, `${MAP}/files`]))
   })
@@ -114,14 +114,14 @@ describe('шапка', () => {
     expect(switcher).toHaveAttribute('data-tip-place', 'below')
     await user.click(switcher)
 
-    const maps = within(screen.getByRole('navigation', { name: 'Клиника' }))
+    const maps = within(screen.getByRole('navigation', { name: 'Сеть клиник' }))
     expect(
       maps.getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')]),
     ).toEqual([
       ['Запись к врачу, черновик', MAP],
-      ['Дозвон в клинику, черновик', '/projects/klinika/maps/dozvon-v-kliniku'],
-      ['Забор биоматериала, устойчивая', '/projects/klinika/maps/zabor-biomateriala'],
-      ['Все карты проекта', '/projects/klinika'],
+      ['Дозвон в клинику, черновик', '/projects/clinic/maps/dozvon-v-kliniku'],
+      ['Забор биоматериала, устойчивая', '/projects/clinic/maps/zabor-biomateriala'],
+      ['Все карты проекта', '/projects/clinic'],
       ['Проекты', '/'],
     ])
     expect(maps.getAllByRole('link', { current: 'page' })).toHaveLength(1)
@@ -131,14 +131,14 @@ describe('шапка', () => {
 
     await user.click(maps.getByRole('link', { name: named('Забор биоматериала, устойчивая') }))
     await findScreen('Карта «Забор биоматериала»')
-    expect(router.state.location.pathname).toBe('/projects/klinika/maps/zabor-biomateriala')
+    expect(router.state.location.pathname).toBe('/projects/clinic/maps/zabor-biomateriala')
     expect(
       screen.getByRole('button', {
         name: named('Карта: Забор биоматериала, устойчивая'),
         expanded: false,
       }),
     ).toBeInTheDocument()
-    expect(screen.queryByRole('navigation', { name: 'Клиника' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Сеть клиник' })).not.toBeInTheDocument()
   })
 
   it('без карты — имя проекта, без проекта переключателя нет', async () => {
@@ -148,7 +148,7 @@ describe('шапка', () => {
     const maps = within(screen.getByRole('navigation', { name: 'stit-core' }))
     expect(maps.getByRole('link', { name: 'Все карты проекта', current: 'page' })).toHaveFocus()
     expect(
-      maps.getByRole('link', { name: named('Как работать со stit-core, только чтение') }),
+      maps.getByRole('link', { name: named('Как работать со stit-core, черновик') }),
     ).toBeInTheDocument()
 
     await user.click(maps.getByRole('link', { name: 'Проекты' }))
@@ -319,8 +319,8 @@ describe('смена экрана', () => {
     const projects = await findScreen('Проекты заказчиков')
     expect(projects).not.toHaveFocus()
 
-    go('/projects/klinika')
-    const maps = await findScreen('Карты проекта «Клиника»')
+    go('/projects/clinic')
+    const maps = await findScreen('Карты проекта «Сеть клиник»')
     await waitFor(() => expect(maps).toHaveFocus())
 
     // Пока карта грузится, на экране заголовок заготовки; пришли данные — фокус на заголовке открытой карты.

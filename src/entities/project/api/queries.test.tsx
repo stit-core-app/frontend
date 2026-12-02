@@ -21,26 +21,17 @@ const newMap = {
   version: 1,
   pending: 0,
   lastChange: undefined,
-}
-
-// Карта по умолчанию встроенного проекта — у проекта заказчика первой ссылкой.
-const guide = {
-  ...newMap,
-  slug: 'kak-rabotat',
-  name: 'Как работать со stit-core',
-  status: 'stable',
-  readOnly: true,
+  isDefault: false,
 }
 
 describe('projectQueryOptions', () => {
-  it('проект по org: первой — ссылка на «Как работать», за ней свои карты, версии и правки', async () => {
-    await expect(load('klinika')).resolves.toEqual({
-      id: idOf('klinika'),
-      slug: 'klinika',
-      name: 'Клиника',
+  it('проект по org и его карты по порядку, с версией и правками; у stit-core — карта по умолчанию', async () => {
+    await expect(load('clinic')).resolves.toEqual({
+      id: idOf('clinic'),
+      slug: 'clinic',
+      name: 'Сеть клиник',
       archived: false,
-      mapsTotal: 4,
-      links: [{ ...guide, org: 'stit-core' }],
+      mapsTotal: 3,
       maps: [
         {
           ...newMap,
@@ -54,38 +45,11 @@ describe('projectQueryOptions', () => {
         { ...newMap, slug: 'zabor-biomateriala', name: 'Забор биоматериала', status: 'stable' },
       ],
     })
-    await expect(load('stit-core')).resolves.toMatchObject({ links: [], maps: [guide] })
-  })
-
-  it('ссылку от своей карты отличает только link: адрес у них может совпасть', async () => {
-    const LISTED = {
-      map: 'kak-rabotat',
-      name: 'Как работать со stit-core',
-      ref: 'xpm:map:kak-rabotat',
-      status: 'stable',
-      modality: 'как есть',
-      version: 1,
-      folder: { access: 'read-only', sync: 'ok' },
-      pending_count: 0,
-    }
-    server.use(
-      http.get('/api/projects/:id/maps', () =>
-        HttpResponse.json({
-          data: [
-            { ...LISTED, default: true, link: { project: 'id-stit-core', org: 'stit-core' } },
-            { ...LISTED, name: 'Своя', status: 'draft', folder: { access: 'editable' } },
-          ],
-          page: 1,
-          size: 100,
-          total: 2,
-        }),
-      ),
-    )
-
-    await expect(load('klinika')).resolves.toMatchObject({
-      links: [{ ...guide, org: 'stit-core' }],
-      maps: [{ ...newMap, slug: 'kak-rabotat', name: 'Своя' }],
-      mapsTotal: 2,
+    // «Как работать со stit-core» — по умолчанию и правимая.
+    await expect(load('stit-core')).resolves.toMatchObject({
+      maps: [
+        { ...newMap, slug: 'kak-rabotat', name: 'Как работать со stit-core', isDefault: true },
+      ],
     })
   })
 
@@ -97,25 +61,23 @@ describe('projectQueryOptions', () => {
     })
 
     await load('a/b')
-    await load('klinika')
+    await load('clinic')
     server.events.removeAllListeners('request:start')
 
     expect(asked).toEqual([
       '/api/projects?org=a%2Fb&size=100',
-      '/api/projects?org=klinika&size=100',
-      `/api/projects/${idOf('klinika')}/maps?size=100`,
+      '/api/projects?org=clinic&size=100',
+      `/api/projects/${idOf('clinic')}/maps?size=100`,
     ])
   })
 
   it('проект в архиве помечен; карт больше страницы — всего из ответа', async () => {
     setScenario('archived-deleted')
-    await expect(load('klinika')).resolves.toMatchObject({ archived: true, mapsTotal: 4 })
+    await expect(load('clinic')).resolves.toMatchObject({ archived: true, mapsTotal: 3 })
 
-    // Страница режется по общему списку: ссылка — её первая строка, «всего» считает и её.
     setScenario('overflow-many')
-    const project = await load('klinika')
-    expect(project?.links).toHaveLength(1)
-    expect(project?.maps).toHaveLength(99)
+    const project = await load('clinic')
+    expect(project?.maps).toHaveLength(100)
     expect(project?.mapsTotal).toBe(150)
   })
 
@@ -133,23 +95,23 @@ describe('projectQueryOptions', () => {
   it('проект пропал между запросами — null', async () => {
     server.use(http.get('/api/projects/:id/maps', () => new HttpResponse(null, { status: 404 })))
 
-    await expect(load('klinika')).resolves.toBeNull()
+    await expect(load('clinic')).resolves.toBeNull()
   })
 
   it.each([403, 500])('ответ %i — ошибка, а не «проекта нет»', async (status) => {
     server.use(http.get('/api/projects', () => HttpResponse.json(null, { status })))
 
-    await expect(load('klinika')).rejects.toMatchObject({ status })
+    await expect(load('clinic')).rejects.toMatchObject({ status })
   })
 
   it('ответ не по контракту — ошибка разбора', async () => {
-    server.use(http.get('/api/projects', () => HttpResponse.json({ data: [{ org: 'klinika' }] })))
+    server.use(http.get('/api/projects', () => HttpResponse.json({ data: [{ org: 'clinic' }] })))
 
-    await expect(load('klinika')).rejects.toThrow()
+    await expect(load('clinic')).rejects.toThrow()
   })
 
   it('у каждого проекта свой ключ кеша', () => {
-    expect(projectQueryOptions('klinika').queryKey).not.toEqual(
+    expect(projectQueryOptions('clinic').queryKey).not.toEqual(
       projectQueryOptions('stit-core').queryKey,
     )
   })
@@ -173,7 +135,7 @@ describe('projectsQueryOptions', () => {
       HttpResponse.json({ data, page: 1, size: 100, total: data?.length ?? 0 }),
     )
 
-  it('встроенный учебный проект — первым и помечен, за ним проекты заказчиков', async () => {
+  it('встроенные проекты — помечены и в порядке ответа: «stit-core», за ним «Сеть клиник»', async () => {
     await expect(loadAll()).resolves.toEqual({
       projects: [
         {
@@ -183,7 +145,7 @@ describe('projectsQueryOptions', () => {
           builtin: true,
           archived: false,
         },
-        { id: idOf('klinika'), slug: 'klinika', name: 'Клиника', builtin: false, archived: false },
+        { id: idOf('clinic'), slug: 'clinic', name: 'Сеть клиник', builtin: true, archived: false },
       ],
       total: 2,
     })

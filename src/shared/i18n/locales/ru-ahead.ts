@@ -14,18 +14,6 @@ export const ahead = {
   'app.shell.alert-info.label': ['К сведению'],
   'app.shell.reason-server-error.label': ['сервис ответил ошибкой'],
   'karta.holst.reason-layout-failed.label': ['сбой при построении'],
-  'proekty.proekty-zakazchikov.builtin-project.label': ['Учебный проект'],
-  'proekty.karty-proekta.status.tooltip': [
-    [
-      'status',
-      'select',
-      {
-        stable: ['Карту только читают и комментируют'],
-        readonly: ['Карта-пример, её только читают'],
-        other: ['Карта собирает поправки, её уточняют'],
-      },
-    ],
-  ],
   'fajly.provodnik-karty.size.label': ['Размер'],
   'fajly.provodnik-karty.size.caption': [
     ['unit', 'select', { kb: [['size'], ' КБ'], mb: [['size'], ' МБ'], other: [['size'], ' Б'] }],

@@ -1,7 +1,7 @@
 import { expectAccessible } from './a11y'
 import { expect, test } from './fixtures'
 
-const FILES = '/projects/klinika/maps/zapis-k-vrachu/files'
+const FILES = '/projects/clinic/maps/zapis-k-vrachu/files'
 
 test('файлы карты: дерево, карта картинкой и строками, текст карты, полный путь в буфер', async ({
   page,
@@ -34,7 +34,7 @@ test('файлы карты: дерево, карта картинкой и ст
   await preview.getByRole('button', { name: 'Скопировать полный путь' }).click()
   await expect(preview.getByText('Скопировано')).toBeVisible()
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-    '/home/user/strategy/docs/xpm/zapis-k-vrachu/map.md',
+    'docs/xpm/zapis-k-vrachu/map.md',
   )
 })
 

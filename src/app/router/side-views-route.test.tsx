@@ -12,7 +12,7 @@ import {
 
 setupMockApi('populated')
 
-const CLINIC = '/projects/klinika/maps/zapis-k-vrachu'
+const CLINIC = '/projects/clinic/maps/zapis-k-vrachu'
 
 const MAP = mapResponse({
   xpm: 4,
@@ -30,7 +30,7 @@ const MAP = mapResponse({
 })
 
 beforeEach(() => {
-  const clinic = db.project.findFirst({ where: { org: { equals: 'klinika' } } })
+  const clinic = db.project.findFirst({ where: { org: { equals: 'clinic' } } })
   server.use(
     http.get(`/api/projects/${clinic?.id ?? ''}/maps/zapis-k-vrachu`, () => HttpResponse.json(MAP)),
   )

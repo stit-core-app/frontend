@@ -7,10 +7,10 @@ import { layoutMap } from './layout'
 import { buildModel } from './model'
 import { atFor, freeCells } from './place'
 
-setupMockApi('authenticated')
+setupMockApi('populated')
 
 async function clinicMap(): Promise<XpmMap> {
-  const clinic = db.project.findFirst({ where: { org: { equals: 'klinika' } } })
+  const clinic = db.project.findFirst({ where: { org: { equals: 'clinic' } } })
   const response = await apiClient.get(`/projects/${clinic?.id}/maps/zapis-k-vrachu`)
   return XpmMapResponseSchema.parse(response).data.content
 }

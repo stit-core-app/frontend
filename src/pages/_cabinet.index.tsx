@@ -24,8 +24,8 @@ export const Route = createFileRoute('/_cabinet/')({
   component: ProjectsPage,
 })
 
-// Список — как его отдал бэкенд: встроенный учебный проект первым, за ним проекты заказчиков. Пустота — о проектах
-// заказчиков: учебный проект есть всегда, а подключает проекты агент.
+// Список — как его отдал бэкенд: встроенные проекты первыми, за ними проекты заказчиков. Пустота — о проектах
+// заказчиков: встроенные есть всегда, а проекты заказчиков подключает агент.
 function ProjectsPage() {
   const { projects, total } = Route.useLoaderData()
   const active = projects.filter(({ archived }) => !archived)
@@ -36,7 +36,7 @@ function ProjectsPage() {
       <h1 className="m-0 text-title-lg">{t('proekty.proekty-zakazchikov.title.title')}</h1>
       {active.length > 0 && (
         <ul className="flex flex-col gap-1 max-w-text-max mt-6 mb-0 p-0 list-none">
-          {active.map(({ id, slug, name, builtin }) => (
+          {active.map(({ id, slug, name }) => (
             <li key={id}>
               <Link
                 to="/projects/$project"
@@ -46,9 +46,7 @@ function ProjectsPage() {
                   INSIDE,
                 )}
               >
-                <span className="text-body-strong">
-                  {builtin ? t('proekty.proekty-zakazchikov.builtin-project.label') : name}
-                </span>
+                <span className="text-body-strong">{name}</span>
                 <span className="text-caption text-secondary">{slug}</span>
               </Link>
             </li>

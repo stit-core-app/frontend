@@ -57,17 +57,12 @@ function changeDay(at: string): string {
   return MONTHS.format(new Date(Date.UTC(Number(day[1]), Number(day[2]) - 1, Number(day[3]))))
 }
 
-// Ссылки — первыми, как в перечне бэкенда, и открываются в том проекте, где живут; пустота — о своих картах проекта.
 function ProjectMapsPage() {
-  const { slug, name, archived, links, maps, mapsTotal } = projectRoute.useLoaderData()
+  const { slug, name, archived, maps, mapsTotal } = projectRoute.useLoaderData()
   const [query, setQuery] = useState('')
   const search = useRef<HTMLInputElement>(null)
   const needle = query.trim().toLocaleLowerCase('ru')
-  const cards = [
-    ...links.map((map) => ({ project: map.org, map })),
-    ...maps.map((map) => ({ project: slug, map })),
-  ]
-  const found = cards.filter(({ map }) => map.name.toLocaleLowerCase('ru').includes(needle))
+  const found = maps.filter((map) => map.name.toLocaleLowerCase('ru').includes(needle))
   const placeholder = t('proekty.karty-proekta.search.placeholder')
   return (
     <div className="flex flex-col gap-8">
@@ -84,7 +79,9 @@ function ProjectMapsPage() {
           </Alert>
         </div>
       )}
-      {cards.length > 0 && (
+      {maps.length === 0 ? (
+        <EmptyState>{t('proekty.karty-v-proekte.empty-first-run.empty')}</EmptyState>
+      ) : (
         <div className="flex flex-col gap-6">
           <div className="relative w-card max-w-full">
             <SearchIcon className="absolute left-3 top-2 text-icon-subtle pointer-events-none" />
@@ -121,27 +118,24 @@ function ProjectMapsPage() {
             // Число карт для ширины — по всем картам, а не по найденным: при поиске карточки не меняют размер.
             <ul
               className="grid gap-6 m-0 p-0 list-none"
-              style={{ gridTemplateColumns: columns(cards.length) }}
+              style={{ gridTemplateColumns: columns(maps.length) }}
             >
-              {found.map(({ project, map }) => (
-                <li key={`${project}/${map.slug}`} className="flex min-w-0">
-                  <MapCard project={project} map={map} />
+              {found.map((map) => (
+                <li key={map.slug} className="flex min-w-0">
+                  <MapCard project={slug} map={map} />
                 </li>
               ))}
             </ul>
           )}
-          {mapsTotal > cards.length && (
+          {mapsTotal > maps.length && (
             <p className="m-0 text-caption text-secondary">
               {t('proekty.karty-v-proekte.overflow-many.status', {
-                shown: cards.length,
+                shown: maps.length,
                 total: mapsTotal,
               })}
             </p>
           )}
         </div>
-      )}
-      {maps.length === 0 && (
-        <EmptyState>{t('proekty.karty-v-proekte.empty-first-run.empty')}</EmptyState>
       )}
     </div>
   )
@@ -167,9 +161,7 @@ function MapCard({ project, map }: { project: string; map: ProjectMap }) {
           <span className="text-body">
             <span
               className={TIP}
-              data-tip={t('proekty.karty-proekta.status.tooltip', {
-                status: map.readOnly ? 'readonly' : map.status,
-              })}
+              data-tip={t('proekty.karty-proekta.status.tooltip', { status: map.status })}
             >
               <MapStatus status={map.status} readOnly={map.readOnly} />
             </span>

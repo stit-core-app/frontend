@@ -1,5 +1,5 @@
 const STORAGE_KEY = 'app.shell.v1'
-const lastMap = { project: 'klinika', map: 'zapis-k-vrachu' }
+const lastMap = { project: 'clinic', map: 'zapis-k-vrachu' }
 
 // Store читает localStorage при создании: кейс с сохранённым выбором грузит модуль заново.
 async function loadStore() {

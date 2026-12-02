@@ -2,7 +2,7 @@ import { db } from './db'
 import { clearSnapshot, loadSnapshot, saveSnapshot } from './persist'
 import { loadScenario } from './scenarios'
 
-const KEY = 'app.mock.db.v4'
+const KEY = 'app.mock.db.v5'
 
 // Перезагрузка страницы: база в памяти пуста.
 function reload() {

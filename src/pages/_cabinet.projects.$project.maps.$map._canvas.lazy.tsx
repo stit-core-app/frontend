@@ -296,7 +296,8 @@ function causeOf(failed: ChangeFailed, change: MapChange, where: Where): Cause {
         extra: version(t('karta.holst.read-only-version.link')),
       }
     case 'read-only':
-      return { text: t('karta.holst.read-only-builtin.inline-message') }
+      // Только чтение даёт лишь опись встроенного проекта, а её карты правимые: слов нет, правку только отменяют.
+      return { text: '', final: true }
     case 'files':
     case 'files-invalid':
       return {

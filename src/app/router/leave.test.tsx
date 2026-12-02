@@ -17,7 +17,7 @@ import {
 setupMockApi('populated')
 setupSmallMap()
 
-const MAP = '/projects/klinika/maps/zapis-k-vrachu'
+const MAP = '/projects/clinic/maps/zapis-k-vrachu'
 const UNWRITTEN: SaveStatus = { kind: 'failed', failure: 'failed' }
 
 afterEach(() => {
@@ -162,11 +162,11 @@ describe('уход с незаписанной правкой', () => {
     recording(UNWRITTEN)
 
     await user.click(screen.getByRole('button', { name: /^Карта: Запись к врачу/ }))
-    const maps = within(screen.getByRole('navigation', { name: 'Клиника' }))
+    const maps = within(screen.getByRole('navigation', { name: 'Сеть клиник' }))
     await user.click(maps.getByRole('link', { name: /^Забор биоматериала/ }))
     await user.click(await screen.findByRole('button', { name: 'Уйти без правки' }))
     await screen.findByRole('heading', { level: 1, name: 'Карта «Забор биоматериала»' })
-    expect(where(router)).toBe('/projects/klinika/maps/zabor-biomateriala')
+    expect(where(router)).toBe('/projects/clinic/maps/zabor-biomateriala')
   })
 
   it('закрытие вкладки и перезагрузку спрашивает браузер — с незаписанной правкой и только на карте', async () => {

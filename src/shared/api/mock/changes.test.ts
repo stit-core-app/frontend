@@ -6,7 +6,7 @@ setupMockApi('populated')
 const LOAD = '2026-11-29T10:00:00Z'
 const idOf = (org: string) => db.project.findFirst({ where: { org: { equals: org } } })?.id ?? ''
 const mapPath = (org: string, map: string) => `/api/projects/${idOf(org)}/maps/${map}`
-const CLINIC = () => mapPath('klinika', 'zapis-k-vrachu')
+const CLINIC = () => mapPath('clinic', 'zapis-k-vrachu')
 
 const post = (path: string, body: Record<string, unknown>) =>
   fetch(`${path}/changes`, {
@@ -180,7 +180,7 @@ describe('правка карты', () => {
   })
 
   it('первая линия карты — добавление поля links; обратная линия тока — возврат, её можно', async () => {
-    const path = mapPath('klinika', 'dozvon-v-kliniku')
+    const path = mapPath('clinic', 'dozvon-v-kliniku')
     const send = (body: Record<string, unknown>, version: number) =>
       change({ ...body, expected_version: version }, path)
     const add = (name: string, version: number) =>
@@ -658,7 +658,7 @@ describe('правка карты', () => {
     expect(await json(response)).toMatchObject({ code: 'EXCHANGE_CHANGE_INVALID' })
   })
 
-  it('встроенная карта — только для чтения; устойчивая — её не правят; карты или проекта нет — 404', async () => {
+  it('карта только для чтения по описи — отказ; устойчивую не правят; карты или проекта нет — 404', async () => {
     const edit = (ref: string) => ({
       action: 'edit',
       target: { ref, field: 'name' },
@@ -666,6 +666,8 @@ describe('правка карты', () => {
       expected_version: 1,
     })
     const refusal = async (ref: string, path: string) => json(await change(edit(ref), path))
+    // Только чтение даёт лишь опись встроенного проекта; у «stit-core» и «Сети клиник» её карты правимые.
+    db.map.update({ where: { map: { equals: 'kak-rabotat' } }, data: { readOnly: true } })
 
     expect(
       await refusal('xpm:point:kak-rabotat/1', mapPath('stit-core', 'kak-rabotat')),
@@ -673,10 +675,10 @@ describe('правка карты', () => {
     expect(
       await refusal(
         'xpm:lane:zabor-biomateriala/uchastnik',
-        mapPath('klinika', 'zabor-biomateriala'),
+        mapPath('clinic', 'zabor-biomateriala'),
       ),
     ).toMatchObject({ status: 409, code: 'EXCHANGE_MAP_STABLE' })
-    expect(await refusal('xpm:point:net/1', mapPath('klinika', 'net'))).toMatchObject({
+    expect(await refusal('xpm:point:net/1', mapPath('clinic', 'net'))).toMatchObject({
       status: 404,
       code: 'EXCHANGE_MAP_NOT_FOUND',
     })

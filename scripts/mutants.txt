@@ -158,7 +158,7 @@ src/shared/api/mock/scenarios/index.ts
 ## H04 mock — сбои сценария стоят за обычными ручками: error-load и offline отвечают данными
 @ unit
 src/shared/api/mock/handlers/index.ts
--     ...faultHandlers(scenarioName(scenario)),
+-     ...faultHandlers(scenario),
 -     ...authHandlers(db),
 -     ...projectHandlers(db),
 -     ...mapHandlers(db),
@@ -167,36 +167,30 @@ src/shared/api/mock/handlers/index.ts
 +     ...projectHandlers(db),
 +     ...mapHandlers(db),
 +     ...changeHandlers(db),
-+     ...faultHandlers(scenarioName(scenario)),
++     ...faultHandlers(scenario),
 
 ## SC01 mock — empty сеет проекты: первый запуск не пуст
 @ unit
 src/shared/api/mock/scenarios/index.ts
--   if (named.scenario !== 'empty') seedProjects(db)
+-   if (scenario !== 'empty') seedProjects(db)
 +   seedProjects(db)
 
 ## SC02 mock — без опции — гость: вход по умолчанию пропал
 @ unit
 src/shared/api/mock/scenarios/index.ts
--   const signedIn = named.signedIn ?? true
-+   const signedIn = named.signedIn ?? false
+-   { signedIn = true }: ScenarioOptions = {},
++   { signedIn = false }: ScenarioOptions = {},
 
 ## SC03 mock — опция входа не действует: signedIn: false оставляет вошедшим
 @ unit
 src/shared/api/mock/scenarios/index.ts
--   const signedIn = named.signedIn ?? true
-+   const signedIn = true
+-   setSessionCookies(signedIn ? makeSession(db, me.id, 'bootstrap') : null)
++   setSessionCookies(makeSession(db, me.id, 'bootstrap'))
 
-## SC04 mock — псевдоним authenticated ведёт не туда: проектов нет
-@ unit
-src/shared/api/mock/scenarios/index.ts
--   authenticated: { scenario: 'populated' },
-+   authenticated: { scenario: 'empty' },
-
-## SC05 mock — overflow-many не больше наполненного: карт «Клиники» столько же
+## SC05 mock — overflow-many не больше наполненного: карт «Сети клиник» столько же
 @ unit
 src/shared/api/mock/seeds/factories.ts
--   for (let index = 1; index <= 146; index += 1) {
+-   for (let index = 1; index <= 147; index += 1) {
 +   for (let index = 1; index <= 0; index += 1) {
 
 ## SC06 mock — not-found не убирает карту: «Запись к врачу» открывается
@@ -216,12 +210,6 @@ src/shared/api/mock/scenarios/index.ts
 src/shared/api/mock/scenarios/index.ts
 -       db.map.updateMany({ where: CLINIC, data: { status: 'stable', readOnly: true } })
 +       db.map.updateMany({ where: CLINIC, data: { status: 'stable', readOnly: false } })
-
-## SC09 mock — причина «только чтение» перепутана: у папки заказчика — «встроенный проект»
-@ unit
-src/shared/api/mock/handlers/maps.ts
--             project?.origin === 'builtin'
-+             project?.origin !== 'builtin'
 
 ## SC10 mock — неразобранные правки не называют свои элементы
 @ unit
@@ -1927,11 +1915,11 @@ src/pages/_cabinet.projects.$project.index.tsx
 -   return MONTHS.format(new Date(Date.UTC(Number(day[1]), Number(day[2]) - 1, Number(day[3]))))
 +   return MONTHS.format(new Date(Date.UTC(Number(day[1]), Number(day[2]), Number(day[3]))))
 
-## KA71 route — своих карт в проекте нет, а на экране нет слов, откуда они появятся
+## KA71 route — карт в проекте нет, а на экране пустая сетка без слов
 @ unit
 src/pages/_cabinet.projects.$project.index.tsx
--       {maps.length === 0 && (
-+       {maps.length < 0 && (
+-       {maps.length === 0 ? (
++       {maps.length < 0 ? (
 
 ## KA72 route — карточка ведёт не на свою карту
 @ unit
@@ -1953,8 +1941,8 @@ src/pages/_cabinet.projects.$project.index.tsx
 ## KA75 route — поиск карт различает регистр: «ЗАП» не находит «Запись к врачу»
 @ unit
 src/pages/_cabinet.projects.$project.index.tsx
--   const found = cards.filter(({ map }) => map.name.toLocaleLowerCase('ru').includes(needle))
-+   const found = cards.filter(({ map }) => map.name.includes(needle))
+-   const found = maps.filter((map) => map.name.toLocaleLowerCase('ru').includes(needle))
++   const found = maps.filter((map) => map.name.includes(needle))
 
 ## KA76 route — «Сбросить поиск» не сбрасывает: на экране снова пусто
 @ unit
@@ -2012,8 +2000,8 @@ src/pages/_cabinet.index.tsx
 ## KA85 route — «Показано … из …» стоит и под полным списком карт
 @ unit
 src/pages/_cabinet.projects.$project.index.tsx
--           {mapsTotal > cards.length && (
-+           {mapsTotal >= cards.length && (
+-           {mapsTotal > maps.length && (
++           {mapsTotal >= maps.length && (
 
 ## KA86 widget — сеанс кончился, а экран говорит, что не открыл карты: «Повторить» не поможет
 @ unit
@@ -2072,47 +2060,11 @@ src/pages/_cabinet.projects.$project.index.tsx
 -       {archived && (
 +       {!archived && (
 
-## KA95 route — у встроенной карты подсказка черновика, а не «Карта-пример, её только читают»
-@ unit
-src/pages/_cabinet.projects.$project.index.tsx
--                 status: map.readOnly ? 'readonly' : map.status,
-+                 status: map.status,
-
 ## KA96 route — подсказки модальности перепутаны: у «как будет» — подсказка гибрида
 @ unit
 src/pages/_cabinet.projects.$project.index.tsx
 -   'как будет': 'tobe',
 +   'как будет': 'hybrid',
-
-## KA97 query — ссылка стоит среди своих карт проекта: меню и маршрут карты ищут её не в том проекте
-@ unit
-src/entities/project/api/queries.ts
--           maps: maps.data.filter((card) => card.link === undefined).map(toProjectMap),
-+           maps: maps.data.map(toProjectMap),
-
-## KA98 query — ссылка открывается в проекте списка, а не там, где живёт карта
-@ unit
-src/entities/project/api/queries.ts
--             card.link === undefined ? [] : [{ ...toProjectMap(card), org: card.link.org }],
-+             card.link === undefined ? [] : [{ ...toProjectMap(card), org: slug }],
-
-## KA99 query — ссылка на «Как работать» пропала из перечня проекта
-@ unit
-src/entities/project/api/queries.ts
--             card.link === undefined ? [] : [{ ...toProjectMap(card), org: card.link.org }],
-+             card.link === undefined ? [] : [],
-
-## KA100 route — «показано» без ссылки, а «всего» со ссылкой: «Показано 99 из 150»
-@ unit
-src/pages/_cabinet.projects.$project.index.tsx
--                 shown: cards.length,
-+                 shown: maps.length,
-
-## KA101 route — встроенный проект в списке под именем из API, а не «Учебный проект»
-@ unit
-src/pages/_cabinet.index.tsx
--                   {builtin ? t('proekty.proekty-zakazchikov.builtin-project.label') : name}
-+                   {builtin ? name : name}
 
 ## KA102 query — встроенный проект не отличить от проекта заказчика
 @ unit
@@ -2126,41 +2078,11 @@ src/pages/_cabinet.index.tsx
 -   const customers = projects.filter(({ builtin }) => !builtin)
 +   const customers = projects
 
-## KA104 route — своих карт нет, а ссылка есть — слов, откуда появятся свои, нет
-@ unit
-src/pages/_cabinet.projects.$project.index.tsx
--       {maps.length === 0 && (
-+       {cards.length === 0 && (
-
-## KA105 route — ссылка есть, своих карт нет — карточки ссылки на экране нет
-@ unit
-src/pages/_cabinet.projects.$project.index.tsx
--       {cards.length > 0 && (
-+       {maps.length > 0 && (
-
-## KA106 mock — у проекта заказчика нет ссылки на «Как работать», а у встроенного — ссылка на себя
-@ unit
-src/shared/api/mock/handlers/maps.ts
--   if (project.origin === 'builtin') return []
-+   if (project.origin !== 'builtin') return []
-
-## KA107 mock — ссылка не говорит, где живёт карта: её не отличить от своей
-@ unit
-src/shared/api/mock/handlers/maps.ts
--   return [{ ...cardOf(db, guide), link: { project: home.id, org: home.org } }]
-+   return [{ ...cardOf(db, guide) }]
-
 ## KA108 mock — карта по умолчанию — каждая карта
 @ unit
 src/shared/api/mock/handlers/maps.ts
 -     default: map.default,
 +     default: true,
-
-## KA109 mock — ссылка ведёт не на карту по умолчанию
-@ unit
-src/shared/api/mock/handlers/maps.ts
--   const guide = db.map.findFirst({ where: { default: { equals: true } } })
-+   const guide = db.map.findFirst({ where: { default: { equals: false } } })
 
 ## KA110 mock — проекты в порядке заведения: встроенный не первым
 @ unit
@@ -2168,29 +2090,65 @@ src/shared/api/mock/handlers/projects.ts
 -           projects.toSorted(byOrder).map((project) => ({
 +           projects.map((project) => ({
 
-## KA111 mock — встроенный проект не закреплён первым: уходит в конец списка
+## KA111 mock — встроенные проекты не закреплены первыми: уходят в конец списка
 @ unit
 src/shared/api/mock/handlers/projects.ts
--   Number(b.origin === 'builtin') - Number(a.origin === 'builtin') ||
-+   Number(a.origin === 'builtin') - Number(b.origin === 'builtin') ||
+-   const builtin = Number(b.origin === 'builtin') - Number(a.origin === 'builtin')
++   const builtin = Number(a.origin === 'builtin') - Number(b.origin === 'builtin')
 
 ## KA112 mock — проекты заказчиков не по имени
 @ unit
 src/shared/api/mock/handlers/projects.ts
--   a.name.localeCompare(b.name, 'ru') ||
-+   b.name.localeCompare(a.name, 'ru') ||
+-   return a.name.localeCompare(b.name, 'ru') || a.org.localeCompare(b.org)
++   return b.name.localeCompare(a.name, 'ru') || a.org.localeCompare(b.org)
 
 ## KA113 mock — при равных именах порядок не по org
 @ unit
 src/shared/api/mock/handlers/projects.ts
--   a.org.localeCompare(b.org)
-+   b.org.localeCompare(a.org)
+-   return a.name.localeCompare(b.name, 'ru') || a.org.localeCompare(b.org)
++   return a.name.localeCompare(b.name, 'ru') || b.org.localeCompare(a.org)
 
-## KA114 mock — карта «Как работать» не отмечена картой по умолчанию: ссылки нет
+## KA114 mock — «Как работать» не отмечена картой по умолчанию: после входа её не найти
 @ unit
 src/shared/api/mock/seeds/factories.ts
--         default: true,
-+         default: false,
+-       { map: 'kak-rabotat', name: 'Как работать со stit-core', status: 'draft', default: true },
++       { map: 'kak-rabotat', name: 'Как работать со stit-core', status: 'draft', default: false },
+
+## KA115 mock — встроенные проекты не по описи: «Сеть клиник» встаёт перед «stit-core»
+@ unit
+src/shared/api/mock/handlers/projects.ts
+-   if (a.origin === 'builtin') return a.position - b.position
++   if (a.origin === 'builtin') return b.position - a.position
+
+## KA116 entity — признак «по умолчанию» теряется: после входа карту по умолчанию не найти
+@ unit
+src/entities/project/model/schema.ts
+-     isDefault: card.default,
++     isDefault: false,
+
+## KA117 route — после входа без адреса возврата — не к последней открытой карте
+@ unit
+src/pages/login.lazy.tsx
+-   const last = lastMap()
++   const last = null
+
+## KA118 route — после входа — не к карте по умолчанию, а к первой не по умолчанию
+@ unit
+src/pages/login.lazy.tsx
+-   const map = guide?.maps.find(({ isDefault }) => isDefault)
++   const map = guide?.maps.find(({ isDefault }) => !isDefault)
+
+## KA119 route — адрес возврата после входа не главный: гость попадает не туда, куда шёл
+@ unit
+src/pages/login.lazy.tsx
+-   if (target !== undefined) return target
++   if (target === '') return target
+
+## KA120 route — отказ «только чтение» предлагает «Повторить», хотя повтор не поможет
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-       return { text: '', final: true }
++       return { text: '' }
 
 ## IS01 widget — островок под указателем уезжает из-под него, когда открылась узкая панель
 @ unit

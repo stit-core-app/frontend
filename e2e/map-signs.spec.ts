@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './fixtures'
 
-const CLINIC = '/projects/klinika/maps/zapis-k-vrachu'
+const CLINIC = '/projects/clinic/maps/zapis-k-vrachu'
 
 test.beforeEach(async ({ page, api }) => {
   await api.scenario('populated')

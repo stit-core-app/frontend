@@ -19,7 +19,7 @@ beforeAll(async () => {
   await import('@/pages/_cabinet.projects.$project.maps.$map.files.lazy')
 })
 
-const MAP = '/projects/klinika/maps/zapis-k-vrachu'
+const MAP = '/projects/clinic/maps/zapis-k-vrachu'
 const FILES = '/api/projects/:id/maps/:map/files'
 
 function open(path = `${MAP}/files`) {
@@ -102,7 +102,7 @@ describe('«Файлы карты»', () => {
   })
 
   it('папка без выбранного файла: её путь и что делать; пустая папка говорит, чего в ней нет', async () => {
-    const { user } = open('/projects/klinika/maps/zabor-biomateriala/files')
+    const { user } = open('/projects/clinic/maps/zabor-biomateriala/files')
     await findTree()
 
     await user.click(tree().getByRole('treeitem', { name: 'Подготовка к встрече' }))
@@ -119,6 +119,8 @@ describe('«Файлы карты»', () => {
   })
 
   it('полный путь — в буфер обмена, «Скопировано» около двух секунд; браузер не дал — путь для выделения', async () => {
+    // Корень — у проекта заказчика: «Сеть клиник» по описи встроенная, здесь она — проект заказчика.
+    db.project.update({ where: { org: { equals: 'clinic' } }, data: { origin: 'connected' } })
     const { user } = open()
     await findTree()
 
@@ -296,7 +298,7 @@ describe('«Файлы карты»', () => {
     ).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'К картам проекта' })).toHaveAttribute(
       'href',
-      '/projects/klinika',
+      '/projects/clinic',
     )
   })
 

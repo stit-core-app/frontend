@@ -14,7 +14,7 @@ import {
 
 setupMockApi('populated')
 
-const CLINIC = '/projects/klinika/maps/zapis-k-vrachu'
+const CLINIC = '/projects/clinic/maps/zapis-k-vrachu'
 const CHANGES = '/api/projects/:id/maps/:map/changes'
 
 // Две точки по току в дорожке пациента; дорожка клиники пуста.
@@ -156,12 +156,14 @@ describe('«Добавить» на холсте', () => {
 
   it.each([
     [
-      'встроенная, только для чтения',
+      'только для чтения по описи',
       '/projects/stit-core/maps/kak-rabotat',
       'Как работать со stit-core',
     ],
-    ['устойчивая', '/projects/klinika/maps/zabor-biomateriala', 'Забор биоматериала'],
+    ['устойчивая', '/projects/clinic/maps/zabor-biomateriala', 'Забор биоматериала'],
   ])('карта %s — «Добавить» нет', async (_, path, name) => {
+    // Только чтение даёт лишь опись встроенного проекта; у «stit-core» её карта правимая — здесь закрыта нарочно.
+    db.map.update({ where: { map: { equals: 'kak-rabotat' } }, data: { readOnly: true } })
     renderApp(path)
 
     expect(await screen.findByRole('region', { name })).toBeInTheDocument()
@@ -266,7 +268,6 @@ describe('правка не записана — она остаётся на к
       'Правка не по виду действия: значение не той формы. Проверьте значение.',
       'Кабинет не записал правку: правка не по виду действия: значение не той формы. Она не пропала — исправьте и повторите',
     ],
-    [409, 'EXCHANGE_MAP_READ_ONLY', 'Причина.', 'Это карта-пример, её можно только читать'],
     [
       409,
       'EXCHANGE_NO_SIGNATURE',
@@ -298,6 +299,17 @@ describe('правка не записана — она остаётся на к
       expect(screen.getByRole('button', { name: 'Отменить правку' })).toBeInTheDocument()
     },
   )
+
+  it('409 EXCHANGE_MAP_READ_ONLY — у знака слов нет и «Повторить» нет: правку только отменяют', async () => {
+    refuse(409, 'EXCHANGE_MAP_READ_ONLY', 'Причина.')
+    const { user } = await open()
+
+    await addCall(user)
+
+    expect(await screen.findByRole('button', { name: 'Отменить правку' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Повторить' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/карта-пример/)).not.toBeInTheDocument()
+  })
 
   it.each([
     [422, 'EXCHANGE_REFERENCE_BROKEN'],

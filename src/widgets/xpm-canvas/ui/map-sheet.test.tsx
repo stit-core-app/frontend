@@ -9,7 +9,7 @@ import { event, flow, lane, makeMap, point, stubTextSizes, touch } from '../test
 import { MapCanvas } from './map-canvas'
 
 const MAP = makeMap({
-  lanes: [lane('a', { name: 'Пациент' }), lane('b', { name: 'Клиника' })],
+  lanes: [lane('a', { name: 'Пациент' }), lane('b', { name: 'Сеть клиник' })],
   nodes: [
     point('1', 'a', { name: 'Запись', channels: ['mail', 'site'] }),
     point('2', 'a', { name: 'Приём' }),
@@ -75,7 +75,7 @@ describe('каналы под именем точки', () => {
 describe('выбор знака и клавиши', () => {
   // Две дорожки: 1 → 2 по первой, 3 — на второй под 2, веха С1 над точкой 1.
   const KEYS = makeMap({
-    lanes: [lane('a', { name: 'Пациент' }), lane('b', { name: 'Клиника' })],
+    lanes: [lane('a', { name: 'Пациент' }), lane('b', { name: 'Сеть клиник' })],
     nodes: [
       point('1', 'a'),
       point('2', 'a'),
@@ -147,7 +147,7 @@ describe('выбор знака и клавиши', () => {
 describe('выбор линии', () => {
   // 1 → 2 — короткая, 1 → 3 идёт дальше, на другую дорожку; у линии 2 → 3 подпись.
   const LINES = makeMap({
-    lanes: [lane('a', { name: 'Пациент' }), lane('b', { name: 'Клиника' })],
+    lanes: [lane('a', { name: 'Пациент' }), lane('b', { name: 'Сеть клиник' })],
     nodes: [point('1', 'a'), point('2', 'a'), point('3', 'b')],
     links: [
       flow('1', '2'),

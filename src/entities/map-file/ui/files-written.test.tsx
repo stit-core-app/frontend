@@ -13,7 +13,7 @@ import { FilesWrittenStatus } from './files-written'
 
 setupMockApi('populated')
 
-const clinicId = () => db.project.findFirst({ where: { org: { equals: 'klinika' } } })?.id ?? ''
+const clinicId = () => db.project.findFirst({ where: { org: { equals: 'clinic' } } })?.id ?? ''
 
 describe('FilesWrittenStatus', () => {
   it('когда кабинет последний раз записал файлы карты — часы и минуты', async () => {

@@ -16,12 +16,12 @@ setupMockApi('populated')
 
 async function setup() {
   const client = createTestQueryClient()
-  await client.fetchQuery(xpmMapQueryOptions('klinika', 'zapis-k-vrachu'))
+  await client.fetchQuery(xpmMapQueryOptions('clinic', 'zapis-k-vrachu'))
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   )
-  const { result } = renderHook(() => useMapChange('klinika', 'zapis-k-vrachu'), { wrapper })
-  const { queryKey } = xpmMapQueryOptions('klinika', 'zapis-k-vrachu')
+  const { result } = renderHook(() => useMapChange('clinic', 'zapis-k-vrachu'), { wrapper })
+  const { queryKey } = xpmMapQueryOptions('clinic', 'zapis-k-vrachu')
   return { result, client, map: () => client.getQueryData(queryKey) }
 }
 
@@ -142,7 +142,7 @@ it('правку не записали — она на карте и после 
   })
   await act(async () => {
     await client.refetchQueries({
-      queryKey: xpmMapQueryOptions('klinika', 'zapis-k-vrachu').queryKey,
+      queryKey: xpmMapQueryOptions('clinic', 'zapis-k-vrachu').queryKey,
     })
   })
 

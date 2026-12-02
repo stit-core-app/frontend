@@ -33,16 +33,12 @@ export function projectQueryOptions(slug: string) {
             },
           ),
         )
-        // Ссылку от своей карты отличает только link: адрес у них может совпасть.
         return {
           id: project.id,
           slug: project.org,
           name: project.name,
           archived: project.state === 'archived',
-          links: maps.data.flatMap((card) =>
-            card.link === undefined ? [] : [{ ...toProjectMap(card), org: card.link.org }],
-          ),
-          maps: maps.data.filter((card) => card.link === undefined).map(toProjectMap),
+          maps: maps.data.map(toProjectMap),
           mapsTotal: maps.total,
         }
       } catch (error) {
@@ -55,7 +51,8 @@ export function projectQueryOptions(slug: string) {
   })
 }
 
-// Проекты в порядке бэкенда: встроенный учебный первым, за ним проекты заказчиков по имени; своей сортировки нет.
+// Проекты в порядке бэкенда: встроенные первыми, по описи образа, за ними проекты заказчиков по имени; своей
+// сортировки нет.
 export function projectsQueryOptions() {
   return queryOptions({
     queryKey: ['projects'],

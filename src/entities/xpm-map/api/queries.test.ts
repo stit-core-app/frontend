@@ -10,19 +10,19 @@ import { xpmMapQueryKey, xpmMapQueryOptions } from './queries'
 
 setupMockApi('populated')
 
-const clinicId = () => db.project.findFirst({ where: { org: { equals: 'klinika' } } })?.id
+const clinicId = () => db.project.findFirst({ where: { org: { equals: 'clinic' } } })?.id
 
 describe('xpmMapQueryOptions', () => {
   it('грузит карту проекта по id этой базы и держит её под ключом адреса кабинета', async () => {
     const queryClient = createTestQueryClient()
 
-    const data = await queryClient.fetchQuery(xpmMapQueryOptions('klinika', 'zapis-k-vrachu'))
+    const data = await queryClient.fetchQuery(xpmMapQueryOptions('clinic', 'zapis-k-vrachu'))
 
     expect(data).toMatchObject({ map: 'zapis-k-vrachu', version: 7, locked: [] })
     expect(data.content.map.name).toBe('Запись к врачу')
     expect(data.pending).toHaveLength(2)
-    expect(queryClient.getQueryData(xpmMapQueryKey('klinika', 'zapis-k-vrachu'))).toBe(data)
-    expect(queryClient.getQueryData(xpmMapQueryKey('klinika', 'drugaya'))).toBeUndefined()
+    expect(queryClient.getQueryData(xpmMapQueryKey('clinic', 'zapis-k-vrachu'))).toBe(data)
+    expect(queryClient.getQueryData(xpmMapQueryKey('clinic', 'drugaya'))).toBeUndefined()
   })
 
   it('проект в кеше — его не спрашивает второй раз', async () => {
@@ -32,9 +32,9 @@ describe('xpmMapQueryOptions', () => {
       if (new URL(request.url).pathname === '/api/projects') projects += 1
     })
 
-    await queryClient.fetchQuery(xpmMapQueryOptions('klinika', 'zapis-k-vrachu'))
+    await queryClient.fetchQuery(xpmMapQueryOptions('clinic', 'zapis-k-vrachu'))
     await queryClient.fetchQuery({
-      ...xpmMapQueryOptions('klinika', 'zapis-k-vrachu'),
+      ...xpmMapQueryOptions('clinic', 'zapis-k-vrachu'),
       staleTime: 0,
     })
     server.events.removeAllListeners('request:start')
@@ -52,7 +52,7 @@ describe('xpmMapQueryOptions', () => {
     )
 
     await expect(
-      createTestQueryClient().fetchQuery(xpmMapQueryOptions('klinika', '../session')),
+      createTestQueryClient().fetchQuery(xpmMapQueryOptions('clinic', '../session')),
     ).rejects.toMatchObject({ status: 404 })
     expect(paths).toEqual([`/api/projects/${clinicId()}/maps/..%2Fsession`])
   })
@@ -79,7 +79,7 @@ describe('xpmMapQueryOptions', () => {
       ),
     )
 
-    await expect(queryClient.fetchQuery(xpmMapQueryOptions('klinika', 'karta'))).rejects.toThrow()
-    expect(queryClient.getQueryData(xpmMapQueryKey('klinika', 'karta'))).toBeUndefined()
+    await expect(queryClient.fetchQuery(xpmMapQueryOptions('clinic', 'karta'))).rejects.toThrow()
+    expect(queryClient.getQueryData(xpmMapQueryKey('clinic', 'karta'))).toBeUndefined()
   })
 })

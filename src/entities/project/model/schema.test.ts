@@ -15,12 +15,9 @@ describe('MapCardSchema', () => {
     expect(MapCardSchema.parse({ ...card, status })).toMatchObject({ status })
   })
 
-  it('ссылка — проект, где живёт карта; у своей карты ссылки нет', () => {
-    const link = { project: 'id-stit-core', org: 'stit-core' }
-    expect(MapCardSchema.parse({ ...card, default: true, link })).toMatchObject({
-      link: { org: 'stit-core' },
-    })
-    expect(MapCardSchema.parse({ ...card, default: false })).not.toHaveProperty('link')
+  it('карта по умолчанию помечена; без признака — не по умолчанию', () => {
+    expect(MapCardSchema.parse({ ...card, default: true })).toMatchObject({ default: true })
+    expect(MapCardSchema.parse(card)).toMatchObject({ default: false })
   })
 
   it('последней правки и числа неразобранных нет — правок нет', () => {
@@ -38,7 +35,7 @@ describe('MapCardSchema', () => {
     ['пустое имя', { name: '' }],
     ['версия дробью', { version: 1.5 }],
     ['неразобранных меньше нуля', { pending_count: -1 }],
-    ['ссылка без проекта', { link: { org: '' } }],
+    ['признак «по умолчанию» не да и не нет', { default: 'yes' }],
   ])('отвергает: %s', (_, patch) => {
     expect(MapCardSchema.safeParse({ ...card, ...patch }).success).toBe(false)
   })
@@ -62,9 +59,9 @@ describe('списки', () => {
 
   it('проект без org, id или состояния — не проект', () => {
     for (const project of [
-      { id: '', org: 'klinika', name: 'Клиника', state: 'active' },
+      { id: '', org: 'clinic', name: 'Клиника', state: 'active' },
       { id: '1', org: '', name: 'Клиника', state: 'active' },
-      { id: '1', org: 'klinika', name: 'Клиника', state: 'deleted' },
+      { id: '1', org: 'clinic', name: 'Клиника', state: 'deleted' },
     ]) {
       expect(ProjectListSchema.safeParse({ data: [project] }).success).toBe(false)
     }
@@ -88,6 +85,7 @@ describe('toProjectMap', () => {
       version: 3,
       pending: 2,
       lastChange: { at: '2026-11-30 18:40', by: 'агент' },
+      isDefault: false,
     })
     expect(toProjectMap(MapCardSchema.parse(card))).toMatchObject({ readOnly: false })
   })

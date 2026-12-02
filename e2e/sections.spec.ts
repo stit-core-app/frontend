@@ -1,7 +1,7 @@
 import { expectAccessible } from './a11y'
 import { expect, test } from './fixtures'
 
-const MAP = '/projects/klinika/maps/zapis-k-vrachu'
+const MAP = '/projects/clinic/maps/zapis-k-vrachu'
 
 for (const [path, heading] of [
   ['/learning', 'База знаний'],

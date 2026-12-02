@@ -32,13 +32,23 @@ export const CLINIC_ID = '00000000-0000-4000-8000-000000000001'
 
 const SEEDED_AT = '2026-11-29T10:00:00Z'
 
-// Проекты и карты — как в макете: учебная «Клиника» и встроенный «stit-core» с картой по умолчанию только для чтения.
+// Встроенные проекты кабинета — по описи образа и в её порядке: «stit-core» с картой по умолчанию «Как работать со
+// stit-core» и «Сеть клиник» с тремя картами примера шаблона. Все карты правимые.
 const PROJECTS = [
   {
+    id: '00000000-0000-4000-8000-000000000002',
+    org: 'stit-core',
+    name: 'stit-core',
+    origin: 'builtin',
+    maps: [
+      { map: 'kak-rabotat', name: 'Как работать со stit-core', status: 'draft', default: true },
+    ],
+  },
+  {
     id: CLINIC_ID,
-    org: 'klinika',
-    name: 'Клиника',
-    origin: 'connected',
+    org: 'clinic',
+    name: 'Сеть клиник',
+    origin: 'builtin',
     maps: [
       {
         map: 'zapis-k-vrachu',
@@ -53,26 +63,11 @@ const PROJECTS = [
       { map: 'zabor-biomateriala', name: 'Забор биоматериала', status: 'stable' },
     ],
   },
-  {
-    id: '00000000-0000-4000-8000-000000000002',
-    org: 'stit-core',
-    name: 'stit-core',
-    origin: 'builtin',
-    maps: [
-      {
-        map: 'kak-rabotat',
-        name: 'Как работать со stit-core',
-        status: 'stable',
-        readOnly: true,
-        default: true,
-      },
-    ],
-  },
 ]
 
 type MapSeed = { map: string; name: string; status: string } & Parameters<DB['map']['create']>[0]
 
-function makeMap(db: DB, project: { id: string; origin: string }, position: number, map: MapSeed) {
+function makeMap(db: DB, project: { id: string }, position: number, map: MapSeed) {
   db.map.create({
     id: `${project.id}/${map.map}`,
     projectId: project.id,
@@ -83,25 +78,24 @@ function makeMap(db: DB, project: { id: string; origin: string }, position: numb
     pending: 0,
     lastChangeAt: null,
     lastChangeBy: null,
-    // Папки проектов заказчика загрузил агент; встроенные карты кабинета из файлов не загружают.
-    loadedAt: project.origin === 'builtin' ? null : SEEDED_AT,
+    // Папку карты загрузили из файлов.
+    loadedAt: SEEDED_AT,
     ...map,
   })
 }
 
 export function seedProjects(db: DB) {
-  for (const { maps, ...project } of PROJECTS) {
-    db.project.create({ ...project, state: 'active', createdAt: SEEDED_AT })
+  for (const [position, { maps, ...project }] of PROJECTS.entries()) {
+    db.project.create({ ...project, position, state: 'active', createdAt: SEEDED_AT })
     for (const [position, map] of maps.entries()) makeMap(db, project, position, map)
   }
 }
 
-// Объём кратно больше наполненного и больше страницы списка в сотню: 120 проектов, 150 карточек «Клиники» — ссылка
-// на «Как работать» и 149 своих карт.
+// Объём кратно больше наполненного и больше страницы списка в сотню: 120 проектов, 150 карт «Сети клиник».
 export function seedOverflow(db: DB) {
-  for (let index = 1; index <= 146; index += 1) {
+  for (let index = 1; index <= 147; index += 1) {
     const map = { map: `karta-${index}`, name: `Карта ${index}`, status: 'draft' }
-    makeMap(db, { id: CLINIC_ID, origin: 'connected' }, 2 + index, map)
+    makeMap(db, { id: CLINIC_ID }, 2 + index, map)
   }
   for (let index = 1; index <= 118; index += 1) {
     db.project.create({
@@ -109,6 +103,7 @@ export function seedOverflow(db: DB) {
       org: `proekt-${index}`,
       name: `Проект ${index}`,
       origin: 'connected',
+      position: 0,
       state: 'active',
       createdAt: SEEDED_AT,
     })

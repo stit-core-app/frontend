@@ -26,35 +26,22 @@ export interface ScenarioOptions {
   signedIn?: boolean
 }
 
-// Псевдоним authenticated — прежнее имя populated: остался у двух тестов холста, его снимут вместе с ними.
-const ALIASES = {
-  authenticated: { scenario: 'populated' },
-} as const satisfies Record<string, ScenarioOptions & { scenario: ScenarioName }>
-
-export type Scenario = ScenarioName | keyof typeof ALIASES
+export type Scenario = ScenarioName
 
 // Имена cookie — как у бэкенда; их читают обработчики mock-слоя и сервер дыма.
 export const ACCESS_COOKIE = 'access_token'
 export const REFRESH_COOKIE = 'refresh_token'
 
-const isAlias = (scenario: Scenario): scenario is keyof typeof ALIASES =>
-  Object.hasOwn(ALIASES, scenario)
-
-// Сценарий списка за именем или псевдонимом и вход, который задаёт псевдоним.
-function unalias(scenario: Scenario): ScenarioOptions & { scenario: ScenarioName } {
-  return isAlias(scenario) ? ALIASES[scenario] : { scenario }
-}
-
-export const scenarioName = (scenario: Scenario): ScenarioName => unalias(scenario).scenario
-
-export function loadScenario(db: DB, scenario: Scenario, options: ScenarioOptions = {}): void {
-  const named = { ...unalias(scenario), ...options }
-  const signedIn = named.signedIn ?? true
+export function loadScenario(
+  db: DB,
+  scenario: Scenario,
+  { signedIn = true }: ScenarioOptions = {},
+): void {
   resetDb(db)
   // Вход один: почта me@example.com, пароль password123.
   const me = makeUser(db, { email: 'me@example.com', password: 'password123', name: 'Я' })
-  if (named.scenario !== 'empty') seedProjects(db)
-  shape(db, named.scenario)
+  if (scenario !== 'empty') seedProjects(db)
+  shape(db, scenario)
   // Хендлеры ищут вход по cookie — «уже вошёл» требует и cookie в браузере.
   setSessionCookies(signedIn ? makeSession(db, me.id, 'bootstrap') : null)
 }

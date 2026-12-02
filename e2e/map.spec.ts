@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './fixtures'
 
-const CLINIC = '/projects/klinika/maps/zapis-k-vrachu'
+const CLINIC = '/projects/clinic/maps/zapis-k-vrachu'
 
 test.beforeEach(async ({ page, api }) => {
   await api.scenario('populated')
@@ -341,7 +341,7 @@ test('карта с открытым элементом: доступность 
 test('новая карта: сказано, что делать дальше; доступность — axe с контрастом', async ({
   page,
 }) => {
-  await page.goto('/projects/klinika/maps/zabor-biomateriala')
+  await page.goto('/projects/clinic/maps/zabor-biomateriala')
   await expect(page.getByText('Здесь появится карта процесса.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Участник', exact: true })).toBeVisible()
 

@@ -21,6 +21,5 @@ interface ImportMetaEnv {
     | 'stale'
     | 'offline'
     | 'error-action'
-    | 'authenticated'
   readonly VITE_MOCK_DEVTOOLS?: string
 }

@@ -63,7 +63,7 @@ export function setupSmallMap(): void {
     await import('@/pages/_cabinet.projects.$project.maps.$map._canvas.lazy')
   })
   beforeEach(() => {
-    const clinic = db.project.findFirst({ where: { org: { equals: 'klinika' } } })
+    const clinic = db.project.findFirst({ where: { org: { equals: 'clinic' } } })
     server.use(
       http.get(`/api/projects/${clinic?.id ?? ''}/maps/zapis-k-vrachu`, () =>
         HttpResponse.json(SMALL_MAP),

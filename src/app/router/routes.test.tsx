@@ -2,6 +2,7 @@ import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderApp, setupSmallMap } from '@/app/testing'
 import {
+  db,
   expectNoA11yViolations,
   HttpResponse,
   http,
@@ -13,7 +14,7 @@ import {
 setupMockApi('populated')
 setupSmallMap()
 
-const MAP = '/projects/klinika/maps/zapis-k-vrachu'
+const MAP = '/projects/clinic/maps/zapis-k-vrachu'
 
 // Карта в ответе listMaps: черновик «как есть», открыт на запись, без правок.
 const LISTED = {
@@ -67,7 +68,7 @@ function currentSections() {
 }
 
 describe('охрана маршрутов', () => {
-  it.each(['/projects/klinika', MAP])(
+  it.each(['/projects/clinic', MAP])(
     'гость на %s уходит на /login, без захода на другие экраны',
     async (path) => {
       setScenario('populated', { signedIn: false })
@@ -116,40 +117,13 @@ describe('охрана маршрутов', () => {
     expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeInTheDocument()
     expect(router.state.location.href).toBe(path)
   })
-
-  it('со стартового экрана адреса возврата нет: после входа — он же', async () => {
-    setScenario('populated', { signedIn: false })
-
-    const { router } = renderApp('/')
-    await screen.findByRole('heading', { level: 1, name: 'Вход' })
-    expect(router.state.location.href).toBe('/login')
-
-    await signIn()
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Проекты заказчиков' }),
-    ).toBeInTheDocument()
-    expect(router.state.location.href).toBe('/')
-  })
-
-  it.each(['//evil.example', '/\\evil.example', 'https://evil.example', 'learning'])(
-    'адрес возврата %s — не адрес кабинета: после входа — стартовый экран',
-    async (target) => {
-      setScenario('populated', { signedIn: false })
-
-      const { router } = renderApp(`/login?redirect=${encodeURIComponent(target)}`)
-      await signIn()
-
-      await screen.findByRole('heading', { level: 1, name: 'Проекты заказчиков' })
-      expect(router.state.location.href).toBe('/')
-    },
-  )
 })
 
 describe('экраны кабинета', () => {
   it.each([
     ['/', 'Проекты заказчиков', []],
     ['/learning', 'База знаний', ['Помощь']],
-    ['/projects/klinika', 'Карты проекта «Клиника»', ['Карта']],
+    ['/projects/clinic', 'Карты проекта «Сеть клиник»', ['Карта']],
     [`${MAP}/changes`, 'Неразобранные правки', ['Карта']],
     [`${MAP}/version`, 'Версия карты «Запись к врачу»', ['Карта']],
     [`${MAP}/files`, 'Файлы карты «Запись к врачу»', ['Файлы']],
@@ -180,8 +154,8 @@ describe('экраны кабинета', () => {
   it.each([
     '/projects/net-takogo',
     '/projects/net-takogo/maps/zapis-k-vrachu',
-    '/projects/klinika/maps/kak-rabotat',
-    '/projects/klinika/maps/net-takoj/files',
+    '/projects/clinic/maps/kak-rabotat',
+    '/projects/clinic/maps/net-takoj/files',
   ])(
     '%s — такого на сервере нет: «не найдено» внутри оболочки, выход — к проектам',
     async (path) => {
@@ -201,7 +175,7 @@ describe('экраны кабинета', () => {
   it('карты в пути дольше секунды — заголовок и заготовка со словом статуса; пришли — экран', async () => {
     const reply = Promise.withResolvers<void>()
     server.use(http.get('/api/projects/:id/maps', () => reply.promise.then(() => undefined)))
-    const { container } = renderApp('/projects/klinika')
+    const { container } = renderApp('/projects/clinic')
 
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Карты проекта' }, { timeout: 3000 }),
@@ -213,7 +187,7 @@ describe('экраны кабинета', () => {
     expect(
       await screen.findByRole(
         'heading',
-        { level: 1, name: 'Карты проекта «Клиника»' },
+        { level: 1, name: 'Карты проекта «Сеть клиник»' },
         { timeout: 3000 },
       ),
     ).toBeInTheDocument()
@@ -222,7 +196,7 @@ describe('экраны кабинета', () => {
 
   it.each([
     ['/', 'Проекты заказчиков', 'Проекты открываются'],
-    ['/projects/klinika', 'Карты проекта', 'Карты открываются'],
+    ['/projects/clinic', 'Карты проекта', 'Карты открываются'],
   ])(
     'loading-initial, %s — заголовок экрана и заготовка со словом статуса',
     async (path, title, status) => {
@@ -237,17 +211,26 @@ describe('экраны кабинета', () => {
     },
   )
 
-  it('проекты: учебный проект первой строкой, за ним заказчики; строка открывает карты проекта', async () => {
+  it('проекты: встроенные первыми, за ними заказчики, имена из данных; строка открывает карты проекта', async () => {
+    db.project.create({
+      id: 'id-apteka',
+      org: 'apteka',
+      name: 'Аптека',
+      origin: 'connected',
+      state: 'active',
+    })
     const user = userEvent.setup()
     const { container } = renderApp('/')
 
-    const row = await screen.findByRole('link', { name: 'Клиника klinika' })
-    expect(row).toHaveAttribute('href', '/projects/klinika')
-    const [builtin, ...rest] = within(screen.getByRole('main')).getAllByRole('link')
-    expect(builtin).toHaveAccessibleName('Учебный проект stit-core')
-    expect(builtin).toHaveAttribute('href', '/projects/stit-core')
-    expect(rest).toHaveLength(1)
-    expect(rest[0]).toBe(row)
+    const row = await screen.findByRole('link', { name: 'Сеть клиник clinic' })
+    expect(row).toHaveAttribute('href', '/projects/clinic')
+    expect(
+      within(screen.getByRole('main'))
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href')),
+    ).toEqual(['/projects/stit-core', '/projects/clinic', '/projects/apteka'])
+    expect(screen.getByRole('link', { name: 'stit-core stit-core' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Аптека apteka' })).toBeInTheDocument()
     expect(screen.queryByText(/^Здесь появятся проекты заказчиков/)).not.toBeInTheDocument()
     expect(screen.queryByText('Все проекты в архиве')).not.toBeInTheDocument()
     expect(screen.queryByText(/^Показано/)).not.toBeInTheDocument()
@@ -255,19 +238,19 @@ describe('экраны кабинета', () => {
 
     await user.click(row)
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Карты проекта «Клиника»' }),
+      await screen.findByRole('heading', { level: 1, name: 'Карты проекта «Сеть клиник»' }),
     ).toBeInTheDocument()
   })
 
-  it('проектов больше страницы списка — показано и всего от одной базы, со встроенным', async () => {
+  it('проектов больше страницы списка — показано и всего от одной базы, со встроенными', async () => {
     setScenario('overflow-many')
     renderApp('/')
 
     expect(await screen.findByText('Показано 100 из 120')).toBeInTheDocument()
     const rows = within(screen.getByRole('main')).getAllByRole('link')
     expect(rows).toHaveLength(100)
-    expect(rows[0]).toHaveAccessibleName('Учебный проект stit-core')
-    expect(screen.getByRole('link', { name: 'Клиника klinika' })).toBeInTheDocument()
+    expect(rows[0]).toHaveAccessibleName('stit-core stit-core')
+    expect(rows[1]).toHaveAccessibleName('Сеть клиник clinic')
   })
 
   it('проектов заказчиков нет — сказано, кто их подключает, и путь в базу знаний', async () => {
@@ -283,28 +266,29 @@ describe('экраны кабинета', () => {
       'href',
       '/learning',
     )
-    expect(screen.queryByRole('link', { name: /klinika/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /clinic/ })).not.toBeInTheDocument()
     await expectNoA11yViolations(container)
   })
 
-  it('в списке один учебный проект — он первой строкой, и сказано, кто подключает проекты заказчиков', async () => {
-    server.use(listed([BUILTIN]))
+  it('проектов заказчиков нет, есть встроенные — они в списке, и сказано, кто подключает заказчиков', async () => {
     const { container } = renderApp('/')
 
     expect(await screen.findByText(/^Здесь появятся проекты заказчиков/)).toBeInTheDocument()
-    expect(within(screen.getByRole('main')).getAllByRole('link').at(0)).toHaveAccessibleName(
-      'Учебный проект stit-core',
-    )
+    expect(
+      within(screen.getByRole('main'))
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href')),
+    ).toEqual(['/projects/stit-core', '/projects/clinic', '/learning'])
     expect(screen.queryByText('Все проекты в архиве')).not.toBeInTheDocument()
     await expectNoA11yViolations(container)
   })
 
-  it('все проекты заказчиков в архиве — сказано об этом; в работе только учебный', async () => {
+  it('все проекты заказчиков в архиве — сказано об этом; в работе только встроенный', async () => {
     server.use(listed([BUILTIN, { ...VIEW, state: 'archived' }]))
     renderApp('/')
 
     expect(await screen.findByText('Все проекты в архиве')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Учебный проект stit-core' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'stit-core stit-core' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Аптека/ })).not.toBeInTheDocument()
     expect(screen.queryByText(/^Здесь появятся проекты заказчиков/)).not.toBeInTheDocument()
   })
@@ -329,13 +313,13 @@ describe('экраны кабинета', () => {
 
     broken = false
     await user.click(screen.getByRole('button', { name: 'Повторить' }))
-    expect(await screen.findByRole('link', { name: 'Клиника klinika' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Сеть клиник clinic' })).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it.each([
     ['/', 'Кабинет не открыл список проектов: сервис ответил ошибкой'],
-    ['/projects/klinika', 'Кабинет не открыл карты проекта: сервис ответил ошибкой'],
+    ['/projects/clinic', 'Кабинет не открыл карты проекта: сервис ответил ошибкой'],
   ])(
     'error-load, %s — сообщение экрана, а не «Сервис кабинета не отвечает»',
     async (path, text) => {
@@ -361,7 +345,7 @@ describe('экраны кабинета', () => {
         ),
       ),
     )
-    renderApp('/projects/klinika')
+    renderApp('/projects/clinic')
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Кабинет не открыл карты проекта: хранилище карт недоступно',
@@ -373,7 +357,7 @@ describe('экраны кабинета', () => {
     ['связи нет', '/', () => HttpResponse.error()],
     [
       'экран без своего сообщения',
-      '/projects/klinika/maps/zapis-k-vrachu',
+      '/projects/clinic/maps/zapis-k-vrachu',
       () => HttpResponse.json(null, { status: 500 }),
     ],
   ])('%s — экран «Сервис кабинета не отвечает»', async (_, path, reply) => {
@@ -385,28 +369,16 @@ describe('экраны кабинета', () => {
   })
 
   it('карты проекта: карточка ведёт на карту, в ней статус и модальность, последняя правка и неразобранные правки', async () => {
-    const { container } = renderApp('/projects/klinika')
-    await screen.findByRole('heading', { level: 1, name: 'Карты проекта «Клиника»' })
+    const { container } = renderApp('/projects/clinic')
+    await screen.findByRole('heading', { level: 1, name: 'Карты проекта «Сеть клиник»' })
     const card = (name: string) => within(screen.getByRole('article', { name }))
 
     expect(
       screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
-    ).toEqual([
-      'Как работать со stit-core',
-      'Запись к врачу',
-      'Дозвон в клинику',
-      'Забор биоматериала',
-    ])
+    ).toEqual(['Запись к врачу', 'Дозвон в клинику', 'Забор биоматериала'])
     expect(
       card('Дозвон в клинику').getByRole('link', { name: 'Дозвон в клинику' }),
-    ).toHaveAttribute('href', '/projects/klinika/maps/dozvon-v-kliniku')
-    // Ссылка на карту по умолчанию открывается там, где карта живёт, — во встроенном проекте.
-    expect(
-      card('Как работать со stit-core').getByRole('link', { name: 'Как работать со stit-core' }),
-    ).toHaveAttribute('href', '/projects/stit-core/maps/kak-rabotat')
-    expect(screen.getByRole('article', { name: 'Как работать со stit-core' })).toHaveTextContent(
-      'только чтение, как есть',
-    )
+    ).toHaveAttribute('href', '/projects/clinic/maps/dozvon-v-kliniku')
     expect(screen.getByRole('article', { name: 'Дозвон в клинику' })).toHaveTextContent(
       'черновик, как есть',
     )
@@ -416,7 +388,7 @@ describe('экраны кабинета', () => {
     expect(card('Запись к врачу').getByText('Последняя правка: 30 ноября')).toBeInTheDocument()
     expect(
       card('Запись к врачу').getByRole('link', { name: 'Неразобранные правки: 2' }),
-    ).toHaveAttribute('href', '/projects/klinika/maps/zapis-k-vrachu/changes')
+    ).toHaveAttribute('href', '/projects/clinic/maps/zapis-k-vrachu/changes')
     expect(card('Дозвон в клинику').queryByText(/Последняя правка/)).not.toBeInTheDocument()
     expect(
       card('Дозвон в клинику').queryByRole('link', { name: /Неразобранные правки/ }),
@@ -432,14 +404,14 @@ describe('экраны кабинета', () => {
     ['Дозвон в клинику', 'как есть', 'Реальное положение дел и опыт'],
   ])('подсказка в карточке «%s» у «%s» — что это значит', async (name, word, tip) => {
     const user = userEvent.setup()
-    renderApp('/projects/klinika')
+    renderApp('/projects/clinic')
 
     const card = await screen.findByRole('article', { name })
     await user.hover(within(card).getByText(word))
     expect(await screen.findByRole('tooltip')).toHaveTextContent(tip)
   })
 
-  it('подсказки модальности «как будет» и «гибрид»; у встроенной карты — «карта-пример»', async () => {
+  it('подсказки модальности «как будет» и «гибрид»; у карты только для чтения — подсказка её статуса', async () => {
     const user = userEvent.setup()
     server.use(
       http.get('/api/projects/:id/maps', () =>
@@ -464,13 +436,13 @@ describe('экраны кабинета', () => {
         }),
       ),
     )
-    renderApp('/projects/klinika')
-    await screen.findByRole('heading', { level: 1, name: 'Карты проекта «Клиника»' })
+    renderApp('/projects/clinic')
+    await screen.findByRole('heading', { level: 1, name: 'Карты проекта «Сеть клиник»' })
 
     for (const [name, word, tip] of [
       ['Будущее', 'как будет', 'Целевая конфигурация процесса'],
       ['Смесь', 'гибрид', 'Из «как есть» собирают «как будет»'],
-      ['Пример', 'только чтение', 'Карта-пример, её только читают'],
+      ['Пример', 'только чтение', 'Карта собирает поправки, её уточняют'],
     ] as const) {
       const target = within(screen.getByRole('article', { name })).getByText(word)
       await user.hover(target)
@@ -481,7 +453,7 @@ describe('экраны кабинета', () => {
 
   it('проект в архиве — над картами «К сведению» и путь к списку проектов', async () => {
     setScenario('archived-deleted')
-    const { container } = renderApp('/projects/klinika')
+    const { container } = renderApp('/projects/clinic')
 
     expect(
       await screen.findByText(
@@ -490,23 +462,23 @@ describe('экраны кабинета', () => {
     ).toBeInTheDocument()
     expect(screen.getByText('К сведению')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'К проектам заказчиков' })).toHaveAttribute('href', '/')
-    expect(screen.getAllByRole('article')).toHaveLength(4)
+    expect(screen.getAllByRole('article')).toHaveLength(3)
     await expectNoA11yViolations(container)
   })
 
-  it('карт больше страницы списка — сотня карточек со ссылкой первой; показано и всего от одной базы', async () => {
+  it('карт больше страницы списка — сотня карточек и сказано, сколько из скольких', async () => {
     setScenario('overflow-many')
-    renderApp('/projects/klinika')
+    renderApp('/projects/clinic')
 
     expect(await screen.findByText('Показано 100 из 150')).toBeInTheDocument()
     const cards = screen.getAllByRole('article')
     expect(cards).toHaveLength(100)
-    expect(cards[0]).toHaveAccessibleName('Как работать со stit-core')
+    expect(cards[0]).toHaveAccessibleName('Запись к врачу')
   })
 
   it('поиск карт: по названию без учёта регистра; не нашлось — «Сбросить поиск» возвращает все', async () => {
     const user = userEvent.setup()
-    const { container } = renderApp('/projects/klinika')
+    const { container } = renderApp('/projects/clinic')
     const search = await screen.findByRole('searchbox', { name: 'Найти карту' })
 
     await user.type(search, 'ЗАП')
@@ -523,10 +495,7 @@ describe('экраны кабинета', () => {
     await user.click(screen.getByRole('button', { name: 'Сбросить поиск' }))
     expect(search).toHaveValue('')
     expect(search).toHaveFocus()
-    expect(screen.getAllByRole('article')).toHaveLength(4)
-
-    await user.type(search, 'как работать')
-    expect(screen.getAllByRole('article')).toHaveLength(1)
+    expect(screen.getAllByRole('article')).toHaveLength(3)
   })
 
   it('карт в проекте нет — сказано, откуда они появятся', async () => {
@@ -535,40 +504,10 @@ describe('экраны кабинета', () => {
         HttpResponse.json({ data: null, page: 1, size: 100, total: 0 }),
       ),
     )
-    renderApp('/projects/klinika')
+    renderApp('/projects/clinic')
 
     expect(await screen.findByText(/Здесь появятся карты процессов/)).toBeInTheDocument()
     expect(screen.queryByRole('article')).not.toBeInTheDocument()
-  })
-
-  it('своих карт нет, ссылка есть — карточка ссылки и сказано, откуда появятся свои', async () => {
-    server.use(
-      http.get('/api/projects/:id/maps', () =>
-        HttpResponse.json({
-          data: [
-            {
-              ...LISTED,
-              map: 'kak-rabotat',
-              name: 'Как работать со stit-core',
-              default: true,
-              link: { project: 'id-stit-core', org: 'stit-core' },
-            },
-          ],
-          page: 1,
-          size: 100,
-          total: 1,
-        }),
-      ),
-    )
-    const { container } = renderApp('/projects/klinika')
-
-    expect(await screen.findByText(/Здесь появятся карты процессов/)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Как работать со stit-core' })).toHaveAttribute(
-      'href',
-      '/projects/stit-core/maps/kak-rabotat',
-    )
-    expect(screen.getAllByRole('article')).toHaveLength(1)
-    await expectNoA11yViolations(container)
   })
 
   it('карты проекта не пришли — сообщение у места под заголовком; «Повторить» загружает экран', async () => {
@@ -579,7 +518,7 @@ describe('экраны кабинета', () => {
         broken ? HttpResponse.json(null, { status: 500 }) : undefined,
       ),
     )
-    const { container } = renderApp('/projects/klinika')
+    const { container } = renderApp('/projects/clinic')
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       /^ОшибкаКабинет не открыл карты проекта: сервис ответил ошибкойПовторить$/,
@@ -590,7 +529,7 @@ describe('экраны кабинета', () => {
     broken = false
     await user.click(screen.getByRole('button', { name: 'Повторить' }))
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Карты проекта «Клиника»' }),
+      await screen.findByRole('heading', { level: 1, name: 'Карты проекта «Сеть клиник»' }),
     ).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
@@ -601,7 +540,7 @@ describe('экраны кабинета', () => {
     await screen.findByRole('heading', { level: 1, name: 'База знаний' })
 
     setScenario('populated', { signedIn: false })
-    await act(() => router.navigate({ to: '/projects/$project', params: { project: 'klinika' } }))
+    await act(() => router.navigate({ to: '/projects/$project', params: { project: 'clinic' } }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Сеанс закончился')
     await expectNoA11yViolations(container)
 
@@ -609,7 +548,7 @@ describe('экраны кабинета', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Вход' })).toBeInTheDocument()
     await signIn()
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Карты проекта «Клиника»' }),
+      await screen.findByRole('heading', { level: 1, name: 'Карты проекта «Сеть клиник»' }),
     ).toBeInTheDocument()
   })
 })

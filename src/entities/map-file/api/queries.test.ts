@@ -10,7 +10,7 @@ import { mapFileQueryOptions, mapFilesQueryKey, mapFilesQueryOptions } from './q
 
 setupMockApi('populated')
 
-const clinicId = () => db.project.findFirst({ where: { org: { equals: 'klinika' } } })?.id ?? ''
+const clinicId = () => db.project.findFirst({ where: { org: { equals: 'clinic' } } })?.id ?? ''
 
 describe('mapFilesQueryOptions', () => {
   it('дерево папки карты по id проекта у API; кеш — под ключом проекта и карты', async () => {

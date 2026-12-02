@@ -1,6 +1,6 @@
 import { switchScenario } from './index'
 import { clearSnapshot } from './persist'
-import { SCENARIOS, type Scenario, scenarioName } from './scenarios'
+import { SCENARIOS, type Scenario } from './scenarios'
 
 // Минимальная dev-UI панель в углу для смены сценария. Без зависимостей от React,
 // чтобы не зависеть от lifecycle и не светиться в стори/тестах.
@@ -36,7 +36,7 @@ export function mountMockDevtools({ scenario }: { scenario: Scenario }): void {
     const opt = document.createElement('option')
     opt.value = s
     opt.textContent = s
-    if (s === scenarioName(scenario)) opt.selected = true
+    if (s === scenario) opt.selected = true
     select.append(opt)
   })
   select.addEventListener('change', () => {

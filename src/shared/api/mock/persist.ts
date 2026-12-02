@@ -1,7 +1,7 @@
 import type { DB } from './db'
 
 // Форма снимка — в ключе: база другой формы снимком прежней не поднимается.
-const KEY = 'app.mock.db.v4'
+const KEY = 'app.mock.db.v5'
 
 interface Snapshot {
   users: ReturnType<DB['user']['getAll']>

@@ -5,13 +5,13 @@ import { overlaps, sizeOf } from '../testing'
 import { type Box, GAP, half, hits, near, type Size, segments } from './geometry'
 import { layoutMap } from './layout'
 
-setupMockApi('authenticated')
+setupMockApi('populated')
 
 // Раскладка одна на все проверки: она дорогая и от порядка тестов не зависит.
 let clinic: ReturnType<typeof layOutClinic> | undefined
 
 async function clinicMap(): Promise<XpmMap> {
-  const clinic = db.project.findFirst({ where: { org: { equals: 'klinika' } } })
+  const clinic = db.project.findFirst({ where: { org: { equals: 'clinic' } } })
   const response = await apiClient.get(`/projects/${clinic?.id}/maps/zapis-k-vrachu`)
   return XpmMapResponseSchema.parse(response).data.content
 }
