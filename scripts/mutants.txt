@@ -196,8 +196,8 @@ src/entities/project/api/queries.ts
 ## K02 query — org проекта уходит в адрес как есть: «a/b&size=1» меняет запрос
 @ unit
 src/entities/project/api/queries.ts
--           await apiClient.get(`/projects?org=${encodeURIComponent(slug)}&size=100`, { signal }),
-+           await apiClient.get(`/projects?org=${slug}&size=100`, { signal }),
+-           await apiClient.get(`/projects?org=${encodeURIComponent(slug)}&size=${PAGE_SIZE}`, {
++           await apiClient.get(`/projects?org=${slug}&size=${PAGE_SIZE}`, {
 
 ## K03 component — MapStatus: у закрытой карты «только чтение» не видно
 @ unit
@@ -1873,3 +1873,33 @@ src/shared/api/mock/handlers/auth.ts
 src/shared/api/mock/handlers/projects.ts
 -           : db.project.findMany({ where: { org: { equals: org } } })
 +           : db.project.findMany({ where: { org: { notEquals: org } } })
+
+## KA24 query — встроенный учебный проект стоит в списке заказчиков
+@ unit
+src/entities/project/api/queries.ts
+-         .data.filter(({ origin }) => origin === 'connected')
++         .data.filter(({ origin }) => origin === 'connected' || origin === 'builtin')
+
+## KA25 query — проекты не по имени: заказчика ищут глазами по всему списку
+@ unit
+src/entities/project/api/queries.ts
+-         .sort((a, b) => a.name.localeCompare(b.name, 'ru')),
++         .sort((a, b) => b.name.localeCompare(a.name, 'ru')),
+
+## KA26 query — проект в работе помечен архивным, архивный — в работе
+@ unit
+src/entities/project/api/queries.ts
+-           archived: state === 'archived',
++           archived: state !== 'archived',
+
+## KA27 route — без проектов на экране не первый вход: пути в базу знаний нет
+@ unit
+src/pages/_cabinet.index.tsx
+-       {projects.length === 0 ? (
++       {projects.length < 0 ? (
+
+## KA28 route — все проекты в архиве, а на экране пустой список без слов
+@ unit
+src/pages/_cabinet.index.tsx
+-       ) : active.length === 0 ? (
++       ) : active.length < 0 ? (

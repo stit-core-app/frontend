@@ -184,6 +184,84 @@ describe('экраны кабинета', () => {
     expect(screen.queryByText('Карты открываются')).not.toBeInTheDocument()
   })
 
+  it('проекты заказчиков: строка открывает карты проекта, учебного проекта в списке нет', async () => {
+    const user = userEvent.setup()
+    const { container } = renderApp('/')
+
+    const row = await screen.findByRole('link', { name: 'Клиника klinika' })
+    expect(row).toHaveAttribute('href', '/projects/klinika')
+    expect(screen.queryByRole('link', { name: /stit-core/ })).not.toBeInTheDocument()
+    await expectNoA11yViolations(container)
+
+    await user.click(row)
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Карты проекта «Клиника»' }),
+    ).toBeInTheDocument()
+  })
+
+  it('проектов заказчиков нет — сказано, кто их подключает, и путь в базу знаний', async () => {
+    server.use(
+      http.get('/api/projects', () =>
+        HttpResponse.json({ data: null, page: 1, size: 100, total: 0 }),
+      ),
+    )
+    const { container } = renderApp('/')
+
+    expect(await screen.findByText(/^Здесь появятся проекты заказчиков/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'База знаний и тестовая карта' })).toHaveAttribute(
+      'href',
+      '/learning',
+    )
+    expect(screen.queryByRole('link', { name: /klinika/ })).not.toBeInTheDocument()
+    await expectNoA11yViolations(container)
+  })
+
+  it('все проекты заказчиков в архиве — сказано об этом, списка в работе нет', async () => {
+    server.use(
+      http.get('/api/projects', () =>
+        HttpResponse.json({
+          data: [
+            {
+              id: 'id-apteka',
+              org: 'apteka',
+              name: 'Аптека',
+              origin: 'connected',
+              state: 'archived',
+              strategy: 'apteka/strategy',
+              version: 1,
+              created_at: '2026-12-01T10:00:00Z',
+              updated_at: '2026-12-01T10:00:00Z',
+            },
+          ],
+          page: 1,
+          size: 100,
+          total: 1,
+        }),
+      ),
+    )
+    renderApp('/')
+
+    expect(await screen.findByText('Все проекты в архиве')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Аптека/ })).not.toBeInTheDocument()
+    expect(screen.queryByText(/^Здесь появятся проекты заказчиков/)).not.toBeInTheDocument()
+  })
+
+  it('список проектов не пришёл — сказано, что делать; «Повторить» загружает список', async () => {
+    const user = userEvent.setup()
+    let broken = true
+    server.use(
+      http.get('/api/projects', () =>
+        broken ? HttpResponse.json(null, { status: 500 }) : undefined,
+      ),
+    )
+    renderApp('/')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Сервис кабинета не отвечает')
+    broken = false
+    await user.click(screen.getByRole('button', { name: 'Повторить' }))
+    expect(await screen.findByRole('link', { name: 'Клиника klinika' })).toBeInTheDocument()
+  })
+
   it('сбой сервиса — сказано, что делать; «Повторить» загружает экран', async () => {
     const user = userEvent.setup()
     let broken = true

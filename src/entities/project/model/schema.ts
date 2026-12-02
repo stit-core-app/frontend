@@ -29,9 +29,24 @@ export const MapCardSchema = z.object({
 })
 
 export const ProjectListSchema = list(ProjectViewSchema)
+
+// Строка списка проектов: чей проект — заказчика или встроенный учебный — и в работе ли он.
+export const ProjectSummaryListSchema = list(
+  ProjectViewSchema.extend({
+    origin: z.enum(['connected', 'builtin']),
+    state: z.enum(['active', 'archived']),
+  }),
+)
 export const MapCardListSchema = list(MapCardSchema)
 
 export type MapCard = z.infer<typeof MapCardSchema>
+
+export interface ProjectSummary {
+  id: string
+  slug: string
+  name: string
+  archived: boolean
+}
 
 // Карта проекта в кабинете: slug — папка карты в адресе; «только чтение» — не статус, а доступ: так открыты
 // встроенные карты кабинета и папки без записи.

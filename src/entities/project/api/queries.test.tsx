@@ -6,7 +6,7 @@ import {
   server,
   setupMockApi,
 } from '@/shared/lib/testing'
-import { projectQueryOptions } from './queries'
+import { projectQueryOptions, projectsQueryOptions } from './queries'
 
 setupMockApi('authenticated')
 
@@ -90,5 +90,66 @@ describe('projectQueryOptions', () => {
     expect(projectQueryOptions('klinika').queryKey).not.toEqual(
       projectQueryOptions('stit-core').queryKey,
     )
+  })
+})
+
+describe('projectsQueryOptions', () => {
+  const loadAll = () => createTestQueryClient().fetchQuery(projectsQueryOptions())
+  const view = (org: string, name: string, origin: string, state: string) => ({
+    id: `id-${org}`,
+    org,
+    name,
+    origin,
+    state,
+    strategy: `${org}/strategy`,
+    version: 1,
+    created_at: '2026-12-01T10:00:00Z',
+    updated_at: '2026-12-01T10:00:00Z',
+  })
+  const answer = (data: unknown[] | null) =>
+    http.get('/api/projects', () =>
+      HttpResponse.json({ data, page: 1, size: 100, total: data?.length ?? 0 }),
+    )
+
+  it('проекты заказчиков — без встроенного учебного проекта', async () => {
+    await expect(loadAll()).resolves.toEqual([
+      { id: idOf('klinika'), slug: 'klinika', name: 'Клиника', archived: false },
+    ])
+  })
+
+  it('по имени, по-русски; архивный помечен', async () => {
+    server.use(
+      answer([
+        view('zavod', 'Завод', 'connected', 'active'),
+        view('stit-core', 'stit-core', 'builtin', 'active'),
+        view('apteka', 'Аптека', 'connected', 'archived'),
+        view('bulochnaya', 'Булочная', 'connected', 'active'),
+      ]),
+    )
+
+    await expect(loadAll()).resolves.toEqual([
+      { id: 'id-apteka', slug: 'apteka', name: 'Аптека', archived: true },
+      { id: 'id-bulochnaya', slug: 'bulochnaya', name: 'Булочная', archived: false },
+      { id: 'id-zavod', slug: 'zavod', name: 'Завод', archived: false },
+    ])
+  })
+
+  it('одной страницей и без отбора по org; пустой список бэкенд отдаёт как null', async () => {
+    let url = ''
+    server.use(
+      http.get('/api/projects', ({ request }) => {
+        url = request.url
+        return HttpResponse.json({ data: null, page: 1, size: 100, total: 0 })
+      }),
+    )
+
+    await expect(loadAll()).resolves.toEqual([])
+    expect(new URL(url).search).toBe('?size=100')
+  })
+
+  it('строка без признака заказчика и состояния — ошибка разбора', async () => {
+    server.use(answer([{ id: 'id-x', org: 'x', name: 'X' }]))
+
+    await expect(loadAll()).rejects.toThrow()
   })
 })

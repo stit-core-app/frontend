@@ -1,6 +1,62 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { ScreenStub } from '@/shared/ui/screen-stub'
+import { createFileRoute, Link } from '@tanstack/react-router'
+import { projectsQueryOptions } from '@/entities/project'
+import { t } from '@/shared/i18n'
+import { cn } from '@/shared/lib'
+import { EmptyState } from '@/shared/ui/empty-state'
+
+// Фокус строки — кольцом внутрь: соседние строки стоят в 4 px и кольцо снаружи легло бы на них.
+const INSIDE =
+  'focus-visible:outline-[length:calc(var(--border-width-focus)+var(--border-width-default))] focus-visible:outline-offset-[calc(0px-var(--border-width-focus)-var(--border-width-default))]'
 
 export const Route = createFileRoute('/_cabinet/')({
-  component: () => <ScreenStub title="Проекты заказчиков" />,
+  staticData: {
+    loading: {
+      title: 'proekty.vse-proekty.loading.title',
+      status: 'proekty.vse-proekty.loading-initial.status',
+    },
+  },
+  loader: ({ context }) => context.queryClient.ensureQueryData(projectsQueryOptions()),
+  component: ProjectsPage,
 })
+
+function ProjectsPage() {
+  const projects = Route.useLoaderData()
+  const active = projects.filter(({ archived }) => !archived)
+
+  return (
+    <>
+      <h1 className="m-0 text-title-lg">{t('proekty.proekty-zakazchikov.title.title')}</h1>
+      {projects.length === 0 ? (
+        <EmptyState
+          action={
+            <Link to="/learning" className="text-primary underline underline-offset-3">
+              {t('proekty.vse-proekty.to-learning.link')}
+            </Link>
+          }
+        >
+          {t('proekty.vse-proekty.empty-first-run.empty')}
+        </EmptyState>
+      ) : active.length === 0 ? (
+        <EmptyState>{t('proekty.vse-proekty.no-active.empty')}</EmptyState>
+      ) : (
+        <ul className="flex flex-col gap-1 max-w-text-max mt-6 mb-0 p-0 list-none">
+          {active.map(({ id, slug, name }) => (
+            <li key={id}>
+              <Link
+                to="/projects/$project"
+                params={{ project: slug }}
+                className={cn(
+                  'flex flex-col justify-center gap-1 min-h-row-list py-3 px-4 rounded-control text-primary no-underline transition-colors hover:bg-row-hover active:bg-control-active active:transition-none',
+                  INSIDE,
+                )}
+              >
+                <span className="text-body-strong">{name}</span>
+                <span className="text-caption text-secondary">{slug}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  )
+}

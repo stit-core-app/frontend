@@ -1,4 +1,4 @@
-export { projectQueryOptions } from './api/queries'
+export { projectQueryOptions, projectsQueryOptions } from './api/queries'
 export {
   type MapCard,
   MapCardListSchema,
@@ -6,6 +6,7 @@ export {
   type Project,
   ProjectListSchema,
   type ProjectMap,
+  type ProjectSummary,
   ProjectViewSchema,
   toProjectMap,
 } from './model/schema'

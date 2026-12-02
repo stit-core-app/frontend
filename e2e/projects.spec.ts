@@ -12,3 +12,13 @@ for (const [path, heading] of [
     await expectAccessible(page, path)
   })
 }
+
+test('проекты: строка заказчика открывает его карты', async ({ page, api }) => {
+  await api.scenario('authenticated')
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Клиника klinika' }).click()
+  await expect(page).toHaveURL('/projects/klinika')
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Карты проекта «Клиника»' }),
+  ).toBeVisible()
+})
