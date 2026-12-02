@@ -158,3 +158,24 @@ test('нет такого адреса — «не найдено» внутри 
   await expect(page.getByRole('heading', { level: 1, name: 'Страница не найдена' })).toBeVisible()
   await expectAccessible(page, '/net-takogo-adresa')
 })
+
+test('смена экрана: фокус — на заголовке нового экрана, выбор знака его не уводит', async ({
+  page,
+  api,
+}) => {
+  await api.scenario('authenticated')
+  await page.goto(MAP)
+  const title = page.getByRole('heading', { level: 1, name: 'Карта «Запись к врачу»' })
+  await expect(title).toBeAttached()
+  await expect(title).not.toBeFocused()
+
+  await page.getByRole('link', { name: 'Помощь' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'База знаний' })).toBeFocused()
+  await page.getByRole('link', { name: 'Карта', exact: true }).click()
+  await expect(title).toBeFocused()
+
+  const sign = page.getByRole('button', { name: /, 1$/ }).first()
+  await sign.click()
+  await expect(page).toHaveURL(`${MAP}/elements/point-1`)
+  await expect(sign).toBeFocused()
+})

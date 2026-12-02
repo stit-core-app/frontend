@@ -1764,6 +1764,38 @@ src/widgets/xpm-canvas/lib/zoom.ts
 -     if (bezier(0.4, 0.2, middle) < time) low = middle
 +     if (bezier(0.2, 0.4, middle) < time) low = middle
 
+## FS01 shell — выбор знака на той же карте уводит фокус со знака на заголовок карты
+@ unit
+src/widgets/app-shell/lib/use-screen-focus.ts
+-       (before.heading !== heading || before.text !== heading.textContent)
++       (before.heading !== heading || before.text === heading.textContent)
+
+## FS02 shell — первый экран после загрузки забирает фокус у браузера
+@ unit
+src/widgets/app-shell/lib/use-screen-focus.ts
+-     const moved =
+-       before !== null &&
+-       heading !== null &&
+-       (before.heading !== heading || before.text !== heading.textContent)
++     const moved = heading !== null && (before?.heading !== heading || before?.text !== heading.textContent)
+
+## FS03 shell — на другом экране фокус не идёт на его заголовок
+@ unit
+src/widgets/app-shell/lib/use-screen-focus.ts
+-       heading.focus({ preventScroll: true })
++       heading.blur()
+
+## FS04 shell — данные пришли, заголовок заготовки ушёл с фокусом, и фокус остался ни на чём
+@ unit
+src/widgets/app-shell/lib/use-screen-focus.ts
+-       if (moved && lost) take(next)
++       if (moved && lost) next.blur()
+
+## FS05 shell — заголовок заготовки сменился, а помнится прежний: выбор знака уводит фокус на заголовок
+@ unit
+src/widgets/app-shell/lib/use-screen-focus.ts
+-       remember(next)
+
 ## ES01 shared-lib — Esc закрывает позднейший шаг порядка, а не самый ранний: выбор раньше меню
 @ unit
 src/shared/lib/escape.ts

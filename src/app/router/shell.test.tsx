@@ -287,3 +287,38 @@ describe('карта и панель элемента', () => {
     expect(await findCanvas()).toBe(canvas)
   })
 })
+
+describe('смена экрана', () => {
+  it('фокус — на заголовке нового экрана; первый экран и выбор знака на карте его не берут', async () => {
+    const { go, user } = open('/')
+    const projects = await findScreen('Проекты заказчиков')
+    expect(projects).not.toHaveFocus()
+
+    go('/projects/klinika')
+    const maps = await findScreen('Карты проекта «Клиника»')
+    await waitFor(() => expect(maps).toHaveFocus())
+
+    // Пока карта грузится, на экране заголовок заготовки; пришли данные — фокус на заголовке открытой карты.
+    go(MAP)
+    await screen.findByRole('region', { name: 'Запись к врачу' })
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus())
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Карта «Запись к врачу»')
+
+    const sign = within(screen.getByRole('region', { name: 'Запись к врачу' })).getByRole(
+      'button',
+      { name: 'Выбор, 1' },
+    )
+    await user.click(sign)
+    expect(await screen.findByRole('complementary', { name: 'Элемент карты' })).toBeInTheDocument()
+    expect(sign).toHaveFocus()
+  })
+
+  it('карта — первый экран: заголовок заготовки сменился заголовком карты, а выбор знака фокус не уводит', async () => {
+    const { user } = open(MAP)
+    const region = await screen.findByRole('region', { name: 'Запись к врачу' })
+    const sign = within(region).getByRole('button', { name: 'Выбор, 1' })
+    await user.click(sign)
+    expect(await screen.findByRole('complementary', { name: 'Элемент карты' })).toBeInTheDocument()
+    expect(sign).toHaveFocus()
+  })
+})

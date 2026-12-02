@@ -1,8 +1,10 @@
 import { Outlet, useMatches } from '@tanstack/react-router'
+import { useRef } from 'react'
 import { useSession } from '@/entities/session'
 import { cn } from '@/shared/lib'
 import { SidePanelProvider, SidePanelSlot } from '@/shared/ui/side-panel'
 import { useHere } from '../lib/use-here'
+import { useScreenFocus } from '../lib/use-screen-focus'
 import { AppHeader } from './app-header'
 import { AppSidebar } from './app-sidebar'
 
@@ -15,6 +17,8 @@ export function AppShell() {
   const canvas = useMatches({
     select: (matches) => matches.some((match) => match.staticData.canvas),
   })
+  const main = useRef<HTMLElement>(null)
+  useScreenFocus(main)
 
   return (
     <SidePanelProvider>
@@ -34,6 +38,7 @@ export function AppShell() {
           )}
         >
           <main
+            ref={main}
             className={cn(
               'isolate flex-1 min-w-0',
               canvas ? 'overflow-hidden' : 'p-page overflow-auto overscroll-contain',
