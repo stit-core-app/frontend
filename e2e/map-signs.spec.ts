@@ -103,8 +103,11 @@ test('знаки с клавиатуры: одна остановка Tab, ст�
   await expect(focused).toHaveAccessibleName(/, 1$/)
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(`${CLINIC}/elements/point-1`)
+  // Второй Enter — когда выбор уже на экране: адрес меняется раньше, чем загрузится панель элемента.
+  await expect(focused).toHaveAttribute('aria-pressed', 'true')
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(CLINIC)
+  await expect(focused).toHaveAttribute('aria-pressed', 'false')
 
   await page.keyboard.press('End')
   await expect(focused).not.toHaveAccessibleName(/, 1$/)

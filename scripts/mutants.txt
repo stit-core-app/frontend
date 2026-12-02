@@ -3566,11 +3566,11 @@ src/shared/ui/modal/confirm-modal.tsx
 
 # --- Уход с карты: незаписанная правка переспрашивает, «Остаться» оставляет экран и адрес
 
-## LV01 shell — уход с карты без незаписанной правки тоже переспрашивает
+## LV01 shell — блокировщик стоит и без незаписанной правки: каждый переход ждёт ответа, адрес меняется не сразу
 @ unit
 src/widgets/app-shell/ui/leave-guard.tsx
--       return here !== null && here !== canvasOf(next) && unsaved()
-+       return here !== null && here !== canvasOf(next)
+-     disabled: !isUnsaved(status),
++     disabled: false,
 
 ## LV02 shell — выбор знака на той же карте считается уходом с неё
 @ unit
@@ -3608,13 +3608,13 @@ src/widgets/app-shell/ui/leave-guard.tsx
 -       useSaveStatus.getState().setStatus({ kind: 'idle' })
 -     }
 
-## LV08 shell — закрытие вкладки браузер спрашивает и без незаписанной правки
+## LV08 shell — вопрос браузера при закрытии вкладки включён на любом экране, пока правка пишется
 @ unit
 src/widgets/app-shell/ui/leave-guard.tsx
--     enableBeforeUnload: () => unsaved() && onCanvas(),
-+     enableBeforeUnload: () => onCanvas(),
+-     enableBeforeUnload: onCanvas,
++     enableBeforeUnload: true,
 
-## LV09 shell — закрытие вкладки браузер спрашивает и вне карты, где правку уже бросили
+## LV09 shell — «на карте» — любой экран: вне карты, где правку уже бросили, браузер всё равно спрашивает
 @ unit
 src/widgets/app-shell/ui/leave-guard.tsx
 -     return (
@@ -3646,6 +3646,12 @@ src/widgets/app-shell/lib/keep-entry.ts
 src/widgets/app-shell/lib/keep-entry.ts
 -   if (typeof at !== 'number' || at === index) return
 +   if (typeof at !== 'number') return
+
+## LV15 shell — правка записалась, пока спрашивали, а окно всё спрашивает и говорит «не записали»
+@ unit
+src/widgets/app-shell/ui/leave-guard.tsx
+-     if (blocker.status === 'blocked' && !isUnsaved(status)) blocker.proceed?.()
++     if (blocker.status === 'blocked' && status.kind === 'idle') blocker.proceed?.()
 
 ## LV14 shell — брошенная правка остаётся в кеше: вернувшись на карту, видят её, а не записанное
 @ unit

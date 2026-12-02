@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useBlocker, useRouter } from '@tanstack/react-router'
-import { useSaveStatus } from '@/entities/change'
+import { useEffect } from 'react'
+import { type SaveStatus, useSaveStatus } from '@/entities/change'
 import { t } from '@/shared/i18n'
 import { ConfirmModal } from '@/shared/ui/modal'
 import { keepEntry } from '../lib/keep-entry'
@@ -17,10 +18,7 @@ function canvasOf({ routeId, pathname }: Place) {
   return routeId.includes('/_canvas') ? (MAP.exec(pathname)?.[0] ?? null) : null
 }
 
-const unsaved = () => {
-  const { kind } = useSaveStatus.getState().status
-  return kind === 'saving' || kind === 'failed'
-}
+const isUnsaved = ({ kind }: SaveStatus) => kind === 'saving' || kind === 'failed'
 
 // Уход с карты, пока правка пишется или не записана, переспрашивает: правка пропадёт. Ссылки, левая панель, шапка,
 // «Назад» и «Вперёд» внутри кабинета — окном кабинета; закрытие вкладки, перезагрузку и чужой адрес спрашивает сам
@@ -38,11 +36,18 @@ export function LeaveGuard() {
   const blocker = useBlocker({
     shouldBlockFn: ({ current, next }) => {
       const here = canvasOf(current)
-      return here !== null && here !== canvasOf(next) && unsaved()
+      return here !== null && here !== canvasOf(next)
     },
-    enableBeforeUnload: () => unsaved() && onCanvas(),
+    enableBeforeUnload: onCanvas,
     withResolver: true,
+    // Блокировщик — только пока правка пишется или не записана: с ним каждый переход ждёт ответа, и адрес меняется
+    // не сразу.
+    disabled: !isUnsaved(status),
   })
+  // Правка записалась, пока спрашивали, — терять нечего: уход продолжается сам.
+  useEffect(() => {
+    if (blocker.status === 'blocked' && !isUnsaved(status)) blocker.proceed?.()
+  }, [blocker, status])
   const stay = () => {
     keepEntry(router.history.location.state.__TSR_index)
     blocker.reset?.()

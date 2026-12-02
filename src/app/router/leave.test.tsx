@@ -132,6 +132,30 @@ describe('уход с незаписанной правкой', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
+  it('без незаписанной правки переход не ждёт ответа: адрес меняется сразу', async () => {
+    const { router } = open()
+    await screen.findByRole('region', { name: 'Запись к врачу' })
+
+    act(() => router.history.push(`${MAP}/elements/point-1`))
+    expect(router.history.location.pathname).toBe(`${MAP}/elements/point-1`)
+    act(() => router.history.push('/learning'))
+    expect(router.history.location.pathname).toBe('/learning')
+    expect(await screen.findByRole('heading', { level: 1, name: 'База знаний' })).toBeVisible()
+  })
+
+  it('правка записалась, пока спрашивали, — терять нечего: уход продолжается сам', async () => {
+    const { user, router } = open()
+    await screen.findByRole('region', { name: 'Запись к врачу' })
+    recording({ kind: 'saving' })
+
+    await user.click(help())
+    expect(await screen.findByRole('dialog', { name: 'Уйти без правки?' })).toBeVisible()
+    recording({ kind: 'written', at: new Date() })
+    expect(await screen.findByRole('heading', { level: 1, name: 'База знаний' })).toBeVisible()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(where(router)).toBe('/learning')
+  })
+
   it('другая карта проекта из шапки — тоже уход с карты', async () => {
     const { user, router } = open()
     await screen.findByRole('region', { name: 'Запись к врачу' })
