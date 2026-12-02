@@ -1,5 +1,5 @@
 import type { XpmMap } from '@/entities/xpm-map'
-import { event, flow, makeMap, point, touch } from '../testing'
+import { event, flow, lane, makeMap, point, touch } from '../testing'
 import { layoutColumns } from './columns'
 import { buildModel } from './model'
 
@@ -128,12 +128,60 @@ describe('карта с ошибкой в данных раскладывает�
     expect(model.wires.map((wire) => wire.slant)).toEqual([false, true])
   })
 
-  it('ток и взаимодействие одной пары несовместимы: ошибка называет узлы', () => {
-    const map = makeMap({
-      nodes: [point('1'), point('2', 'b')],
-      links: [flow('1', '2'), touch('1', '2')],
-    })
+  it('ток и взаимодействие одной пары: взаимодействие наклонено, конец тока правее', () => {
+    const model = buildModel(
+      makeMap({
+        nodes: [point('1'), point('2', 'b')],
+        links: [flow('1', '2'), touch('1', '2')],
+      }),
+    )
 
-    expect(() => columnsOf(map)).toThrow('ток ходит по кругу: 1 → 2')
+    expect(Object.fromEntries(layoutColumns(model))).toEqual({ 1: 0, 2: 1 })
+    expect(model.wires.map((wire) => [wire.kind, wire.slant])).toEqual([
+      ['flow', false],
+      ['touch', true],
+    ])
+  })
+
+  it('ток внутри связки взаимодействий без задержки: наклонено последнее взаимодействие круга, связка без тока — в столбце', () => {
+    const model = buildModel(
+      makeMap({
+        lanes: ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => lane(id)),
+        nodes: [point('17'), point('32', 'b'), point('53', 'c')].concat(
+          ['d', 'e', 'f'].map((id) => point(id.toUpperCase(), id)),
+        ),
+        links: [
+          touch('17', '32'),
+          touch('17', '53'),
+          flow('32', '53'),
+          touch('D', 'E'),
+          touch('E', 'F'),
+          touch('D', 'F'),
+        ],
+      }),
+    )
+    const journal: string[] = []
+    const col = layoutColumns(model, journal)
+
+    expect(col.get('17')).toBe(col.get('32'))
+    expect(col.get('53')).toBe((col.get('32') ?? 0) + 1)
+    expect(new Set(['D', 'E', 'F'].map((id) => col.get(id))).size).toBe(1)
+    expect(model.wires.filter((wire) => wire.slant).map(({ from, to }) => `${from}–${to}`)).toEqual(
+      ['17–53'],
+    )
+    expect(journal).toEqual(['взаимодействие 17 – 53 наклонено: между узлами связки идёт ток'])
+  })
+
+  it('правило, которое не выполнить, раскладка снимает и пишет в журнал: ток вперёд и взаимодействие с задержкой назад', () => {
+    const journal: string[] = []
+    const model = buildModel(
+      makeMap({
+        nodes: [point('Y'), point('X', 'b')],
+        links: [flow('Y', 'X'), touch('X', 'Y', { delay: { time: 'день' } })],
+      }),
+    )
+
+    expect(Object.fromEntries(layoutColumns(model, journal))).toEqual({ Y: 1, X: 0 })
+    expect(journal).toEqual(['правило Y → X не выполнить: ток идёт возвратом'])
   })
 })

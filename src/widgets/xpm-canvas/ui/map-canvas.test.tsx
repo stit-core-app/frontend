@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import type { XpmMap } from '@/entities/xpm-map'
 import { expectNoA11yViolations } from '@/shared/lib/testing'
+import { Layout } from '../lib/layout'
 import type { MapSelection } from '../model/selection'
 import { event, flow, lane, makeMap, point, stubTextSizes, touch, trigger } from '../testing'
 import { MapCanvas } from './map-canvas'
@@ -447,7 +448,8 @@ describe('раскладка и замер', () => {
     expect(screen.getByText(/^Здесь появится карта процесса\./)).toBeInTheDocument()
   })
 
-  it('линиям без места — сообщение с их концами, остальная карта видна', () => {
+  it('линиям без места в сетке — запасной путь: сообщения нет, карта видна, журнал — в консоли', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     const ids = Array.from({ length: 12 }, (_, index) => String(index + 1))
     setup(
       makeMap({
@@ -460,22 +462,29 @@ describe('раскладка и замер', () => {
       }),
     )
 
-    expect(screen.getByText(/^Этим линиям на карте нет места: \d+ → \d/)).toBeInTheDocument()
+    expect(screen.queryByText(/нет места/)).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Точка 12, 12' })).toBeInTheDocument()
+    expect(warn).toHaveBeenCalledWith(
+      'Раскладка ослабила правила:',
+      expect.arrayContaining([expect.stringMatching(/поверх чужих линий$/)]),
+    )
   })
 
-  it('карта, которую не разложить, — причина вместо холста', () => {
-    setup(
-      makeMap({
-        nodes: [point('1'), point('2', 'b')],
-        links: [flow('1', '2'), touch('1', '2')],
-      }),
-    )
+  it('карта, которую не разложить, — причина словами реестра вместо холста; «Повторить» раскладывает заново', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    vi.spyOn(Layout.prototype, 'result').mockImplementationOnce(() => {
+      throw new Error('сбой')
+    })
+    const { user } = setup(makeMap({ nodes: [point('1')] }))
 
     expect(
-      screen.getByText('Карта не разложилась. Error: ток ходит по кругу: 1 → 2'),
+      screen.getByText('Кабинет не открыл карту: сбой при построении. Проект и его карты на месте'),
     ).toBeInTheDocument()
     expect(screen.queryByRole('region')).not.toBeInTheDocument()
+    expect(error).toHaveBeenCalledWith('Раскладка не удалась:', new Error('сбой'))
+
+    await user.click(screen.getByRole('button', { name: 'Повторить' }))
+    expect(screen.getByRole('region', { name: 'Карта' })).toBeInTheDocument()
   })
 
   it('линии и знаки рисунком не называются: имена дают кнопки и подписи', () => {

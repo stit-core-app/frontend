@@ -25,9 +25,9 @@ export class Heap<T> {
     items[0] = last
     for (let at = 0; ; ) {
       let next = at
-      for (const child of [2 * at + 1, 2 * at + 2]) {
-        if (child < items.length && this.#before(child, next)) next = child
-      }
+      const left = 2 * at + 1
+      if (left < items.length && this.#before(left, next)) next = left
+      if (left + 1 < items.length && this.#before(left + 1, next)) next = left + 1
       if (next === at) return top
       this.#swap(at, next)
       at = next

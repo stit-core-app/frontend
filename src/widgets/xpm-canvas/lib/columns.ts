@@ -7,8 +7,24 @@ const ends = (wires: readonly Wire[]): Pair[] => wires.map((wire) => [wire.from,
 
 // Столбцы узлов: узел правее всех, из кого в него входит ток, а при взаимодействии с задержкой — правее
 // отправителя; концы взаимодействия без задержки — в одном столбце; `at` — самый левый допустимый; событие
-// внутри коридора — правее его начала; в одном ряду у каждого столбца один узел.
-export function layoutColumns(model: Model): Map<string, number> {
+// внутри коридора — правее его начала; в одном ряду у каждого столбца один узел. Взаимодействие, которое держит в
+// одном столбце узлы с током между ними, рисуется наклонным.
+// Правило, которое не выполнить, раскладка ослабляет и пишет об этом в journal.
+export function layoutColumns(model: Model, journal?: string[]): Map<string, number> {
+  const tilted = new Set<Wire>()
+  for (;;) {
+    for (const wire of model.wires) {
+      if (wire.kind === 'touch') wire.slant = wire.delay !== null || tilted.has(wire)
+    }
+    const solved = solve(model, journal)
+    if (solved instanceof Map) return solved
+    tilted.add(solved)
+    journal?.push(tiltNote(solved))
+  }
+}
+
+// Столбцы по правилам или взаимодействие, которое их не даёт: оно держит вместе узлы, между которыми идёт ток.
+function solve(model: Model, journal: string[] | undefined): Map<string, number> | Wire {
   const { wires, placed, attach } = model
   const start = new Map(model.ids.map((id) => [id, get(model.nodes, id).at ?? 0]))
   const limit = 4 * model.ids.length + Math.max(0, ...start.values())
@@ -66,7 +82,24 @@ export function layoutColumns(model: Model): Map<string, number> {
         get(order, wire.to) < get(order, wire.from) &&
         reaches(wire.to, wire.from, steps),
     )
-    if (!loop) throw new Error(`ток ходит по кругу: ${stuck.join(' → ')}`)
+    if (!loop) {
+      const tight = tiedOnLoop(
+        wires.filter((wire) => wire.kind === 'touch' && !wire.slant),
+        ahead(),
+        attach,
+      )
+      if (tight) return tight
+      // Ни возврата, ни взаимодействия на круге: правило, которое не выполнить, раскладка снимает.
+      const [a, b] = stuck
+      const flow = flows.find((wire) => wire.from === a && wire.to === b && !wire.back)
+      const index = rest.indexOf(stuck)
+      if (flow) flow.back = true
+      else if (index >= 0) rest.splice(index, 1)
+      else throw new Error(`ток ходит по кругу: ${a} → ${b}`)
+      journal?.push(dropNote(stuck, flow !== undefined))
+      for (const [id, column] of start) col.set(id, column)
+      continue
+    }
     loop.back = true
     for (const [id, column] of start) col.set(id, column)
   }
@@ -127,6 +160,53 @@ function tie(model: Model): Map<string, Set<string>> {
     }
   }
   return groups
+}
+
+// Записи журнала: взаимодействие наклонено; правило не выполнить — ток идёт возвратом или правило снято.
+const tiltNote = ({ from, to }: Wire) =>
+  `взаимодействие ${from} – ${to} наклонено: между узлами связки идёт ток`
+const dropNote = ([a, b]: Pair, flow: boolean) =>
+  `правило ${a} → ${b} не выполнить: ${flow ? 'ток идёт возвратом' : 'оно снято'}`
+
+// Взаимодействие на круге правил: от одного его конца до другого можно дойти и без него, хотя бы раз шагнув вправо.
+// Из таких наклоняется последнее по карте.
+function tiedOnLoop(
+  touches: readonly Wire[],
+  ahead: readonly Pair[],
+  attach: ReadonlyMap<string, string>,
+): Wire | undefined {
+  const both = (list: readonly Pair[]) =>
+    list.flatMap(([a, b]): Pair[] => [
+      [a, b],
+      [b, a],
+    ])
+  return touches.findLast((touch) => {
+    const same = both([...ends(touches.filter((other) => other !== touch)), ...attach])
+    return (
+      rightward(touch.from, touch.to, same, ahead) || rightward(touch.to, touch.from, same, ahead)
+    )
+  })
+}
+
+// Можно ли дойти от from до to, хотя бы раз шагнув вправо: same — шаги в том же столбце, ahead — вправо.
+function rightward(
+  from: string,
+  to: string,
+  same: readonly Pair[],
+  ahead: readonly Pair[],
+): boolean {
+  const seen: [Set<string>, Set<string>] = [new Set([from]), new Set()]
+  const queue: [string, 0 | 1][] = [[from, 0]]
+  for (const [id, step] of queue) {
+    const visit = (next: string, far: 0 | 1) => {
+      if (seen[far].has(next)) return
+      seen[far].add(next)
+      queue.push([next, far])
+    }
+    for (const [a, b] of same) if (a === id) visit(b, step)
+    for (const [a, b] of ahead) if (a === id) visit(b, 1)
+  }
+  return seen[1].has(to)
 }
 
 function reaches(from: string, to: string, steps: readonly Pair[]): boolean {

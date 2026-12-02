@@ -29,6 +29,8 @@ const EMPTY_DOWN = 2
 const ATTEMPTS = 80
 // Сколько линий без пути пробуют провести раньше других.
 const RETRIES = 8
+// Сдвиг второй линии пары «туда и обратно» от первой, в d.
+const TWIN = 0.35
 
 // Вид карты: с подробностями — под точкой уточнение и блок, без них — общий вид: имя и плашки каналов.
 export type Level = 'details' | 'overview'
@@ -98,6 +100,8 @@ export interface MapLayout {
   texts: MapText[]
   // Линии, которым на карте не нашлось пути.
   missed: Wire[]
+  // Что раскладка ослабила, чтобы карта легла: для журнала агента.
+  journal: string[]
 }
 
 const touches = (a: { x0: number; x1: number }, x0: number, x1: number) =>
@@ -133,6 +137,7 @@ function emptyLayout(model: Model, level: Level): MapLayout {
     corridors: [],
     texts: [],
     missed: [],
+    journal: [],
   }
 }
 
@@ -145,6 +150,7 @@ export class Layout {
   readonly #count: number
   readonly #router: Router
   readonly #missed: Wire[] = []
+  readonly #journal: string[] = []
   // Добавка к низу дорожки и к ряду вех (пустой ключ), чтобы встала подпись.
   readonly #more = new Map<string, number>()
   // Сколько раз в просвете столбца не хватило места.
@@ -183,12 +189,23 @@ export class Layout {
     this.model = model
     this.size = size
     this.brief = level === 'overview'
-    this.col = layoutColumns(model)
+    this.col = layoutColumns(model, this.#journal)
     this.#count = Math.max(...this.col.values()) + 1
     const depth = model.rows.map((_, row) =>
       Math.max(0, ...this.#inRow(row).map((id) => GAP + this.labelSize(id)[1])),
     )
     this.#router = route(model, this.col, depth, this.#missed)
+    for (const { from, to } of this.#router.rough) {
+      this.#journal.push(`линия ${from} → ${to}: в сетке места нет, путь идёт поверх чужих линий`)
+    }
+    for (const { wire, partner } of this.#router.twins) {
+      this.#journal.push(
+        `линия ${wire.from} → ${wire.to} идёт рядом с ${partner.from} → ${partner.to}`,
+      )
+    }
+    for (const { from, to } of this.#missed) {
+      this.#journal.push(`линии ${from} → ${to} нет пути и поверх чужих: на карте её нет`)
+    }
     this.#solve()
   }
 
@@ -219,6 +236,7 @@ export class Layout {
       })),
       texts: this.#texts,
       missed: this.#missed,
+      journal: this.#journal,
     }
   }
 
@@ -754,6 +772,10 @@ export class Layout {
       points[points.length - 1] = end === 'R' ? [tipX - to, tipY] : [tipX, tipY - to]
       return { wire, points, arrow: true, gap: null }
     })
+    for (const { wire, partner } of this.#router.twins) {
+      const line = this.lines.find((own) => own.wire === partner)
+      if (line) this.lines.push({ wire, points: beside(line.points), arrow: true, gap: null })
+    }
     for (const wire of model.wires) {
       if (wire.kind !== 'touch') continue
       const [xa, ya] = this.place(wire.from)
@@ -822,8 +844,8 @@ function* pairs<T>(list: readonly T[]): Generator<readonly [T, T]> {
   for (const [index, item] of list.slice(1).entries()) yield [nth(list, index), item]
 }
 
-// Линии не нашлось пути — её проводят раньше других; не помогло — разрешают общее начало; не помогло и это —
-// карта обходится без неё.
+// Линии не нашлось пути — её проводят раньше других; не помогло — разрешают общее начало; не помогло и это — её
+// проводят последней и поверх чужих линий.
 function route(
   model: Model,
   col: ReadonlyMap<string, number>,
@@ -840,9 +862,26 @@ function route(
       first.push(failed)
       continue
     }
-    if (loose) missed.push(...model.wires.splice(model.wires.indexOf(failed), 1))
+    if (loose) return rough(model, col, depth, first, missed)
     loose = true
     first = []
+  }
+}
+
+// Последний прогон: линии без пути в сетке идут после остальных и поверх чужих линий. Пути нет и так — карта
+// обходится без линии.
+function rough(
+  model: Model,
+  col: ReadonlyMap<string, number>,
+  depth: readonly number[],
+  first: readonly Wire[],
+  missed: Wire[],
+): Router {
+  for (;;) {
+    const router = new Router(model, col, depth, true)
+    const failed = router.run(first, true)
+    if (!failed) return router
+    missed.push(...model.wires.splice(model.wires.indexOf(failed), 1))
   }
 }
 
@@ -858,6 +897,21 @@ function merge(runs: readonly Run[]): Run[] {
     }
   }
   return merged
+}
+
+// Вторая линия пары «туда и обратно», которой нет своего места: путь первой в обратную сторону, сдвинутый вбок на
+// TWIN. Ломаная прямоугольная: угол сдвигается вдоль обоих своих отрезков.
+export function beside(points: readonly Point[]): Point[] {
+  const back = points.toReversed()
+  const side = ([x0, y0]: Point, [x1, y1]: Point): Point => {
+    const length = Math.hypot(x1 - x0, y1 - y0) || 1
+    return [((y1 - y0) / length) * TWIN, ((x0 - x1) / length) * TWIN]
+  }
+  return back.map((point, index) => {
+    const before: Point = index > 0 ? side(nth(back, index - 1), point) : [0, 0]
+    const after: Point = index < back.length - 1 ? side(point, nth(back, index + 1)) : [0, 0]
+    return [point[0] + before[0] + after[0], point[1] + before[1] + after[1]]
+  })
 }
 
 // Ломаная без повторов и без точек на прямой.

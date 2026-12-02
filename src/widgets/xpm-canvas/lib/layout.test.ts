@@ -1,7 +1,7 @@
 import type { XpmMap } from '@/entities/xpm-map'
 import { event, flow, lane, makeMap, overlaps, point, sizeOf, touch, trigger } from '../testing'
 import type { Size } from './geometry'
-import { layoutMap } from './layout'
+import { beside, layoutMap } from './layout'
 
 const layOut = (map: XpmMap, sizes: Record<string, Size> = {}) =>
   layoutMap(map, (key) => sizeOf(key, sizes))
@@ -367,7 +367,7 @@ describe('линии тока', () => {
     expect(lineOf(layout, 'Т1', 'н').points[0]?.[0]).toBe(placeOf(layout, 'Т1')?.[0])
   })
 
-  it('линии, которым не нашлось пути, названы, остальная карта на месте', () => {
+  it('линии, которым в сетке нет места, идут поверх чужих: на карте все линии', () => {
     const ids = Array.from({ length: 12 }, (_, k) => String(k + 1))
     const layout = layOut(
       makeMap({
@@ -380,10 +380,10 @@ describe('линии тока', () => {
       }),
     )
 
-    expect(layout.missed.length).toBeGreaterThan(0)
-    expect(layout.missed.every((wire) => wire.back)).toBe(true)
-    expect(layout.lines).toHaveLength(17 - layout.missed.length)
+    expect(layout.missed).toEqual([])
+    expect(layout.lines).toHaveLength(17)
     expect(layout.nodes).toHaveLength(12)
+    expect(layout.journal.some((line) => line.endsWith('путь идёт поверх чужих линий'))).toBe(true)
   })
 
   it('линии-соседки не сливаются: у каждой своя вертикаль', () => {
@@ -858,4 +858,51 @@ it('места подписи нет и после всех попыток — �
   ])
   expect(lineOf(layout, '1', '2').gap?.segment).toBe(0)
   expect(lineOf(layout, '1', '4').gap?.segment).toBe(1)
+})
+
+describe('вторая линия пары «туда и обратно»', () => {
+  it('путь первой в обратную сторону, сдвинутый вбок на 0,35 d: углы — вдоль обоих отрезков', () => {
+    const twin = beside([
+      [0, 0],
+      [4, 0],
+      [4, 3],
+      [8, 3],
+    ])
+
+    expect(twin.map(([x, y]) => [Number(x.toFixed(2)), Number(y.toFixed(2))])).toEqual([
+      [8, 3.35],
+      [3.65, 3.35],
+      [3.65, 0.35],
+      [0, 0.35],
+    ])
+  })
+})
+
+describe('пара «туда и обратно» без места в сетке', () => {
+  it('первая линия — запасным путём, вторая — рядом с ней в обратную сторону; обе в журнале', () => {
+    const layout = layOut(
+      makeMap({
+        nodes: [
+          point('1'),
+          point('2', 'b', { optional: true }),
+          point('3', 'a', { optional: true }),
+          point('4', 'c'),
+          point('5'),
+        ],
+        links: [
+          flow('1', '5', { label: 'дальше' }),
+          flow('2', '3'),
+          flow('3', '2', { back: true, label: 'правки' }),
+          flow('3', '4', { style: 'штриховая', label: 'ждёт' }),
+        ],
+      }),
+    )
+
+    expect(layout.missed).toEqual([])
+    expect(layout.journal).toEqual([
+      'линия 2 → 3: в сетке места нет, путь идёт поверх чужих линий',
+      'линия 3 → 2 идёт рядом с 2 → 3',
+    ])
+    expect(lineOf(layout, '3', '2').points).toEqual(beside(lineOf(layout, '2', '3').points))
+  })
 })

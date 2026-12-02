@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useEffectEvent, useLayoutEffect, useRef, use
 import type { XpmMap } from '@/entities/xpm-map'
 import type { NewNode } from '@/features/xpm-add-element'
 import { t } from '@/shared/i18n'
+import { Button } from '@/shared/ui/button'
 import { need } from '../lib/access'
 import { type Size, UNIT } from '../lib/geometry'
 import { isDetailsKey } from '../lib/keys'
@@ -98,6 +99,11 @@ export function MapCanvas({
     for (const text of texts.children) observer.observe(text)
     return () => observer.disconnect()
   }, [map])
+
+  // Раскладка не удалась — «Повторить» раскладывает заново с теми же размерами.
+  const retry = () => {
+    if (sizes.current) setLaid(layOut(map, sizes.current, level))
+  }
 
   const flip = () => {
     const next = level === 'details' ? 'overview' : 'details'
@@ -196,6 +202,11 @@ export function MapCanvas({
       {laid?.message && (
         <p role="status" className="xpm-message">
           {laid.message}
+          {laid.layout === null && (
+            <Button variant="tertiary" onClick={retry}>
+              {t('karta.holst.retry.action')}
+            </Button>
+          )}
         </p>
       )}
     </div>
@@ -216,10 +227,13 @@ function layOut(map: XpmMap, sizes: ReadonlyMap<string, Size>, level: Level): La
   const model = buildModel(map)
   try {
     const layout = layoutMap(map, (key) => sizes.get(key) ?? [0, 0], level)
-    const missed = layout.missed.map(({ from, to }) => `${from} → ${to}`).join(', ')
-    if (map.nodes.length === 0) return { model, layout, message: EMPTY }
-    return { model, layout, message: missed && `Этим линиям на карте нет места: ${missed}` }
+    // Что раскладка ослабила, чтобы карта легла, — для разработчика и агента; человеку на холсте сказать нечего.
+    if (layout.journal.length > 0) console.warn('Раскладка ослабила правила:', layout.journal)
+    return { model, layout, message: map.nodes.length === 0 ? EMPTY : '' }
   } catch (error) {
-    return { model, layout: null, message: `Карта не разложилась. ${String(error)}` }
+    // Сбой, которого раскладка не ждала: человеку — причина словами реестра, разработчику — сама ошибка.
+    console.error('Раскладка не удалась:', error)
+    const reason = t('karta.holst.reason-layout-failed.label')
+    return { model, layout: null, message: t('karta.holst.error-load.inline-message', { reason }) }
   }
 }

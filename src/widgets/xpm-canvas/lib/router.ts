@@ -10,6 +10,9 @@ const UNDER = 2
 const BEND = 3
 const CROSS = 40
 const DEEP = 24
+// Запасной путь линии, которой в сетке нет места: по чужой линии и с поворотом на ней — можно, но дорого.
+const ALONG = 160
+const TURN_ON = 80
 
 // Вертикали сетки: G — дорожка просвета перед столбцом c, V — ось знаков, S — у правого края знака.
 interface GridX {
@@ -65,12 +68,16 @@ export class Router {
   readonly xs: GridX[] = []
   readonly ys: GridY[] = []
   readonly routes: Route[] = []
+  // Последний прогон: линии с запасным путём поверх чужих и вторые линии пар «туда и обратно» — рядом с первой.
+  readonly rough: Wire[] = []
+  readonly twins: { wire: Wire; partner: Wire }[] = []
   readonly #model: Model
   readonly #col: ReadonlyMap<string, number>
   readonly #loose: boolean
   readonly #xi = new Map<string, number>()
   readonly #yi = new Map<string, number>()
-  readonly #at = new Map<string, string>()
+  // Узел клетки «ряд × столбец»; ключ — число: поиск пути спрашивает его на каждом шаге.
+  readonly #at = new Map<number, string>()
   // Линии в клетках сетки и на её рёбрах; ключи — числа: поиск пути смотрит сюда на каждом шаге.
   readonly #points = new Map<number, { wire: Wire; kind: 'h' | 'v' | 'x' }[]>()
   readonly #edges = new Map<number, Wire[]>()
@@ -117,7 +124,7 @@ export class Router {
         this.#addY({ type: 'F', r, k, at: y })
       }
     })
-    for (const id of model.placed) this.#at.set(`${rowIndex(model, id)}:${get(col, id)}`, id)
+    for (const id of model.placed) this.#at.set(this.#spot(rowIndex(model, id), get(col, id)), id)
     this.#hold()
   }
 
@@ -130,8 +137,8 @@ export class Router {
   }
 
   // Пути всех линий: сначала first, потом короткие в своём ряду и длинные. Ответ — линия, которой не нашлось
-  // пути, или null.
-  run(first: readonly Wire[] = []): Wire | null {
+  // пути, или null. fallback — последний прогон: линии без пути в сетке идут после остальных и поверх чужих линий.
+  run(first: readonly Wire[] = [], fallback = false): Wire | null {
     const used = new Map<string, Direction[]>()
     const begun = new Map<string, number>()
     const flows = this.#model.wires.filter((wire) => wire.kind === 'flow')
@@ -139,10 +146,27 @@ export class Router {
       flows.map((wire) => [wire, [first.includes(wire) ? 0 : 1, ...this.#rank(wire), wire.n]]),
     )
     flows.sort((a, b) => compare(get(rank, a), get(rank, b)))
+    const later: Wire[] = []
     for (const wire of flows) {
-      const route = this.#route(wire, used, begun)
+      const route = this.#route(wire, used, begun, false)
+      if (route) this.#commit(route)
+      else if (fallback) later.push(wire)
+      else return wire
+    }
+    for (const wire of later) {
+      // пара «туда и обратно» без места: вторая линия идёт рядом с первой, своим путём ей не нужно
+      const partner = this.routes.find(
+        ({ wire: other }) =>
+          other.from === wire.to && other.to === wire.from && later.includes(other),
+      )
+      if (partner) {
+        this.twins.push({ wire, partner: partner.wire })
+        continue
+      }
+      const route = this.#route(wire, used, begun, true)
       if (!route) return wire
       this.#commit(route)
+      this.rough.push(wire)
     }
     return null
   }
@@ -166,7 +190,11 @@ export class Router {
   }
 
   #node(r: number, c: number): string | undefined {
-    return this.#at.get(`${r}:${c}`)
+    return this.#at.get(this.#spot(r, c))
+  }
+
+  #spot(r: number, c: number): number {
+    return r * this.xs.length + c
   }
 
   // Вертикали, которые уже стоят: взаимодействия и ножки вех.
@@ -209,7 +237,12 @@ export class Router {
     return [columns <= 4 ? 1 : 3, length]
   }
 
-  #route(wire: Wire, used: Map<string, Direction[]>, begun: Map<string, number>): Route | null {
+  #route(
+    wire: Wire,
+    used: Map<string, Direction[]>,
+    begun: Map<string, number>,
+    rough: boolean,
+  ): Route | null {
     const model = this.#model
     const target = get(this.#col, wire.to)
     const goal: Cell = [this.x('V', target), this.y('H', rowIndex(model, wire.to))]
@@ -218,7 +251,7 @@ export class Router {
       const own = begun.get(wire.from)
       const gutters = own === undefined ? range(GUTTER).map((k) => this.x('G', target, k)) : [own]
       const starts = gutters.map((x, k) => ({ cell: [x, 0] as const, cost: 0.001 * (GUTTER - k) }))
-      const found = this.#find(wire, starts, 'D', goal, false)
+      const found = this.#find(wire, starts, 'D', goal, false, rough)
       if (!found) return null
       begun.set(wire.from, nth(found.cells, 0)[0])
       return { wire, cells: found.cells, start: 'strip', end: 'R' }
@@ -227,7 +260,7 @@ export class Router {
     const row = rowIndex(model, wire.from)
     if (wire.row !== null) {
       const cell: Cell = [this.x('G', column + 1), this.y('T', row, wire.row)]
-      const found = this.#find(wire, [{ cell, cost: 0 }], 'R', goal, false)
+      const found = this.#find(wire, [{ cell, cost: 0 }], 'R', goal, false, rough)
       return found && { wire, cells: found.cells, start: 'table', end: 'R' }
     }
     const cell: Cell = [this.x('V', column), this.y('H', row)]
@@ -235,7 +268,7 @@ export class Router {
     let best: (Found & { exit: Direction }) | null = null
     for (const exit of this.#exits(wire, used.get(wire.from) ?? [])) {
       wire.vertex = exit === 'R' ? null : exit
-      const found = this.#find(wire, [{ cell, cost: 0 }], exit, goal, fromTop)
+      const found = this.#find(wire, [{ cell, cost: 0 }], exit, goal, fromTop, rough)
       if (found && (!best || found.cost < best.cost)) best = { ...found, exit }
     }
     if (!best) return null
@@ -307,13 +340,15 @@ export class Router {
     return a.to === b.to && (alike || final)
   }
 
-  // Алгоритм Дейкстры по состояниям «клетка и направление».
+  // Алгоритм Дейкстры по состояниям «клетка и направление». rough — запасной путь: чужая линия не запрещает шаг, а
+  // делает его дорогим.
   #find(
     wire: Wire,
     starts: readonly { cell: Cell; cost: number }[],
     exit: Direction,
     goal: Cell,
     fromTop: boolean,
+    rough: boolean,
   ): Found | null {
     const model = this.#model
     const source = this.#col.get(wire.from)
@@ -371,9 +406,9 @@ export class Router {
         const shared = this.#edges.get(this.#edge([x, y], [x + dx, y + dy])) ?? []
         const begin = y === ownRow && next === 'R' && x < lastBegin
         const final = y === targetRow && next === 'R' && firstFinal <= x
-        if (!shared.every((other) => this.#together(wire, other, begin, final))) continue
+        const apart = shared.every((other) => this.#together(wire, other, begin, final))
         const cross = from ? this.#crossing(x, y, d, next, shared, before) : 0
-        if (cross === null) continue
+        if ((!apart || cross === null) && !rough) continue
         const length = level(next)
           ? Math.abs(gridX.at - nth(this.xs, x).at) *
             (y === prefer ? 1 : here.type === 'F' ? 1.5 : 1.02)
@@ -384,7 +419,8 @@ export class Router {
             ? 0.0005 * (this.#loose && gridX.c !== target ? -gridX.k : gridX.k)
             : 0
         const bend = next === d ? 0 : BEND
-        heap.push(weight + (length - pull) + cross + bend, {
+        const extra = (cross ?? TURN_ON) + (apart ? 0 : ALONG)
+        heap.push(weight + (length - pull) + extra + bend, {
           x: x + dx,
           y: y + dy,
           d: next,

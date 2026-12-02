@@ -2754,11 +2754,83 @@ src/widgets/xpm-canvas/lib/layout.ts
 -               if (touches(other, p.x0, p.x1)) at = Math.max(at, other.low + SPACE.rows + p.up)
 +               at = Math.max(at, other.low + SPACE.rows + p.up)
 
-## K50 map-layout — линия, которой не нашлось пути, пропадает молча
+## K50 map-layout — линии, которой нет места в сетке, запасного пути нет: она пропадает
 @ unit
 src/widgets/xpm-canvas/lib/layout.ts
--     if (loose) missed.push(...model.wires.splice(model.wires.indexOf(failed), 1))
-+     if (loose) missed.concat(model.wires.splice(model.wires.indexOf(failed), 1))
+-     if (loose) return rough(model, col, depth, first, missed)
++     if (loose) missed.push(...model.wires.splice(model.wires.indexOf(failed), 1))
+
+## RX01 router — запасной путь, как и обычный, не идёт по чужой линии и не поворачивает на ней: линии без места нет пути
+@ unit
+src/widgets/xpm-canvas/lib/router.ts
+-         if ((!apart || cross === null) && !rough) continue
++         if (!apart || cross === null) continue
+
+## RX03 router — линию без пути в сетке последний прогон теряет
+@ unit
+src/widgets/xpm-canvas/lib/router.ts
+-       else if (fallback) later.push(wire)
++       else if (fallback) continue
+
+## CL01 columns — взаимодействие, которое держит вместе узлы с током между ними, не наклоняется: карта не раскладывается
+@ unit
+src/widgets/xpm-canvas/lib/columns.ts
+-       if (tight) return tight
++       if (tight?.slant) return tight
+
+## CL02 columns — наклоняется первое взаимодействие круга, а не последнее
+@ unit
+src/widgets/xpm-canvas/lib/columns.ts
+-   return touches.findLast((touch) => {
++   return touches.find((touch) => {
+
+## CL04 columns — правило, которое не выполнить, роняет раскладку
+@ unit
+src/widgets/xpm-canvas/lib/columns.ts
+-       if (flow) flow.back = true
++       if (flow) throw new Error('ток ходит по кругу')
+
+## CL05 columns — наклон взаимодействия в журнал не попадает
+@ unit
+src/widgets/xpm-canvas/lib/columns.ts
+-     journal?.push(tiltNote(solved))
++     journal?.slice()
+
+## LY02 layout — угол второй линии пары сдвинут вдоль одного отрезка: линия наезжает на первую
+@ unit
+src/widgets/xpm-canvas/lib/layout.ts
+-     return [point[0] + before[0] + after[0], point[1] + before[1] + after[1]]
++     return [point[0] + after[0], point[1] + after[1]]
+
+## CV02 map-canvas — «Повторить» после сбоя раскладки ничего не делает
+@ unit
+src/widgets/xpm-canvas/ui/map-canvas.tsx
+-             <Button variant="tertiary" onClick={retry}>
++             <Button variant="tertiary" onClick={undefined}>
+
+## CV01 map-canvas — журнал ослаблений раскладки не попадает в консоль
+@ unit
+src/widgets/xpm-canvas/ui/map-canvas.tsx
+-     if (layout.journal.length > 0) console.warn('Раскладка ослабила правила:', layout.journal)
++     if (layout.journal.length < 0) console.warn('Раскладка ослабила правила:', layout.journal)
+
+## RX04 router — вторая линия пары «туда и обратно» без места ищет свой путь поверх чужих, а не идёт рядом с первой
+@ unit
+src/widgets/xpm-canvas/lib/router.ts
+-       if (partner) {
++       if (partner && !partner) {
+
+## LY01 layout — вторая линия пары ложится прямо на первую, без сдвига
+@ unit
+src/widgets/xpm-canvas/lib/layout.ts
+-       if (line) this.lines.push({ wire, points: beside(line.points), arrow: true, gap: null })
++       if (line) this.lines.push({ wire, points: line.points.toReversed(), arrow: true, gap: null })
+
+## CL03 columns — наклоняется и взаимодействие связки без тока: шаг вправо не нужен
+@ unit
+src/widgets/xpm-canvas/lib/columns.ts
+-   return seen[1].has(to)
++   return seen[0].has(to) || seen[1].has(to)
 
 ## K51 map-layout — наклонная линия ложится на чужой блок
 @ unit
