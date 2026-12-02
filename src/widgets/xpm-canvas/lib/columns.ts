@@ -1,4 +1,4 @@
-import { get } from './access'
+import { get, nth } from './access'
 import { type Model, rowIndex, type Wire } from './model'
 
 type Pair = readonly [string, string]
@@ -9,7 +9,8 @@ const ends = (wires: readonly Wire[]): Pair[] => wires.map((wire) => [wire.from,
 // отправителя; концы взаимодействия без задержки — в одном столбце; `at` — самый левый допустимый; событие
 // внутри коридора — правее его начала; в одном ряду у каждого столбца один узел. Взаимодействие, которое держит в
 // одном столбце узлы с током между ними, рисуется наклонным.
-// Правило, которое не выполнить, раскладка ослабляет и пишет об этом в journal.
+// Правило, которое не выполнить, раскладка ослабляет по важности и пишет об этом в journal: сначала правило задержки
+// или коридора, потом вертикаль взаимодействия; ток слева направо остаётся.
 export function layoutColumns(model: Model, journal?: string[]): Map<string, number> {
   const tilted = new Set<Wire>()
   for (;;) {
@@ -83,20 +84,19 @@ function solve(model: Model, journal: string[] | undefined): Map<string, number>
         reaches(wire.to, wire.from, steps),
     )
     if (!loop) {
-      const tight = tiedOnLoop(
-        wires.filter((wire) => wire.kind === 'touch' && !wire.slant),
-        ahead(),
-        attach,
-      )
-      if (tight) return tight
-      // Ни возврата, ни взаимодействия на круге: правило, которое не выполнить, раскладка снимает.
-      const [a, b] = stuck
-      const flow = flows.find((wire) => wire.from === a && wire.to === b && !wire.back)
-      const index = rest.indexOf(stuck)
-      if (flow) flow.back = true
-      else if (index >= 0) rest.splice(index, 1)
-      else throw new Error(`ток ходит по кругу: ${a} → ${b}`)
-      journal?.push(dropNote(stuck, flow !== undefined))
+      const index = rest.findIndex(([a, b]) => reaches(b, a, steps))
+      if (index < 0) {
+        const tight = tiedOnLoop(
+          wires.filter((wire) => wire.kind === 'touch' && !wire.slant),
+          ahead(),
+          attach,
+        )
+        // На круге без задержки и без взаимодействия одни токи, и среди них есть ток к узлу раньше по карте — возврат.
+        if (!tight) throw new Error(`правила столбцов ходят по кругу: ${stuck.join(' → ')}`)
+        return tight
+      }
+      journal?.push(dropNote(nth(rest, index)))
+      rest.splice(index, 1)
       for (const [id, column] of start) col.set(id, column)
       continue
     }
@@ -162,11 +162,10 @@ function tie(model: Model): Map<string, Set<string>> {
   return groups
 }
 
-// Записи журнала: взаимодействие наклонено; правило не выполнить — ток идёт возвратом или правило снято.
+// Записи журнала: взаимодействие наклонено; правило задержки или коридора не выполнить — оно снято.
 const tiltNote = ({ from, to }: Wire) =>
   `взаимодействие ${from} – ${to} наклонено: между узлами связки идёт ток`
-const dropNote = ([a, b]: Pair, flow: boolean) =>
-  `правило ${a} → ${b} не выполнить: ${flow ? 'ток идёт возвратом' : 'оно снято'}`
+const dropNote = ([a, b]: Pair) => `правило ${a} → ${b} не выполнить: оно снято`
 
 // Взаимодействие на круге правил: от одного его конца до другого можно дойти и без него, хотя бы раз шагнув вправо.
 // Из таких наклоняется последнее по карте.

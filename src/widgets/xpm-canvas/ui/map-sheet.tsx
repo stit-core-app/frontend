@@ -1,4 +1,5 @@
 import { type KeyboardEvent, useState } from 'react'
+import { elementRef } from '@/entities/xpm-map'
 import { need, nth } from '../lib/access'
 import { half, labelMargin, UNIT } from '../lib/geometry'
 import { firstSign, signStep } from '../lib/keys'
@@ -23,6 +24,8 @@ import {
 import './map-marks.css'
 
 interface MapSheetProps {
+  // Адрес карты: кнопка знака несёт адрес своего элемента, по нему знак находят агент и тесты.
+  slug: string
   model: Model
   layout: MapLayout
   selected: MapSelection | null
@@ -31,7 +34,7 @@ interface MapSheetProps {
 
 // Карта на 100 %: полосы дорожек, линии, подписи и узлы. У знаков одна остановка Tab — выбранный знак, последний в
 // фокусе или первый знак карты; по остальным ведут стрелки.
-export function MapSheet({ model, layout, selected, onSelect }: MapSheetProps) {
+export function MapSheet({ slug, model, layout, selected, onSelect }: MapSheetProps) {
   const [focused, setFocused] = useState<string | null>(null)
   // Пути подсвечивает указатель, без него — знак в фокусе с клавиатуры, а без них — строка линии в панели.
   const [pointer, setPointer] = useState<Hot | null>(null)
@@ -94,6 +97,7 @@ export function MapSheet({ model, layout, selected, onSelect }: MapSheetProps) {
       {layout.nodes.map((place) => (
         <NodeView
           key={place.node.id}
+          slug={slug}
           place={place}
           model={model}
           pressed={chosen === place.node.id}
@@ -122,6 +126,7 @@ const lineOf = ({ kind, key }: MapText, model: Model) =>
 export const laneTone = (index: number) => `var(--map-lane-${(index % 6) + 1})`
 
 function NodeView({
+  slug,
   place: { node, x, y, strip },
   model,
   pressed,
@@ -135,6 +140,7 @@ function NodeView({
   onPoint,
   onStep,
 }: {
+  slug: string
   place: MapLayout['nodes'][number]
   model: Model
   pressed: boolean
@@ -164,6 +170,7 @@ function NodeView({
       <button
         type="button"
         className="xpm-sign"
+        data-ref={elementRef(slug, node.type, node.id)}
         aria-label={`${node.name}, ${node.id}`}
         aria-description={channelsDescription(node, model, marks)}
         aria-pressed={pressed}

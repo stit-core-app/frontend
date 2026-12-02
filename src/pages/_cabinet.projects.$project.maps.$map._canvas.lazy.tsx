@@ -166,6 +166,7 @@ function OpenedMap({ data }: { data: XpmMapResponse }) {
       <h1 className="sr-only">Карта «{name}»</h1>
       <MapCanvas
         name={name}
+        slug={map}
         map={content}
         selected={selectionOf(content, element)}
         onSelect={select}

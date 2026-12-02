@@ -6,7 +6,11 @@ import { Button } from '@/shared/ui/button'
 import { need } from '../lib/access'
 import { type Size, UNIT } from '../lib/geometry'
 import { isDetailsKey } from '../lib/keys'
-import { type Level, layoutMap, type MapLayout } from '../lib/layout'
+import type { Level, MapLayout } from '../lib/layout'
+import { type LayoutAnswer, layOutJob } from '../lib/layout-job'
+import { layoutKey, type PackedLayout, remembered, unpack } from '../lib/layout-memory'
+import { LayoutRunner, layoutWorker, reckon } from '../lib/layout-runner'
+import { LayoutStore } from '../lib/layout-store'
 import { measureTexts } from '../lib/measure'
 import { buildModel, type Model } from '../lib/model'
 import type { MapSelection, Select } from '../model/selection'
@@ -23,6 +27,8 @@ import './map-canvas.css'
 
 interface MapCanvasProps {
   name: string
+  // Адрес карты: знаки на холсте несут адреса своих элементов.
+  slug: string
   map: XpmMap
   selected: MapSelection | null
   onSelect: Select
@@ -52,6 +58,7 @@ const DETAILS = (
 // Холст карты: тексты меряет браузер, по их размерам строится раскладка. Что выбрано, решает страница.
 export function MapCanvas({
   name,
+  slug,
   map,
   selected,
   onSelect,
@@ -79,9 +86,46 @@ export function MapCanvas({
     sheet: root,
   })
   const [plate, setPlate] = useState<readonly [number, number]>([0, 0])
+  // Раскладку считает воркер холста; пока он считает, на экране прежняя раскладка, а до первой — «Карта
+  // открывается». Ответ на запрос, после которого был новый, не нужен. Без воркера раскладка считается сразу.
+  const runner = useRef<LayoutRunner | null>(null)
+  const asked = useRef(0)
+  const show = (source: XpmMap, measured: ReadonlyMap<string, Size>, view: Level) => {
+    asked.current += 1
+    const turn = asked.current
+    const model = buildModel(source)
+    const request = {
+      key: layoutKey(source, measured, view),
+      map: source,
+      sizes: measured,
+      level: view,
+    }
+    const kept = remembered(request.key)
+    if (kept) {
+      setLaid(laidOf(source, model, kept))
+      return
+    }
+    if (typeof Worker === 'undefined') {
+      setLaid(answered(source, model, layOutJob(request)))
+      return
+    }
+    runner.current ??= new LayoutRunner(layoutWorker)
+    const background = runner.current
+    void reckon(background, store, request, () => turn === asked.current).then((answer) => {
+      if (answer === null || turn !== asked.current) return
+      setLaid(answered(source, model, answer))
+      if (!('layout' in answer)) return
+      // Другой вид — заранее: смена вида возьмёт его из памяти.
+      const otherView: Level = view === 'details' ? 'overview' : 'details'
+      const next = { ...request, level: otherView, key: layoutKey(source, measured, otherView) }
+      if (!remembered(next.key)) void reckon(background, store, next, () => turn === asked.current)
+    })
+  }
+  useEffect(() => () => runner.current?.stop(), [])
+
   const lay = useEffectEvent((source: XpmMap, measured: ReadonlyMap<string, Size>) => {
     sizes.current = measured
-    setLaid(layOut(source, measured, level))
+    show(source, measured, level)
   })
 
   useLayoutEffect(() => {
@@ -115,13 +159,13 @@ export function MapCanvas({
 
   // Раскладка не удалась — «Повторить» раскладывает заново с теми же размерами.
   const retry = () => {
-    if (sizes.current) setLaid(layOut(map, sizes.current, level))
+    if (sizes.current) show(map, sizes.current, level)
   }
 
   const flip = () => {
     const next = level === 'details' ? 'overview' : 'details'
     setLevel(next)
-    if (sizes.current) setLaid(layOut(map, sizes.current, next))
+    if (sizes.current) show(map, sizes.current, next)
   }
 
   // Клавиши «Подробностей» слушает весь холст: и окно карты, и островок.
@@ -188,6 +232,7 @@ export function MapCanvas({
           onLine={(id) => onSelect({ kind: 'link', id })}
         >
           <MapSheet
+            slug={slug}
             model={laid.model}
             layout={laid.layout}
             selected={selected}
@@ -242,17 +287,23 @@ interface Laid {
 const EMPTY =
   'Здесь появится карта процесса. Расскажите о процессе агенту или добавьте первую дорожку'
 
-function layOut(map: XpmMap, sizes: ReadonlyMap<string, Size>, level: Level): Laid {
-  const model = buildModel(map)
-  try {
-    const layout = layoutMap(map, (key) => sizes.get(key) ?? [0, 0], level)
-    // Что раскладка ослабила, чтобы карта легла, — для разработчика и агента; человеку на холсте сказать нечего.
-    if (layout.journal.length > 0) console.warn('Раскладка ослабила правила:', layout.journal)
-    return { model, layout, message: map.nodes.length === 0 ? EMPTY : '' }
-  } catch (error) {
-    // Сбой, которого раскладка не ждала: человеку — причина словами реестра, разработчику — сама ошибка.
-    console.error('Раскладка не удалась:', error)
-    const reason = t('karta.holst.reason-layout-failed.label')
-    return { model, layout: null, message: t('karta.holst.error-load.inline-message', { reason }) }
+// Раскладки в браузере — только в сборке: у dev-сервера адрес модуля с новым кодом раскладки тот же.
+const store = import.meta.env.DEV ? null : new LayoutStore(import.meta.url)
+
+function laidOf(map: XpmMap, model: Model, layout: PackedLayout): Laid {
+  return { model, layout: unpack(layout, model), message: map.nodes.length === 0 ? EMPTY : '' }
+}
+
+// Посчитанная раскладка. Что она ослабила, чтобы карта легла, — для разработчика и агента; человеку на холсте сказать
+// нечего.
+function answered(map: XpmMap, model: Model, answer: LayoutAnswer): Laid {
+  if ('layout' in answer) {
+    const { journal } = answer.layout
+    if (journal.length > 0) console.warn('Раскладка ослабила правила:', journal)
+    return laidOf(map, model, answer.layout)
   }
+  // Сбой, которого раскладка не ждала: человеку — причина словами реестра, разработчику — сама ошибка.
+  console.error('Раскладка не удалась:', answer.error)
+  const reason = t('karta.holst.reason-layout-failed.label')
+  return { model, layout: null, message: t('karta.holst.error-load.inline-message', { reason }) }
 }

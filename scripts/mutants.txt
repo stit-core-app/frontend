@@ -2733,8 +2733,8 @@ src/widgets/xpm-canvas/lib/router.ts
 ## CL01 columns — взаимодействие, которое держит вместе узлы с током между ними, не наклоняется: карта не раскладывается
 @ unit
 src/widgets/xpm-canvas/lib/columns.ts
--       if (tight) return tight
-+       if (tight?.slant) return tight
+-         if (!tight) throw new Error(`правила столбцов ходят по кругу: ${stuck.join(' → ')}`)
++         if (!tight?.slant) throw new Error('правила столбцов ходят по кругу')
 
 ## CL02 columns — наклоняется первое взаимодействие круга, а не последнее
 @ unit
@@ -2742,11 +2742,11 @@ src/widgets/xpm-canvas/lib/columns.ts
 -   return touches.findLast((touch) => {
 +   return touches.find((touch) => {
 
-## CL04 columns — правило, которое не выполнить, роняет раскладку
+## CL04 columns — правило задержки на круге не снимается: карта не раскладывается или теряет вертикаль взаимодействия
 @ unit
 src/widgets/xpm-canvas/lib/columns.ts
--       if (flow) flow.back = true
-+       if (flow) throw new Error('ток ходит по кругу')
+-       const index = rest.findIndex(([a, b]) => reaches(b, a, steps))
++       const index = -1
 
 ## CL05 columns — наклон взаимодействия в журнал не попадает
 @ unit
@@ -2769,8 +2769,8 @@ src/widgets/xpm-canvas/ui/map-canvas.tsx
 ## CV01 map-canvas — журнал ослаблений раскладки не попадает в консоль
 @ unit
 src/widgets/xpm-canvas/ui/map-canvas.tsx
--     if (layout.journal.length > 0) console.warn('Раскладка ослабила правила:', layout.journal)
-+     if (layout.journal.length < 0) console.warn('Раскладка ослабила правила:', layout.journal)
+-     if (journal.length > 0) console.warn('Раскладка ослабила правила:', journal)
++     if (journal.length < 0) console.warn('Раскладка ослабила правила:', journal)
 
 ## RX04 router — вторая линия пары «туда и обратно» без места ищет свой путь поверх чужих, а не идёт рядом с первой
 @ unit
@@ -3543,14 +3543,14 @@ src/widgets/xpm-canvas/ui/map-canvas.tsx
 ## KO28 map-canvas — смена вида раскладывает карту по прежнему виду: на кнопке общий вид, на карте — подробности
 @ unit
 src/widgets/xpm-canvas/ui/map-canvas.tsx
--     if (sizes.current) setLaid(layOut(map, sizes.current, next))
-+     if (sizes.current) setLaid(layOut(map, sizes.current, level))
+-     if (sizes.current) show(map, sizes.current, next)
++     if (sizes.current) show(map, sizes.current, level)
 
 ## KO29 map-canvas — новая карта раскладывается с подробностями, хотя выбран общий вид
 @ unit
 src/widgets/xpm-canvas/ui/map-canvas.tsx
--     setLaid(layOut(source, measured, level))
-+     setLaid(layOut(source, measured, 'details'))
+-     show(source, measured, level)
++     show(source, measured, 'details')
 
 ## KO30 map-canvas — смена вида переезжает, как правка, а не встаёт сразу
 @ unit
@@ -3621,6 +3621,96 @@ src/widgets/xpm-canvas/lib/layout.ts
 src/widgets/xpm-canvas/lib/labels.ts
 -           : { columns: [get(col, to)], lane: null, need: own[0] }
 +           : { columns: [get(col, to)], lane: null, need: own[1] }
+
+## PF07 router — оценка остатка пути завышена: поиск находит не самый дешёвый путь
+@ unit
+src/widgets/xpm-canvas/lib/router.ts
+- const SURE = 1 - PULL * (GUTTER - 1)
++ const SURE = 4
+
+## PF08 layout-memory — ссылки со статусом формулировки входят в ключ: правка статуса сбрасывает раскладку
+@ unit
+src/widgets/xpm-canvas/lib/layout-memory.ts
+-     (key, value: unknown) => (key === 'refs' ? undefined : value),
++     (key, value: unknown) => value,
+
+## PF09 layout-memory — раскладку, к которой обратились, память не освежает: первой уходит нужная
+@ unit
+src/widgets/xpm-canvas/lib/layout-memory.ts
+-   if (layout) refresh(key, layout)
++   if (!layout) refresh(key, layout)
+
+## PF10 layout-memory — память держит на раскладку меньше, чем обещано
+@ unit
+src/widgets/xpm-canvas/lib/layout-memory.ts
+-     if (memory.size <= LIMIT) break
++     if (memory.size < LIMIT) break
+
+## PF11 layout-runner — запрос с тем же ключом останавливает расчёт и ставит его заново
+@ unit
+src/widgets/xpm-canvas/lib/layout-runner.ts
+-     if (this.#busy?.key === request.key) return this.#busy.answer
++     if (this.#busy?.key === '') return this.#busy.answer
+
+## PF12 layout-runner — ответ на остановленный запрос принимается за ответ нового
+@ unit
+src/widgets/xpm-canvas/lib/layout-runner.ts
+-     if (busy?.key !== answer.key) return
++     if (!busy) return
+
+## PF13 layout-store — раскладок больше предела, а хранилище не очищается
+@ unit
+src/widgets/xpm-canvas/lib/layout-store.ts
+-       if ((await done(store.count())) >= LIMIT) await done(store.clear())
++       if ((await done(store.count())) > LIMIT) await done(store.clear())
+
+## PF14 layout-store — запись без версии кода: раскладка от прежнего кода подходит новому
+@ unit
+src/widgets/xpm-canvas/lib/layout-store.ts
+-     return `${this.#version} ${key}`
++     return key
+
+## PF15 layout-store — запись не той формы принимается за раскладку
+@ unit
+src/widgets/xpm-canvas/lib/layout-store.ts
+-       return parsed.success ? parsed.data : undefined
++       return parsed.success ? parsed.data : kept
+
+## PF16 map-canvas — ответ на запрос, после которого холст показал другую раскладку, ложится поверх неё
+@ unit
+src/widgets/xpm-canvas/ui/map-canvas.tsx
+-       if (answer === null || turn !== asked.current) return
++       if (answer === null) return
+
+## PF17 map-canvas — другой вид заранее не считается: смена вида ждёт воркер
+@ unit
+src/widgets/xpm-canvas/ui/map-canvas.tsx
+-       if (!remembered(next.key)) void reckon(background, store, next, () => turn === asked.current)
++       if (!remembered(next.key)) void next
+
+## PF20 layout-runner — пока читали память браузера, пришёл новый запрос, а воркер всё равно считает прежний
+@ unit
+src/widgets/xpm-canvas/lib/layout-runner.ts
+-   if (!wanted()) return null
++   if (!wanted()) void null
+
+## PF21 map-sheet — знак любого вида несёт адрес точки
+@ unit
+src/widgets/xpm-canvas/ui/map-sheet.tsx
+-         data-ref={elementRef(slug, node.type, node.id)}
++         data-ref={elementRef(slug, 'point', node.id)}
+
+## PF18 layout-worker — воркер отвечает не расчётом
+@ unit
+src/widgets/xpm-canvas/lib/layout.worker.ts
+-   self.postMessage(layOutJob(event.data))
++   self.postMessage(null)
+
+## PF19 layout-job — сбой раскладки уходит исключением: воркер не отвечает
+@ unit
+src/widgets/xpm-canvas/lib/layout-job.ts
+-     return { key, error: String(error) }
++     throw error
 
 ## PF04 map-canvas — карта раскладывается до загрузки шрифта и потом ещё раз
 @ unit

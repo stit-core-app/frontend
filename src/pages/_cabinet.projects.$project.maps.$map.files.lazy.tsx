@@ -328,6 +328,7 @@ function MapLook({ project, map, name }: { project: string; map: string; name: s
         <div className="absolute inset-0">
           <MapCanvas
             name={t('fajly.provodnik-karty.map-picture.aria', { map: name })}
+            slug={map}
             map={data.content}
             selected={selected}
             onSelect={setSelected}

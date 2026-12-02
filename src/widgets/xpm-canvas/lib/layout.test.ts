@@ -330,10 +330,12 @@ describe('линии тока', () => {
     )
     const row = Number(placeOf(layout, '1')?.[1])
     const own = Number(placeOf(layout, 'н')?.[1])
-    const levels = [lineOf(layout, '1', 'б3'), lineOf(layout, 'б1', '3')].map(({ points }) =>
-      points.map(([, y]) => y).filter((y) => y > row + 0.1 && y < own),
-    )
+    // Какая из линий одной цены пройдёт в просвете между рядами, решает поиск пути; ход в просвете — у блоков выше.
+    const levels = [lineOf(layout, '1', 'б3'), lineOf(layout, 'б1', '3')]
+      .map(({ points }) => points.map(([, y]) => y).filter((y) => y > row + 0.1 && y < own))
+      .filter((level) => level.length > 0)
 
+    expect(levels.length).toBeGreaterThan(0)
     for (const level of levels) {
       expect(level).toHaveLength(2)
       expect(new Set(level).size).toBe(1)

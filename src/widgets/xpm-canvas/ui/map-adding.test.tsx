@@ -30,6 +30,7 @@ function Harness({
     <>
       <MapCanvas
         name="Карта"
+        slug="zapis"
         map={map}
         selected={selected}
         onSelect={setSelected}
@@ -72,7 +73,7 @@ afterEach(() => vi.restoreAllMocks())
 
 describe('добавление на холсте', () => {
   it('без записи нового узла «Добавить» нет — карта только для чтения', () => {
-    render(<MapCanvas name="Карта" map={MAP} selected={null} onSelect={vi.fn()} />)
+    render(<MapCanvas name="Карта" slug="zapis" map={MAP} selected={null} onSelect={vi.fn()} />)
 
     expect(screen.queryByRole('button', { name: 'Добавить' })).not.toBeInTheDocument()
   })

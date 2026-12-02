@@ -1,9 +1,10 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import type { XpmMap } from '@/entities/xpm-map'
 import { expectNoA11yViolations } from '@/shared/lib/testing'
 import { Layout } from '../lib/layout'
+import { type LayoutRequest, layOutJob } from '../lib/layout-job'
 import type { MapSelection } from '../model/selection'
 import { event, flow, lane, makeMap, point, stubTextSizes, touch, trigger } from '../testing'
 import { MapCanvas } from './map-canvas'
@@ -44,6 +45,7 @@ function Harness({ map, onPassport }: { map: XpmMap; onPassport?: () => void }) 
     <>
       <MapCanvas
         name="Карта"
+        slug="zapis"
         map={map}
         selected={selected}
         onSelect={setSelected}
@@ -175,6 +177,7 @@ describe('выбор', () => {
         <>
           <MapCanvas
             name="Карта"
+            slug="zapis"
             map={CLINIC}
             selected={selected}
             onSelect={setSelected}
@@ -510,7 +513,7 @@ describe('раскладка и замер', () => {
       screen.getByText('Кабинет не открыл карту: сбой при построении. Проект и его карты на месте'),
     ).toBeInTheDocument()
     expect(screen.queryByRole('region')).not.toBeInTheDocument()
-    expect(error).toHaveBeenCalledWith('Раскладка не удалась:', new Error('сбой'))
+    expect(error).toHaveBeenCalledWith('Раскладка не удалась:', 'Error: сбой')
 
     await user.click(screen.getByRole('button', { name: 'Повторить' }))
     expect(screen.getByRole('region', { name: 'Карта' })).toBeInTheDocument()
@@ -520,5 +523,152 @@ describe('раскладка и замер', () => {
     setup()
 
     expect(screen.queryAllByRole('img')).toEqual([])
+  })
+})
+
+describe('раскладка в фоне', () => {
+  interface Fake {
+    readonly posted: LayoutRequest[]
+    terminated: boolean
+    answer: () => void
+    fail: (message: string) => void
+  }
+
+  // Воркер холста без потока: запросы копит, считает по команде теста.
+  function workers() {
+    const made: Fake[] = []
+    class FakeWorker extends EventTarget implements Fake {
+      readonly posted: LayoutRequest[] = []
+      terminated = false
+      constructor() {
+        super()
+        made.push(this)
+      }
+      postMessage(request: LayoutRequest) {
+        this.posted.push(request)
+      }
+      terminate() {
+        this.terminated = true
+      }
+      answer() {
+        const request = this.posted.at(-1)
+        if (request) this.dispatchEvent(new MessageEvent('message', { data: layOutJob(request) }))
+      }
+      fail(message: string) {
+        this.dispatchEvent(new ErrorEvent('error', { message, cancelable: true }))
+      }
+    }
+    vi.stubGlobal('Worker', FakeWorker)
+    return made
+  }
+
+  // Своя карта на тест: раскладки, посчитанные в одном тесте, память вкладки другому не отдаёт. Имя ряда видно
+  // только с подробностями.
+  const own = (tag: string, more = 0) =>
+    makeMap({
+      lanes: [lane('ф', { rows: [{ id: 'р', name: `Ряд ${tag}` }] })],
+      nodes: Array.from({ length: 2 + more }, (_, index) => point(`${tag}${index}`, 'ф')),
+      links: Array.from({ length: 1 + more }, (_, index) =>
+        flow(`${tag}${index}`, `${tag}${index + 1}`),
+      ),
+    })
+  const asked = (made: Fake[], index: number, count: number) =>
+    waitFor(() => expect(made[index]?.posted).toHaveLength(count))
+
+  it('пока воркер считает — «Карта открывается», потом карта; другой вид он считает заранее', async () => {
+    const made = workers()
+    setup(own('а'))
+
+    expect(screen.getByText('Карта открывается')).toBeInTheDocument()
+    await asked(made, 0, 1)
+    expect(made[0]?.posted[0]?.level).toBe('details')
+    made[0]?.answer()
+
+    expect(await screen.findByRole('region', { name: 'Карта' })).toBeInTheDocument()
+    expect(screen.queryByText('Карта открывается')).not.toBeInTheDocument()
+    await asked(made, 0, 2)
+    expect(made[0]?.posted[1]?.level).toBe('overview')
+  })
+
+  it('посчитанный заранее вид смена вида берёт из памяти, другой холст с той же картой — тоже', async () => {
+    const made = workers()
+    const map = own('б')
+    const { user, unmount } = setup(map)
+    await asked(made, 0, 1)
+    made[0]?.answer()
+    await asked(made, 0, 2)
+    made[0]?.answer()
+
+    await user.click(screen.getByRole('button', { name: 'Подробности' }))
+    expect(screen.getByRole('button', { name: 'Подробности' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    )
+    expect(sheet().queryByText('Ряд б')).not.toBeInTheDocument()
+    unmount()
+    setup(map)
+
+    expect(sheet().getByText('Ряд б')).toBeInTheDocument()
+    expect(made).toHaveLength(1)
+    expect(made[0]?.posted).toHaveLength(2)
+  })
+
+  it('правка, пока воркер считает: на холсте прежняя раскладка, прежний расчёт остановлен, потом новая', async () => {
+    const made = workers()
+    const { show } = setup(own('в'))
+    await asked(made, 0, 1)
+    made[0]?.answer()
+    await screen.findByRole('region', { name: 'Карта' })
+    await asked(made, 0, 2)
+
+    show(own('в', 1))
+    expect(screen.getByRole('button', { name: /Точка в0/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Точка в2/ })).not.toBeInTheDocument()
+    await asked(made, 1, 1)
+    expect(made[0]?.terminated).toBe(true)
+    made[1]?.answer()
+
+    expect(await screen.findByRole('button', { name: /Точка в2/ })).toBeInTheDocument()
+  })
+
+  it('ответ воркера на правку, после которой холст снова показал прежнюю карту из памяти, не нужен', async () => {
+    const made = workers()
+    const first = own('д')
+    const { show } = setup(first)
+    await asked(made, 0, 1)
+    made[0]?.answer()
+    await screen.findByRole('region', { name: 'Карта' })
+    await asked(made, 0, 2)
+    made[0]?.answer()
+    show(own('д', 1))
+    await asked(made, 0, 3)
+    show(first)
+
+    await act(async () => {
+      made[0]?.answer()
+      await new Promise((done) => setTimeout(done, 0))
+    })
+    expect(screen.getByRole('button', { name: /Точка д1/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Точка д2/ })).not.toBeInTheDocument()
+  })
+
+  it('воркер упал — причина словами реестра; «Повторить» считает в новом воркере; холст закрыли — воркер остановлен', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const made = workers()
+    const { user, unmount } = setup(own('г'))
+    await asked(made, 0, 1)
+    made[0]?.fail('нет памяти')
+
+    expect(
+      await screen.findByText(
+        'Кабинет не открыл карту: сбой при построении. Проект и его карты на месте',
+      ),
+    ).toBeInTheDocument()
+    expect(error).toHaveBeenCalledWith('Раскладка не удалась:', 'нет памяти')
+    await user.click(screen.getByRole('button', { name: 'Повторить' }))
+    await asked(made, 1, 1)
+    unmount()
+
+    expect(made[1]?.terminated).toBe(true)
   })
 })

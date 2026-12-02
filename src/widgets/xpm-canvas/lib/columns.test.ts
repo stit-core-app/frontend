@@ -172,7 +172,7 @@ describe('карта с ошибкой в данных раскладывает�
     expect(journal).toEqual(['взаимодействие 17 – 53 наклонено: между узлами связки идёт ток'])
   })
 
-  it('правило, которое не выполнить, раскладка снимает и пишет в журнал: ток вперёд и взаимодействие с задержкой назад', () => {
+  it('правило, которое не выполнить, раскладка снимает и пишет в журнал: ток вперёд и взаимодействие с задержкой назад — снята задержка', () => {
     const journal: string[] = []
     const model = buildModel(
       makeMap({
@@ -181,7 +181,20 @@ describe('карта с ошибкой в данных раскладывает�
       }),
     )
 
-    expect(Object.fromEntries(layoutColumns(model, journal))).toEqual({ Y: 1, X: 0 })
-    expect(journal).toEqual(['правило Y → X не выполнить: ток идёт возвратом'])
+    expect(Object.fromEntries(layoutColumns(model, journal))).toEqual({ Y: 0, X: 1 })
+    expect(journal).toEqual(['правило X → Y не выполнить: оно снято'])
+  })
+
+  it('на круге задержка и взаимодействие без неё: снимается задержка, взаимодействие остаётся вертикальным', () => {
+    const journal: string[] = []
+    const model = buildModel(
+      makeMap({
+        nodes: [point('Y'), point('X', 'b'), point('W', 'c')],
+        links: [flow('Y', 'X'), touch('X', 'W'), touch('W', 'Y', { delay: { time: 'день' } })],
+      }),
+    )
+
+    expect(Object.fromEntries(layoutColumns(model, journal))).toEqual({ Y: 0, X: 1, W: 1 })
+    expect(journal).toEqual(['правило W → Y не выполнить: оно снято'])
   })
 })

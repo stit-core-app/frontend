@@ -5,7 +5,7 @@ import type { XpmMap } from '@/entities/xpm-map'
 import { expectNoA11yViolations } from '@/shared/lib/testing'
 import { lightLine } from '../model/lit-line'
 import type { MapSelection } from '../model/selection'
-import { event, flow, lane, makeMap, point, stubTextSizes, touch } from '../testing'
+import { event, flow, lane, makeMap, point, stubTextSizes, touch, trigger } from '../testing'
 import { MapCanvas } from './map-canvas'
 
 const MAP = makeMap({
@@ -27,7 +27,7 @@ function Harness({ map }: { map: XpmMap }) {
   const [selected, setSelected] = useState<MapSelection | null>(null)
   return (
     <>
-      <MapCanvas name="Карта" map={map} selected={selected} onSelect={setSelected} />
+      <MapCanvas name="Карта" slug="zapis" map={map} selected={selected} onSelect={setSelected} />
       <output aria-label="выбор">{selected ? `${selected.kind} ${selected.id}` : 'нет'}</output>
     </>
   )
@@ -279,4 +279,18 @@ describe('подсветка каналов при выборе точки', () 
     expect(screen.getAllByText('Почта', { selector: DETAILED })).toHaveLength(2)
     expect(screen.getAllByText('Почта', { selector: BRIEF })).toHaveLength(2)
   })
+})
+
+it('кнопка знака несёт адрес своего элемента: вид узла, адрес карты и номер', () => {
+  setup(
+    makeMap({
+      nodes: [point('1'), event('С2', 'b'), trigger('Т1')],
+      links: [flow('1', 'Т1'), flow('С2', 'Т1')],
+    }),
+  )
+  const refs = screen.getAllByRole('button').map((button) => button.getAttribute('data-ref'))
+
+  expect(refs).toEqual(
+    expect.arrayContaining(['xpm:point:zapis/1', 'xpm:event:zapis/С2', 'xpm:trigger:zapis/Т1']),
+  )
 })

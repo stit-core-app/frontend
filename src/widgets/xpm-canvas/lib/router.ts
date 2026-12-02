@@ -13,6 +13,10 @@ const DEEP = 24
 // Запасной путь линии, которой в сетке нет места: по чужой линии и с поворотом на ней — можно, но дорого.
 const ALONG = 160
 const TURN_ON = 80
+// Притяжение к своему знаку в просвете: шаг по дорожке просвета дешевле своей длины на столько, умноженное на номер
+// дорожки. Поиск пути оценивает остаток пути снизу: длиной, уменьшенной на самое большое притяжение.
+const PULL = 0.0005
+const SURE = 1 - PULL * (GUTTER - 1)
 
 // Вертикали сетки: G — дорожка просвета перед столбцом c, V — ось знаков, S — у правого края знака.
 interface GridX {
@@ -53,6 +57,8 @@ interface Step {
   x: number
   y: number
   d: Direction
+  // Цена пути до этой клетки.
+  cost: number
   from: Step | null
 }
 
@@ -341,8 +347,9 @@ export class Router {
     return a.to === b.to && (alike || final)
   }
 
-  // Алгоритм Дейкстры по состояниям «клетка и направление». rough — запасной путь: чужая линия не запрещает шаг, а
-  // делает его дорогим.
+  // A* по состояниям «клетка и направление»: очередь — по цене пути и оценке остатка, расстоянию до цели по сетке.
+  // Шаг стоит не меньше SURE своей длины, поэтому оценка не завышает и первый путь к цели — самый дешёвый. rough —
+  // запасной путь: чужая линия не запрещает шаг, а делает его дорогим.
   #find(
     wire: Wire,
     starts: readonly { cell: Cell; cost: number }[],
@@ -365,14 +372,18 @@ export class Router {
     const seen = new Uint8Array(DIRECTIONS.length * this.xs.length * this.ys.length)
     const state = (x: number, y: number, d: Direction) =>
       DIRECTIONS.length * this.#cell(x, y) + DIRECTIONS.indexOf(d)
+    const goalX = nth(this.xs, goal[0]).at
+    const goalY = nth(this.ys, goal[1]).at
+    const rest = (x: number, y: number) =>
+      SURE * (Math.abs(nth(this.xs, x).at - goalX) + Math.abs(nth(this.ys, y).at - goalY))
     const heap = new Heap<Step>()
     for (const { cell, cost } of starts) {
-      heap.push(cost, { x: cell[0], y: cell[1], d: exit, from: null })
+      heap.push(cost + rest(...cell), { x: cell[0], y: cell[1], d: exit, cost, from: null })
     }
 
     for (let item = heap.pop(); item; item = heap.pop()) {
-      const { weight, value: step } = item
-      const { x, y, d, from } = step
+      const step = item.value
+      const { x, y, d, from, cost: weight } = step
       if (seen[state(x, y, d)]) continue
       seen[state(x, y, d)] = 1
       if (x === goal[0] && y === goal[1] && from && (d === 'R' || (fromTop && d === 'D'))) {
@@ -417,16 +428,12 @@ export class Router {
         // в просвете линия стоит ближе к своему знаку
         const pull =
           level(next) && gridX.type === 'G' && !wire.back
-            ? 0.0005 * (this.#loose && gridX.c !== target ? -gridX.k : gridX.k)
+            ? PULL * (this.#loose && gridX.c !== target ? -gridX.k : gridX.k)
             : 0
         const bend = next === d ? 0 : BEND
         const extra = (cross ?? TURN_ON) + (apart ? 0 : ALONG)
-        heap.push(weight + (length - pull) + extra + bend, {
-          x: x + dx,
-          y: y + dy,
-          d: next,
-          from: step,
-        })
+        const cost = weight + (length - pull) + extra + bend
+        heap.push(cost + rest(x + dx, y + dy), { x: x + dx, y: y + dy, d: next, cost, from: step })
       }
     }
     return null
