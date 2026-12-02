@@ -8,13 +8,19 @@ import {
   blockGroups,
   type DecisionTable,
   elementAt,
+  type LineRow,
   type ListKey,
+  laneContacts,
+  linesOf,
   type MapElement,
+  type NodeLines,
   type PropertyKey,
   propertiesOf,
   refsOf,
   type XpmLane,
+  type XpmLink,
   type XpmMap,
+  type XpmNode,
   xpmMapQueryOptions,
 } from '@/entities/xpm-map'
 import { type TextKey, t } from '@/shared/i18n'
@@ -22,6 +28,7 @@ import { cn, keyed } from '@/shared/lib'
 import { Accordion } from '@/shared/ui/accordion'
 import { DescriptionList } from '@/shared/ui/description-list'
 import { SidePanel } from '@/shared/ui/side-panel'
+import { nodeOrder } from '@/widgets/xpm-canvas'
 
 export const Route = createLazyFileRoute(
   '/_cabinet/projects/$project/maps/$map/_canvas/elements/$element',
@@ -103,12 +110,24 @@ const ICON = {
   ideas:
     'M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873z',
   own: 'M5 5a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2zM9 7l6 0M9 11l6 0M9 15l4 0',
+  lines: 'M4 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M16 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M7.5 16.5l9 -9',
+  points:
+    'M5 6a1 1 0 1 0 2 0a1 1 0 1 0 -2 0M5 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0M5 18a1 1 0 1 0 2 0a1 1 0 1 0 -2 0M10 6h9M10 12h9M10 18h9',
+  delay: 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M12 7v5l3 3',
   person: 'M9 7a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M5 21c0-3.87 3.13-7 7-7s7 3.13 7 7',
   machine:
     'M3 6a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v7a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2zM12 15v5M8 20h8',
 } as const
 
-type Section = 'block' | 'props' | 'links'
+type Section = 'block' | 'lines' | 'props' | 'points' | 'links'
+
+const LINE_GROUPS = [
+  ['from', 'karta.podrobnosti-elementa.lines-from.label'],
+  ['to', 'karta.podrobnosti-elementa.lines-to.label'],
+  ['contact', 'karta.podrobnosti-elementa.lines-contact.label'],
+] as const satisfies readonly (readonly [keyof NodeLines, TextKey])[]
+
+type Open = (address: string) => void
 
 function ElementPage() {
   const { element } = Route.useParams()
@@ -125,6 +144,7 @@ function ElementPanel({ address }: { address: string }) {
   const { data } = useQuery({ ...xpmMapQueryOptions(project, map), enabled: false })
   const content = data?.content
   const element = content ? elementAt(content, address) : null
+  const read = data?.folder.access === 'read-only'
 
   const panel = (title: string, head: ReactNode, body: ReactNode) => (
     <SidePanel
@@ -166,10 +186,10 @@ function ElementPanel({ address }: { address: string }) {
     flushSync(() => toggle(section, true))
     document.getElementById(`element-${section}`)?.scrollIntoView({ block: 'start' })
   }
-  const toLane = (lane: string) =>
+  const go: Open = (next) =>
     void navigate({
       to: '/projects/$project/maps/$map/elements/$element',
-      params: { project, map, element: `lane-${lane}` },
+      params: { project, map, element: next },
     })
 
   const properties = propertiesOf(element, content)
@@ -183,6 +203,10 @@ function ElementPanel({ address }: { address: string }) {
         ? `${nameOf(element.link.from)} → ${nameOf(element.link.to)}`
         : element.node.name
   const number = 'node' in element ? element.node.id : ''
+  const lines = 'node' in element ? linesOf(element.node.id, content) : null
+  const lineCount = lines ? lines.from.length + lines.to.length + lines.contact.length : 0
+  const points = element.kind === 'lane' ? lanePoints(element.lane.id, content) : []
+  const contacts = element.kind === 'lane' ? laneContacts(element.lane.id, content) : []
 
   const head = (
     <Head>
@@ -190,7 +214,11 @@ function ElementPanel({ address }: { address: string }) {
         {t('karta.element.kind.caption', { kind: element.kind })}
       </p>
       <div className="flex items-center gap-2 min-w-0">
-        <Paper element={element} map={content} />
+        {element.kind === 'link' ? (
+          <Ends link={element.link} map={content} onOpen={go} />
+        ) : (
+          <Paper element={element} map={content} />
+        )}
         {/* Имя и номер — как у знака на карте: «Имя, номер». */}
         <h2
           aria-label={number ? `${name}, ${number}` : undefined}
@@ -208,7 +236,7 @@ function ElementPanel({ address }: { address: string }) {
               name: element.lane.name,
             })}
             title={t('karta.podrobnosti-elementa.open-lane.tooltip')}
-            onClick={() => toLane(element.node.lane)}
+            onClick={() => go(`lane-${element.node.lane}`)}
             className={cn(LINK, 'min-w-0 -ml-1 px-1')}
           >
             <Tile lane={element.lane} map={content} />
@@ -259,12 +287,26 @@ function ElementPanel({ address }: { address: string }) {
           ICON.block,
           <Block groups={blockGroups(element.node, content)} />,
         )}
+      {lines &&
+        section(
+          'lines',
+          t('karta.podrobnosti-elementa.lines.section-title', { count: lineCount }),
+          ICON.lines,
+          <Lines lines={lines} map={content} read={read} onOpen={go} />,
+        )}
       {section(
         'props',
         t('karta.podrobnosti-elementa.properties.section-title'),
         ICON.props,
         <Properties element={element} map={content} />,
       )}
+      {points.length + contacts.length > 0 &&
+        section(
+          'points',
+          t('karta.podrobnosti-elementa.lane-points.section-title', { count: points.length }),
+          ICON.points,
+          <Points points={points} contacts={contacts} map={content} onOpen={go} />,
+        )}
       {element.kind !== 'link' &&
         section(
           'links',
@@ -336,14 +378,22 @@ function Jump({
 }
 
 // Знак элемента на бумаге карты: в цветах карты, как на полотне.
-function Paper({ element, map }: { element: MapElement; map: XpmMap }) {
+function Paper({ element, map }: { element: Exclude<MapElement, { kind: 'link' }>; map: XpmMap }) {
   if (element.kind === 'lane') return <Tile lane={element.lane} map={map} large />
-  if (element.kind === 'link') return <Line link={element.link} />
-  const { node } = element
+  return <Sign node={element.node} large />
+}
+
+function Sign({ node, large = false }: { node: XpmNode; large?: boolean }) {
   const hollow = node.control === 'вне контроля'
+  const size = large ? 16 : 12
   return (
-    <span className="flex flex-none items-center justify-center size-control rounded-control bg-(--map-paper) text-(--map-ink)">
-      <svg width="16" height="16" viewBox="-1 -1 2 2" aria-hidden="true">
+    <span
+      className={cn(
+        'flex flex-none items-center justify-center bg-(--map-paper) text-(--map-ink)',
+        large ? 'size-control rounded-control' : 'size-icon-md rounded-tag',
+      )}
+    >
+      <svg width={size} height={size} viewBox="-1 -1 2 2" aria-hidden="true">
         {node.type === 'point' ? (
           <circle
             r={hollow ? 0.8 : 0.9}
@@ -364,8 +414,34 @@ function Paper({ element, map }: { element: MapElement; map: XpmMap }) {
   )
 }
 
+// Концы линии в шапке: знак начала, образец линии, знак конца; нажатие на знак открывает его.
+function Ends({ link, map, onOpen }: { link: XpmLink; map: XpmMap; onOpen: Open }) {
+  const end = (id: string) => {
+    const node = map.nodes.find((item) => item.id === id)
+    if (!node) return null
+    return (
+      <button
+        type="button"
+        aria-label={`${node.name}, ${node.id}`}
+        title={node.name}
+        onClick={() => onOpen(`${node.type}-${node.id}`)}
+        className={cn(LINK, 'p-0')}
+      >
+        <Sign node={node} large />
+      </button>
+    )
+  }
+  return (
+    <span className="flex flex-none items-center gap-1">
+      {end(link.from)}
+      <Line link={link} />
+      {end(link.to)}
+    </span>
+  )
+}
+
 // Линия на бумаге карты: ток — со стрелкой, штриховая — штрихом, взаимодействие — точками.
-function Line({ link }: { link: Extract<MapElement, { kind: 'link' }>['link'] }) {
+function Line({ link }: { link: XpmLink }) {
   const flow = link.type === 'ток'
   const dash = flow ? (link.style === 'штриховая' ? '4 3' : undefined) : '0.1 3.5'
   return (
@@ -567,5 +643,185 @@ function Links({ element }: { element: MapElement }) {
         </li>
       ))}
     </ul>
+  )
+}
+
+// Точки дорожки слева направо, как на холсте.
+function lanePoints(lane: string, map: XpmMap): XpmNode[] {
+  const byId = new Map(map.nodes.map((node) => [node.id, node]))
+  return nodeOrder(map).flatMap((id) => {
+    const node = byId.get(id)
+    return node?.type === 'point' && node.lane === lane ? [node] : []
+  })
+}
+
+// «Линии» узла группами «Откуда», «Куда» и «Взаимодействия»; пустых групп нет.
+function Lines({
+  lines,
+  map,
+  read,
+  onOpen,
+}: {
+  lines: NodeLines
+  map: XpmMap
+  read: boolean
+  onOpen: Open
+}) {
+  const groups = LINE_GROUPS.filter(([key]) => lines[key].length > 0)
+  if (groups.length === 0) {
+    return (
+      <p className="m-0 text-body text-secondary">
+        {t(
+          read
+            ? 'karta.podrobnosti-elementa.no-lines-read.empty'
+            : 'karta.podrobnosti-elementa.no-lines.empty',
+        )}
+      </p>
+    )
+  }
+  return (
+    <div className="flex flex-col">
+      {groups.map(([key, label], index) => (
+        <section
+          key={key}
+          className={cn('flex flex-col gap-1', index > 0 && 'mt-2 pt-1.5 border-t border-subtle')}
+        >
+          <h4 className="m-0 text-label text-section-head">{t(label)}</h4>
+          <LineRows rows={lines[key]} map={map} onOpen={onOpen} />
+        </section>
+      ))}
+    </div>
+  )
+}
+
+// Строка линии: образец открывает свойства линии, знак на другом конце — его панель; ниже — подпись, канал и задержка.
+function LineRows({ rows, map, onOpen }: { rows: LineRow[]; map: XpmMap; onOpen: Open }) {
+  const nodeAt = (id: string) => map.nodes.find((node) => node.id === id)
+  return (
+    <ul className="flex flex-col gap-2 m-0 p-0 list-none">
+      {keyed(rows, ({ link }) => `${link.from}>${link.to}`).map(({ key, item }) => {
+        const { link, other, label, channel, delay } = item
+        const end = nodeAt(other)
+        const open = t('karta.podrobnosti-elementa.line-open.aria', {
+          from: nodeAt(link.from)?.name ?? link.from,
+          to: nodeAt(link.to)?.name ?? link.to,
+        })
+        return (
+          <li key={key} className="flex items-start gap-2 min-w-0">
+            <button
+              type="button"
+              aria-label={open}
+              title={open}
+              onClick={() => onOpen(`link-${link.from}>${link.to}`)}
+              className={cn(LINK, 'flex-none p-0')}
+            >
+              <Line link={link} />
+            </button>
+            <div className="flex flex-col flex-1 min-w-0">
+              {end ? (
+                <button
+                  type="button"
+                  aria-label={`${end.name}, ${end.id}`}
+                  onClick={() => onOpen(`${end.type}-${end.id}`)}
+                  className={cn(LINK, 'min-w-0 -ml-1 px-1')}
+                >
+                  <Sign node={end} />
+                  <span className="truncate">{end.name}</span>
+                  <span className="flex-none text-secondary">{end.id}</span>
+                </button>
+              ) : (
+                <span className="flex items-center h-control text-label text-secondary">
+                  {other}
+                </span>
+              )}
+              {(label || channel || delay) && (
+                <span className="flex flex-wrap gap-x-2 text-caption text-secondary [overflow-wrap:anywhere]">
+                  {label && <span>{label}</span>}
+                  {channel && (
+                    <span>{t('karta.podrobnosti-elementa.row-channel.caption', { channel })}</span>
+                  )}
+                  {delay && (
+                    <span
+                      title={t('karta.pravka-karty.link-delay-time.label')}
+                      className="inline-flex items-center gap-1"
+                    >
+                      <Glyph d={ICON.delay} size={12} />
+                      {delay}
+                    </span>
+                  )}
+                </span>
+              )}
+            </div>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+// «Точки» дорожки слева направо с числом барьеров, ниже — её «Взаимодействия».
+function Points({
+  points,
+  contacts,
+  map,
+  onOpen,
+}: {
+  points: XpmNode[]
+  contacts: LineRow[]
+  map: XpmMap
+  onOpen: Open
+}) {
+  return (
+    <div className="flex flex-col">
+      {points.length > 0 && (
+        <ul className="flex flex-col gap-1 m-0 p-0 list-none">
+          {points.map((node) => {
+            const barriers = node.barriers?.length ?? 0
+            const count = t('karta.podrobnosti-elementa.lane-point-barriers.aria', {
+              count: barriers,
+            })
+            return (
+              <li key={node.id} className="flex items-center gap-2 min-w-0">
+                <button
+                  type="button"
+                  aria-label={`${node.name}, ${node.id}`}
+                  onClick={() => onOpen(`point-${node.id}`)}
+                  className={cn(LINK, 'flex-1 min-w-0 -ml-1 px-1')}
+                >
+                  <Sign node={node} />
+                  <span className="flex-1 min-w-0 truncate text-left">{node.name}</span>
+                  <span className="flex-none text-secondary">{node.id}</span>
+                </button>
+                {barriers > 0 && (
+                  <span
+                    title={count}
+                    className="flex-none inline-flex items-center gap-1 text-caption text-secondary"
+                  >
+                    <Glyph d={ICON.barriers} size={12} />
+                    <span className="sr-only">{count}</span>
+                    <span aria-hidden="true" className="tabular-nums">
+                      {barriers}
+                    </span>
+                  </span>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {contacts.length > 0 && (
+        <section
+          className={cn(
+            'flex flex-col gap-1',
+            points.length > 0 && 'mt-2 pt-1.5 border-t border-subtle',
+          )}
+        >
+          <h4 className="m-0 text-label text-section-head">
+            {t('karta.podrobnosti-elementa.lines-contact.label')}
+          </h4>
+          <LineRows rows={contacts} map={map} onOpen={onOpen} />
+        </section>
+      )}
+    </div>
   )
 }

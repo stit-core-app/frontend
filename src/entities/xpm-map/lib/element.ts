@@ -245,3 +245,48 @@ export function refsOf(element: MapElement) {
   if (element.kind === 'link') return []
   return (element.kind === 'lane' ? element.lane.refs : element.node.refs) ?? []
 }
+
+// Строка «Линий»: линия и id знака на другом конце; подписи, канала или задержки нет — пустая строка.
+export interface LineRow {
+  link: XpmLink
+  other: string
+  label: string
+  channel: string
+  delay: string
+}
+
+export interface NodeLines {
+  from: LineRow[]
+  to: LineRow[]
+  contact: LineRow[]
+}
+
+const lineRow = (map: XpmMap, link: XpmLink, other: string): LineRow => ({
+  link,
+  other,
+  label: link.label ?? '',
+  channel: link.channel ? channelOf(map, link.channel) : '',
+  delay: link.delay?.time ?? '',
+})
+
+// «Линии» узла: «Откуда» — ток в него, «Куда» — ток из него, «Взаимодействия» — с любого конца.
+export function linesOf(id: string, map: XpmMap): NodeLines {
+  const lines: NodeLines = { from: [], to: [], contact: [] }
+  for (const link of map.links ?? []) {
+    const other = link.from === id ? link.to : link.to === id ? link.from : null
+    if (other === null) continue
+    const group = link.type === 'взаимодействие' ? 'contact' : link.to === id ? 'from' : 'to'
+    lines[group].push(lineRow(map, link, other))
+  }
+  return lines
+}
+
+// «Взаимодействия» дорожки: другой конец — знак вне её, а если оба конца на ней — конец линии.
+export function laneContacts(lane: string, map: XpmMap): LineRow[] {
+  const own = new Set(map.nodes.filter((node) => node.lane === lane).map((node) => node.id))
+  return (map.links ?? [])
+    .filter((link) => link.type === 'взаимодействие' && (own.has(link.from) || own.has(link.to)))
+    .map((link) =>
+      lineRow(map, link, own.has(link.to) && !own.has(link.from) ? link.from : link.to),
+    )
+}

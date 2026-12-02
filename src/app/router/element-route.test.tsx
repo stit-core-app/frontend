@@ -30,6 +30,8 @@ const MAP = mapResponse({
   ],
   channels: [{ id: 'mail', name: 'Почта' }],
   nodes: [
+    // Первая в файле, а на холсте — правее точки 1: «Точки» дорожки идут по холсту.
+    { id: '0', type: 'point', lane: 'p', name: 'Оплата' },
     {
       id: '1',
       type: 'point',
@@ -57,6 +59,7 @@ const MAP = mapResponse({
       table: { columns: ['Ответ'], rows: [{ cells: ['да'], to: '1' }] },
     },
     { id: 'С1', type: 'event', lane: 'r', name: 'Запись создана', role: 'веха', attach: '1' },
+    { id: 'С2', type: 'event', lane: 'r', name: 'Напоминание' },
   ],
   links: [
     {
@@ -67,8 +70,22 @@ const MAP = mapResponse({
       label: 'если есть полис',
       channel: 'mail',
     },
+    { from: '1', to: '0', type: 'ток' },
+    {
+      from: 'С1',
+      to: '1',
+      type: 'взаимодействие',
+      channel: 'mail',
+      delay: { time: 'до суток' },
+    },
   ],
 })
+
+const panel = () => within(screen.getByRole('complementary', { name: 'Элемент карты' }))
+const labels = (scope: HTMLElement) =>
+  within(scope)
+    .getAllByRole('button')
+    .map((button) => button.getAttribute('aria-label'))
 
 beforeEach(() => {
   const clinic = db.project.findFirst({ where: { org: { equals: 'klinika' } } })
@@ -198,6 +215,7 @@ describe('панель элемента', () => {
   })
 
   it('линия: концы в имени, свойства линии, связей с методами нет; в обратную сторону её нет', async () => {
+    const user = userEvent.setup()
     const { container } = await open('link-1>Т1')
     const panel = within(screen.getByRole('complementary', { name: 'Элемент карты' }))
 
@@ -219,6 +237,96 @@ describe('панель элемента', () => {
       'Подпись линии': 'если есть полис',
     })
     await expectNoA11yViolations(container)
+
+    // В шапке — знак начала, образец линии и знак конца: знак открывает свою панель.
+    expect(panel.getByRole('button', { name: 'Выбор врача, 1' })).toBeVisible()
+    await user.click(panel.getByRole('button', { name: 'Есть полис?, Т1' }))
+    expect(await screen.findByRole('heading', { level: 2, name: 'Есть полис?, Т1' })).toBeVisible()
+  })
+
+  it('«Линии» точки — «Куда» и «Взаимодействия»: образец открывает линию, знак — свою панель', async () => {
+    const user = userEvent.setup()
+    const { container } = await open('point-1')
+    const region = panel().getByRole('region', { name: 'Линии: 3' })
+    const lines = within(region)
+
+    expect(lines.getAllByRole('heading', { level: 4 }).map((group) => group.textContent)).toEqual([
+      'Куда',
+      'Взаимодействия',
+    ])
+    expect(labels(region)).toEqual([
+      'Свойства линии: Выбор врача → Есть полис?',
+      'Есть полис?, Т1',
+      'Свойства линии: Выбор врача → Оплата',
+      'Оплата, 0',
+      'Свойства линии: Запись создана → Выбор врача',
+      'Запись создана, С1',
+    ])
+    expect(lines.getByText('если есть полис')).toBeVisible()
+    expect(lines.getAllByText('канал: Почта')).toHaveLength(2)
+    expect(lines.getByText('до суток')).toBeVisible()
+    await expectNoA11yViolations(container)
+
+    await user.click(lines.getByRole('button', { name: 'Запись создана, С1' }))
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Запись создана, С1' }),
+    ).toBeVisible()
+    const contact = within(panel().getByRole('region', { name: 'Линии: 1' }))
+    expect(contact.getByRole('heading', { level: 4 })).toHaveTextContent('Взаимодействия')
+    await user.click(
+      contact.getByRole('button', { name: 'Свойства линии: Запись создана → Выбор врача' }),
+    )
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Запись создана → Выбор врача' }),
+    ).toBeVisible()
+  })
+
+  it('«Линии» триггера: ток в него — «Откуда»', async () => {
+    await open('trigger-Т1')
+    const region = panel().getByRole('region', { name: 'Линии: 1' })
+    expect(within(region).getByRole('heading', { level: 4 })).toHaveTextContent('Откуда')
+    expect(labels(region)).toEqual(['Свойства линии: Выбор врача → Есть полис?', 'Выбор врача, 1'])
+  })
+
+  it('линий нет — совет «Соединить»; на карте только для чтения — «Линий нет»', async () => {
+    const { unmount } = await open('event-С2')
+    expect(
+      within(panel().getByRole('region', { name: 'Линии: 0' })).getByText(
+        'Линий пока нет. Добавить линию — «Соединить» в меню «Ещё»',
+      ),
+    ).toBeVisible()
+    unmount()
+
+    const clinic = db.project.findFirst({ where: { org: { equals: 'klinika' } } })
+    const read = { data: { ...MAP.data, folder: { access: 'read-only', sync: 'ok' } } }
+    server.use(
+      http.get(`/api/projects/${clinic?.id ?? ''}/maps/zapis-k-vrachu`, () =>
+        HttpResponse.json(read),
+      ),
+    )
+    await open('event-С2')
+    expect(
+      within(panel().getByRole('region', { name: 'Линии: 0' })).getByText('Линий нет'),
+    ).toBeVisible()
+  })
+
+  it('дорожка: «Точки» слева направо, как на холсте, с барьерами; ниже — её взаимодействия', async () => {
+    const user = userEvent.setup()
+    await open('lane-p')
+    const region = panel().getByRole('region', { name: 'Точки: 2' })
+    const points = within(region)
+
+    expect(labels(region)).toEqual([
+      'Выбор врача, 1',
+      'Оплата, 0',
+      'Свойства линии: Запись создана → Выбор врача',
+      'Запись создана, С1',
+    ])
+    expect(points.getByText('Барьеры: 1')).toBeInTheDocument()
+    expect(points.getByRole('heading', { level: 4 })).toHaveTextContent('Взаимодействия')
+
+    await user.click(points.getByRole('button', { name: 'Оплата, 0' }))
+    expect(await screen.findByRole('heading', { level: 2, name: 'Оплата, 0' })).toBeVisible()
   })
 
   it('по адресу нет элемента — так и сказано', async () => {

@@ -1121,6 +1121,30 @@ src/entities/xpm-map/lib/element.ts
 -     ['link-direction', flow ? undefined : link.direction],
 +     ['link-direction', link.direction],
 
+## EL09 entity — ток в узел стоит в «Куда», а ток из него — в «Откуда»
+@ unit
+src/entities/xpm-map/lib/element.ts
+-     const group = link.type === 'взаимодействие' ? 'contact' : link.to === id ? 'from' : 'to'
++     const group = link.type === 'взаимодействие' ? 'contact' : link.to === id ? 'to' : 'from'
+
+## EL10 entity — взаимодействия стоят среди тока, а ток — во «Взаимодействиях»
+@ unit
+src/entities/xpm-map/lib/element.ts
+-     const group = link.type === 'взаимодействие' ? 'contact' : link.to === id ? 'from' : 'to'
++     const group = link.type === 'ток' ? 'contact' : link.to === id ? 'from' : 'to'
+
+## EL11 entity — у дорожки — взаимодействия и чужих дорожек
+@ unit
+src/entities/xpm-map/lib/element.ts
+-     .filter((link) => link.type === 'взаимодействие' && (own.has(link.from) || own.has(link.to)))
++     .filter((link) => link.type === 'взаимодействие')
+
+## EL12 entity — у взаимодействия внутри дорожки другим концом стоит начало линии, а не конец
+@ unit
+src/entities/xpm-map/lib/element.ts
+-       lineRow(map, link, own.has(link.to) && !own.has(link.from) ? link.from : link.to),
++       lineRow(map, link, own.has(link.to) ? link.from : link.to),
+
 ## EP01 page — включённый признак в свойствах — «true», а не «да»
 @ unit
 src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
@@ -1145,6 +1169,44 @@ src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.ts
 -       {element.kind !== 'link' &&
 -         section(
 +       {section(
+
+## EP05 page — образец линии в «Линиях» открывает линию наоборот, которой на карте нет
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-               onClick={() => onOpen(`link-${link.from}>${link.to}`)}
++               onClick={() => onOpen(`link-${link.to}>${link.from}`)}
+
+## EP06 page — на карте только для чтения у узла без линий — совет «Соединить», а при правке — «Линий нет»
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-           read
+-             ? 'karta.podrobnosti-elementa.no-lines-read.empty'
++           !read
++             ? 'karta.podrobnosti-elementa.no-lines-read.empty'
+
+## EP07 page — «Точки» дорожки идут справа налево, а не как на холсте
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-   return nodeOrder(map).flatMap((id) => {
++   return nodeOrder(map).toReversed().flatMap((id) => {
+
+## EP08 page — у точки дорожки не видно, сколько у неё барьеров
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-             const barriers = node.barriers?.length ?? 0
++             const barriers = 0
+
+## EP09 page — знак конца в шапке линии — знак её начала
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-       {end(link.to)}
++       {end(link.from)}
+
+## XO01 widget — узлы слева направо идут по порядку файла, а не по столбцам холста
+@ unit
+src/widgets/xpm-canvas/lib/order.ts
+-   return [...columns.keys()].toSorted((a, b) => (columns.get(a) ?? 0) - (columns.get(b) ?? 0))
++   return [...columns.keys()]
 
 ## IS08 widget — нажатие на полосу или подпись линии снимает выбор, как пустое место
 @ unit

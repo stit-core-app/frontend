@@ -1,5 +1,13 @@
 import { type XpmMap, XpmMapSchema } from '../model/schema'
-import { blockGroups, decisionTable, elementAt, propertiesOf, refsOf } from './element'
+import {
+  blockGroups,
+  decisionTable,
+  elementAt,
+  laneContacts,
+  linesOf,
+  propertiesOf,
+  refsOf,
+} from './element'
 
 const MAP: XpmMap = XpmMapSchema.parse({
   xpm: 4,
@@ -304,6 +312,34 @@ describe('свойства линии', () => {
       { key: 'link-to', value: 'нет' },
       { key: 'link-type', value: 'ток' },
     ])
+  })
+})
+
+describe('линии', () => {
+  const rows = (lines: ReturnType<typeof laneContacts>) =>
+    lines.map(({ other, label, channel, delay }) => [other, label, channel, delay])
+
+  it('узла: ток в него — «Откуда», из него — «Куда», взаимодействие — с любого конца', () => {
+    const point = linesOf('1', MAP)
+    expect(point.from).toEqual([])
+    expect(rows(point.to)).toEqual([['Т1', 'если записан', 'Почта', '']])
+    expect(rows(point.contact)).toEqual([['С1', '', 'fax', '2 дня']])
+    expect(point.to[0]?.link).toBe(MAP.links?.[0])
+
+    const trigger = linesOf('Т1', MAP)
+    expect(rows(trigger.from)).toEqual([['1', 'если записан', 'Почта', '']])
+    expect(trigger.to).toEqual([])
+    expect(rows(linesOf('С1', MAP).contact)).toEqual([['1', '', 'fax', '2 дня']])
+    expect(linesOf('9', MAP)).toEqual({ from: [], to: [], contact: [] })
+  })
+
+  it('взаимодействия дорожки: другой конец — знак вне её, оба конца на ней — конец линии', () => {
+    expect(rows(laneContacts('p', MAP))).toEqual([['С1', '', 'fax', '2 дня']])
+    expect(rows(laneContacts('1', MAP))).toEqual([['1', '', 'fax', '2 дня']])
+    expect(laneContacts('x', MAP)).toEqual([])
+
+    const inside: XpmMap = { ...MAP, links: [{ from: '1', to: '2', type: 'взаимодействие' }] }
+    expect(rows(laneContacts('p', inside))).toEqual([['2', '', '', '']])
   })
 })
 

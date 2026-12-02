@@ -196,6 +196,24 @@ test('карта: дорожка в адресе, пустое место сни
   await expect(panel.getByRole('heading', { name: 'Запишусь на сайте?' })).toBeVisible()
 })
 
+test('карта: «Линии» в панели точки — образец открывает линию, знак в её шапке — точку', async ({
+  page,
+}) => {
+  const point = page.getByRole('button', { name: /, 1$/ }).first()
+  const name = (await point.getAttribute('aria-label')) ?? ''
+  await point.click()
+  const panel = page.getByRole('complementary', { name: 'Элемент карты' })
+  const lines = panel.getByRole('region', { name: /^Линии: [1-9]/ })
+  const sample = lines.getByRole('button', { name: /^Свойства линии: / }).first()
+  const line = (await sample.getAttribute('aria-label'))?.replace('Свойства линии: ', '') ?? ''
+
+  await sample.click()
+  await expect(page).toHaveURL(/\/elements\/link-/)
+  await expect(panel.getByRole('heading', { level: 2, name: line })).toBeVisible()
+  await panel.getByRole('button', { name, exact: true }).click()
+  await expect(panel.getByRole('heading', { level: 2, name })).toBeVisible()
+})
+
 test('карта: «Назад» и «Вперёд» меняют выбор, а место и масштаб карты остаются', async ({
   page,
 }) => {
