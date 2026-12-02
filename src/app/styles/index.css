@@ -26,14 +26,29 @@
   --background-color-accent: var(--color-accent-solid);
   --background-color-accent-hover: var(--color-accent-solid-hover);
   --background-color-accent-active: var(--color-accent-solid-active);
+  --background-color-subtle: var(--color-bg-subtle);
+  --background-color-selected-hover: var(--color-bg-selected-hover);
+  --background-color-sheet-hover: var(--color-bg-sheet-hover);
+  --background-color-sheet-active: var(--color-bg-sheet-active);
+  --background-color-highlight: var(--color-highlight-bg);
+  --background-color-counter: var(--color-counter-bg);
+  --background-color-scrim: var(--color-overlay-scrim);
 
   --text-color-primary: var(--color-text-primary);
   --text-color-secondary: var(--color-text-secondary);
   --text-color-on-accent: var(--color-text-on-accent);
+  --text-color-disabled: var(--color-text-disabled);
+  --text-color-icon: var(--color-icon-default);
+  --text-color-icon-subtle: var(--color-icon-subtle);
+  --text-color-on-counter: var(--color-counter-text);
+  /* Янтарь значит одно: здесь начинается раздел. Цвет заголовка раздела — тот же, что у счётчика. */
+  --text-color-section-head: var(--color-counter-bg);
 
   --border-color-subtle: var(--color-border-subtle);
   --border-color-strong: var(--color-border-strong);
   --border-color-emphasis: var(--color-border-emphasis);
+  --border-color-strong-hover: var(--color-border-strong-hover);
+  --border-color-sheet: var(--color-border-sheet);
 
   /* Имена ролей учебных слайсов шаблона, значения — ДС. Отдельного цвета ошибки у неё нет: ошибку несут слово, вес и
    * толщина границы. */
@@ -52,14 +67,33 @@
   --text-caption-strong--line-height: var(--type-caption-strong-leading);
   --text-caption-strong--font-weight: var(--type-caption-strong-weight);
   --text-caption-strong--letter-spacing: var(--type-caption-strong-tracking);
+  /* Заголовок раздела — прописными: регистр ставит место, где он стоит (`uppercase`). */
+  --text-overline: var(--type-overline-size);
+  --text-overline--line-height: var(--type-overline-leading);
+  --text-overline--font-weight: var(--type-overline-weight);
+  --text-overline--letter-spacing: var(--type-overline-tracking);
+  --text-overline-sm: var(--type-overline-sm-size);
+  --text-overline-sm--line-height: var(--type-overline-sm-leading);
+  --text-overline-sm--font-weight: var(--type-overline-sm-weight);
+  --text-overline-sm--letter-spacing: var(--type-overline-sm-tracking);
+  --text-label: var(--type-label-size);
+  --text-label--line-height: var(--type-label-leading);
+  --text-label--font-weight: var(--type-label-weight);
+  --text-label--letter-spacing: var(--type-label-tracking);
   --text-body: var(--type-body-size);
   --text-body--line-height: var(--type-body-leading);
   --text-body-strong: var(--type-body-strong-size);
   --text-body-strong--line-height: var(--type-body-strong-leading);
   --text-body-strong--font-weight: var(--type-body-strong-weight);
+  --text-reading: var(--type-reading-size);
+  --text-reading--line-height: var(--type-reading-leading);
   --text-section: var(--type-section-size);
   --text-section--line-height: var(--type-section-leading);
   --text-section--font-weight: var(--type-section-weight);
+  --text-title: var(--type-title-size);
+  --text-title--line-height: var(--type-title-leading);
+  --text-title--font-weight: var(--type-title-weight);
+  --text-title--letter-spacing: var(--type-title-tracking);
   --text-title-lg: var(--type-title-lg-size);
   --text-title-lg--line-height: var(--type-title-lg-leading);
   --text-title-lg--font-weight: var(--type-title-lg-weight);
@@ -75,25 +109,58 @@
 
   --radius-control: var(--radius-md);
   --radius-sheet: var(--radius-lg);
+  /* Бейдж, метка роли, тег, рамка выбора на карте. */
+  --radius-tag: var(--radius-sm);
+  /* Только круглая точка-метка до 8 px: пилюль в ДС нет. */
+  --radius-dot: var(--radius-full);
 
+  --shadow-raised: var(--elevation-raised);
   --shadow-overlay: var(--elevation-overlay);
+  --shadow-modal: var(--elevation-modal);
 
   --z-index-nav: var(--z-dropdown);
   --z-index-app-bar: var(--z-app-bar);
+  --z-index-drawer: var(--z-drawer);
+  --z-index-modal: var(--z-modal);
+  --z-index-toast: var(--z-toast);
+  --z-index-tooltip: var(--z-tooltip);
 
   --spacing-topbar: var(--size-panel-topbar);
   --spacing-rail: var(--size-panel-rail);
   --spacing-sidebar: var(--size-panel-sidebar);
   --spacing-detail: var(--size-panel-detail);
   --spacing-control: var(--size-control-md);
+  --spacing-control-sm: var(--size-control-sm);
+  --spacing-icon-sm: var(--size-icon-sm);
+  --spacing-icon-md: var(--size-icon-md);
+  --spacing-target: var(--size-target-touch);
   --spacing-row-nav: var(--size-row-nav);
   --spacing-row-menu: var(--size-row-menu-shell);
+  --spacing-row-item: var(--size-row-menu-item);
+  --spacing-row-tab: var(--size-row-tab);
+  --spacing-row-list: var(--size-row-list);
+  --spacing-row-table: var(--size-row-table);
+  --spacing-toc: var(--size-panel-toc);
   --spacing-menu-min: var(--size-overlay-menu-min);
   --spacing-popover: var(--size-overlay-popover);
   --spacing-menu-max: var(--size-panel-detail);
+  --spacing-tooltip-max: var(--size-overlay-tooltip-max);
+  --spacing-toast: var(--size-overlay-toast);
+  --spacing-modal-confirm: var(--size-modal-confirm);
+  --spacing-modal-form: var(--size-modal-form);
+  --spacing-card: var(--size-card-min);
+  --spacing-content-max: var(--size-content-max);
+  --spacing-text-max: var(--size-content-text-max);
+  --spacing-reading-max: var(--size-content-reading-max);
   --spacing-page: var(--space-inset-page);
   /* Слот строки записи: в нём целиком помещается «Правка записывается» с индикатором. У ДС такого размера нет. */
   --spacing-save-slot: 168px;
+
+  /* Движение — только цвет, кроме частей экрана; `transition-colors` без длительности — наведение и нажатие ДС. */
+  --default-transition-duration: var(--motion-duration-fast);
+  --default-transition-timing-function: var(--motion-easing-standard);
+  --ease-standard: var(--motion-easing-standard);
+  --ease-screen: var(--motion-easing-screen);
 
   /* Граница раскладки — значением: в условии @media `var()` не работает. Совпадает с `breakpoint.desktop` ДС. */
   --breakpoint-desktop: 1024px;
@@ -134,6 +201,15 @@
     margin: 0;
     -webkit-font-smoothing: antialiased;
     @apply bg-canvas text-body text-primary;
+  }
+
+  /* Наведение и нажатие меняют цвет за 100 мс (`motion-transition-hover` и `-press` ДС), фокус — сразу: рамка фокуса —
+   * не цвет. Поля сюда не входят — фокус меняет их линию, и она должна сменяться сразу. Нулевая специфичность —
+   * утилита перехода у элемента главнее. */
+  :where(a, button, summary, [role="button"], [role="menuitem"], [role="option"], [role="tab"]) {
+    transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
+    transition-duration: var(--motion-duration-fast);
+    transition-timing-function: var(--motion-easing-standard);
   }
 
   :focus-visible {

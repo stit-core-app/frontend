@@ -152,20 +152,24 @@ test.describe('светлая тема в системе', () => {
   })
 })
 
-test('шрифт — Noto Sans дизайн-системы, файлы раздаёт сам кабинет', async ({ page, api }) => {
+test('шрифт — Noto Sans дизайн-системы, прямой и курсив, файлы раздаёт сам кабинет', async ({
+  page,
+  api,
+}) => {
   await api.scenario('authenticated')
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 
   const { family, files } = await page.evaluate(async () => {
-    const faces = await document.fonts.load('14px "Noto Sans"', 'Карта map')
+    const upright = await document.fonts.load('14px "Noto Sans"', 'Карта map')
+    const italic = await document.fonts.load('italic 14px "Noto Sans"', 'Карта map')
     return {
       family: getComputedStyle(document.body).fontFamily,
-      files: faces.map((face) => face.status),
+      files: [...upright, ...italic].map((face) => `${face.style} ${face.status}`),
     }
   })
   expect(family).toMatch(/^"Noto Sans"/)
-  expect(files).toEqual(['loaded', 'loaded'])
+  expect(files).toEqual(['normal loaded', 'normal loaded', 'italic loaded', 'italic loaded'])
 })
 
 test('задачи: созданная, отмеченная и удалённая остаются такими после перезагрузки', async ({
