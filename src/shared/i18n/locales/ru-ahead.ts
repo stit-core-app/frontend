@@ -1,7 +1,7 @@
 import type { Messages } from '@lingui/core'
 
-// Дополнение к реестру — до следующего тега реестра. Строк нет в теге app-v0.4.0, они утверждены и войдут в тег
-// 0.4.1: с ним каталог даст генератор (scripts/texts.mjs), а этот файл уйдёт.
+// Дополнение к реестру — до следующего тега реестра: строки, которых в теге app-v0.4.0 нет или они там другие. Они
+// утверждены и войдут в тег 0.4.1: с ним каталог даст генератор (scripts/texts.mjs), а этот файл уйдёт.
 export const ahead = {
   'app.shell.leave-unsaved.confirm-title': ['Уйти без правки?'],
   'app.shell.leave-unsaved.confirm-body': [
@@ -64,5 +64,17 @@ export const ahead = {
     '» → «',
     ['to'],
     '»',
+  ],
+  'pravki.pravki-agenta.element.caption': [
+    [
+      'kind',
+      'select',
+      {
+        point: ['Точка «', ['name'], '»'],
+        barrier: ['Барьер «', ['name'], '»'],
+        means: ['Средство «', ['name'], '»'],
+        other: [['name']],
+      },
+    ],
   ],
 } satisfies Messages
