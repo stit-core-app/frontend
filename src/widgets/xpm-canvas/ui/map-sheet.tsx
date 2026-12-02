@@ -1,5 +1,7 @@
+import { type KeyboardEvent, useState } from 'react'
 import { need, nth } from '../lib/access'
 import { half, labelMargin, UNIT } from '../lib/geometry'
+import { firstSign, signStep } from '../lib/keys'
 import type { MapText } from '../lib/labels'
 import type { MapLayout } from '../lib/layout'
 import { type Model, nodeOf } from '../lib/model'
@@ -24,8 +26,27 @@ interface MapSheetProps {
   onSelect: Select
 }
 
-// Карта на 100 %: полосы дорожек, линии, подписи и узлы.
+// Карта на 100 %: полосы дорожек, линии, подписи и узлы. У знаков одна остановка Tab — выбранный знак, последний в
+// фокусе или первый знак карты; по остальным ведут стрелки.
 export function MapSheet({ model, layout, selected, onSelect }: MapSheetProps) {
+  const [focused, setFocused] = useState<string | null>(null)
+  const chosen = selected?.kind === 'node' ? selected.id : null
+  const shown = new Set(layout.nodes.map(({ node }) => node.id))
+  const stop = [chosen, focused].find((id) => id !== null && shown.has(id)) ?? firstSign(layout)
+
+  // Shift со стрелкой двигает саму карту — это клавиша окна.
+  const step = (event: KeyboardEvent<HTMLButtonElement>, from: string) => {
+    if (event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return
+    const next = signStep(layout, from, event.key)
+    if (next === undefined) return
+    event.preventDefault()
+    const sheet = event.currentTarget.closest('.xpm-map')
+    const target = [...(sheet?.querySelectorAll<HTMLElement>('[data-node]') ?? [])].find(
+      (element) => element.dataset.node === next,
+    )
+    target?.querySelector<HTMLElement>('.xpm-sign')?.focus()
+  }
+
   return (
     <>
       {layout.lanes.map(({ id, top, bottom }, index) => (
@@ -50,8 +71,11 @@ export function MapSheet({ model, layout, selected, onSelect }: MapSheetProps) {
           key={place.node.id}
           place={place}
           model={model}
-          pressed={selected?.kind === 'node' && selected.id === place.node.id}
+          pressed={chosen === place.node.id}
+          stop={stop === place.node.id}
           onSelect={onSelect}
+          onFocus={setFocused}
+          onStep={step}
         />
       ))}
     </>
@@ -65,12 +89,19 @@ function NodeView({
   place: { node, x, y, strip },
   model,
   pressed,
+  stop,
   onSelect,
+  onFocus,
+  onStep,
 }: {
   place: MapLayout['nodes'][number]
   model: Model
   pressed: boolean
+  // Знак — остановка Tab на карте.
+  stop: boolean
   onSelect: Select
+  onFocus: (id: string) => void
+  onStep: (event: KeyboardEvent<HTMLButtonElement>, from: string) => void
 }) {
   const side = half(node)
   const size = 2 * side * UNIT
@@ -86,8 +117,11 @@ function NodeView({
         aria-label={`${node.name}, ${node.id}`}
         aria-description={channelsDescription(node, model)}
         aria-pressed={pressed}
+        tabIndex={stop ? 0 : -1}
         style={{ width: size, height: size }}
-        onClick={() => onSelect({ kind: 'node', id: node.id })}
+        onClick={() => onSelect(pressed ? null : { kind: 'node', id: node.id })}
+        onFocus={() => onFocus(node.id)}
+        onKeyDown={(event) => onStep(event, node.id)}
       >
         <Sign node={node} />
       </button>

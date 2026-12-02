@@ -1129,6 +1129,56 @@ src/widgets/xpm-canvas/lib/words.ts
 -   return REGISTRY[key].replace(/\{(\w+)\}/g, (whole, name: string) => values[name] ?? whole)
 +   return REGISTRY[key].replace(/\{(\w+)\}/g, (whole, name: string) => (name ? whole : values[name]) ?? whole)
 
+## KV01 component — повторное нажатие на выбранный знак не снимает выбор
+@ unit
+src/widgets/xpm-canvas/ui/map-sheet.tsx
+-         onClick={() => onSelect(pressed ? null : { kind: 'node', id: node.id })}
++         onClick={() => onSelect(pressed ? { kind: 'node', id: node.id } : { kind: 'node', id: node.id })}
+
+## KV02 component — каждый знак — своя остановка Tab: до островка — десятки нажатий
+@ unit
+src/widgets/xpm-canvas/ui/map-sheet.tsx
+-         tabIndex={stop ? 0 : -1}
++         tabIndex={stop ? 0 : 0}
+
+## KV03 component — Shift со стрелкой уводит фокус со знака вместо сдвига карты
+@ unit
+src/widgets/xpm-canvas/ui/map-sheet.tsx
+-     if (event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return
++     if (event.ctrlKey || event.metaKey || event.altKey) return
+
+## KV04 map-keys — стрелки влево и вправо ведут в обратную сторону
+@ unit
+src/widgets/xpm-canvas/lib/keys.ts
+-   if (key === 'ArrowLeft') next = row[index - 1]
+-   else if (key === 'ArrowRight') next = row[index + 1]
++   if (key === 'ArrowLeft') next = row[index + 1]
++   else if (key === 'ArrowRight') next = row[index - 1]
+
+## KV05 map-keys — стрелки вверх и вниз ведут в обратную сторону
+@ unit
+src/widgets/xpm-canvas/lib/keys.ts
+- const ACROSS: Readonly<Record<string, 1 | -1>> = { ArrowUp: -1, ArrowDown: 1 }
++ const ACROSS: Readonly<Record<string, 1 | -1>> = { ArrowUp: 1, ArrowDown: -1 }
+
+## KV06 map-keys — на соседней дорожке фокус встаёт на дальний знак, а не на ближний по горизонтали
+@ unit
+src/widgets/xpm-canvas/lib/keys.ts
+-     next = target.toSorted((a, b) => far(a)[0] - far(b)[0] || far(a)[1] - far(b)[1])[0]
++     next = target.toSorted((a, b) => far(b)[0] - far(a)[0] || far(a)[1] - far(b)[1])[0]
+
+## KV07 map-keys — Home и End ведут на один и тот же знак дорожки
+@ unit
+src/widgets/xpm-canvas/lib/keys.ts
+-   else if (key === 'Home') next = row[0]
++   else if (key === 'Home') next = row.at(-1)
+
+## KV08 map-keys — первая остановка Tab — ряд вех, а не первая дорожка
+@ unit
+src/widgets/xpm-canvas/lib/keys.ts
+-   return [...lanes, strip].find((row) => row.length > 0)?.[0]?.node.id ?? null
++   return [strip, ...lanes].find((row) => row.length > 0)?.[0]?.node.id ?? null
+
 ## K59 map-zoom — колесо с Ctrl меняет масштаб в обратную сторону
 @ unit
 src/widgets/xpm-canvas/lib/zoom.ts
@@ -1236,14 +1286,14 @@ src/widgets/xpm-canvas/lib/geometry.ts
 ## K76 component — нажатие на знак не отдаёт выбор наружу
 @ unit
 src/widgets/xpm-canvas/ui/map-sheet.tsx
--         onClick={() => onSelect({ kind: 'node', id: node.id })}
-+         onClick={() => onSelect(null)}
+-         onClick={() => onSelect(pressed ? null : { kind: 'node', id: node.id })}
++         onClick={() => onSelect(pressed ? null : null)}
 
 ## K77 component — выбрана дорожка, а отмечен ещё и узел с тем же id
 @ unit
 src/widgets/xpm-canvas/ui/map-sheet.tsx
--           pressed={selected?.kind === 'node' && selected.id === place.node.id}
-+           pressed={selected?.id === place.node.id}
+-   const chosen = selected?.kind === 'node' ? selected.id : null
++   const chosen = selected ? selected.id : null
 
 ## K78 component — у самого крупного масштаба «Приблизить» выглядит доступной
 @ unit

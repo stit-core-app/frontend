@@ -82,3 +82,26 @@ test('каналы точки — плашками под именем: слов
     0,
   )
 })
+
+test('знаки с клавиатуры: одна остановка Tab, стрелки ведут по знакам, Enter выбирает и снимает выбор', async ({
+  page,
+}) => {
+  await page.getByRole('region', { name: 'Запись к врачу' }).focus()
+  await page.keyboard.press('Tab')
+  const focused = page.locator('.xpm-sign:focus')
+  await expect(focused).toHaveAccessibleName(/, С1$/)
+
+  await page.keyboard.press('ArrowRight')
+  await expect(focused).toHaveAccessibleName(/, 1$/)
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(`${CLINIC}/elements/point-1`)
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(CLINIC)
+
+  await page.keyboard.press('End')
+  await expect(focused).not.toHaveAccessibleName(/, 1$/)
+  await page.keyboard.press('Home')
+  await expect(focused).toHaveAccessibleName(/, С1$/)
+  await page.keyboard.press('Tab')
+  await expect(page.locator('.xpm-sign:focus')).toHaveCount(0)
+})

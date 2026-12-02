@@ -4,7 +4,7 @@ import { useState } from 'react'
 import type { XpmMap } from '@/entities/xpm-map'
 import { expectNoA11yViolations } from '@/shared/lib/testing'
 import type { MapSelection } from '../model/selection'
-import { flow, lane, makeMap, point, stubTextSizes } from '../testing'
+import { event, flow, lane, makeMap, point, stubTextSizes } from '../testing'
 import { MapCanvas } from './map-canvas'
 
 const MAP = makeMap({
@@ -64,5 +64,77 @@ describe('каналы под именем точки', () => {
 
     expect(sheet().getAllByText('Почта', { selector: '.xpm-chip' })).toHaveLength(1)
     expect(screen.getAllByText('Почта', { selector: '.xpm-chip' })).toHaveLength(2)
+  })
+})
+
+describe('выбор знака и клавиши', () => {
+  // Две дорожки: 1 → 2 по первой, 3 — на второй под 2, веха С1 над точкой 1.
+  const KEYS = makeMap({
+    lanes: [lane('a', { name: 'Пациент' }), lane('b', { name: 'Клиника' })],
+    nodes: [
+      point('1', 'a'),
+      point('2', 'a'),
+      point('3', 'b'),
+      event('С1', 'a', { role: 'веха', attach: '1' }),
+    ],
+    links: [flow('1', '2'), flow('2', '3')],
+  })
+  const stops = () =>
+    sheet()
+      .getAllByRole('button', { name: /^Точка/ })
+      .filter((button) => button.tabIndex === 0)
+      .map((button) => button.getAttribute('aria-label'))
+
+  it('повторное нажатие на выбранный знак снимает выбор', async () => {
+    const { user, selection } = setup(KEYS)
+
+    await user.click(sign(/, 2$/))
+    expect(selection()).toHaveTextContent('node 2')
+    await user.click(sign(/, 2$/))
+    expect(selection()).toHaveTextContent('нет')
+  })
+
+  it('у знаков одна остановка Tab: первый знак первой дорожки, потом выбранный', async () => {
+    const { user } = setup(KEYS)
+
+    expect(stops()).toEqual(['Точка 1, 1'])
+    await user.click(sign(/, 3$/))
+    expect(stops()).toEqual(['Точка 3, 3'])
+  })
+
+  it('стрелки ведут фокус по знакам, Home и End — к краям дорожки; Enter выбирает и снимает выбор', async () => {
+    const { user, selection } = setup(KEYS)
+    sign(/, 1$/).focus()
+
+    await user.keyboard('{ArrowRight}')
+    expect(sign(/, 2$/)).toHaveFocus()
+    await user.keyboard('{ArrowDown}')
+    expect(sign(/, 3$/)).toHaveFocus()
+    await user.keyboard('{ArrowDown}')
+    expect(sign(/, 3$/)).toHaveFocus()
+    await user.keyboard('{ArrowUp}')
+    expect(sign(/, 2$/)).toHaveFocus()
+    await user.keyboard('{Home}')
+    expect(sign(/, 1$/)).toHaveFocus()
+    await user.keyboard('{ArrowLeft}')
+    expect(sign(/, 1$/)).toHaveFocus()
+    await user.keyboard('{End}')
+    expect(sign(/, 2$/)).toHaveFocus()
+    await user.keyboard('{ArrowUp}')
+    expect(sign(/, С1$/)).toHaveFocus()
+    expect(stops()).toEqual(['Точка С1, С1'])
+
+    await user.keyboard('{Enter}')
+    expect(selection()).toHaveTextContent('node С1')
+    await user.keyboard('{Enter}')
+    expect(selection()).toHaveTextContent('нет')
+  })
+
+  it('Shift со стрелкой фокус не трогает: им двигается карта', async () => {
+    const { user } = setup(KEYS)
+    sign(/, 1$/).focus()
+
+    await user.keyboard('{Shift>}{ArrowRight}{/Shift}')
+    expect(sign(/, 1$/)).toHaveFocus()
   })
 })

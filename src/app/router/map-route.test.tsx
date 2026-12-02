@@ -335,7 +335,17 @@ describe('выбор на карте и адрес', () => {
     expect(scale()).toHaveTextContent('75 %')
   })
 
-  it('повторное нажатие и снятие без выбора адрес не трогают: ни записи в истории, ни запроса', async () => {
+  it('повторное нажатие на выбранный знак снимает выбор и ведёт на адрес карты', async () => {
+    const { user, sign, selected, path } = await open(CLINIC)
+
+    await user.click(sign(POINT))
+    await waitFor(() => expect(selected()).toEqual([POINT]))
+    await user.click(sign(POINT))
+    await waitFor(() => expect(selected()).toEqual([]))
+    expect(path()).toBe(CLINIC)
+  })
+
+  it('повторное нажатие на дорожку и снятие без выбора адрес не трогают: ни записи в истории, ни запроса', async () => {
     let asked = 0
     server.use(
       http.get('/api/projects', () => {
@@ -350,10 +360,10 @@ describe('выбор на карте и адрес', () => {
     expect(router.history.length).toBe(1)
     expect(loads).not.toHaveBeenCalled()
 
-    await user.click(sign(POINT))
-    await waitFor(() => expect(selected()).toEqual([POINT]))
-    await user.click(sign(POINT))
-    expect(selected()).toEqual([POINT])
+    await user.click(sign(LANE))
+    await waitFor(() => expect(selected()).toEqual([LANE]))
+    await user.click(sign(LANE))
+    expect(selected()).toEqual([LANE])
     expect(router.history.length).toBe(2)
     expect(loads).toHaveBeenCalledOnce()
     expect(asked).toBe(1)
