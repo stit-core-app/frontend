@@ -33,13 +33,12 @@ describe('что за файл и кто его пишет', () => {
   })
 
   it.each([
-    [{ name: 'map.yaml', writer: 'app' }, 'Кабинет, после каждой правки'],
-    [{ name: 'map.md', writer: 'app-build' }, 'Кабинет, вместе с картой'],
-    [{ name: 'map.findings.yaml', writer: 'app' }, 'Кабинет, после проверки и ваших ответов'],
-    [{ name: 'map.findings.yaml', writer: 'agent' }, 'Агент, вы можете изменить'],
-    [{ name: 'prep.yaml', writer: 'agent' }, 'Агент, вы можете изменить'],
-  ] as const)('%o — «%s»', (file, caption) => {
-    expect(t(writerOf(file))).toBe(caption)
+    ['app', 'Кабинет, после каждой правки'],
+    ['app-build', 'Кабинет, вместе с картой'],
+    ['findings', 'Кабинет, после проверки и ваших ответов'],
+    ['agent', 'Агент, вы можете изменить'],
+  ] as const)('кто пишет %s — «%s»', (writer, caption) => {
+    expect(t(writerOf({ writer }))).toBe(caption)
   })
 })
 
@@ -95,12 +94,14 @@ describe('как записан файл', () => {
     ['missing', null, 'Файла нет'],
     ['outside', at, 'Кабинет не пишет'],
     ['unchecked', at, 'Не сверяется'],
-    ['unreadable', null, '—'],
+    ['unreadable', null, 'Кабинет не показывает'],
+    ['другое', null, '—'],
   ])('%s, время %s — «%s»', (state, modified_at, text) => {
     expect(writtenState({ state, modified_at }, now)).toBe(text)
   })
 
-  it('размер: меньше 1 КБ — байты целым, меньше 1 МБ — КБ, дальше МБ с одним знаком после запятой', () => {
+  it('размер: не прочитан — прочерк, меньше 1 КБ — байты целым, меньше 1 МБ — КБ, дальше МБ с одним знаком', () => {
+    expect(sizeOf(null)).toBe('—')
     expect(sizeOf(0)).toBe('0 Б')
     expect(sizeOf(1023)).toBe('1023 Б')
     expect(sizeOf(1024)).toBe('1,0 КБ')

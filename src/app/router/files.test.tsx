@@ -86,7 +86,10 @@ describe('«Файлы карты»', () => {
 
     await user.click(tree().getByRole('treeitem', { name: 'map.md' }))
     expect(preview().getByRole('button', { name: 'Текст' })).toHaveAttribute('aria-pressed', 'true')
-    expect(details()['Кто записывает']).toBe('Кабинет, вместе с картой')
+    expect(details()).toMatchObject({
+      'Кто записывает': 'Кабинет, вместе с картой',
+      Записан: 'Не сверяется',
+    })
     expect(
       await preview().findByRole('heading', { level: 3, name: 'Запись к врачу' }),
     ).toBeInTheDocument()
@@ -181,7 +184,22 @@ describe('«Файлы карты»', () => {
   })
 
   it('дерево открылось, а файл — нет: причина и «Повторить», дерево и сведения на месте', async () => {
-    setScenario('partial-failure')
+    let fail = true
+    server.use(
+      http.get(`${FILES}/map.yaml`, () =>
+        fail
+          ? HttpResponse.json(
+              {
+                status: 503,
+                title: 'x',
+                code: 'EXCHANGE_STRATEGY_UNAVAILABLE',
+                detail: 'Папка стратегии сейчас недоступна.',
+              },
+              { status: 503 },
+            )
+          : undefined,
+      ),
+    )
     const { user } = open()
     await findTree()
 
@@ -192,9 +210,47 @@ describe('«Файлы карты»', () => {
     )
     expect(details()['Где лежит']).toBe('docs/xpm/zapis-k-vrachu/map.yaml')
 
-    setScenario('populated')
+    fail = false
     await user.click(within(alert).getByRole('button', { name: 'Повторить' }))
     expect(await preview().findByRole('region', { name: 'map.yaml' })).toBeInTheDocument()
+  })
+
+  it('файл, который кабинет не показывает: сообщение сразу, файл не запрашивается, «Повторить» нет', async () => {
+    setScenario('partial-failure')
+    const asked: string[] = []
+    server.events.on('request:start', ({ request }) => {
+      asked.push(new URL(request.url).pathname)
+    })
+    const { user } = open()
+    await findTree()
+
+    await user.click(tree().getByRole('treeitem', { name: 'map.md' }))
+    expect(
+      preview().getByText(
+        'Этот файл кабинет не показывает: он не текстовый, слишком большой или закрыт для чтения. Сам файл на месте',
+      ),
+    ).toBeInTheDocument()
+    expect(preview().queryByRole('button', { name: 'Повторить' })).not.toBeInTheDocument()
+    expect(details()).toMatchObject({ Записан: 'Кабинет не показывает', Размер: '—' })
+    server.events.removeAllListeners('request:start')
+    expect(asked.filter((path) => path.endsWith('/files/map.md'))).toEqual([])
+  })
+
+  it('файл стал нечитаемым после дерева — на 422 та же строка, без «Повторить»', async () => {
+    server.use(
+      http.get(`${FILES}/map.yaml`, () =>
+        HttpResponse.json(
+          { status: 422, title: 'x', code: 'EXCHANGE_UNREADABLE_FILE', detail: 'Файл не в UTF-8.' },
+          { status: 422 },
+        ),
+      ),
+    )
+    const { user } = open()
+    await findTree()
+
+    await user.click(preview().getByRole('button', { name: 'Файл' }))
+    expect(await preview().findByText(/^Этот файл кабинет не показывает/)).toBeInTheDocument()
+    expect(preview().queryByRole('button', { name: 'Повторить' })).not.toBeInTheDocument()
   })
 
   it('карта картинкой не открылась — причина и «Повторить»; пока открывается — слово статуса', async () => {
@@ -346,7 +402,7 @@ describe('«Файлы карты»', () => {
     expect(preview().queryByRole('term')).not.toBeInTheDocument()
   })
 
-  it('файл не сверить: вместо времени записи — состояние словами, размера нет — нет и строки', async () => {
+  it('файл не сверить: вместо времени записи — состояние словами, размера нет — прочерк', async () => {
     server.use(
       http.get(FILES, () =>
         HttpResponse.json({
@@ -382,6 +438,7 @@ describe('«Файлы карты»', () => {
       'Где лежит': 'docs/xpm/zapis-k-vrachu/map.yaml',
       Записан: 'Не сверяется',
       'Кто записывает': 'Кабинет, после каждой правки',
+      Размер: '—',
     })
   })
 })

@@ -266,12 +266,10 @@ function FilePreview({ file, now, root, project, map, mapName }: FilePreviewProp
             <dt className={TERM}>{t('fajly.provodnik-karty.written-by.label')}</dt>
             <dd className={VALUE}>{t(writerOf(file))}</dd>
           </div>
-          {file.size !== null && (
-            <div>
-              <dt className={TERM}>{t('fajly.provodnik-karty.size.label')}</dt>
-              <dd className={VALUE}>{sizeOf(file.size)}</dd>
-            </div>
-          )}
+          <div>
+            <dt className={TERM}>{t('fajly.provodnik-karty.size.label')}</dt>
+            <dd className={VALUE}>{sizeOf(file.size)}</dd>
+          </div>
         </dl>
       </div>
       {shown === 'look' ? (
@@ -340,9 +338,24 @@ function MapLook({ project, map, name }: { project: string; map: string; name: s
   return <ViewState error={error} onRetry={() => void refetch()} />
 }
 
-function FileBody({ project, map, file }: { project: string; map: string; file: MapFile }) {
+interface FileBodyProps {
+  project: string
+  map: string
+  file: MapFile
+}
+
+// Файл, который кабинет не показывает, не запрашивается: дерево уже сказало, что текстом его не открыть.
+function FileBody(props: FileBodyProps) {
+  return props.file.state === 'unreadable' ? <Unreadable /> : <FileContent {...props} />
+}
+
+const unreadable = (error: Error | null) =>
+  error instanceof ApiError && error.code === 'EXCHANGE_UNREADABLE_FILE'
+
+function FileContent({ project, map, file }: FileBodyProps) {
   const { data, error, refetch } = useQuery(mapFileQueryOptions(project, map, file.name))
   rethrowExpired(error)
+  if (unreadable(error)) return <Unreadable />
   if (data) {
     return (
       <section aria-label={file.name} className="flex-none">
@@ -351,6 +364,19 @@ function FileBody({ project, map, file }: { project: string; map: string; file: 
     )
   }
   return <ViewState error={error} onRetry={() => void refetch()} />
+}
+
+// Повтор тут не поможет: файл не текстовый, слишком большой или закрыт для чтения — и сам он на месте.
+function Unreadable() {
+  return (
+    <div className="flex-1 min-h-0 p-6">
+      <div className="max-w-text-max">
+        <Alert tone="info" title={t('app.shell.alert-info.label')} role="status">
+          <p>{t('fajly.provodnik-karty.file-unreadable.inline-message')}</p>
+        </Alert>
+      </div>
+    </div>
+  )
 }
 
 // Просмотр ждёт или не открылся: дерево и сведения остаются на месте.

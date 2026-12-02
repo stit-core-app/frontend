@@ -55,7 +55,7 @@ describe('mapFileQueryOptions', () => {
     ).rejects.toMatchObject({ status: 404 })
     server.events.removeAllListeners('request:start')
 
-    expect(data).toMatchObject({ name: 'map.md', state: 'written' })
+    expect(data).toMatchObject({ name: 'map.md', state: 'unchecked' })
     expect(data.text).toMatch(/^# Запись к врачу\n/)
     expect(paths).toEqual([
       `/api/projects/${clinicId()}/maps/zapis-k-vrachu/files/map.md`,

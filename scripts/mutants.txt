@@ -3796,11 +3796,11 @@ src/entities/map-file/model/schema.ts
 +     .array(item)
 +     .optional()
 
-## FL02 entity — находки пишет «после правки», а не «после проверки и ваших ответов»; у агента — тоже кабинет
+## FL02 entity — находки пишет «после правки», а не «после проверки и ваших ответов»
 @ unit
 src/entities/map-file/lib/describe.ts
--   name === 'map.findings.yaml' && writer === 'app'
-+   name === 'map.findings.yaml'
+-   findings: 'fajly.provodnik-karty.by-findings.caption',
++   findings: 'fajly.provodnik-karty.by-cabinet.caption',
 
 ## FL03 entity — карта открывается строками, а её текст — картинкой
 @ unit
@@ -3904,6 +3904,35 @@ src/entities/map-file/lib/describe.ts
 src/entities/map-file/lib/describe.ts
 -   const [unit, base] = bytes < MB ? ['kb', 1024] : ['mb', MB]
 +   const [unit, base] = bytes <= MB ? ['kb', 1024] : ['mb', MB]
+
+## FL20 page — файл, который кабинет не показывает, всё равно запрашивается
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map.files.lazy.tsx
+-   return props.file.state === 'unreadable' ? <Unreadable /> : <FileContent {...props} />
++   return props.file.state === 'missing' ? <Unreadable /> : <FileContent {...props} />
+
+## FL21 page — на 422 нечитаемого файла — «Повторить», который не поможет
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map.files.lazy.tsx
+-   error instanceof ApiError && error.code === 'EXCHANGE_UNREADABLE_FILE'
++   error instanceof ApiError && error.code === 'EXCHANGE_FILE_NOT_FOUND'
+
+## FL22 entity — размер не прочитан, а строка показывает единицу без числа
+@ unit
+src/entities/map-file/lib/describe.ts
+-   if (bytes === null) return t('fajly.provodnik-karty.size.caption', { unit: 'none', size: '' })
++   if (bytes === null) return t('fajly.provodnik-karty.size.caption', { unit: 'b', size: '' })
+
+## FL23 mock — partial-failure: текст карты читается, хотя его не прочесть
+@ unit
+src/shared/api/mock/handlers/files.ts
+-   if (scenario === 'partial-failure' && spec.name === 'map.md') return 'unreadable'
++   if (scenario === 'stale' && spec.name === 'map.md') return 'unreadable'
+
+## FL24 mock — текст карты сверяется с отпечатком, которого у него нет
+@ unit
+src/shared/api/mock/handlers/files.ts
+-   if (spec.name === 'map.md') return 'unchecked'
 
 # --- Уведомления: место над островком, не больше двух, 6 с, «Отменить» до закрытия
 

@@ -8,17 +8,18 @@ const listOf = <T extends z.ZodType>(item: T) =>
     .transform((items) => items ?? [])
 
 // Как файл относится к базе: written — записан из неё и база не впереди, behind — база впереди, changed — изменён в
-// обход кабинета, missing — файла нет, outside — пишет не кабинет, unchecked — сверить не с чем. Список открыт: файл,
-// который не прочесть, бэкенд называет своим словом, и дерево из-за него не падает.
+// обход кабинета, missing — файла нет, outside — пишет не кабинет, unchecked — сверить не с чем, unreadable — файл есть,
+// но текстом его не показать. Список открыт: новое слово бэкенда дерево не роняет.
 const FileStateSchema = z.string().min(1)
 
 // Файл папки карты (listMapFiles): путь — от корня стратегии; размер и время — с диска, у отсутствующего файла null.
-// Пишет его кабинет после каждой правки, кабинет утилитой слоя (map.md) или агент.
+// Пишет его кабинет после каждой правки, кабинет утилитой слоя (map.md), кабинет после проверки и ответов (находки)
+// или агент.
 export const MapFileSchema = z.object({
   name: z.string().min(1),
   path: z.string().min(1),
   role: z.string(),
-  writer: z.enum(['app', 'app-build', 'agent']),
+  writer: z.enum(['app', 'app-build', 'findings', 'agent']),
   exists: z.boolean(),
   size: z.number().int().min(0).nullable(),
   modified_at: z.string().nullable(),

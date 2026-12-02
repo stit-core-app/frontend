@@ -16,7 +16,11 @@ export const ahead = {
   'karta.holst.reason-layout-failed.label': ['сбой при построении'],
   'fajly.provodnik-karty.size.label': ['Размер'],
   'fajly.provodnik-karty.size.caption': [
-    ['unit', 'select', { kb: [['size'], ' КБ'], mb: [['size'], ' МБ'], other: [['size'], ' Б'] }],
+    [
+      'unit',
+      'select',
+      { kb: [['size'], ' КБ'], mb: [['size'], ' МБ'], none: ['—'], other: [['size'], ' Б'] },
+    ],
   ],
   'fajly.provodnik-karty.file-state.status': [
     [
@@ -29,9 +33,13 @@ export const ahead = {
         missing: ['Файла нет'],
         outside: ['Кабинет не пишет'],
         unchecked: ['Не сверяется'],
+        unreadable: ['Кабинет не показывает'],
         other: ['—'],
       },
     ],
+  ],
+  'fajly.provodnik-karty.file-unreadable.inline-message': [
+    'Этот файл кабинет не показывает: он не текстовый, слишком большой или закрыт для чтения. Сам файл на месте',
   ],
   'fajly.provodnik-karty.written-when.caption': [
     ['day', 'select', { today: ['сегодня, ', ['time']], other: [['date'], ', ', ['time']] }],

@@ -57,3 +57,20 @@ test('лист во всё окно: дерево и просмотр прокр
     await page.evaluate(() => [document.documentElement.scrollHeight, window.innerHeight]),
   ).toEqual([900, 900])
 })
+
+test('файл, который кабинет не показывает: сообщение вместо текста, сведения на месте; axe', async ({
+  page,
+  api,
+}) => {
+  await api.scenario('partial-failure')
+  await page.goto(FILES)
+  const tree = page.getByRole('tree', { name: 'Файлы карты' })
+  const preview = page.getByRole('region', { name: 'Просмотр файла' })
+
+  await tree.getByRole('treeitem', { name: 'map.md' }).click()
+  await expect(preview.getByText(/^Этот файл кабинет не показывает/)).toBeVisible()
+  await expect(
+    preview.getByRole('definition').filter({ hasText: 'Кабинет не показывает' }),
+  ).toBeVisible()
+  await expectAccessible(page, 'файлы карты: файл, который кабинет не показывает')
+})

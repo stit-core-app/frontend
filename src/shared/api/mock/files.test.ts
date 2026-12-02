@@ -61,11 +61,11 @@ describe('listMapFiles', () => {
     expect(list.groups.map(({ id }) => id)).toEqual(['map', 'prep'])
     expect(rows(list, 0)).toEqual([
       ['map.yaml', 'app', true, 'written'],
-      ['map.md', 'app-build', true, 'written'],
-      ['map.comments.yaml', 'app', false, 'missing'],
+      ['map.md', 'app-build', true, 'unchecked'],
+      ['map.comments.yaml', 'agent', false, 'missing'],
       ['map.changes.yaml', 'app', true, 'written'],
-      ['map.marks.yaml', 'app', false, 'missing'],
-      ['map.findings.yaml', 'app', false, 'missing'],
+      ['map.marks.yaml', 'agent', false, 'missing'],
+      ['map.findings.yaml', 'findings', false, 'missing'],
     ])
     const [yaml, , comments] = list.groups[0]?.files ?? []
     expect(yaml).toMatchObject({
@@ -99,12 +99,17 @@ describe('listMapFiles', () => {
     expect(guide).toHaveProperty('loaded')
   })
 
+  it('карту не загружали из файлов — поля loaded нет', async () => {
+    db.map.update({ where: { map: { equals: 'zapis-k-vrachu' } }, data: { loadedAt: null } })
+    expect(await listOf(files('clinic', 'zapis-k-vrachu'))).not.toHaveProperty('loaded')
+  })
+
   it('stale: файлы изменили в обход кабинета — у папки changed, у карты changed', async () => {
     setScenario('stale')
     const list = await listOf(files('clinic', 'zapis-k-vrachu'))
     expect(list.sync).toBe('changed')
     expect(list.groups[0]?.files[0]).toMatchObject({ name: 'map.yaml', state: 'changed' })
-    expect(list.groups[0]?.files[1]).toMatchObject({ name: 'map.md', state: 'written' })
+    expect(list.groups[0]?.files[1]).toMatchObject({ name: 'map.md', state: 'unchecked' })
   })
 
   it('без входа — 401, карты нет — 404 EXCHANGE_MAP_NOT_FOUND', async () => {
@@ -151,15 +156,24 @@ describe('getMapFile', () => {
     expect(await problemOf(map)).toMatchObject({ code: 'EXCHANGE_MAP_NOT_FOUND' })
   })
 
-  it('partial-failure: дерево открылось, а файл — нет: 503 с причиной словами', async () => {
+  it('partial-failure: текст карты кабинет не показывает — в дереве он есть без размера, на просмотр — 422', async () => {
     setScenario('partial-failure')
-    expect((await get(files('clinic', 'zapis-k-vrachu'))).status).toBe(200)
-    const response = await get(`${files('clinic', 'zapis-k-vrachu')}/map.md`)
-    expect(response.status).toBe(503)
-    expect(await problemOf(response)).toEqual({
-      code: 'EXCHANGE_STRATEGY_UNAVAILABLE',
-      detail: 'Папка стратегии сейчас недоступна.',
+    const list = await listOf(files('clinic', 'zapis-k-vrachu'))
+    expect(list.sync).toBe('ok')
+    expect(list.groups[0]?.files[1]).toMatchObject({
+      name: 'map.md',
+      exists: true,
+      size: null,
+      modified_at: null,
+      state: 'unreadable',
     })
+    const response = await get(`${files('clinic', 'zapis-k-vrachu')}/map.md`)
+    expect(response.status).toBe(422)
+    expect(await problemOf(response)).toEqual({
+      code: 'EXCHANGE_UNREADABLE_FILE',
+      detail: 'Файл больше 4 МиБ, текстом его не показать.',
+    })
+    expect((await get(`${files('clinic', 'zapis-k-vrachu')}/map.yaml`)).status).toBe(200)
   })
 
   it('без входа — 401', async () => {

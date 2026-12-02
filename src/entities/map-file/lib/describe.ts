@@ -17,14 +17,11 @@ export const aboutOf = (name: string): TextKey | undefined => ABOUT.get(name)
 const WRITER = {
   app: 'fajly.provodnik-karty.by-cabinet.caption',
   'app-build': 'fajly.provodnik-karty.by-build.caption',
+  findings: 'fajly.provodnik-karty.by-findings.caption',
   agent: 'fajly.provodnik-karty.by-agent.caption',
 } as const satisfies Record<MapFile['writer'], TextKey>
 
-// Находки кабинет пишет не после правки, а после проверки и ответов человека.
-export const writerOf = ({ name, writer }: Pick<MapFile, 'name' | 'writer'>): TextKey =>
-  name === 'map.findings.yaml' && writer === 'app'
-    ? 'fajly.provodnik-karty.by-findings.caption'
-    : WRITER[writer]
+export const writerOf = ({ writer }: Pick<MapFile, 'writer'>): TextKey => WRITER[writer]
 
 export const FOLDER_LABEL = {
   map: 'fajly.provodnik-karty.folder-map.label',
@@ -88,8 +85,10 @@ const ONE_DECIMAL = new Intl.NumberFormat('ru-RU', {
   maximumFractionDigits: 1,
 })
 
-// Размер: меньше 1 КБ — байты целым, меньше 1 МБ — КБ, дальше МБ; у КБ и МБ один знак после запятой.
-export function sizeOf(bytes: number): string {
+// Размер: меньше 1 КБ — байты целым, меньше 1 МБ — КБ, дальше МБ; у КБ и МБ один знак после запятой. Файл не
+// прочитан — размера нет, прочерк.
+export function sizeOf(bytes: number | null): string {
+  if (bytes === null) return t('fajly.provodnik-karty.size.caption', { unit: 'none', size: '' })
   if (bytes < 1024)
     return t('fajly.provodnik-karty.size.caption', { unit: 'b', size: String(bytes) })
   const [unit, base] = bytes < MB ? ['kb', 1024] : ['mb', MB]

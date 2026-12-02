@@ -7,8 +7,8 @@ import { problem, signedIn, unauthorized } from './session'
 
 // Файлы папки карты — как их видит бэкенд на диске форка: карта и её текст — из базы, журнал правок — когда правки
 // были, подготовка — у «Записи к врачу». Комментариев, меток и находок в моке нет — их файлов нет на диске.
-type Writer = 'app' | 'app-build' | 'agent'
-type State = 'written' | 'behind' | 'changed' | 'missing' | 'outside' | 'unchecked'
+type Writer = 'app' | 'app-build' | 'findings' | 'agent'
+type State = 'written' | 'behind' | 'changed' | 'missing' | 'outside' | 'unchecked' | 'unreadable'
 
 const Json = z.record(z.string(), z.unknown())
 
@@ -35,7 +35,7 @@ const SPECS: readonly Spec[] = [
     writer: 'app-build',
     text: (db, map) => toMarkdown(contentOf(db, map)),
   },
-  { group: 'map', name: 'map.comments.yaml', role: 'comments', writer: 'app', text: () => null },
+  { group: 'map', name: 'map.comments.yaml', role: 'comments', writer: 'agent', text: () => null },
   {
     group: 'map',
     name: 'map.changes.yaml',
@@ -43,8 +43,14 @@ const SPECS: readonly Spec[] = [
     writer: 'app',
     text: (_, map) => changesOf(map),
   },
-  { group: 'map', name: 'map.marks.yaml', role: 'marks', writer: 'app', text: () => null },
-  { group: 'map', name: 'map.findings.yaml', role: 'findings', writer: 'app', text: () => null },
+  { group: 'map', name: 'map.marks.yaml', role: 'marks', writer: 'agent', text: () => null },
+  {
+    group: 'map',
+    name: 'map.findings.yaml',
+    role: 'findings',
+    writer: 'findings',
+    text: () => null,
+  },
   {
     group: 'prep',
     name: 'prep.yaml',
@@ -78,16 +84,20 @@ const writtenAt = (map: MapRow) =>
 
 const bytes = (text: string) => new TextEncoder().encode(text).length
 
+// Состояние записи — в порядке бэкенда. У map.md отпечатка нет: сверить его не с чем.
+function stateOf(spec: Spec, exists: boolean, scenario: ScenarioName): State {
+  if (!exists) return 'missing'
+  // partial-failure: текст карты больше 4 MiB — в дереве он есть, а текстом его не показать.
+  if (scenario === 'partial-failure' && spec.name === 'map.md') return 'unreadable'
+  if (spec.name === 'map.md') return 'unchecked'
+  if (scenario === 'stale' && spec.name === 'map.yaml') return 'changed'
+  return spec.writer === 'agent' ? 'outside' : 'written'
+}
+
 function fileOf(db: DB, map: MapRow, spec: Spec, scenario: ScenarioName) {
   const text = spec.text(db, map)
-  const state: State =
-    text === null
-      ? 'missing'
-      : spec.writer === 'agent'
-        ? 'outside'
-        : scenario === 'stale' && spec.name === 'map.yaml'
-          ? 'changed'
-          : 'written'
+  const state = stateOf(spec, text !== null, scenario)
+  const unreadable = state === 'unreadable'
   const modified =
     spec.group === 'prep' ? PREPARED_AT : (writtenAt(map) ?? map.loadedAt ?? SEEDED_AT)
   const file = {
@@ -96,8 +106,8 @@ function fileOf(db: DB, map: MapRow, spec: Spec, scenario: ScenarioName) {
     role: spec.role,
     writer: spec.writer,
     exists: text !== null,
-    size: text === null ? null : bytes(text),
-    modified_at: text === null ? null : modified,
+    size: text === null || unreadable ? null : bytes(text),
+    modified_at: text === null || unreadable ? null : modified,
     state,
   }
   return { group: spec.group, file, text }
@@ -140,12 +150,12 @@ export function fileHandlers(db: DB, scenario: ScenarioName) {
       if (!found || found.text === null) {
         return problem(404, 'Not Found', 'EXCHANGE_FILE_NOT_FOUND', 'Такого файла у карты нет.')
       }
-      if (scenario === 'partial-failure') {
+      if (found.file.state === 'unreadable') {
         return problem(
-          503,
-          'Service Unavailable',
-          'EXCHANGE_STRATEGY_UNAVAILABLE',
-          'Папка стратегии сейчас недоступна.',
+          422,
+          'Unprocessable Entity',
+          'EXCHANGE_UNREADABLE_FILE',
+          'Файл больше 4 МиБ, текстом его не показать.',
         )
       }
       const { name, path, size, modified_at, state } = found.file

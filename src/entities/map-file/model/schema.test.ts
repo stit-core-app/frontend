@@ -40,11 +40,18 @@ describe('MapFilesResponseSchema', () => {
   })
 
   it('состояние, которого кабинет не знает, дерево не роняет', () => {
-    const unreadable = { ...file, size: null, modified_at: null, state: 'unreadable' }
+    const locked = { ...file, state: 'locked' }
     expect(
-      MapFilesResponseSchema.parse(list({ groups: [{ id: 'map', files: [unreadable] }] })).data
+      MapFilesResponseSchema.parse(list({ groups: [{ id: 'map', files: [locked] }] })).data
         .groups[0]?.files[0]?.state,
-    ).toBe('unreadable')
+    ).toBe('locked')
+  })
+
+  it.each(['app', 'app-build', 'findings', 'agent'])('кто пишет %s — ответ принят', (writer) => {
+    const files = [{ ...file, writer }]
+    expect(MapFilesResponseSchema.safeParse(list({ groups: [{ id: 'map', files }] })).success).toBe(
+      true,
+    )
   })
 
   it('у отсутствующего файла размер и время — null', () => {
