@@ -170,6 +170,37 @@ describe('подпись узла', () => {
   })
 })
 
+describe('номер точки', () => {
+  const built = model({
+    nodes: [point('16', 'a', { name: 'Получение результата', channels: ['mail'], in: ['Письмо'] })],
+    channels: [{ id: 'mail', name: 'Почта' }],
+  })
+  const node = nodeOf(built, '16')
+  // Каналы, которые горят при выборе точки: другого следа выбора у подписи нет.
+  const chosen = { in: new Set(['mail']), out: new Set<string>() }
+  const name = () => screen.getByText('Получение результата')
+
+  it('в подробностях — в конце имени, через запятую, как в книге; выбор подпись не меняет', () => {
+    const { rerender } = render(<NodeLabel node={node} model={built} strip={null} />)
+    expect(name()).toHaveTextContent(/^Получение результата, 16$/)
+
+    rerender(<NodeLabel node={node} model={built} strip={null} marks={chosen} />)
+    expect(name()).toHaveTextContent(/^Получение результата, 16$/)
+  })
+
+  it('без подробностей номера нет и у выбранной точки; он уходит и приходит вместе с блоком', () => {
+    const { rerender, container } = render(
+      <NodeLabel node={node} model={built} strip={null} marks={chosen} brief />,
+    )
+    expect(name()).toHaveTextContent(/^Получение результата$/)
+    expect(container.innerHTML).not.toContain('xpm-block')
+
+    rerender(<NodeLabel node={node} model={built} strip={null} marks={chosen} />)
+    expect(name()).toHaveTextContent(/^Получение результата, 16$/)
+    expect(container.innerHTML).toContain('xpm-block')
+  })
+})
+
 describe('подпись без подробностей', () => {
   function brief(node: Record<string, unknown>, strip: number | null = null) {
     const built = model({ nodes: [node], channels: [{ id: 'mail', name: 'Почта' }] })

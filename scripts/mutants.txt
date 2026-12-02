@@ -4072,6 +4072,12 @@ src/widgets/xpm-canvas/ui/texts.tsx
 -   out: 'karta.karta-processa.node-channel-out.tooltip',
 +   out: 'karta.karta-processa.node-channel-in.tooltip',
 
+## TN01 map — у выбранной точки без подробностей номер появляется: подпись меняется при выборе
+@ unit
+src/widgets/xpm-canvas/ui/texts.tsx
+-         <Name node={node} line={strip !== null} number={!brief || node.type !== 'point'} />
++         <Name node={node} line={strip !== null} number={!brief || node.type !== 'point' || marks !== undefined} />
+
 ## TT13 tooltip — у раскрытой кнопки подсказка закрывает то, что она открыла
 @ unit
 src/shared/ui/tooltip/tooltip-layer.tsx
