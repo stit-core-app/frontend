@@ -14,7 +14,7 @@ test('вход: неверная пара — сообщение, верная �
   page,
   api,
 }) => {
-  await api.scenario('populated')
+  await api.scenario('populated', { signedIn: false })
   await page.goto(MAP)
   await expect(page).toHaveURL(`/login?redirect=${encodeURIComponent(MAP)}`)
 
@@ -33,20 +33,20 @@ test('вход: неверная пара — сообщение, верная �
 })
 
 test('охрана: гость уходит на вход, вошедший — со входа к проектам', async ({ page, api }) => {
-  await api.scenario('populated')
+  await api.scenario('populated', { signedIn: false })
   await page.goto('/')
   await expect(page).toHaveURL('/login')
   await page.goto('/learning')
   await expect(page).toHaveURL(`/login?redirect=${encodeURIComponent('/learning')}`)
 
-  await api.scenario('authenticated')
+  await api.scenario('populated')
   await page.goto('/login')
   await expect(page).toHaveURL('/')
   await expect(page.getByRole('heading', { level: 1, name: 'Проекты заказчиков' })).toBeVisible()
 })
 
 test('выход: сессия кончается на сервере — кабинет снова за входом', async ({ page, api }) => {
-  await api.scenario('authenticated')
+  await api.scenario('populated')
   await page.goto(MAP)
 
   await page.getByRole('button', { name: 'Профиль' }).click()
@@ -59,7 +59,7 @@ test('выход: сессия кончается на сервере — каб
 })
 
 test('нет связи: отказ входа показан, форма остаётся рабочей', async ({ page, api }) => {
-  await api.scenario('populated')
+  await api.scenario('populated', { signedIn: false })
   await page.goto('/login')
   // Связь пропадает, когда форма уже на экране: охрана страницы входа сама читает сессию.
   await expect(page.getByRole('heading', { name: 'Вход' })).toBeVisible()
@@ -73,7 +73,7 @@ test('нет связи: отказ входа показан, форма ост
 })
 
 test('доступность входа: форма и ошибки полей — axe с контрастом', async ({ page, api }) => {
-  await api.scenario('populated')
+  await api.scenario('populated', { signedIn: false })
   await page.goto('/login')
   await expect(page.getByRole('heading', { level: 1, name: 'Вход' })).toBeVisible()
   await expectAccessible(page, '/login')

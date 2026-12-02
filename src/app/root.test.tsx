@@ -3,7 +3,7 @@ import { initI18n } from '@/shared/i18n'
 import { setupMockApi } from '@/shared/lib/testing'
 import { App } from './root'
 
-setupMockApi('populated')
+setupMockApi('populated', { signedIn: false })
 
 describe('App', () => {
   it('собирает провайдеры и роутер: гость на главной попадает на вход', async () => {

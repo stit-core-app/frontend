@@ -46,7 +46,8 @@ pnpm dev             # mock-режим по умолчанию → http://localh
 
 Бэкенд не нужен: MSW отвечает на `/api/*`. С `VITE_MOCK_DEVTOOLS=1` в `.env.local`
 (шаблон — `.env.local.example`) в углу появляется мини-панель `mock:` —
-переключатель сценариев (`empty | populated | authenticated | error`) и кнопка `reset`.
+переключатель сценариев (`SCENARIOS` в `shared/api/mock/scenarios`: `populated`, `empty`, `error-load` и
+другие; без опции — со входом) и кнопка `reset`.
 
 ## Воркфлоу нового проекта
 

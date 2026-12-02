@@ -2,7 +2,7 @@ import { getResponse, type RequestHandler } from 'msw'
 import { db } from './db'
 import { startMockWorker, switchScenario } from './index'
 
-const config = vi.hoisted(() => ({ MOCK_SCENARIO: 'authenticated', MOCK_DEVTOOLS: false }))
+const config = vi.hoisted(() => ({ MOCK_SCENARIO: 'populated', MOCK_DEVTOOLS: false }))
 const worker = vi.hoisted(() => ({ start: vi.fn(() => Promise.resolve()), resetHandlers: vi.fn() }))
 const browser = vi.hoisted(() => ({
   setupWorker: vi.fn((..._handlers: RequestHandler[]) => worker),
@@ -22,7 +22,7 @@ beforeEach(() => {
   vi.useFakeTimers()
   localStorage.clear()
   document.body.replaceChildren()
-  config.MOCK_SCENARIO = 'authenticated'
+  config.MOCK_SCENARIO = 'populated'
   config.MOCK_DEVTOOLS = false
 })
 afterEach(() => vi.useRealTimers())
@@ -98,7 +98,8 @@ describe('startMockWorker', () => {
       select.value = 'populated'
       select.dispatchEvent(new Event('change'))
     }
-    expect([db.user.count(), db.session.count()]).toEqual([1, 0])
+    // Сценарий из панели — со входом, как без опции везде.
+    expect([db.user.count(), db.session.count()]).toEqual([1, 1])
     expect(worker.resetHandlers).toHaveBeenCalledTimes(1)
     expect(reload).toHaveBeenCalledTimes(1)
 

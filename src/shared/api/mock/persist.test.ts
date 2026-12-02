@@ -24,7 +24,7 @@ describe('снимок mock-базы', () => {
   })
 
   it('сохранённая база поднимается после перезагрузки целиком', () => {
-    loadScenario(db, 'authenticated')
+    loadScenario(db, 'populated')
     const before = {
       users: db.user.getAll(),
       sessions: db.session.getAll(),

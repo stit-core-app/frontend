@@ -5,7 +5,7 @@ import { expect, test } from './fixtures'
 const CLINIC = '/projects/klinika/maps/zapis-k-vrachu'
 
 test.beforeEach(async ({ page, api }) => {
-  await api.scenario('authenticated')
+  await api.scenario('populated')
   await page.goto(CLINIC)
   await expect(page.getByRole('region', { name: 'Запись к врачу' })).toBeVisible()
 })

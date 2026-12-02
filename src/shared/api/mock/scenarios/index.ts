@@ -21,15 +21,14 @@ export const SCENARIOS = [
 
 export type ScenarioName = (typeof SCENARIOS)[number]
 
-// Вход — не сценарий: те же данные смотрят и вошедший, и гость.
+// Вход — не сценарий: те же данные смотрят и вошедший, и гость. Без опции — вошёл; гость — { signedIn: false }.
 export interface ScenarioOptions {
   signedIn?: boolean
 }
 
-// Псевдонимы: authenticated — populated со входом, error — error-load.
+// Псевдоним authenticated — прежнее имя populated: остался у двух тестов холста, его снимут вместе с ними.
 const ALIASES = {
-  authenticated: { scenario: 'populated', signedIn: true },
-  error: { scenario: 'error-load' },
+  authenticated: { scenario: 'populated' },
 } as const satisfies Record<string, ScenarioOptions & { scenario: ScenarioName }>
 
 export type Scenario = ScenarioName | keyof typeof ALIASES
@@ -37,10 +36,6 @@ export type Scenario = ScenarioName | keyof typeof ALIASES
 // Имена cookie — как у бэкенда; их читают обработчики mock-слоя и сервер дыма.
 export const ACCESS_COOKIE = 'access_token'
 export const REFRESH_COOKIE = 'refresh_token'
-
-// Без входа по умолчанию — empty и populated: на них стоят тесты гостя. Остальные сценарии — состояния экранов
-// кабинета, их смотрят вошедшим.
-const GUESTS: ReadonlySet<ScenarioName> = new Set(['empty', 'populated'])
 
 const isAlias = (scenario: Scenario): scenario is keyof typeof ALIASES =>
   Object.hasOwn(ALIASES, scenario)
@@ -54,7 +49,7 @@ export const scenarioName = (scenario: Scenario): ScenarioName => unalias(scenar
 
 export function loadScenario(db: DB, scenario: Scenario, options: ScenarioOptions = {}): void {
   const named = { ...unalias(scenario), ...options }
-  const signedIn = named.signedIn ?? !GUESTS.has(named.scenario)
+  const signedIn = named.signedIn ?? true
   resetDb(db)
   // Вход один: почта me@example.com, пароль password123.
   const me = makeUser(db, { email: 'me@example.com', password: 'password123', name: 'Я' })

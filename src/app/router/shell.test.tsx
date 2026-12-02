@@ -13,7 +13,7 @@ import {
 } from '@/shared/lib/testing'
 import { closeToast, showToast } from '@/shared/ui/toast'
 
-setupMockApi('authenticated')
+setupMockApi('populated')
 setupSmallMap()
 
 const MAP = '/projects/klinika/maps/zapis-k-vrachu'
@@ -118,9 +118,9 @@ describe('шапка', () => {
     expect(
       maps.getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')]),
     ).toEqual([
+      ['Запись к врачу, черновик', MAP],
       ['Дозвон в клинику, черновик', '/projects/klinika/maps/dozvon-v-kliniku'],
       ['Забор биоматериала, устойчивая', '/projects/klinika/maps/zabor-biomateriala'],
-      ['Запись к врачу, черновик', MAP],
       ['Все карты проекта', '/projects/klinika'],
       ['Проекты', '/'],
     ])
@@ -276,7 +276,7 @@ describe('выход', () => {
   })
 
   it('гость на входе не видит ни шапки, ни разделов', async () => {
-    setScenario('populated')
+    setScenario('populated', { signedIn: false })
     open('/login')
 
     await findScreen('Вход')

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { mapResponse, renderApp } from '@/app/testing'
 import { db, HttpResponse, http, server, setupMockApi } from '@/shared/lib/testing'
 
-setupMockApi('authenticated')
+setupMockApi('populated')
 
 const CLINIC = '/projects/klinika/maps/zapis-k-vrachu'
 

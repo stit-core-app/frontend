@@ -47,7 +47,7 @@ async function startServer(dist: string): Promise<Server> {
     loadScenario(db, name, options)
     handlers = buildHandlers(db, name)
   }
-  scenario('empty')
+  scenario('empty', { signedIn: false })
 
   async function api(request: IncomingMessage, response: ServerResponse, url: URL) {
     const headers = new Headers()

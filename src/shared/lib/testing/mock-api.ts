@@ -22,7 +22,7 @@ const nextTask = globalThis.setTimeout
 // Подключает MSW к тестам файла: перед каждым тестом — чистая база в сценарии и обработчики эталона.
 // Ошибку запроса без обработчика глотают Query и формы — тест роняет проверка после него.
 export function setupMockApi(
-  scenario: Scenario = 'authenticated',
+  scenario: Scenario = 'populated',
   options: ScenarioOptions = {},
 ): void {
   beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))

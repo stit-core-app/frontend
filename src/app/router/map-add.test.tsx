@@ -12,7 +12,7 @@ import {
   setupMockApi,
 } from '@/shared/lib/testing'
 
-setupMockApi('authenticated')
+setupMockApi('populated')
 
 const CLINIC = '/projects/klinika/maps/zapis-k-vrachu'
 const CHANGES = '/api/projects/:id/maps/:map/changes'

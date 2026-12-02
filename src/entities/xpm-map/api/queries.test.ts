@@ -8,7 +8,7 @@ import {
 } from '@/shared/lib/testing'
 import { xpmMapQueryKey, xpmMapQueryOptions } from './queries'
 
-setupMockApi('authenticated')
+setupMockApi('populated')
 
 const clinicId = () => db.project.findFirst({ where: { org: { equals: 'klinika' } } })?.id
 

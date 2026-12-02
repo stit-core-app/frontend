@@ -112,11 +112,11 @@ import { apiClient } from '@/shared/api'
 import { db, HttpResponse, http, server, setScenario, setupMockApi } from '@/shared/lib/testing'
 
 // На уровне файла: перед каждым тестом — чистая база в сценарии и обработчики mock-слоя.
-setupMockApi('authenticated')
+setupMockApi('populated')
 
 it('сбой сервера на запросе сессии — ошибка с кодом ответа', async () => {
-  // Сменить сценарий посреди теста.
-  setScenario('populated')
+  // Сменить сценарий посреди теста: тот же populated, но гостем.
+  setScenario('populated', { signedIn: false })
   // Состояние «сервера» читается и правится через db.
   expect(db.session.count()).toBe(0)
   // Подменить ответ ручки на один тест.
@@ -132,7 +132,8 @@ it('сбой сервера на запросе сессии — ошибка с
 - Сценарии — закрытый список FSD-карты (`SCENARIOS` в `shared/api/mock/scenarios`): `populated` — рабочий день
   аналитика, `empty` — проектов нет, остальные — состояния экранов (`loading-initial`, `error-load`, `offline` и
   другие). Вход — опция `{ signedIn }`: сессия в базе и cookie в документе; без опции вошёл в каждом сценарии,
-  кроме `empty` и `populated`. Псевдонимы: `authenticated` — `populated` со входом, `error` — `error-load`
+  гость — `{ signedIn: false }`. Псевдоним `authenticated` — тот же `populated`, временный: его снимут вместе с
+  двумя тестами холста
 - Сам `apiClient` проверяется на своих обработчиках (`setupServer` из `msw/node`): его тест не
   зависит от ручек mock-слоя, а запрос без ручки роняет проверку исхода вызова — образец
   `src/shared/api/client.test.ts`

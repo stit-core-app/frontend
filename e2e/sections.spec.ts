@@ -11,7 +11,7 @@ for (const [path, heading] of [
   [`${MAP}/version`, 'Версия карты «Запись к врачу»'],
 ] as const) {
   test(`доступность ${path} — axe с контрастом`, async ({ page, api }) => {
-    await api.scenario('authenticated')
+    await api.scenario('populated')
     await page.goto(path)
     await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible()
     await expectAccessible(page, path)

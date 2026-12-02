@@ -175,23 +175,23 @@ src/shared/api/mock/scenarios/index.ts
 -   if (named.scenario !== 'empty') seedProjects(db)
 +   seedProjects(db)
 
-## SC02 mock — вход по умолчанию перевёрнут: состояния экранов — гостем, populated — вошедшим
+## SC02 mock — без опции — гость: вход по умолчанию пропал
 @ unit
 src/shared/api/mock/scenarios/index.ts
--   const signedIn = named.signedIn ?? !GUESTS.has(named.scenario)
-+   const signedIn = named.signedIn ?? GUESTS.has(named.scenario)
+-   const signedIn = named.signedIn ?? true
++   const signedIn = named.signedIn ?? false
 
 ## SC03 mock — опция входа не действует: signedIn: false оставляет вошедшим
 @ unit
 src/shared/api/mock/scenarios/index.ts
--   const signedIn = named.signedIn ?? !GUESTS.has(named.scenario)
-+   const signedIn = !GUESTS.has(named.scenario)
+-   const signedIn = named.signedIn ?? true
++   const signedIn = true
 
-## SC04 mock — псевдоним error ведёт не туда: ошибки загрузки нет
+## SC04 mock — псевдоним authenticated ведёт не туда: проектов нет
 @ unit
 src/shared/api/mock/scenarios/index.ts
--   error: { scenario: 'error-load' },
-+   error: { scenario: 'populated' },
+-   authenticated: { scenario: 'populated' },
++   authenticated: { scenario: 'empty' },
 
 ## SC05 mock — overflow-many не больше наполненного: карт «Клиники» столько же
 @ unit

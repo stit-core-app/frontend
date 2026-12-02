@@ -78,5 +78,7 @@ describe('runtimeConfig', () => {
   it('значение вне списка — отказ старта с именем ключа', async () => {
     await expect(load({ API_MODE: 'prod' })).rejects.toThrow(/API_MODE/)
     await expect(load({ MOCK_SCENARIO: 'chaos' })).rejects.toThrow(/MOCK_SCENARIO/)
+    // Псевдонима error больше нет: сценарий — error-load.
+    await expect(load({ MOCK_SCENARIO: 'error' })).rejects.toThrow(/MOCK_SCENARIO/)
   })
 })

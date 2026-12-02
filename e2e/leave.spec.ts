@@ -7,7 +7,7 @@ test('уход с незаписанной правкой: ссылка, «На�
   page,
   api,
 }) => {
-  await api.scenario('authenticated')
+  await api.scenario('populated')
   // Запись до карты — для «Назад», после неё — для «Вперёд».
   await page.goto('/projects/klinika')
   await page

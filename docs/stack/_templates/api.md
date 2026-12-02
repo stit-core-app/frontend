@@ -31,8 +31,8 @@ CSRF-заголовок на mutating requests. Cookie-auth (`credentials: 'incl
 ## Mock-стратегия
 
 - MSW 2.x + `@mswjs/data` + `@faker-js/faker`
-- Сценарии: `empty | populated | authenticated | error`
-- Персист: `localStorage` под ключом `app.mock.db.v1`
+- Сценарии: закрытый список `SCENARIOS` (`populated`, `empty`, `error-load` и другие); вход — опция `{ signedIn }`
+- Персист: `localStorage` под ключом `app.mock.db.v4`
 - Dev-UI переключатель в углу
 
 ## Generates

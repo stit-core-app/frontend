@@ -9,7 +9,7 @@ import {
 } from '@/shared/lib/testing'
 import { projectQueryOptions, projectsQueryOptions } from './queries'
 
-setupMockApi('authenticated')
+setupMockApi('populated')
 
 const load = (slug: string) => createTestQueryClient().fetchQuery(projectQueryOptions(slug))
 const idOf = (org: string) => db.project.findFirst({ where: { org: { equals: org } } })?.id
@@ -42,8 +42,6 @@ describe('projectQueryOptions', () => {
       mapsTotal: 4,
       links: [{ ...guide, org: 'stit-core' }],
       maps: [
-        { ...newMap, slug: 'dozvon-v-kliniku', name: 'Дозвон в клинику' },
-        { ...newMap, slug: 'zabor-biomateriala', name: 'Забор биоматериала', status: 'stable' },
         {
           ...newMap,
           slug: 'zapis-k-vrachu',
@@ -52,6 +50,8 @@ describe('projectQueryOptions', () => {
           pending: 2,
           lastChange: { at: '2026-11-30 18:40', by: 'агент' },
         },
+        { ...newMap, slug: 'dozvon-v-kliniku', name: 'Дозвон в клинику' },
+        { ...newMap, slug: 'zabor-biomateriala', name: 'Забор биоматериала', status: 'stable' },
       ],
     })
     await expect(load('stit-core')).resolves.toMatchObject({ links: [], maps: [guide] })

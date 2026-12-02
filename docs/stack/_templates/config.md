@@ -26,7 +26,7 @@ Zod в `src/shared/config/index.ts`. Адрес API ключом не задаё
 |---|---|---|---|
 | `VITE_API_MODE` | `mock` / `real` | `mock` | dev-режим API |
 | `VITE_API_TARGET` | URL | `http://localhost:8080` | таргет proxy для `real` |
-| `VITE_MOCK_SCENARIO` | `empty` / `populated` / `authenticated` / `error` | `populated` | стартовый mock-сценарий |
+| `VITE_MOCK_SCENARIO` | имя из `SCENARIOS` (`populated`, `empty`, `error-load` и другие) | `populated` | стартовый mock-сценарий |
 | `VITE_MOCK_DEVTOOLS` | `0` / `1` | `0` | dev-UI переключателя сценариев |
 
 ## Секреты

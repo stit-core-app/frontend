@@ -14,7 +14,7 @@ import {
   setupMockApi,
 } from '@/shared/lib/testing'
 
-setupMockApi('authenticated')
+setupMockApi('populated')
 setupSmallMap()
 
 const MAP = '/projects/klinika/maps/zapis-k-vrachu'

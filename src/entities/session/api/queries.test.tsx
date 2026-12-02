@@ -27,7 +27,7 @@ const pick = ({
   createdAt,
 })
 
-setupMockApi('authenticated')
+setupMockApi('populated')
 
 describe('sessionQueryOptions', () => {
   it('вошедший — учётная запись из users/me: id, почта и имя', async () => {
@@ -39,7 +39,7 @@ describe('sessionQueryOptions', () => {
   it('доступ истёк, вход жив — кабинет обновляет вход сам, человек остаётся вошедшим', async () => {
     // Доступ в cookie больше не входит, а обновление в другой cookie — входит.
     const [session] = db.session.getAll()
-    invariant(session, 'вход сценария authenticated')
+    invariant(session, 'вход сценария populated')
     db.session.deleteMany({ where: {} })
     db.session.create({ ...pick(session), access: 'drugoj' })
 
@@ -49,7 +49,7 @@ describe('sessionQueryOptions', () => {
   })
 
   it('401 и после обновления — это «не вошёл»: null, а не ошибка', async () => {
-    setScenario('populated')
+    setScenario('populated', { signedIn: false })
 
     await expect(createTestQueryClient().fetchQuery(sessionQueryOptions)).resolves.toBeNull()
   })

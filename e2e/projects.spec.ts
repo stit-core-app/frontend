@@ -6,7 +6,7 @@ for (const [path, heading] of [
   ['/projects/klinika', 'Карты проекта «Клиника»'],
 ] as const) {
   test(`доступность ${path} — axe с контрастом`, async ({ page, api }) => {
-    await api.scenario('authenticated')
+    await api.scenario('populated')
     await page.goto(path)
     await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible()
     await expectAccessible(page, path)
@@ -14,7 +14,7 @@ for (const [path, heading] of [
 }
 
 test('проекты: строка заказчика открывает его карты', async ({ page, api }) => {
-  await api.scenario('authenticated')
+  await api.scenario('populated')
   await page.goto('/')
   await page.getByRole('link', { name: 'Клиника klinika' }).click()
   await expect(page).toHaveURL('/projects/klinika')
@@ -24,7 +24,7 @@ test('проекты: строка заказчика открывает его 
 })
 
 test('карты проекта: поиск по названию, карточка открывает карту', async ({ page, api }) => {
-  await api.scenario('authenticated')
+  await api.scenario('populated')
   await page.goto('/projects/klinika')
   await page.getByRole('searchbox', { name: 'Найти карту' }).fill('запись')
   await expect(page.getByRole('article')).toHaveCount(1)

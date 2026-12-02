@@ -2,7 +2,7 @@ import { invariant } from '@/shared/lib'
 import { setupMockApi } from '@/shared/lib/testing'
 import { router } from './index'
 
-setupMockApi('authenticated')
+setupMockApi('populated')
 
 const MAP = '/projects/klinika/maps/zapis-k-vrachu'
 

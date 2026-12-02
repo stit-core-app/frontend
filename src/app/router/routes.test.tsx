@@ -10,7 +10,7 @@ import {
   setupMockApi,
 } from '@/shared/lib/testing'
 
-setupMockApi('authenticated')
+setupMockApi('populated')
 setupSmallMap()
 
 const MAP = '/projects/klinika/maps/zapis-k-vrachu'
@@ -70,7 +70,7 @@ describe('охрана маршрутов', () => {
   it.each(['/projects/klinika', MAP])(
     'гость на %s уходит на /login, без захода на другие экраны',
     async (path) => {
-      setScenario('populated')
+      setScenario('populated', { signedIn: false })
 
       const { router } = renderApp(path)
       const visited: string[] = []
@@ -92,7 +92,7 @@ describe('охрана маршрутов', () => {
   })
 
   it('гость видит форму входа на /login', async () => {
-    setScenario('populated')
+    setScenario('populated', { signedIn: false })
 
     const { router } = renderApp('/login')
 
@@ -105,7 +105,7 @@ describe('охрана маршрутов', () => {
     [`${MAP}/files?tab=a`, 'Файлы карты «Запись к врачу»'],
     ['/net-takogo-adresa', 'Страница не найдена'],
   ])('гость на %s входит и попадает туда, куда шёл', async (path, heading) => {
-    setScenario('populated')
+    setScenario('populated', { signedIn: false })
 
     const { router } = renderApp(path)
     expect(await screen.findByRole('heading', { level: 1, name: 'Вход' })).toBeInTheDocument()
@@ -118,7 +118,7 @@ describe('охрана маршрутов', () => {
   })
 
   it('со стартового экрана адреса возврата нет: после входа — он же', async () => {
-    setScenario('populated')
+    setScenario('populated', { signedIn: false })
 
     const { router } = renderApp('/')
     await screen.findByRole('heading', { level: 1, name: 'Вход' })
@@ -134,7 +134,7 @@ describe('охрана маршрутов', () => {
   it.each(['//evil.example', '/\\evil.example', 'https://evil.example', 'learning'])(
     'адрес возврата %s — не адрес кабинета: после входа — стартовый экран',
     async (target) => {
-      setScenario('populated')
+      setScenario('populated', { signedIn: false })
 
       const { router } = renderApp(`/login?redirect=${encodeURIComponent(target)}`)
       await signIn()
@@ -393,9 +393,9 @@ describe('экраны кабинета', () => {
       screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
     ).toEqual([
       'Как работать со stit-core',
+      'Запись к врачу',
       'Дозвон в клинику',
       'Забор биоматериала',
-      'Запись к врачу',
     ])
     expect(
       card('Дозвон в клинику').getByRole('link', { name: 'Дозвон в клинику' }),
@@ -600,7 +600,7 @@ describe('экраны кабинета', () => {
     const { container, router } = renderApp('/learning')
     await screen.findByRole('heading', { level: 1, name: 'База знаний' })
 
-    setScenario('populated')
+    setScenario('populated', { signedIn: false })
     await act(() => router.navigate({ to: '/projects/$project', params: { project: 'klinika' } }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Сеанс закончился')
     await expectNoA11yViolations(container)

@@ -40,8 +40,6 @@ const PROJECTS = [
     name: 'Клиника',
     origin: 'connected',
     maps: [
-      { map: 'dozvon-v-kliniku', name: 'Дозвон в клинику', status: 'draft' },
-      { map: 'zabor-biomateriala', name: 'Забор биоматериала', status: 'stable' },
       {
         map: 'zapis-k-vrachu',
         name: 'Запись к врачу',
@@ -51,6 +49,8 @@ const PROJECTS = [
         lastChangeAt: '2026-11-30 18:40',
         lastChangeBy: 'агент',
       },
+      { map: 'dozvon-v-kliniku', name: 'Дозвон в клинику', status: 'draft' },
+      { map: 'zabor-biomateriala', name: 'Забор биоматериала', status: 'stable' },
     ],
   },
   {

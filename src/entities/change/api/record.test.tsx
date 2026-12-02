@@ -11,7 +11,7 @@ import {
 import { useSaveStatus } from '../model/save-status'
 import { recordChange, useRecordChange } from './record'
 
-setupMockApi('authenticated')
+setupMockApi('populated')
 
 // Документ правки в тесте — список слов с версией и отметкой загрузки; правка добавляет слово. Элемент правки —
 // первое слово: правку можно повторить на свежем документе, пока первое слово то же.

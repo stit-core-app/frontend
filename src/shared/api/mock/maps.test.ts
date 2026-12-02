@@ -1,6 +1,6 @@
 import { db, setScenario, setupMockApi } from '@/shared/lib/testing'
 
-setupMockApi('authenticated')
+setupMockApi('populated')
 
 const idOf = (org: string) => db.project.findFirst({ where: { org: { equals: org } } })?.id ?? ''
 const getMap = (org: string, map: string) =>
@@ -56,7 +56,7 @@ describe('карта проекта', () => {
     db.session.deleteMany({ where: {} })
     expect((await getMap('klinika', 'zapis-k-vrachu')).status).toBe(401)
 
-    setScenario('populated')
+    setScenario('populated', { signedIn: false })
     expect((await getMap('klinika', 'zapis-k-vrachu')).status).toBe(401)
   })
 })

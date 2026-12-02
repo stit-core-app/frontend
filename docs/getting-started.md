@@ -91,8 +91,8 @@ pnpm dev              # mock-режим по умолчанию (VITE_API_MODE=m
 
 С `VITE_MOCK_DEVTOOLS=1` в `.env.local` (шаблон — `.env.local.example`) в левом
 нижнем углу появляется мини-панель переключателя mock-сценариев
-(`empty | populated | authenticated | error`). Состояние mock-данных сохраняется
-в `localStorage` (`app.mock.db.v1`), кнопка **reset** чистит.
+(`SCENARIOS` в `shared/api/mock/scenarios`: `populated`, `empty`, `error-load` и другие). Состояние
+mock-данных сохраняется в `localStorage` (`app.mock.db.v4`), кнопка **reset** чистит.
 
 Когда появится бэк:
 

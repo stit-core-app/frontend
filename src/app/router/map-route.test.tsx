@@ -11,7 +11,7 @@ import {
   setupMockApi,
 } from '@/shared/lib/testing'
 
-setupMockApi('authenticated')
+setupMockApi('populated')
 
 const CLINIC = '/projects/klinika/maps/zapis-k-vrachu'
 const API = '/api/projects/:id/maps/:map'
@@ -54,7 +54,7 @@ describe('страница карты', () => {
   setupSmallMap()
 
   it('гость уходит на вход', async () => {
-    setScenario('populated')
+    setScenario('populated', { signedIn: false })
 
     const { router } = renderApp(CLINIC)
 

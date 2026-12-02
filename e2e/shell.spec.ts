@@ -7,7 +7,7 @@ test('оболочка: выбор карты, возврат к последн�
   page,
   api,
 }) => {
-  await api.scenario('authenticated')
+  await api.scenario('populated')
   await page.goto(MAP)
   const other = '/projects/klinika/maps/zabor-biomateriala'
 
@@ -37,7 +37,7 @@ test('раскладка: рамка во всё окно без прокрут�
   api,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
-  await api.scenario('authenticated')
+  await api.scenario('populated')
   await page.goto(`${MAP}/elements/point-3`)
   const panel = page.getByRole('complementary', { name: 'Элемент карты' })
   await expect(panel.getByRole('heading', { name: 'Дозвон в клинику' })).toBeVisible()
@@ -95,7 +95,7 @@ test.describe('светлая тема в системе', () => {
   test.use({ colorScheme: 'light' })
 
   test('тема одна — тёмная: переключателя нет, кабинет остаётся тёмным', async ({ page, api }) => {
-    await api.scenario('authenticated')
+    await api.scenario('populated')
     await page.goto('/')
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 
@@ -112,7 +112,7 @@ test('шрифт — Noto Sans дизайн-системы, прямой и ку
   page,
   api,
 }) => {
-  await api.scenario('authenticated')
+  await api.scenario('populated')
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 
@@ -132,7 +132,7 @@ test('доступность раскрытого: меню, список кар
   page,
   api,
 }) => {
-  await api.scenario('authenticated')
+  await api.scenario('populated')
   await page.goto(MAP)
 
   await page.getByRole('button', { name: 'Развернуть панель разделов' }).click()
@@ -153,7 +153,7 @@ test('нет такого адреса — «не найдено» внутри 
   page,
   api,
 }) => {
-  await api.scenario('authenticated')
+  await api.scenario('populated')
   await page.goto('/net-takogo-adresa')
   await expect(page.getByRole('heading', { level: 1, name: 'Страница не найдена' })).toBeVisible()
   await expectAccessible(page, '/net-takogo-adresa')
@@ -163,7 +163,7 @@ test('смена экрана: фокус — на заголовке новог
   page,
   api,
 }) => {
-  await api.scenario('authenticated')
+  await api.scenario('populated')
   await page.goto(MAP)
   const title = page.getByRole('heading', { level: 1, name: 'Карта «Запись к врачу»' })
   await expect(title).toBeAttached()
@@ -184,7 +184,7 @@ test('подсказки полоски — справа от пункта че�
   page,
   api,
 }) => {
-  await api.scenario('authenticated')
+  await api.scenario('populated')
   await page.goto(MAP)
   const sections = page.getByRole('navigation', { name: 'Разделы' })
   const tip = page.getByRole('tooltip')

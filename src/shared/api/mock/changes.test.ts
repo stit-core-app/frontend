@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { db, setupMockApi } from '@/shared/lib/testing'
 
-setupMockApi('authenticated')
+setupMockApi('populated')
 
 const LOAD = '2026-11-29T10:00:00Z'
 const idOf = (org: string) => db.project.findFirst({ where: { org: { equals: org } } })?.id ?? ''

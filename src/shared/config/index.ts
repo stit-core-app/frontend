@@ -22,7 +22,6 @@ const RuntimeConfigSchema = z.object({
       'offline',
       'error-action',
       'authenticated',
-      'error',
     ])
     .default('populated'),
   MOCK_DEVTOOLS: z.boolean().default(false),

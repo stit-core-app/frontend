@@ -1,7 +1,7 @@
 import { db, setScenario, setupMockApi } from '@/shared/lib/testing'
 import { SCENARIOS } from './scenarios'
 
-setupMockApi('authenticated')
+setupMockApi('populated')
 
 function call(method: string, path: string, body?: unknown) {
   return fetch(`/api${path}`, {
@@ -19,7 +19,7 @@ const access = () => db.session.getAll().map((session) => session.access)
 
 describe('вход и сессия', () => {
   it('гость: учётной записи и проектов не видно — 401 в форме ответа бэкенда', async () => {
-    setScenario('populated')
+    setScenario('populated', { signedIn: false })
 
     const me = await call('GET', '/users/me')
     expect(me.status).toBe(401)
@@ -28,7 +28,7 @@ describe('вход и сессия', () => {
   })
 
   it('неверная пара — 401, верная — учётная запись в data и пара cookie для следующих запросов', async () => {
-    setScenario('populated')
+    setScenario('populated', { signedIn: false })
 
     const denied = await call('POST', '/auth/login', { email: 'me@example.com', password: 'nope' })
     expect(denied.status).toBe(401)
@@ -53,7 +53,7 @@ describe('вход и сессия', () => {
   })
 
   it('почта, которой нет, и пустая почта с верным паролем — 401', async () => {
-    setScenario('populated')
+    setScenario('populated', { signedIn: false })
     const signIn = (email: string) =>
       call('POST', '/auth/login', { email, password: 'password123' })
 
@@ -139,7 +139,11 @@ describe('проекты', () => {
   })
 
   it('GET /projects/:id/maps — карты проекта по порядку, доступ, версия и правки', async () => {
-    db.map.update({ where: { map: { equals: 'zapis-k-vrachu' } }, data: { position: -1 } })
+    // Порядок — по месту карты, а не по заведению: «Забор» встаёт первым из своих.
+    db.map.update({
+      where: { projectId: { equals: idOf('klinika') }, map: { equals: 'zabor-biomateriala' } },
+      data: { position: -1 },
+    })
 
     const clinic: unknown = await (await call('GET', `/projects/${idOf('klinika')}/maps`)).json()
 
@@ -155,6 +159,7 @@ describe('проекты', () => {
           link: { project: idOf('stit-core'), org: 'stit-core' },
           folder: { access: 'read-only', read_only_reason: 'встроенный проект кабинета' },
         },
+        { map: 'zabor-biomateriala', status: 'stable', default: false },
         {
           map: 'zapis-k-vrachu',
           name: 'Запись к врачу',
@@ -172,11 +177,10 @@ describe('проекты', () => {
           default: false,
         },
         { map: 'dozvon-v-kliniku', pending_count: 0, default: false },
-        { map: 'zabor-biomateriala', status: 'stable', default: false },
       ],
     })
-    expect(clinic).not.toHaveProperty(['data', 1, 'link'])
-    expect(clinic).not.toHaveProperty(['data', 2, 'last_change'])
+    expect(clinic).not.toHaveProperty(['data', 2, 'link'])
+    expect(clinic).not.toHaveProperty(['data', 3, 'last_change'])
 
     const builtin: unknown = await (await call('GET', `/projects/${idOf('stit-core')}/maps`)).json()
     expect(builtin).toMatchObject({
@@ -210,7 +214,7 @@ describe('проекты', () => {
 
     expect(await (await call('GET', `/projects/${idOf('klinika')}/maps`)).json()).toMatchObject({
       total: 3,
-      data: [{ map: 'dozvon-v-kliniku' }, { map: 'zabor-biomateriala' }, { map: 'zapis-k-vrachu' }],
+      data: [{ map: 'zapis-k-vrachu' }, { map: 'dozvon-v-kliniku' }, { map: 'zabor-biomateriala' }],
     })
   })
 
@@ -224,9 +228,9 @@ describe('проекты', () => {
     expect(await (await call('GET', `/projects/${idOf('klinika')}/maps`)).json()).toMatchObject({
       data: [
         { map: 'kak-rabotat', modality: 'как есть' },
+        { map: 'zapis-k-vrachu', modality: 'как есть' },
         { map: 'dozvon-v-kliniku', modality: 'гибрид' },
         { map: 'zabor-biomateriala', modality: 'как есть' },
-        { map: 'zapis-k-vrachu', modality: 'как есть' },
       ],
     })
   })
@@ -237,7 +241,7 @@ describe('проекты', () => {
     db.session.deleteMany({ where: {} })
     expect((await call('GET', `/projects/${idOf('klinika')}/maps`)).status).toBe(401)
 
-    setScenario('populated')
+    setScenario('populated', { signedIn: false })
     expect((await call('GET', `/projects/${idOf('klinika')}/maps`)).status).toBe(401)
   })
 })
@@ -275,31 +279,22 @@ describe('сценарии', () => {
     expect([db.user.count(), db.session.count()]).toEqual([1, 0])
     expect([db.project.count(), db.map.count()]).toEqual([2, 4])
     expect(document.cookie).not.toContain('access_token')
-
-    setScenario('populated', { signedIn: true })
-    expect(db.session.count()).toBe(1)
   })
 
-  it('без входа по умолчанию — empty и populated', () => {
-    setScenario('empty')
-    expect([db.user.count(), db.session.count()]).toEqual([1, 0])
-
-    setScenario('populated')
-    expect([db.user.count(), db.session.count()]).toEqual([1, 0])
-    expect(document.cookie).not.toContain('access_token')
+  it('без опции вошёл в каждом сценарии, и в empty, и в populated', () => {
+    for (const scenario of SCENARIOS) {
+      setScenario(scenario)
+      expect(db.session.count()).toBe(1)
+    }
   })
 
-  it('псевдонимы: authenticated — populated со входом, error — error-load', async () => {
+  it('псевдоним authenticated — тот же populated', () => {
     setScenario('authenticated')
     expect([db.session.count(), db.project.count(), db.map.count()]).toEqual([1, 2, 4])
-
-    setScenario('error')
-    expect((await call('GET', '/projects')).status).toBe(500)
-    expect((await call('GET', '/users/me')).status).toBe(200)
   })
 
   it('empty — первый запуск: учётная запись есть, проектов нет', async () => {
-    setScenario('empty', { signedIn: true })
+    setScenario('empty')
 
     expect([db.user.count(), db.project.count(), db.map.count()]).toEqual([1, 0, 0])
     expect(await json('/projects')).toMatchObject({ data: [], total: 0 })

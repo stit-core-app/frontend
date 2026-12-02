@@ -2,7 +2,7 @@
 // соседний тест зелёный.
 import { setupMockApi } from '@/shared/lib/testing'
 
-setupMockApi('authenticated')
+setupMockApi('populated')
 
 it('запрос без обработчика посреди файла роняет свой тест', () => {
   void fetch('/api/v1/stats')

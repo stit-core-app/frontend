@@ -12,7 +12,7 @@ import {
 import { useMapChange } from './change'
 import { xpmMapQueryOptions } from './queries'
 
-setupMockApi('authenticated')
+setupMockApi('populated')
 
 async function setup() {
   const client = createTestQueryClient()

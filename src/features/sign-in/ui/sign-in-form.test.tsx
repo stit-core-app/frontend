@@ -13,7 +13,7 @@ import {
 import { SignInForm } from './sign-in-form'
 
 // Сценарий populated: пользователь me@example.com / password123 есть, сессии нет.
-setupMockApi('populated')
+setupMockApi('populated', { signedIn: false })
 
 async function setup() {
   const user = userEvent.setup()
