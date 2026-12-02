@@ -1,0 +1,71 @@
+/* Выбор места нового элемента, новый знак с полем имени и сообщение у знака. Рамки и поле — интерфейс: размер на
+ * экране держат при любом масштабе карты, поэтому делятся на него. */
+
+/* кнопка во весь лист ловит указатель и клавиши, само место показывает рамка */
+.xpm-place {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: crosshair;
+}
+
+.xpm-place:focus-visible {
+  outline: none;
+}
+
+/* место — знак и подпись: под указателем — рамка наведения, выбранное стрелками — кольцо фокуса */
+.xpm-cell {
+  position: absolute;
+  z-index: 39;
+  width: calc(6 * var(--map-unit));
+  height: calc(1.5 * var(--map-unit));
+  border-radius: calc(var(--radius-sm) / var(--map-z, 1));
+  outline: calc(var(--border-width-default) / var(--map-z, 1)) solid var(--map-note);
+  outline-offset: calc(var(--space-2xs) / var(--map-z, 1));
+  pointer-events: none;
+}
+
+.xpm-cell[data-key] {
+  outline: calc(var(--border-width-focus) / var(--map-z, 1)) solid var(--color-focus-ring);
+  outline-offset: calc(var(--border-offset-focus) / var(--map-z, 1));
+}
+
+.xpm-new {
+  position: absolute;
+  z-index: 41;
+  display: flex;
+  align-items: flex-start;
+  gap: calc(var(--space-xs) / var(--map-z, 1));
+}
+
+.xpm-new svg {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+
+.xpm-new-card {
+  transform: scale(calc(1 / var(--map-z, 1)));
+  transform-origin: 0 0;
+}
+
+/* сообщение — над знаком, отметка «Не записано» — у самого знака */
+.xpm-notice {
+  position: absolute;
+  z-index: 42;
+}
+
+.xpm-notice-card {
+  position: absolute;
+  bottom: calc(var(--space-2xs) / var(--map-z, 1));
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-xs);
+  transform: scale(calc(1 / var(--map-z, 1)));
+  transform-origin: 0 100%;
+}

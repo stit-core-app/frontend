@@ -2,15 +2,30 @@ import { useQuery } from '@tanstack/react-query'
 import {
   createLazyFileRoute,
   getRouteApi,
+  Link,
   Outlet,
   useNavigate,
   useParams,
 } from '@tanstack/react-router'
 import { type ReactNode, useState } from 'react'
 import { ZodError } from 'zod'
-import { type XpmMap, xpmMapQueryOptions } from '@/entities/xpm-map'
+import type { ChangeFailed } from '@/entities/change'
+import {
+  useMapChange,
+  type XpmMap,
+  type XpmMapResponse,
+  xpmMapQueryOptions,
+} from '@/entities/xpm-map'
+import { addedNodeId, type NewNode, newNodeDraft } from '@/features/xpm-add-element'
 import { ApiError } from '@/shared/api'
-import { CHANNEL_ICONS, channelChip, MapCanvas, type MapSelection } from '@/widgets/xpm-canvas'
+import { t } from '@/shared/i18n'
+import {
+  CHANNEL_ICONS,
+  channelChip,
+  MapCanvas,
+  type MapSelection,
+  type SignNotice,
+} from '@/widgets/xpm-canvas'
 import {
   type LegendChannel,
   MapSideViews,
@@ -30,7 +45,7 @@ function CanvasLayout() {
   const { data, error, refetch } = useQuery(xpmMapQueryOptions(project, map))
 
   // Карта на экране остаётся, даже если обновить её не вышло.
-  if (data) return <OpenedMap key={`${project}/${map}`} content={data.content} />
+  if (data) return <OpenedMap key={`${project}/${map}`} data={data} />
   if (error instanceof ApiError && error.status === 404) {
     return (
       <Sheet>
@@ -88,12 +103,18 @@ function samplesOf(content: XpmMap): LegendChannel[] {
 }
 
 // Что выбрано, говорит адрес: нажатие на карте меняет его, и по нему же экран элемента открывает панель справа.
-function OpenedMap({ content }: { content: XpmMap }) {
+function OpenedMap({ data }: { data: XpmMapResponse }) {
+  const { content } = data
   const { name } = mapRoute.useLoaderData()
   const { project, map } = mapRoute.useParams()
   const { element } = useParams({ strict: false })
   const navigate = useNavigate()
   const [view, setView] = useState<SideView | null>(null)
+  const change = useMapChange(project, map)
+  // Править можно черновик в папке на запись: устойчивую и встроенную карты только читают. Пока правка не записана,
+  // новой не начинают — сначала её повторяют или отменяют.
+  const editable = data.folder.access === 'editable' && data.status === 'draft' && !change.unwritten
+  const add = async (node: NewNode) => addedNodeId(await change.record(newNodeDraft(map, node)))
 
   const select = (selection: MapSelection | null) => {
     // Вид справа уступает выбору: знак открывает свою панель, а Esc и пустое место сначала закрывают вид.
@@ -124,6 +145,8 @@ function OpenedMap({ content }: { content: XpmMap }) {
         onSelect={select}
         tools={sideViewTools(view, setView)}
         onPassport={() => setView('summary')}
+        onAdd={editable ? add : undefined}
+        notice={noticeOf(change, { project, map })}
       />
       {view === null ? (
         <Outlet />
@@ -137,6 +160,138 @@ function OpenedMap({ content }: { content: XpmMap }) {
       )}
     </>
   )
+}
+
+const ACTION =
+  'flex-none h-control px-4 rounded-control border border-strong bg-transparent text-body text-primary no-underline cursor-pointer hover:bg-control-hover active:bg-control-active inline-flex items-center'
+
+type MapChange = ReturnType<typeof useMapChange>
+
+interface Where {
+  project: string
+  map: string
+}
+
+// Причина у знака и действие к ней. final — повтор не поможет, правку только отменяют.
+interface Cause {
+  text: string
+  extra?: ReactNode
+  final?: boolean
+}
+
+// Причина словами от сервера — в середину фразы: первое предложение, со строчной буквы и без точки.
+function reasonText(detail: string): string {
+  const [first = ''] = detail.trim().split(/(?<=\.)\s/)
+  const text = first.replace(/\.$/, '')
+  return text.charAt(0).toLowerCase() + text.slice(1)
+}
+
+// Правку не записали — она лежит на карте: у знака причина, «Повторить» и «Отменить правку».
+function noticeOf(change: MapChange, where: Where): SignNotice | null {
+  const { failed } = change
+  if (!failed || !change.unwritten) return null
+  const { text, extra, final } = causeOf(failed, change, where)
+  return {
+    text,
+    pending: true,
+    actions: (
+      <>
+        {extra}
+        {!final && (
+          <button type="button" className={ACTION} onClick={() => void change.retry()}>
+            {t('karta.holst.write-retry.action')}
+          </button>
+        )}
+        <button type="button" className={ACTION} onClick={change.discard}>
+          {t('karta.holst.write-undo.action')}
+        </button>
+      </>
+    ),
+  }
+}
+
+function causeOf(failed: ChangeFailed, change: MapChange, where: Where): Cause {
+  const refresh = (then: () => void) => (
+    <button type="button" className={ACTION} onClick={then}>
+      {t('karta.holst.write-refresh.action')}
+    </button>
+  )
+  const version = (text: string) => (
+    <Link to="/projects/$project/maps/$map/version" params={where} className={ACTION}>
+      {text}
+    </Link>
+  )
+  switch (failed.reason) {
+    case 'stale':
+    case 'reloaded':
+    case 'changed':
+      return {
+        text: t('karta.holst.write-conflict.inline-message', {
+          cause: failed.reason === 'reloaded' ? 'files' : 'other',
+        }),
+        extra: refresh(() => void change.refresh()),
+      }
+    case 'reference':
+    case 'missing': {
+      // Того, к чему правка относится, на карте сервера уже нет: правку некуда записать — обновить значит снять её.
+      const removed = failed.reason === 'missing' && ['edit', 'move'].includes(failed.action)
+      return {
+        text: removed
+          ? t('karta.holst.write-removed.inline-message')
+          : t('karta.holst.write-reference-gone.inline-message'),
+        extra: refresh(() => {
+          change.discard()
+          void change.refresh()
+        }),
+      }
+    }
+    case 'rejected':
+      return failed.detail === undefined
+        ? { text: t('karta.holst.error-action.inline-message') }
+        : {
+            text: t('karta.holst.write-rejected.inline-message', {
+              reason: reasonText(failed.detail),
+            }),
+          }
+    case 'check-failed':
+      return { text: t('karta.holst.write-check-failed.inline-message') }
+    case 'locked':
+      return {
+        text: t('karta.holst.locked.inline-message'),
+        extra: (
+          <Link to="/projects/$project/maps/$map/changes" params={where} className={ACTION}>
+            {t('karta.holst.locked-open.link')}
+          </Link>
+        ),
+      }
+    case 'stable':
+      return {
+        text: t('karta.holst.read-only-stable.inline-message'),
+        extra: version(t('karta.holst.read-only-version.link')),
+      }
+    case 'read-only':
+      return { text: t('karta.holst.read-only-builtin.inline-message') }
+    case 'files':
+    case 'files-invalid':
+      return {
+        text: t('karta.holst.files-changed.inline-message'),
+        extra: version(t('karta.holst.files-changed-version.link')),
+        final: failed.reason === 'files-invalid',
+      }
+    case 'map-missing':
+      return {
+        text: t('karta.holst.error-load.inline-message', {
+          reason: reasonText(failed.detail ?? t('karta.holst.not-found.title')),
+        }),
+        extra: (
+          <Link to="/projects/$project" params={{ project: where.project }} className={ACTION}>
+            {t('karta.holst.error-to-maps.link')}
+          </Link>
+        ),
+      }
+    default:
+      return { text: t('karta.holst.error-action.inline-message') }
+  }
 }
 
 // Элемент в адресе — «вид-id», вид — как в адресе сущности карты: у дорожки и узла id бывает одинаковым. У линии id —

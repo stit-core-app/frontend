@@ -490,27 +490,27 @@ src/entities/change/api/record.ts
 -       if (before !== undefined && !again) client.setQueryData<Data>(queryKey, apply(before, draft))
 +       if (before !== undefined && (!again || again)) client.setQueryData<Data>(queryKey, apply(before, draft))
 
-## CH05 change — отказ сервера оставляет правку на карте до нового ответа: неверная правка видна как записанная
+## CH05 change — после отказа карта под правкой прежняя: устойчивость карты и правка агента не видны
 @ unit
 src/entities/change/api/record.ts
--       if (context?.before !== undefined) client.setQueryData<Data>(queryKey, context.before)
+-       if (!KEEP_VIEW.has(reason)) void refresh()
 
-## CH06 change — сбой без ответа убирает правку с карты, а отказ оставляет: введённое пропадает
+## CH06 change — сбой без ответа берёт карту с сервера: пустой ответ стирает карту под правкой
 @ unit
 src/entities/change/api/record.ts
--       if (reason === 'failed') {
-+       if (reason !== 'failed') {
+- const KEEP_VIEW: ReadonlySet<ChangeFailure> = new Set(['failed', 'reference', 'missing'])
++ const KEEP_VIEW: ReadonlySet<ChangeFailure> = new Set(['reference', 'missing'])
 
-## CH07 change — второй сбой повтора забывает карту до правки: «Отменить правку» её не убирает
+## CH07 change — второй сбой повтора забывает карту сервера под правкой: «Отменить правку» её не убирает
 @ unit
 src/entities/change/api/record.ts
--           attempt.again && last ? last : { attempt, before: context?.before },
-+           attempt.again && !last ? last : { attempt, before: context?.before },
+-       const before = attempt.again && kept.current ? kept.current.before : context?.before
++       const before = context?.before
 
-## CH08 change — «Отменить правку» не возвращает карту: незаписанная правка остаётся на ней
+## CH08 change — «Отменить правку» не возвращает карту сервера: незаписанная правка остаётся на ней
 @ unit
 src/entities/change/api/record.ts
--       if (unwritten?.before !== undefined) client.setQueryData<Data>(queryKey, unwritten.before)
+-       if (before !== undefined) client.setQueryData<Data>(queryKey, before)
 
 ## CH09 change — после записи версия в кеше прежняя: следующая правка уходит со старой и получает 409
 @ unit
@@ -729,6 +729,329 @@ src/shared/api/mock/handlers/changes.ts
 src/shared/api/mock/handlers/changes.ts
 -           ? { ref, field, op: 'удаление', before: now }
 +           ? { ref, field, op: 'изменение', before: now }
+
+## CH47 change — карта, пришедшая с сервера заново, стирает незаписанную правку
+@ unit
+src/entities/change/api/record.ts
+-         if (event.action.type === 'success' && !event.action.manual) reapply()
++         if (event.action.type === 'success' && event.action.manual) reapply()
+
+## CH48 change — карту изменили, пока правка шла: кабинет не повторяет правку сам
+@ unit
+src/entities/change/api/record.ts
+-       if (REFRESHED.has(reason) && !attempt.auto && before !== undefined) {
++       if (REFRESHED.has(reason) && attempt.auto && before !== undefined) {
+
+## CH49 change — повтор после обновления не проверяет элемент правки: правка затирает чужое изменение
+@ unit
+src/entities/change/api/record.ts
+-     if (now !== undefined && sameTarget(before, now, attempt.draft)) {
++     if (now !== undefined) {
+
+## CH50 change — повтор после обновления повторяется без конца
+@ unit
+src/entities/change/api/record.ts
+-       await send({ ...attempt, again: true, auto: true })
++       await send({ ...attempt, again: true, auto: false })
+
+## CH51 change — пока правка не записана, новая уходит поверх неё
+@ unit
+src/entities/change/api/record.ts
+-       kept.current
+-         ? Promise.resolve(null)
++       kept.current && !kept.current
++         ? Promise.resolve(null)
+
+## CH53 change — отказ сервера убирает правку с карты
+@ unit
+src/entities/change/api/record.ts
+-       const before = attempt.again && kept.current ? kept.current.before : context?.before
+-       keep({ attempt, before })
++       const before = attempt.again && kept.current ? kept.current.before : context?.before
++       keep(null)
+
+## CH54 xpm-change — новый узел до ответа встаёт на дорожку, которой нет: карта не раскладывается
+@ unit
+src/entities/xpm-map/lib/apply-change.ts
+-     if (!draft || !hasLane(map, draft.lane)) return map
++     if (!draft) return map
+
+## CH55 xpm-change — линия до ответа ведёт к узлу, которого нет
+@ unit
+src/entities/xpm-map/lib/apply-change.ts
+-     if (!link || !hasNode(map, link.from) || !hasNode(map, link.to)) return map
++     if (!link || !hasNode(map, link.from)) return map
+
+## CH56 xpm-change — изменённый элемент считается тем же: повтор затирает чужую правку
+@ unit
+src/entities/xpm-map/lib/apply-change.ts
+-   return was !== undefined && JSON.stringify(was) === JSON.stringify(elementOf(now, kind, id))
++   return was !== undefined
+
+## CH57 xpm-change — новый узел повторяется на карте без его дорожки
+@ unit
+src/entities/xpm-map/lib/apply-change.ts
+-   if (action === 'add') return hasLane(now, fields.lane)
++   if (action === 'add') return hasLane(before, fields.lane)
+
+# --- Добавление на холсте: меню «Добавить», место нового узла, поле имени, сообщение у знака
+
+## KD01 add-element — пункт, выбранный мышью, считается выбранным с клавиатуры: место сразу ведут стрелки
+@ unit
+src/features/xpm-add-element/ui/add-menu.tsx
+-                 onPick(kind, event.detail === 0)
++                 onPick(kind, event.detail !== 0)
+
+## KD02 add-element — меню остаётся открытым поверх карты, когда вид уже выбран
+@ unit
+src/features/xpm-add-element/ui/add-menu.tsx
+-                 dismiss()
+
+## KD03 add-element — правка добавления триггера уходит с адресом точки
+@ unit
+src/features/xpm-add-element/model/new-node.ts
+-   target: { ref: elementRef(map, node.type) },
++   target: { ref: elementRef(map, 'point') },
+
+## KD04 add-element — пустой номер в ответе считается номером нового узла
+@ unit
+src/features/xpm-add-element/model/new-node.ts
+- const AddedSchema = z.object({ after: z.object({ id: z.string().min(1) }) })
++ const AddedSchema = z.object({ after: z.object({ id: z.string() }) })
+
+## KD05 map-place — касание двигает место, будто у него есть наведение
+@ unit
+src/widgets/xpm-canvas/ui/map-place.tsx
+-           if (event.pointerType === 'touch') return
+
+## KD06 map-place — место, выбранное стрелками, указатель на том же месте не забирает: кольцо фокуса остаётся
+@ unit
+src/widgets/xpm-canvas/ui/map-place.tsx
+-           if (next && (byKey || next.lane !== cell?.lane || next.column !== cell.column)) {
++           if (next && (next.lane !== cell?.lane || next.column !== cell.column)) {
+
+## KD07 map-place — Enter берёт место под указателем, а не выбранное стрелками
+@ unit
+src/widgets/xpm-canvas/ui/map-place.tsx
+-           const next = event.detail === 0 ? cell : under(event)
++           const next = under(event)
+
+## KD08 map-place — Esc режима доходит до окна карты: оно снимает выбор
+@ unit
+src/widgets/xpm-canvas/ui/map-place.tsx
+-             event.stopPropagation()
+-             event.preventDefault()
+-             onCancel()
++             event.preventDefault()
++             onCancel()
+
+## KD09 map-place — стрелки с Shift двигают место, а не карту
+@ unit
+src/widgets/xpm-canvas/ui/map-place.tsx
+-           if (event.shiftKey || event.ctrlKey || event.metaKey || event.altKey || !cell) return
++           if (event.ctrlKey || event.metaKey || event.altKey || !cell) return
+
+## KD10 map-place — первое место уезжает под панель справа
+@ unit
+src/widgets/xpm-canvas/ui/map-place.tsx
+-     const first = at(sheet, view.left + (view.width - cover) / 2, view.top + view.height / 2)
++     const first = at(sheet, view.left + (view.width + cover) / 2, view.top + view.height / 2)
+
+## KD11 map-place — Enter записывает имя из одних пробелов
+@ unit
+src/widgets/xpm-canvas/ui/map-place.tsx
+-                   if (text) close(() => onSave(text, false))
++                   if (name) close(() => onSave(text, false))
+
+## KD12 map-place — имя уходит с пробелами по краям
+@ unit
+src/widgets/xpm-canvas/ui/map-place.tsx
+-                   if (text) close(() => onSave(text, false))
++                   if (text) close(() => onSave(name, false))
+
+## KD13 map-place — поле закрывается дважды: после Enter потеря фокуса пишет новый узел ещё раз
+@ unit
+src/widgets/xpm-canvas/ui/map-place.tsx
+-     if (closed.current) return
+
+## KD14 map-place — ушли в другое окно — поле пишет или убирает новый узел, а не ждёт
+@ unit
+src/widgets/xpm-canvas/ui/map-place.tsx
+-                 if (document.hasFocus()) close(() => (text ? onSave(text, true) : onDrop(true)))
++                 close(() => (text ? onSave(text, true) : onDrop(true)))
+
+## KD15 map-place — Esc в поле считается уходом из поля: фокус не возвращается на «Добавить»
+@ unit
+src/widgets/xpm-canvas/ui/map-place.tsx
+-                   close(() => onDrop(false))
++                   close(() => onDrop(true))
+
+## KD16 map-place — клавиши поля доходят до окна: «+», «−» и «0» меняют масштаб, Esc снимает выбор
+@ unit
+src/widgets/xpm-canvas/ui/map-place.tsx
+-                 event.stopPropagation()
+-                 if (event.key === 'Enter') {
++                 if (event.key === 'Enter') {
+
+## KD17 map-place — нажатие в поле окно считает нажатием по пустому месту: выбор снимается
+@ unit
+src/widgets/xpm-canvas/ui/map-place.tsx
+-       onClickCapture={(event) => event.stopPropagation()}
+
+## KD18 map-notice — сообщение встаёт у другого знака
+@ unit
+src/widgets/xpm-canvas/ui/map-notice.tsx
+-   const place = layout.nodes.find((item) => item.node.id === node)
++   const place = layout.nodes.find((item) => item.node.id !== node)
+
+## KD19 map-notice — «Не записано» у знака, правка которого с карты ушла
+@ unit
+src/widgets/xpm-canvas/ui/map-notice.tsx
+-         {notice.pending && <Badge>{t('karta.karta-processa.pending-mark.badge')}</Badge>}
++         {!notice.pending && <Badge>{t('karta.karta-processa.pending-mark.badge')}</Badge>}
+
+## KD20 map-adding — выбранная точка не ведёт новый узел к себе: всегда выбор места
+@ unit
+src/widgets/xpm-canvas/ui/map-adding.tsx
+-       selected?.kind === 'node' ? map.nodes.find(({ id }) => id === selected.id) : undefined
++       selected?.kind === 'lane' ? map.nodes.find(({ id }) => id === selected.id) : undefined
+
+## KD21 map-adding — после записи выбирается точка, а триггер и событие — нет
+@ unit
+src/widgets/xpm-canvas/ui/map-adding.tsx
+-     const after = { focus: !blur, select: kind !== 'point' }
++     const after = { focus: !blur, select: kind === 'point' }
+
+## KD22 map-adding — запись уходом из поля уводит фокус на новый знак
+@ unit
+src/widgets/xpm-canvas/ui/map-adding.tsx
+-     const after = { focus: !blur, select: kind !== 'point' }
++     const after = { focus: true, select: kind !== 'point' }
+
+## KD29 map-adding — триггер, записанный уходом из поля, не выбран: справа нет его панели
+@ unit
+src/widgets/xpm-canvas/ui/map-adding.tsx
+-     const follow = after.focus || after.select
++     const follow = after.focus
+
+## KD23 map-adding — отмена не возвращает фокус на «Добавить»
+@ unit
+src/widgets/xpm-canvas/ui/map-adding.tsx
+-     document.getElementById(addId)?.focus()
+
+## KD24 map-adding — ушли из пустого поля — фокус уходит на «Добавить», а не остаётся, где нажали
+@ unit
+src/widgets/xpm-canvas/ui/map-adding.tsx
+-             onDrop={(blur) => (blur ? setAdding(null) : cancel())}
++             onDrop={() => cancel()}
+
+## KD25 map-adding — at нового узла — не по столбцу места
+@ unit
+src/widgets/xpm-canvas/ui/map-adding.tsx
+-     const at = atFor(map, { id, type: kind, lane: cell.lane, name }, cell.column)
++     const at = atFor(map, { id, type: kind, lane: cell.lane, name }, cell.column + 1)
+
+## KD26 canvas-page — устойчивую карту можно править: «Добавить» на ней есть
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-   const editable = data.folder.access === 'editable' && data.status === 'draft' && !change.unwritten
++   const editable = data.folder.access === 'editable' && !change.unwritten
+
+## KD27 canvas-page — правку, которую не записали, у знака не объясняют
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-   if (!failed || !change.unwritten) return null
++   if (!failed || change.unwritten) return null
+
+## KD28 canvas-page — «Отменить правку» повторяет запись вместо отмены
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-         <button type="button" className={ACTION} onClick={change.discard}>
++         <button type="button" className={ACTION} onClick={() => void change.retry()}>
+
+## KD30 canvas-page — пока правка не записана, «Добавить» начинает новую
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-   const editable = data.folder.access === 'editable' && data.status === 'draft' && !change.unwritten
++   const editable = data.folder.access === 'editable' && data.status === 'draft'
+
+## KD31 canvas-page — перезагрузку из файлов у знака называют чужой правкой
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-           cause: failed.reason === 'reloaded' ? 'files' : 'other',
++           cause: 'other',
+
+## KD32 canvas-page — у файлов не по схемам слоя предлагают повтор, который не поможет
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-         final: failed.reason === 'files-invalid',
++         final: false,
+
+## KD33 canvas-page — причину сервера вставляют в фразу как есть: с прописной и с точкой
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-               reason: reasonText(failed.detail),
++               reason: failed.detail,
+
+## KD34 canvas-page — у нового узла без ссылки пишут, что его знак удалили
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-       const removed = failed.reason === 'missing' && ['edit', 'move'].includes(failed.action)
++       const removed = failed.reason === 'missing' && ['add', 'move'].includes(failed.action)
+
+## KD35 canvas-page — «Обновить карту» после пропавшей ссылки оставляет правку, которую некуда записать
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-           change.discard()
+-           void change.refresh()
++           void change.refresh()
+
+## KG01 place — узел второго ряда занимает столбец в первом ряду своей дорожки
+@ unit
+src/widgets/xpm-canvas/lib/place.ts
+-     if (!firstRow(model, node)) continue
+
+## KG02 place — правее последнего столбца места нет: новый узел не встаёт в конец процесса
+@ unit
+src/widgets/xpm-canvas/lib/place.ts
+-     Array.from({ length: count + 1 }, (_, column) => column)
++     Array.from({ length: count }, (_, column) => column)
+
+## KG03 place — ниже последней дорожки — первая дорожка
+@ unit
+src/widgets/xpm-canvas/lib/place.ts
+-   const lane = layout.lanes.find(({ bottom }) => y < bottom) ?? layout.lanes.at(-1)
++   const lane = layout.lanes.find(({ bottom }) => y < bottom) ?? layout.lanes[0]
+
+## KG04 place — стрелка вправо остаётся на месте
+@ unit
+src/widgets/xpm-canvas/lib/place.ts
+-   if (key === 'ArrowRight') return own.find((cell) => cell.column > from.column) ?? null
++   if (key === 'ArrowRight') return own.find((cell) => cell.column >= from.column) ?? null
+
+## KG05 place — стрелка влево прыгает к первому свободному столбцу дорожки
+@ unit
+src/widgets/xpm-canvas/lib/place.ts
+-   if (key === 'ArrowLeft') return own.findLast((cell) => cell.column < from.column) ?? null
++   if (key === 'ArrowLeft') return own.find((cell) => cell.column < from.column) ?? null
+
+## KG06 place — правее выбранного места нет — новый узел встаёт в первый свободный столбец, а не в последний
+@ unit
+src/widgets/xpm-canvas/lib/place.ts
+-   return own.find((cell) => cell.column > column) ?? own.at(-1) ?? null
++   return own.find((cell) => cell.column > column) ?? own[0] ?? null
+
+## KG07 place — at с пропуском столбцов: узел встаёт в столбец места, но сдвигает соседей
+@ unit
+src/widgets/xpm-canvas/lib/place.ts
+-     if (landed === column && new Set(after.values()).size === Math.max(width, column + 1)) return at
++     if (landed === column) return at
+
+## KG08 place — место пустой дорожки — у её верхнего края, а не посередине
+@ unit
+src/widgets/xpm-canvas/lib/place.ts
+-         y: lines.get(lane.id) ?? (lane.top + lane.bottom) / 2,
++         y: lines.get(lane.id) ?? lane.top,
 
 # --- Гейт на гейт: скрипты и конфиги гейта — их держит check:gate
 
@@ -2343,8 +2666,8 @@ src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
 ## K84 route — карта пропадает с экрана, если обновить её не вышло
 @ unit
 src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
--   if (data) return <OpenedMap key={`${project}/${map}`} content={data.content} />
-+   if (data && !error) return <OpenedMap key={`${project}/${map}`} content={data.content} />
+-   if (data) return <OpenedMap key={`${project}/${map}`} data={data} />
++   if (data && !error) return <OpenedMap key={`${project}/${map}`} data={data} />
 
 ## K85 mock — карта отдаётся без входа: завершённый вход пускает, как действующий
 @ unit
@@ -2369,8 +2692,8 @@ src/widgets/xpm-canvas/lib/view.ts
 ## K88 route — другая карта открывается в масштабе и на месте прежней
 @ unit
 src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
--   if (data) return <OpenedMap key={`${project}/${map}`} content={data.content} />
-+   if (data) return <OpenedMap content={data.content} />
+-   if (data) return <OpenedMap key={`${project}/${map}`} data={data} />
++   if (data) return <OpenedMap data={data} />
 
 ## K89 route — сеанс кончился, а экран карты зовёт повторить: войти с него нельзя
 @ unit

@@ -13,7 +13,8 @@ import { recordChange, useRecordChange } from './record'
 
 setupMockApi('authenticated')
 
-// Документ правки в тесте — список слов с версией и отметкой загрузки; правка добавляет слово.
+// Документ правки в тесте — список слов с версией и отметкой загрузки; правка добавляет слово. Элемент правки —
+// первое слово: правку можно повторить на свежем документе, пока первое слово то же.
 interface Doc {
   version: number
   load: string | null
@@ -22,6 +23,7 @@ interface Doc {
 
 const LOAD = '2026-11-29T10:00:00Z'
 const START: Doc = { version: 1, load: LOAD, words: ['раз', 'два'] }
+const WITH = ['раз', 'два', 'три']
 
 const KEY = ['doc', 1] as const
 const DRAFT = { action: 'add', target: { ref: 'doc:word:1' }, value: 'три' } as const
@@ -33,21 +35,27 @@ interface Sent {
   action: string
 }
 
+const refusal = (status: number, code: string, detail = 'Причина.') =>
+  HttpResponse.json({ status, code, detail }, { status })
+
 function setup(respond: (sent: Sent, count: number) => Response | Promise<Response>) {
   const sent: Sent[] = []
-  let served: Doc = START
-  // Сервер, который документ не отдаёт: после отказа карту с сервера не получить.
-  const reach = { down: false }
+  // Что отдаёт сервер: документ и доступен ли он.
+  const served = { doc: START, down: false }
   server.use(
     http.get('/api/docs/1', () =>
-      reach.down ? HttpResponse.json(null, { status: 503 }) : HttpResponse.json(served),
+      served.down ? HttpResponse.json(null, { status: 503 }) : HttpResponse.json(served.doc),
     ),
     http.post('/api/docs/1/changes', async ({ request }) => {
       const body = (await request.json()) as Sent
       sent.push(body)
       const response = await respond(body, sent.length)
       if (response.ok) {
-        served = { ...served, version: body.expected_version + 1, words: [...served.words, 'три'] }
+        served.doc = {
+          ...served.doc,
+          version: body.expected_version + 1,
+          words: [...served.doc.words, 'три'],
+        }
       }
       return response
     }),
@@ -73,10 +81,11 @@ function setup(respond: (sent: Sent, count: number) => Response | Promise<Respon
         seenOf: (doc) => ({ version: doc.version, load: doc.load }),
         withVersion: (doc, version) => ({ ...doc, version }),
         apply: (doc, draft) => ({ ...doc, words: [...doc.words, String(draft.value)] }),
+        sameTarget: (before, now) => before.words[0] === now.words[0],
       }),
     { wrapper },
   )
-  return { sent, client, result, reach, doc: () => client.getQueryData<Doc>(KEY) }
+  return { sent, client, result, served, doc: () => client.getQueryData<Doc>(KEY) }
 }
 
 const written = (sent: Sent) =>
@@ -107,9 +116,7 @@ describe('запись правки', () => {
     expect(sent[0]?.request_id).toMatch(/^[\da-f-]{36}$/)
     expect(outcome).toEqual({ n: 2, version: 2, state: null, items: [] })
     expect(status()).toMatchObject({ kind: 'written' })
-    await waitFor(() =>
-      expect(doc()).toEqual({ ...START, version: 2, words: ['раз', 'два', 'три'] }),
-    )
+    await waitFor(() => expect(doc()).toEqual({ ...START, version: 2, words: WITH }))
   })
 
   it('правка на месте сразу, до ответа; пока ответа нет — «записывается»', async () => {
@@ -121,7 +128,7 @@ describe('запись правки', () => {
       pending = result.current.record(DRAFT)
     })
 
-    await waitFor(() => expect(doc()?.words).toEqual(['раз', 'два', 'три']))
+    await waitFor(() => expect(doc()?.words).toEqual(WITH))
     expect(status()).toEqual({ kind: 'saving' })
     await act(async () => {
       answer(HttpResponse.json({ data: { n: 2, version: 2, state: null, items: [] } }))
@@ -141,41 +148,83 @@ describe('запись правки', () => {
   })
 })
 
-describe('правка не записана', () => {
+describe('правка не записана — она остаётся на карте', () => {
   it.each([
-    ['карту изменили', 409, 'EXCHANGE_STALE_VERSION', 'stale'],
     ['место держит правка агента', 409, 'EXCHANGE_ELEMENT_LOCKED', 'locked'],
     ['файлы изменили мимо кабинета', 409, 'EXCHANGE_MAP_FILES_CHANGED', 'files'],
     ['правка рвёт ссылку', 422, 'EXCHANGE_REFERENCE_BROKEN', 'reference'],
-  ])(
-    '%s — правка уходит с карты сразу, не ждёт карты с сервера',
-    async (_, code, reason, failure) => {
-      const { result, doc, reach } = setup(() =>
-        HttpResponse.json({ status: code, code: reason, detail: 'Причина.' }, { status: code }),
-      )
-      reach.down = true
+    ['правка не по виду', 422, 'EXCHANGE_CHANGE_INVALID', 'rejected'],
+  ])('%s — правка на карте, причина словами — у правки', async (_, code, reason, failure) => {
+    const { result, doc } = setup(() => refusal(code, reason))
 
-      let outcome: unknown = 'нет'
-      await act(async () => {
-        outcome = await result.current.record(DRAFT)
-      })
+    let outcome: unknown = 'нет'
+    await act(async () => {
+      outcome = await result.current.record(DRAFT)
+    })
 
-      expect(outcome).toBeNull()
-      expect(result.current.failed).toEqual({
-        reason: failure,
-        detail: 'Причина.',
-        ref: 'doc:word:1',
-      })
-      expect(result.current.unwritten).toBe(false)
-      expect(status()).toEqual({ kind: 'failed', failure })
-      expect(doc()).toEqual(START)
-    },
-  )
+    expect(outcome).toBeNull()
+    expect(result.current.failed).toEqual({
+      reason: failure,
+      detail: 'Причина.',
+      action: 'add',
+      ref: 'doc:word:1',
+    })
+    expect(result.current.unwritten).toBe(true)
+    expect(status()).toEqual({ kind: 'failed', failure })
+    expect(doc()?.words).toEqual(WITH)
+  })
+
+  it('после отказа карта под правкой — та, что у сервера сейчас; сбой без ответа её не берёт', async () => {
+    const refused = setup(() => refusal(409, 'EXCHANGE_ELEMENT_LOCKED'))
+    refused.served.doc = { ...START, version: 4 }
+
+    await act(async () => {
+      await refused.result.current.record(DRAFT)
+    })
+
+    await waitFor(() => expect(refused.doc()).toEqual({ ...START, version: 4, words: WITH }))
+
+    const lost = setup(() => HttpResponse.error())
+    lost.served.doc = { ...START, version: 4 }
+
+    await act(async () => {
+      await lost.result.current.record(DRAFT)
+    })
+
+    expect(lost.client.isFetching({ queryKey: KEY })).toBe(0)
+    expect(lost.doc()).toEqual({ ...START, words: WITH })
+  })
+
+  it('карта пришла с сервера заново — незаписанная правка снова поверх неё', async () => {
+    const { result, doc, client, served } = setup(() => refusal(409, 'EXCHANGE_ELEMENT_LOCKED'))
+    await act(async () => {
+      await result.current.record(DRAFT)
+    })
+    served.doc = { ...START, version: 4, words: ['раз', 'два', 'четыре'] }
+
+    await act(async () => {
+      await client.refetchQueries({ queryKey: KEY })
+    })
+
+    expect(doc()).toEqual({ ...served.doc, words: ['раз', 'два', 'четыре', 'три'] })
+  })
+
+  it('пока правка не записана, новая не уходит', async () => {
+    const { sent, result } = setup(() => refusal(409, 'EXCHANGE_ELEMENT_LOCKED'))
+    await act(async () => {
+      await result.current.record(DRAFT)
+    })
+
+    await act(async () => {
+      expect(await result.current.record(DRAFT)).toBeNull()
+    })
+
+    expect(sent).toHaveLength(1)
+  })
 
   it('правка ничего не меняет — она закрывается как записанная, карта приходит заново', async () => {
-    const { result, doc } = setup(() =>
-      HttpResponse.json({ status: 422, code: 'EXCHANGE_NOTHING_CHANGED' }, { status: 422 }),
-    )
+    const { result, doc, served } = setup(() => refusal(422, 'EXCHANGE_NOTHING_CHANGED'))
+    served.doc = { ...START, version: 3 }
 
     await act(async () => {
       await result.current.record(DRAFT)
@@ -183,10 +232,10 @@ describe('правка не записана', () => {
 
     expect(result.current).toMatchObject({ failed: null, unwritten: false })
     expect(status()).toMatchObject({ kind: 'written' })
-    await waitFor(() => expect(doc()).toEqual(START))
+    await waitFor(() => expect(doc()).toEqual(served.doc))
   })
 
-  it('сбой без ответа — правка остаётся на карте; «Повторить» шлёт её с тем же ключом и записывает', async () => {
+  it('сбой без ответа — «Повторить» шлёт правку с тем же ключом и записывает', async () => {
     const { sent, result, doc } = setup((body, count) =>
       count === 1 ? HttpResponse.error() : written(body),
     )
@@ -195,10 +244,10 @@ describe('правка не записана', () => {
       await result.current.record(DRAFT)
     })
     expect(result.current).toMatchObject({
-      failed: { reason: 'failed', detail: undefined, ref: 'doc:word:1' },
+      failed: { reason: 'failed', detail: undefined },
       unwritten: true,
     })
-    expect(doc()?.words).toEqual(['раз', 'два', 'три'])
+    expect(doc()?.words).toEqual(WITH)
 
     await act(async () => {
       await result.current.retry()
@@ -208,9 +257,7 @@ describe('правка не записана', () => {
     expect(sent[1]?.request_id).toBe(sent[0]?.request_id)
     expect(result.current).toMatchObject({ failed: null, unwritten: false })
     expect(status()).toMatchObject({ kind: 'written' })
-    await waitFor(() =>
-      expect(doc()).toEqual({ ...START, version: 2, words: ['раз', 'два', 'три'] }),
-    )
+    await waitFor(() => expect(doc()).toEqual({ ...START, version: 2, words: WITH }))
   })
 
   it('повтор снова без ответа — на карте по-прежнему одна правка, «Отменить правку» убирает её', async () => {
@@ -222,13 +269,31 @@ describe('правка не записана', () => {
     await act(async () => {
       await result.current.retry()
     })
-    expect(doc()?.words).toEqual(['раз', 'два', 'три'])
+    expect(doc()?.words).toEqual(WITH)
 
     act(() => result.current.discard())
 
     expect(doc()).toEqual(START)
     expect(result.current).toMatchObject({ failed: null, unwritten: false })
     expect(status()).toEqual({ kind: 'idle' })
+  })
+
+  it('«Обновить карту» берёт документ с сервера, правка остаётся поверх него; отмена — к документу сервера', async () => {
+    const { result, doc, served } = setup(() => refusal(409, 'EXCHANGE_MAP_FILES_CHANGED'))
+    await act(async () => {
+      await result.current.record(DRAFT)
+    })
+    served.doc = { ...START, version: 4, words: ['раз', 'два', 'четыре'] }
+
+    await act(async () => {
+      await result.current.refresh()
+    })
+    expect(doc()?.words).toEqual(['раз', 'два', 'четыре', 'три'])
+    expect(result.current.unwritten).toBe(true)
+
+    act(() => result.current.discard())
+
+    expect(doc()).toEqual(served.doc)
   })
 
   it('повторять нечего — повтор ничего не шлёт', async () => {
@@ -251,6 +316,62 @@ describe('правка не записана', () => {
 
     expect(sent).toHaveLength(0)
     expect(result.current.failed?.reason).toBe('failed')
+  })
+})
+
+describe('карту изменили, пока правка шла', () => {
+  it.each([
+    ['карту изменили', 'EXCHANGE_STALE_VERSION'],
+    ['карту перезагрузили из файлов', 'EXCHANGE_MAP_VIEW_STALE'],
+    ['id нового элемента заняли', 'EXCHANGE_ID_TAKEN'],
+  ])('%s — кабинет обновляет карту и сам повторяет правку с её версией', async (_, code) => {
+    const { sent, result, doc, served } = setup((body, count) =>
+      count === 1 ? refusal(409, code) : written(body),
+    )
+    served.doc = { ...START, version: 5, load: '2026-12-02T09:00:00Z' }
+
+    await act(async () => {
+      await result.current.record(DRAFT)
+    })
+    await waitFor(() => expect(sent).toHaveLength(2))
+
+    expect(sent[1]).toMatchObject({
+      expected_version: 5,
+      seen_load: '2026-12-02T09:00:00Z',
+      request_id: sent[0]?.request_id,
+    })
+    await waitFor(() => expect(status()).toMatchObject({ kind: 'written' }))
+    expect(result.current).toMatchObject({ failed: null, unwritten: false })
+    await waitFor(() => expect(doc()).toMatchObject({ version: 6, words: WITH }))
+  })
+
+  it('повтор после обновления снова получил отказ — второй раз сам не повторяет: правка на карте, причина у неё', async () => {
+    // Третий запрос сервер записал бы: повтор без конца кончается, а не висит.
+    const { sent, result, doc } = setup((body, count) =>
+      count <= 2 ? refusal(409, 'EXCHANGE_STALE_VERSION') : written(body),
+    )
+
+    await act(async () => {
+      await result.current.record(DRAFT)
+    })
+    await waitFor(() => expect(result.current.failed?.reason).toBe('stale'))
+
+    expect(sent).toHaveLength(2)
+    expect(status()).toEqual({ kind: 'failed', failure: 'stale' })
+    expect(doc()?.words).toEqual(WITH)
+  })
+
+  it('элемент правки за это время изменили — правку не повторяет: она на свежей карте, причина у неё', async () => {
+    const { sent, result, doc, served } = setup(() => refusal(409, 'EXCHANGE_STALE_VERSION'))
+    served.doc = { ...START, version: 5, words: ['один', 'два'] }
+
+    await act(async () => {
+      await result.current.record(DRAFT)
+    })
+    await waitFor(() => expect(result.current.failed?.reason).toBe('stale'))
+
+    expect(sent).toHaveLength(1)
+    expect(doc()).toEqual({ ...served.doc, words: ['один', 'два', 'три'] })
   })
 })
 

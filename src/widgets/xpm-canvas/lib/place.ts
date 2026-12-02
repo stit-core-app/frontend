@@ -1,0 +1,104 @@
+import type { XpmMap, XpmNode } from '@/entities/xpm-map'
+import { layoutColumns } from './columns'
+import type { MapLayout } from './layout'
+import { buildModel, type Model } from './model'
+import { LEFT, STEP } from './space'
+
+// Место нового узла на листе: дорожка и столбец раскладки; x и y — середина знака, в d.
+export interface Cell {
+  lane: string
+  column: number
+  x: number
+  y: number
+}
+
+// Свободные места: столбцы, где в первом ряду дорожки нет узла, и ещё один правее последнего столбца карты.
+// Узел без ряда встаёт в первый ряд своей дорожки.
+export function freeCells(model: Model, layout: MapLayout): Cell[] {
+  const columns = layoutColumns(model)
+  const axes = new Map<number, number>()
+  const taken = new Set<string>()
+  const lines = new Map<string, number>()
+  for (const { node, x, y } of layout.nodes) {
+    const column = columns.get(node.id)
+    if (column === undefined) continue
+    axes.set(column, x)
+    if (!firstRow(model, node)) continue
+    taken.add(`${node.lane}:${column}`)
+    lines.set(node.lane, y)
+  }
+  const count = axes.size
+  const axis = (column: number) =>
+    axes.get(column) ?? (count === 0 ? LEFT + STEP / 2 : (axes.get(count - 1) ?? LEFT) + STEP)
+  return layout.lanes.flatMap((lane) =>
+    Array.from({ length: count + 1 }, (_, column) => column)
+      .filter((column) => !taken.has(`${lane.id}:${column}`))
+      .map((column) => ({
+        lane: lane.id,
+        column,
+        x: axis(column),
+        y: lines.get(lane.id) ?? (lane.top + lane.bottom) / 2,
+      })),
+  )
+}
+
+const firstRow = (model: Model, node: XpmNode) =>
+  model.rowOf.get(node.id) === model.rows.findIndex((row) => row.lane === node.lane)
+
+// Место под точкой листа: дорожка, в которую она попала (выше первой — первая, ниже последней — последняя), и
+// ближайший к ней свободный столбец.
+export function cellAt(cells: readonly Cell[], layout: MapLayout, x: number, y: number) {
+  const lane = layout.lanes.find(({ bottom }) => y < bottom) ?? layout.lanes.at(-1)
+  return nearest(
+    cells.filter((cell) => cell.lane === lane?.id),
+    x,
+  )
+}
+
+// Стрелки по местам: влево и вправо — свободные столбцы дорожки, вверх и вниз — ближайший столбец соседней.
+export function cellStep(
+  cells: readonly Cell[],
+  layout: MapLayout,
+  from: Cell,
+  key: string,
+): Cell | null {
+  const lane = layout.lanes.findIndex(({ id }) => id === from.lane)
+  const own = cells.filter((cell) => cell.lane === from.lane)
+  if (key === 'ArrowRight') return own.find((cell) => cell.column > from.column) ?? null
+  if (key === 'ArrowLeft') return own.findLast((cell) => cell.column < from.column) ?? null
+  const next = layout.lanes[lane + (key === 'ArrowDown' ? 1 : key === 'ArrowUp' ? -1 : 0)]
+  if (!next || next.id === from.lane) return null
+  return nearest(
+    cells.filter((cell) => cell.lane === next.id),
+    from.x,
+  )
+}
+
+// Новый узел рядом с выбранным: следующий свободный столбец его дорожки, а правее места нет — ближайший.
+export function cellBeside(cells: readonly Cell[], lane: string, column: number): Cell | null {
+  const own = cells.filter((cell) => cell.lane === lane)
+  return own.find((cell) => cell.column > column) ?? own.at(-1) ?? null
+}
+
+function nearest(cells: readonly Cell[], x: number): Cell | null {
+  return cells.reduce<Cell | null>(
+    (best, cell) => (best && Math.abs(best.x - x) <= Math.abs(cell.x - x) ? best : cell),
+    null,
+  )
+}
+
+// Поле `at` нового узла: самый левый столбец, с которого узел без линий встаёт в столбец места. Номер столбца
+// раскладки — не `at`: пустые столбцы между узлами раскладка убирает, поэтому `at` ищется пробой.
+export function atFor(map: XpmMap, draft: XpmNode, column: number): number {
+  const width = new Set(layoutColumns(buildModel(map)).values()).size
+  // Дальше этого столбца раскладка узел не уводит: её предел — четыре столбца на узел сверх самого правого `at`.
+  const top =
+    4 * (map.nodes.length + 1) + Math.max(column, ...map.nodes.map((node) => node.at ?? 0))
+  for (let at = column; at <= top; at += 1) {
+    const after = layoutColumns(buildModel({ ...map, nodes: [...map.nodes, { ...draft, at }] }))
+    const landed = after.get(draft.id)
+    if (landed === column && new Set(after.values()).size === Math.max(width, column + 1)) return at
+    if (landed !== undefined && landed > column) break
+  }
+  return column
+}

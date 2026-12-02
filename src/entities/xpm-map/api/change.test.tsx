@@ -1,7 +1,14 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { createTestQueryClient, db, http, server, setupMockApi } from '@/shared/lib/testing'
+import {
+  createTestQueryClient,
+  db,
+  HttpResponse,
+  http,
+  server,
+  setupMockApi,
+} from '@/shared/lib/testing'
 import { useMapChange } from './change'
 import { xpmMapQueryOptions } from './queries'
 
@@ -15,7 +22,7 @@ async function setup() {
   )
   const { result } = renderHook(() => useMapChange('klinika', 'zapis-k-vrachu'), { wrapper })
   const { queryKey } = xpmMapQueryOptions('klinika', 'zapis-k-vrachu')
-  return { result, map: () => client.getQueryData(queryKey) }
+  return { result, client, map: () => client.getQueryData(queryKey) }
 }
 
 it('новый узел на карте сразу, сервер выдаёт номер и версию, карта приходит заново с его узлом', async () => {
@@ -52,7 +59,7 @@ it('новый узел на карте сразу, сервер выдаёт н
   expect(stored?.version).toBe(8)
 })
 
-it('карта изменилась без кабинета — правка уходит с карты, карта приходит с новой версией', async () => {
+it('карту изменили без кабинета — кабинет берёт её заново и сам повторяет правку с новой версией', async () => {
   const { result, map } = await setup()
   db.map.update({ where: { map: { equals: 'zapis-k-vrachu' } }, data: { version: 9 } })
 
@@ -64,15 +71,12 @@ it('карта изменилась без кабинета — правка у�
     })
   })
 
-  expect(result.current.failed).toMatchObject({
-    reason: 'stale',
-    ref: 'xpm:point:zapis-k-vrachu/1',
-  })
-  await waitFor(() => expect(map()?.version).toBe(9))
-  expect(map()?.content.nodes.find(({ id }) => id === '1')?.name).toBe('Хочу к врачу!')
+  await waitFor(() => expect(map()?.version).toBe(10))
+  expect(map()?.content.nodes.find(({ id }) => id === '1')?.name).toBe('Надо к врачу')
+  expect(result.current).toMatchObject({ failed: null, unwritten: false })
 })
 
-it('правка уходит с отметкой загрузки, которую видел кабинет: карту перезагрузили — вид устарел', async () => {
+it('правка уходит с отметкой загрузки, которую видел кабинет; карту перезагрузили — повтор с новой отметкой', async () => {
   const { result } = await setup()
   const seen: unknown[] = []
   server.use(
@@ -94,6 +98,32 @@ it('правка уходит с отметкой загрузки, котору
     })
   })
 
-  expect(seen).toMatchObject([{ seen_load: '2026-11-29T10:00:00Z', expected_version: 7 }])
-  expect(result.current.failed?.reason).toBe('reloaded')
+  await waitFor(() => expect(seen).toHaveLength(2))
+  expect(seen).toMatchObject([
+    { seen_load: '2026-11-29T10:00:00Z', expected_version: 7 },
+    { seen_load: '2026-12-02T09:00:00Z', expected_version: 7 },
+  ])
+  await waitFor(() => expect(result.current.unwritten).toBe(false))
+  expect(result.current.failed).toBeNull()
+})
+
+it('правку не записали — она на карте и после того, как карта пришла заново', async () => {
+  const { result, map, client } = await setup()
+  server.use(http.post('/api/projects/:id/maps/:map/changes', () => HttpResponse.error()))
+
+  await act(async () => {
+    await result.current.record({
+      action: 'edit',
+      target: { ref: 'xpm:point:zapis-k-vrachu/1', field: 'name' },
+      value: 'Надо к врачу',
+    })
+  })
+  await act(async () => {
+    await client.refetchQueries({
+      queryKey: xpmMapQueryOptions('klinika', 'zapis-k-vrachu').queryKey,
+    })
+  })
+
+  expect(result.current.unwritten).toBe(true)
+  expect(map()?.content.nodes.find(({ id }) => id === '1')?.name).toBe('Надо к врачу')
 })

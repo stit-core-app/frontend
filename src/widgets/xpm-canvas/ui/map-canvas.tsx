@@ -1,5 +1,6 @@
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
 import type { XpmMap } from '@/entities/xpm-map'
+import type { NewNode } from '@/features/xpm-add-element'
 import { need } from '../lib/access'
 import { type Size, UNIT } from '../lib/geometry'
 import { layoutMap, type MapLayout } from '../lib/layout'
@@ -7,7 +8,9 @@ import { measureTexts } from '../lib/measure'
 import { buildModel, type Model } from '../lib/model'
 import type { MapSelection, Select } from '../model/selection'
 import { LaneColumn } from './lane-column'
+import { useMapAdding } from './map-adding'
 import type { IslandMode, IslandTool } from './map-island'
+import type { SignNotice } from './map-notice'
 import { MapPlate } from './map-plate'
 import { MapSheet } from './map-sheet'
 import { MapWindow } from './map-window'
@@ -25,6 +28,10 @@ interface MapCanvasProps {
   mode?: IslandMode | null | undefined
   // Табличка паспорта под дорожками открывает описание карты; без обработчика таблички нет.
   onPassport?: (() => void) | undefined
+  // Запись нового узла: его номер или null, если правку не записали. Нет — «Добавить» нет.
+  onAdd?: ((node: NewNode) => Promise<string | null>) | undefined
+  // Сообщение у знака нового узла, правку которого не записали.
+  notice?: SignNotice | null | undefined
 }
 
 // Табличка — под дорожками, на полшага ниже.
@@ -40,9 +47,22 @@ export function MapCanvas({
   tools,
   mode,
   onPassport,
+  onAdd,
+  notice,
 }: MapCanvasProps) {
+  const root = useRef<HTMLDivElement>(null)
   const layer = useRef<HTMLDivElement>(null)
   const [laid, setLaid] = useState<Laid | null>(null)
+  const add = useMapAdding({
+    map,
+    model: laid?.model ?? null,
+    layout: laid?.layout ?? null,
+    selected,
+    onSelect,
+    onAdd,
+    notice,
+    sheet: root,
+  })
   const [plate, setPlate] = useState<readonly [number, number]>([0, 0])
 
   useLayoutEffect(() => {
@@ -64,16 +84,25 @@ export function MapCanvas({
 
   const top = (laid?.layout?.height ?? 0) * UNIT + PLATE_GAP
   return (
-    <div className="xpm-map">
+    <div ref={root} className="xpm-map">
       <MeasureLayer ref={layer} model={buildModel(map)} />
       {laid?.layout && (
         <MapWindow
           name={name}
           width={Math.max(laid.layout.width * UNIT, onPassport ? plate[0] : 0)}
           height={onPassport ? top + plate[1] : laid.layout.height * UNIT}
-          edit={edit}
+          edit={
+            add.menu ? (
+              <>
+                {add.menu}
+                {edit}
+              </>
+            ) : (
+              edit
+            )
+          }
           tools={tools}
-          mode={mode}
+          mode={add.mode ?? mode}
           onClear={() => onSelect(null)}
         >
           <MapSheet
@@ -88,6 +117,7 @@ export function MapCanvas({
             selected={selected}
             onSelect={onSelect}
           />
+          {add.layers}
           {onPassport && (
             <MapPlate
               passport={map.map}

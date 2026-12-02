@@ -23,6 +23,9 @@ const PlaceSchema = z.strictObject({
 const present = (fields: object) =>
   Object.fromEntries(Object.entries(fields).filter(([, item]) => item !== null))
 
+const hasLane = (map: XpmMap, lane: unknown) => map.lanes.some(({ id }) => id === lane)
+const hasNode = (map: XpmMap, node: unknown) => map.nodes.some(({ id }) => id === node)
+
 // Адрес элемента карты по виду и id; у нового узла id нет — его выдаёт сервер.
 export const elementRef = (map: string, kind: string, id?: string) =>
   id === undefined ? `xpm:${kind}:${map}` : `xpm:${kind}:${map}/${id}`
@@ -37,22 +40,24 @@ export function nextNodeId(nodes: readonly XpmNode[], type: XpmNode['type']): st
 }
 
 // Правка на карте до ответа сервера — так, как её внесёт сервер. Правка не по схеме карту не меняет: её отклонит
-// сервер.
+// сервер. Не меняет её и правка, которая ссылается на то, чего на карте нет: такой знак карта не разложит.
 export function applyChange(map: XpmMap, { action, target, value }: ChangeDraft): XpmMap {
   const fields = Fields.safeParse(value).data ?? {}
   if (action === 'add') {
     const draft = XpmNodeSchema.safeParse({ ...fields, id: '0' }).data
-    if (!draft) return map
+    if (!draft || !hasLane(map, draft.lane)) return map
     return { ...map, nodes: [...map.nodes, { ...draft, id: nextNodeId(map.nodes, draft.type) }] }
   }
   if (action === 'connect') {
     const link = XpmLinkSchema.safeParse(value).data
-    return link ? { ...map, links: [...(map.links ?? []), link] } : map
+    if (!link || !hasNode(map, link.from) || !hasNode(map, link.to)) return map
+    return { ...map, links: [...(map.links ?? []), link] }
   }
   const [, kind, id] = REF.exec(target.ref) ?? []
   if (action === 'move') {
     const place = PlaceSchema.safeParse(value).data
     if (!place || target.field !== undefined) return map
+    if (place.lane !== undefined && !hasLane(map, place.lane)) return map
     return {
       ...map,
       nodes: map.nodes.map((node) =>
@@ -80,6 +85,22 @@ export function applyChange(map: XpmMap, { action, target, value }: ChangeDraft)
         : node,
     ),
   }
+}
+
+// Правку можно повторить на свежей карте: элемент, который правят, тот же, что был, когда правку начали; новый узел
+// встаёт на дорожку, которая есть, линия соединяет узлы, которые есть.
+export function sameTarget(before: XpmMap, now: XpmMap, { action, target, value }: ChangeDraft) {
+  const fields = Fields.safeParse(value).data ?? {}
+  if (action === 'add') return hasLane(now, fields.lane)
+  if (action === 'connect') return hasNode(now, fields.from) && hasNode(now, fields.to)
+  const [, kind, id] = REF.exec(target.ref) ?? []
+  const was = elementOf(before, kind, id)
+  return was !== undefined && JSON.stringify(was) === JSON.stringify(elementOf(now, kind, id))
+}
+
+function elementOf(map: XpmMap, kind: string | undefined, id: string | undefined) {
+  if (kind === 'lane') return map.lanes.find((lane) => lane.id === id)
+  return map.nodes.find((node) => node.id === id && node.type === kind)
 }
 
 // Перенос — как у сервера: поля места из значения, null убирает поле; на другой дорожке ряд без нового значения

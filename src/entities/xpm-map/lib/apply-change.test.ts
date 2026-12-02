@@ -1,5 +1,5 @@
 import type { XpmMap } from '../model/schema'
-import { applyChange, elementRef, nextNodeId } from './apply-change'
+import { applyChange, elementRef, nextNodeId, sameTarget } from './apply-change'
 
 const MAP: XpmMap = {
   xpm: 4,
@@ -124,12 +124,76 @@ describe('правка на карте до ответа сервера', () => 
       { action: 'edit', target: { ref: 'xpm:event:m/1', field: 'name' }, value: 'А' },
     ],
     ['отмена — до ответа сервера', { action: 'undo', target: { ref: 'xpm:map:m' }, value: 3 }],
+    ['узел на дорожке, которой нет', { ...ADD, value: { type: 'point', lane: 'нет', name: 'А' } }],
+    [
+      'линия к узлу, которого нет',
+      {
+        action: 'connect',
+        target: { ref: 'xpm:map:m' },
+        value: { from: '1', to: 'нет', type: 'ток' },
+      },
+    ],
+    [
+      'линия от узла, которого нет',
+      {
+        action: 'connect',
+        target: { ref: 'xpm:map:m' },
+        value: { from: 'нет', to: '1', type: 'ток' },
+      },
+    ],
+    [
+      'перенос на дорожку, которой нет',
+      { action: 'move', target: { ref: 'xpm:point:m/1' }, value: { lane: 'нет' } },
+    ],
     [
       'пустое имя дорожки',
       { action: 'edit', target: { ref: 'xpm:lane:m/a', field: 'name' }, value: '' },
     ],
   ] as const)('правка не по схеме — карта прежняя: %s', (_, draft) => {
     expect(applyChange(MAP, draft)).toEqual(MAP)
+  })
+})
+
+describe('правку можно повторить на свежей карте', () => {
+  const renamed = (map: XpmMap, id: string, name: string): XpmMap => ({
+    ...map,
+    nodes: map.nodes.map((node) => (node.id === id ? { ...node, name } : node)),
+  })
+  const EDIT = {
+    action: 'edit',
+    target: { ref: 'xpm:point:m/1', field: 'name' },
+    value: 'А',
+  } as const
+
+  it('поле и место — пока элемент тот же; его изменили или убрали — нет', () => {
+    const lane = {
+      action: 'edit',
+      target: { ref: 'xpm:lane:m/b', field: 'name' },
+      value: 'А',
+    } as const
+
+    expect(sameTarget(MAP, renamed(MAP, '11.1', 'Касса'), EDIT)).toBe(true)
+    expect(sameTarget(MAP, renamed(MAP, '1', 'Приём'), EDIT)).toBe(false)
+    expect(sameTarget(MAP, { ...MAP, nodes: MAP.nodes.slice(1) }, EDIT)).toBe(false)
+    expect(sameTarget(MAP, MAP, lane)).toBe(true)
+    expect(sameTarget(MAP, { ...MAP, lanes: MAP.lanes.slice(0, 1) }, lane)).toBe(false)
+  })
+
+  it('новый узел — пока его дорожка есть; линия — пока есть оба её узла', () => {
+    const add = { ...ADD, value: { type: 'point', lane: 'b', name: 'Новая' } } as const
+    const link = {
+      action: 'connect',
+      target: { ref: 'xpm:map:m' },
+      value: { from: '1', to: 'Т1', type: 'ток' },
+    } as const
+
+    expect(sameTarget(MAP, MAP, add)).toBe(true)
+    expect(sameTarget(MAP, { ...MAP, lanes: MAP.lanes.slice(0, 1) }, add)).toBe(false)
+    expect(sameTarget(MAP, MAP, link)).toBe(true)
+    expect(sameTarget(MAP, { ...MAP, nodes: MAP.nodes.slice(1) }, link)).toBe(false)
+    expect(
+      sameTarget(MAP, { ...MAP, nodes: MAP.nodes.filter(({ id }) => id !== 'Т1') }, link),
+    ).toBe(false)
   })
 })
 
