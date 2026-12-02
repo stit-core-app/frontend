@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useBlocker, useRouter } from '@tanstack/react-router'
 import { useSaveStatus } from '@/entities/change'
 import { t } from '@/shared/i18n'
@@ -26,6 +27,7 @@ const unsaved = () => {
 // браузер.
 export function LeaveGuard() {
   const router = useRouter()
+  const client = useQueryClient()
   const status = useSaveStatus((state) => state.status)
   const onCanvas = () => {
     const leaf = router.state.matches.at(-1)
@@ -46,10 +48,20 @@ export function LeaveGuard() {
     blocker.reset?.()
   }
   const leave = () => {
+    const left = blocker.current?.params
     // Незаписанная правка уходит вместе с картой: строке записи в шапке говорить больше не о чем.
     if (useSaveStatus.getState().status.kind === 'failed') {
       useSaveStatus.getState().setStatus({ kind: 'idle' })
     }
+    // Из кеша она уходит тоже: вернувшись, видят записанное. Сброс — когда холст уже снят: при нём карта
+    // загрузилась бы заново прямо на экране. Сущность карты — в куске холста, не в оболочке; он уже загружен.
+    const off = router.subscribe('onResolved', () => {
+      off()
+      if (left === undefined || !('project' in left) || !('map' in left)) return
+      void import('@/entities/xpm-map').then(({ xpmMapQueryKey }) => {
+        client.removeQueries({ queryKey: xpmMapQueryKey(left.project, left.map) })
+      })
+    })
     blocker.proceed?.()
   }
   return (

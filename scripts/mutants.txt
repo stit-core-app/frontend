@@ -3647,6 +3647,12 @@ src/widgets/app-shell/lib/keep-entry.ts
 -   if (typeof at !== 'number' || at === index) return
 +   if (typeof at !== 'number') return
 
+## LV14 shell — брошенная правка остаётся в кеше: вернувшись на карту, видят её, а не записанное
+@ unit
+src/widgets/app-shell/ui/leave-guard.tsx
+-         client.removeQueries({ queryKey: xpmMapQueryKey(left.project, left.map) })
++         client.removeQueries({ queryKey: xpmMapQueryKey(left.map, left.project) })
+
 ## TT13 tooltip — у раскрытой кнопки подсказка закрывает то, что она открыла
 @ unit
 src/shared/ui/tooltip/tooltip-layer.tsx

@@ -6,7 +6,13 @@ import { routerDefaults } from '@/app/router/defaults'
 import { routeTree } from '@/app/router/routeTree.gen'
 import { renderApp, setupSmallMap } from '@/app/testing'
 import { type SaveStatus, useSaveStatus } from '@/entities/change'
-import { createTestQueryClient, setupMockApi } from '@/shared/lib/testing'
+import {
+  createTestQueryClient,
+  HttpResponse,
+  http,
+  server,
+  setupMockApi,
+} from '@/shared/lib/testing'
 
 setupMockApi('authenticated')
 setupSmallMap()
@@ -82,6 +88,27 @@ describe('уход с незаписанной правкой', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'База знаний' })).toBeVisible()
     expect(where(router)).toBe('/learning')
     expect(useSaveStatus.getState().status).toEqual({ kind: 'idle' })
+  })
+
+  it('вернулись на карту — на ней записанное: брошенной правки нет', async () => {
+    server.use(http.post('/api/projects/:id/maps/:map/changes', () => HttpResponse.error()))
+    const { user, router, queryClient } = open()
+    // Карта свежая, как в кабинете: вернувшись к ней сразу, её берут из кеша, не спрашивая сервер.
+    queryClient.setQueryDefaults(['xpm-map'], { staleTime: Infinity })
+    const region = await screen.findByRole('region', { name: 'Запись к врачу' })
+    await user.click(screen.getByRole('button', { name: 'Добавить' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Точка' }))
+    await user.keyboard('{Enter}')
+    await user.type(await screen.findByRole('textbox', { name: 'Имя точки' }), 'Звонок{Enter}')
+    expect(await within(region).findByRole('button', { name: /^Звонок, / })).toBeInTheDocument()
+
+    await user.click(help())
+    await user.click(await screen.findByRole('button', { name: 'Уйти без правки' }))
+    await screen.findByRole('heading', { level: 1, name: 'База знаний' })
+    act(() => router.history.back())
+    const again = await screen.findByRole('region', { name: 'Запись к врачу' })
+    expect(within(again).getByRole('button', { name: 'Выбор, 1' })).toBeInTheDocument()
+    expect(within(again).queryByRole('button', { name: /^Звонок, / })).not.toBeInTheDocument()
   })
 
   it('правка пишется — так и сказано; внутри карты и без правки — без вопроса', async () => {

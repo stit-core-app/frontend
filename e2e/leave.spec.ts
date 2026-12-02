@@ -73,4 +73,9 @@ test('уход с незаписанной правкой: ссылка, «На�
   await dialog.getByRole('button', { name: 'Уйти без правки' }).click()
   await expect(page).toHaveURL('/learning')
   await expect(page.getByRole('heading', { level: 1, name: 'База знаний' })).toBeFocused()
+
+  // Вернулись — на карте записанное: брошенной точки нет.
+  await page.evaluate(() => history.back())
+  await expect(map.getByRole('button', { name: /, 1$/ }).first()).toBeVisible()
+  await expect(map.getByRole('button', { name: /^Звонок в клинику/ })).toHaveCount(0)
 })
