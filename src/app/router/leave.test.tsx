@@ -1,0 +1,137 @@
+import { QueryClientProvider } from '@tanstack/react-query'
+import { createBrowserHistory, createRouter, RouterProvider } from '@tanstack/react-router'
+import { act, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { routerDefaults } from '@/app/router/defaults'
+import { routeTree } from '@/app/router/routeTree.gen'
+import { renderApp, setupSmallMap } from '@/app/testing'
+import { type SaveStatus, useSaveStatus } from '@/entities/change'
+import { createTestQueryClient, setupMockApi } from '@/shared/lib/testing'
+
+setupMockApi('authenticated')
+setupSmallMap()
+
+const MAP = '/projects/klinika/maps/zapis-k-vrachu'
+const UNWRITTEN: SaveStatus = { kind: 'failed', failure: 'failed' }
+
+afterEach(() => {
+  act(() => useSaveStatus.getState().setStatus({ kind: 'idle' }))
+})
+
+const recording = (status: SaveStatus) => act(() => useSaveStatus.getState().setStatus(status))
+const help = () =>
+  within(screen.getByRole('navigation', { name: 'Разделы' })).getByRole('link', { name: 'Помощь' })
+const where = (router: { state: { location: { pathname: string } } }) =>
+  router.state.location.pathname
+
+function open(path = MAP) {
+  return { ...renderApp(path), user: userEvent.setup() }
+}
+
+// Вопрос браузера при закрытии вкладки вешает история браузера, у истории в памяти его нет.
+function openInBrowser(path: string) {
+  window.history.replaceState(null, '', path)
+  const queryClient = createTestQueryClient()
+  const history = createBrowserHistory()
+  const router = createRouter({ ...routerDefaults, routeTree, context: { queryClient }, history })
+  onTestFinished(() => {
+    history.destroy()
+    window.history.replaceState(null, '', '/')
+  })
+  render(
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  )
+  return { router, user: userEvent.setup() }
+}
+
+const unload = () => {
+  const event = new Event('beforeunload', { cancelable: true })
+  window.dispatchEvent(event)
+  return event.defaultPrevented
+}
+
+describe('уход с незаписанной правкой', () => {
+  it('ссылка с карты переспрашивает; «Остаться» и Esc оставляют на карте', async () => {
+    const { user, router } = open()
+    await screen.findByRole('region', { name: 'Запись к врачу' })
+    recording(UNWRITTEN)
+
+    await user.click(help())
+    const dialog = await screen.findByRole('dialog', { name: 'Уйти без правки?' })
+    expect(dialog).toHaveAccessibleDescription('Если уйти сейчас, правка пропадёт: её не записали')
+    expect(within(dialog).getByRole('button', { name: 'Остаться' })).toHaveFocus()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(where(router)).toBe(MAP)
+
+    await user.click(help())
+    await user.click(await screen.findByRole('button', { name: 'Остаться' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(where(router)).toBe(MAP)
+  })
+
+  it('«Уйти без правки» уводит, и строка записи о правке больше не говорит', async () => {
+    const { user, router } = open()
+    await screen.findByRole('region', { name: 'Запись к врачу' })
+    recording(UNWRITTEN)
+
+    await user.click(help())
+    await user.click(await screen.findByRole('button', { name: 'Уйти без правки' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'База знаний' })).toBeVisible()
+    expect(where(router)).toBe('/learning')
+    expect(useSaveStatus.getState().status).toEqual({ kind: 'idle' })
+  })
+
+  it('правка пишется — так и сказано; внутри карты и без правки — без вопроса', async () => {
+    const { user, router } = open()
+    const region = await screen.findByRole('region', { name: 'Запись к врачу' })
+    recording({ kind: 'saving' })
+
+    await user.click(within(region).getByRole('button', { name: 'Выбор, 1' }))
+    expect(where(router)).toBe(`${MAP}/elements/point-1`)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    await user.click(help())
+    expect(await screen.findByRole('dialog')).toHaveAccessibleDescription(
+      'Если уйти сейчас, правка пропадёт: она ещё записывается',
+    )
+    await user.click(screen.getByRole('button', { name: 'Остаться' }))
+
+    recording({ kind: 'written', at: new Date() })
+    await user.click(help())
+    expect(await screen.findByRole('heading', { level: 1, name: 'База знаний' })).toBeVisible()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('другая карта проекта из шапки — тоже уход с карты', async () => {
+    const { user, router } = open()
+    await screen.findByRole('region', { name: 'Запись к врачу' })
+    recording(UNWRITTEN)
+
+    await user.click(screen.getByRole('button', { name: /^Карта: Запись к врачу/ }))
+    const maps = within(screen.getByRole('navigation', { name: 'Клиника' }))
+    await user.click(maps.getByRole('link', { name: /^Забор биоматериала/ }))
+    await user.click(await screen.findByRole('button', { name: 'Уйти без правки' }))
+    await screen.findByRole('heading', { level: 1, name: 'Карта «Забор биоматериала»' })
+    expect(where(router)).toBe('/projects/klinika/maps/zabor-biomateriala')
+  })
+
+  it('закрытие вкладки и перезагрузку спрашивает браузер — с незаписанной правкой и только на карте', async () => {
+    const { user } = openInBrowser(MAP)
+    await screen.findByRole('region', { name: 'Запись к врачу' })
+    expect(unload()).toBe(false)
+    recording(UNWRITTEN)
+    expect(unload()).toBe(true)
+
+    // Ушли без правки, пока она писалась: браузеру спрашивать не о чем.
+    recording({ kind: 'saving' })
+    await user.click(help())
+    await user.click(await screen.findByRole('button', { name: 'Уйти без правки' }))
+    await screen.findByRole('heading', { level: 1, name: 'База знаний' })
+    expect(window.location.pathname).toBe('/learning')
+    expect(useSaveStatus.getState().status).toEqual({ kind: 'saving' })
+    expect(unload()).toBe(false)
+  })
+})

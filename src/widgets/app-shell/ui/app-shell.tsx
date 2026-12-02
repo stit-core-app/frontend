@@ -9,6 +9,7 @@ import { useHere } from '../lib/use-here'
 import { useScreenFocus } from '../lib/use-screen-focus'
 import { AppHeader } from './app-header'
 import { AppSidebar } from './app-sidebar'
+import { LeaveGuard } from './leave-guard'
 
 export function AppShell() {
   const { isAuthenticated } = useSession()
@@ -53,6 +54,7 @@ export function AppShell() {
         </div>
       </div>
       <TooltipLayer />
+      <LeaveGuard />
     </SidePanelProvider>
   )
 }

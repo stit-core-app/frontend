@@ -3447,6 +3447,89 @@ src/shared/ui/modal/confirm-modal.tsx
 -   onClose = onCancel,
 +   onClose = onConfirm,
 
+# --- Уход с карты: незаписанная правка переспрашивает, «Остаться» оставляет экран и адрес
+
+## LV01 shell — уход с карты без незаписанной правки тоже переспрашивает
+@ unit
+src/widgets/app-shell/ui/leave-guard.tsx
+-       return here !== null && here !== canvasOf(next) && unsaved()
++       return here !== null && here !== canvasOf(next)
+
+## LV02 shell — выбор знака на той же карте считается уходом с неё
+@ unit
+src/widgets/app-shell/ui/leave-guard.tsx
+-   return routeId.includes('/_canvas') ? (MAP.exec(pathname)?.[0] ?? null) : null
++   return routeId.includes('/_canvas') ? (MAP.exec(pathname)?.input ?? null) : null
+
+## LV03 shell — другая карта того же проекта уходом с карты не считается
+@ unit
+src/widgets/app-shell/ui/leave-guard.tsx
+- const MAP = /^\/projects\/[^/]+\/maps\/[^/]+/
++ const MAP = /^\/projects\/[^/]+/
+
+## LV04 shell — Esc в окне ухода уводит без правки
+@ unit
+src/widgets/app-shell/ui/leave-guard.tsx
+-       onClose={stay}
+
+## LV05 shell — фокус в окне ухода — на «Уйти без правки»
+@ unit
+src/widgets/app-shell/ui/leave-guard.tsx
+-       focus="confirm"
+
+## LV06 shell — правка ещё пишется, а окно говорит, что её не записали
+@ unit
+src/widgets/app-shell/ui/leave-guard.tsx
+-           state: status.kind === 'saving' ? 'writing' : 'failed',
++           state: status.kind === 'failed' ? 'writing' : 'failed',
+
+## LV07 shell — ушли без правки, а шапка всё говорит о ней
+@ unit
+src/widgets/app-shell/ui/leave-guard.tsx
+-     // Незаписанная правка уходит вместе с картой: строке записи в шапке говорить больше не о чем.
+-     if (useSaveStatus.getState().status.kind === 'failed') {
+-       useSaveStatus.getState().setStatus({ kind: 'idle' })
+-     }
+
+## LV08 shell — закрытие вкладки браузер спрашивает и без незаписанной правки
+@ unit
+src/widgets/app-shell/ui/leave-guard.tsx
+-     enableBeforeUnload: () => unsaved() && onCanvas(),
++     enableBeforeUnload: () => onCanvas(),
+
+## LV09 shell — закрытие вкладки браузер спрашивает и вне карты, где правку уже бросили
+@ unit
+src/widgets/app-shell/ui/leave-guard.tsx
+-     return (
+-       leaf !== undefined && canvasOf({ ...leaf, pathname: router.state.location.pathname }) !== null
+-     )
++     return leaf !== undefined
+
+## LV10 shell — окна ухода нет: незаписанная правка пропадает молча
+@ unit
+src/widgets/app-shell/ui/app-shell.tsx
+- import { LeaveGuard } from './leave-guard'
+src/widgets/app-shell/ui/app-shell.tsx
+-       <LeaveGuard />
+
+## LV11 shell — «Остаться» на «Вперёд» уводит по истории ещё дальше
+@ unit
+src/widgets/app-shell/lib/keep-entry.ts
+-     history.go(index - at)
++     history.go(at - index)
+
+## LV12 shell — подмена шага истории переживает отказ и ловит чужой шаг
+@ unit
+src/widgets/app-shell/lib/keep-entry.ts
+-   // Свой шаг роутер делает в той же задаче, следом за отказом; позже подмены нет.
+-   setTimeout(restore)
+
+## LV13 shell — переход ссылкой тоже подменяет шаг истории
+@ unit
+src/widgets/app-shell/lib/keep-entry.ts
+-   if (typeof at !== 'number' || at === index) return
++   if (typeof at !== 'number') return
+
 ## TT13 tooltip — у раскрытой кнопки подсказка закрывает то, что она открыла
 @ unit
 src/shared/ui/tooltip/tooltip-layer.tsx

@@ -1,0 +1,73 @@
+import { useBlocker, useRouter } from '@tanstack/react-router'
+import { useSaveStatus } from '@/entities/change'
+import { t } from '@/shared/i18n'
+import { ConfirmModal } from '@/shared/ui/modal'
+import { keepEntry } from '../lib/keep-entry'
+
+interface Place {
+  routeId: string
+  pathname: string
+}
+
+// Карта на экране — её холст и панель её элемента; ключ — проект и карта: переход внутри одной карты — не уход с неё.
+const MAP = /^\/projects\/[^/]+\/maps\/[^/]+/
+
+function canvasOf({ routeId, pathname }: Place) {
+  return routeId.includes('/_canvas') ? (MAP.exec(pathname)?.[0] ?? null) : null
+}
+
+const unsaved = () => {
+  const { kind } = useSaveStatus.getState().status
+  return kind === 'saving' || kind === 'failed'
+}
+
+// Уход с карты, пока правка пишется или не записана, переспрашивает: правка пропадёт. Ссылки, левая панель, шапка,
+// «Назад» и «Вперёд» внутри кабинета — окном кабинета; закрытие вкладки, перезагрузку и чужой адрес спрашивает сам
+// браузер.
+export function LeaveGuard() {
+  const router = useRouter()
+  const status = useSaveStatus((state) => state.status)
+  const onCanvas = () => {
+    const leaf = router.state.matches.at(-1)
+    return (
+      leaf !== undefined && canvasOf({ ...leaf, pathname: router.state.location.pathname }) !== null
+    )
+  }
+  const blocker = useBlocker({
+    shouldBlockFn: ({ current, next }) => {
+      const here = canvasOf(current)
+      return here !== null && here !== canvasOf(next) && unsaved()
+    },
+    enableBeforeUnload: () => unsaved() && onCanvas(),
+    withResolver: true,
+  })
+  const stay = () => {
+    keepEntry(router.history.location.state.__TSR_index)
+    blocker.reset?.()
+  }
+  const leave = () => {
+    // Незаписанная правка уходит вместе с картой: строке записи в шапке говорить больше не о чем.
+    if (useSaveStatus.getState().status.kind === 'failed') {
+      useSaveStatus.getState().setStatus({ kind: 'idle' })
+    }
+    blocker.proceed?.()
+  }
+  return (
+    <ConfirmModal
+      open={blocker.status === 'blocked'}
+      title={t('app.shell.leave-unsaved.confirm-title')}
+      confirm={t('app.shell.leave-unsaved-stay.action')}
+      onConfirm={stay}
+      cancel={t('app.shell.leave-unsaved-leave.action')}
+      onCancel={leave}
+      onClose={stay}
+      focus="confirm"
+    >
+      <p>
+        {t('app.shell.leave-unsaved.confirm-body', {
+          state: status.kind === 'saving' ? 'writing' : 'failed',
+        })}
+      </p>
+    </ConfirmModal>
+  )
+}
