@@ -79,7 +79,8 @@ test('раскладка: рамка во всё окно без прокрут�
   expect(await toggle.boundingBox()).toEqual(place)
 
   await page.getByRole('button', { name: 'Развернуть панель разделов' }).click()
-  expect(await sections.boundingBox()).toMatchObject({ width: 240 })
+  // Панель разделов раскрывается движением: ширину меряем, когда она встала.
+  await expect.poll(async () => (await sections.boundingBox())?.width).toBe(240)
   const heights = () =>
     page.evaluate(() => [document.documentElement.scrollHeight, window.innerHeight])
   expect(await heights()).toEqual([900, 900])
@@ -87,7 +88,7 @@ test('раскладка: рамка во всё окно без прокрут�
   await page.goto(`${MAP}/files`)
   const heading = page.getByRole('heading', { level: 1 })
   await expect(heading).toBeVisible()
-  expect(await heading.boundingBox()).toMatchObject({ x: 241 + 24, y: 49 + 24 })
+  await expect.poll(() => heading.boundingBox()).toMatchObject({ x: 241 + 24, y: 49 + 24 })
   expect(await heights()).toEqual([900, 900])
 })
 
@@ -200,4 +201,53 @@ test('подсказки полоски — справа от пункта че�
     expect(sheet.x - (own.x + own.width)).toBeCloseTo(gap, 0)
     expect(sheet.y + sheet.height / 2).toBeCloseTo(own.y + own.height / 2, 0)
   }
+})
+
+test('левая панель: ширина едет 200 мс, край листа идёт за ней каждый кадр; reduced-motion — сразу', async ({
+  page,
+  api,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await api.scenario('populated')
+  await page.goto(MAP)
+  await expect(page.getByRole('region', { name: 'Запись к врачу' })).toBeVisible()
+  // Движение замедлено в 20 раз: на ходу его успевают поймать и поставить на паузу.
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Animation.enable')
+  await cdp.send('Animation.setPlaybackRate', { playbackRate: 0.05 })
+  const sections = page.getByRole('navigation', { name: 'Разделы' })
+  const sheet = page.getByRole('main').locator('xpath=..')
+  // Ширина панели и край листа — в раскладке: лист не едет transform, он идёт за краем панели.
+  const edges = async () => [
+    await sections.evaluate((node: HTMLElement) => node.offsetWidth),
+    await sheet.evaluate((node: HTMLElement) => node.offsetLeft),
+  ]
+  const moving = () =>
+    sections.evaluate((node) =>
+      node.getAnimations().map((animation) => {
+        animation.pause()
+        const property = animation instanceof CSSTransition ? animation.transitionProperty : ''
+        return [property, animation.effect?.getTiming().duration]
+      }),
+    )
+  expect(await edges()).toEqual([48, 48])
+
+  await page.getByRole('button', { name: 'Развернуть панель разделов' }).click()
+  expect(await moving()).toEqual([['width', 200]])
+  await sections.evaluate((node) => {
+    for (const animation of node.getAnimations()) animation.currentTime = 100
+  })
+  const [width = 0, edge] = await edges()
+  expect(width).toBeGreaterThan(48)
+  expect(width).toBeLessThan(240)
+  expect(edge).toBe(width)
+  await sections.evaluate((node) => {
+    for (const animation of node.getAnimations()) animation.finish()
+  })
+  await expect.poll(edges).toEqual([240, 240])
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.getByRole('button', { name: 'Свернуть панель разделов' }).click()
+  expect(await moving()).toEqual([])
+  expect(await edges()).toEqual([48, 48])
 })

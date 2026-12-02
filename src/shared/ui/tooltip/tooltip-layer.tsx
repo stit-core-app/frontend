@@ -184,7 +184,8 @@ export function TooltipLayer() {
       { width: window.innerWidth, height: window.innerHeight },
       tip.gap,
     )
-    node.style.translate = `${x}px ${y}px`
+    // Место — transform: свойство translate у подсказки занято подъёмом на 4 px, как у меню.
+    node.style.transform = `translate(${x}px, ${y}px)`
   }, [tip])
 
   // Уход — движением; без движения подсказка убирается сразу.
@@ -206,8 +207,8 @@ export function TooltipLayer() {
       className={cn(
         'fixed left-0 top-0 z-tooltip max-w-tooltip-max py-1 px-3 rounded-tag border border-subtle bg-raised shadow-overlay text-caption text-primary text-balance pointer-events-none',
         tip.open
-          ? 'starting:opacity-0 [transition:opacity_var(--motion-transition-popupEnter)]'
-          : 'opacity-0 [transition:opacity_var(--motion-transition-popupExit)]',
+          ? 'starting:opacity-0 starting:translate-y-[calc(var(--motionScale-translateSmall)*1px)] [transition:opacity_var(--motion-transition-popupEnter),translate_var(--motion-transition-popupEnter)]'
+          : 'opacity-0 translate-y-[calc(var(--motionScale-translateSmall)*1px)] [transition:opacity_var(--motion-transition-popupExit),translate_var(--motion-transition-popupExit)]',
       )}
     >
       {tip.text}

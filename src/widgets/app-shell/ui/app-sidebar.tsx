@@ -1,11 +1,12 @@
 import { createLink, linkOptions, useNavigate } from '@tanstack/react-router'
-import type { ComponentProps, ReactNode } from 'react'
+import { type ComponentProps, type ReactNode, useRef } from 'react'
 import { useLogoutMutation } from '@/entities/session'
 import { cn, useMenu } from '@/shared/lib'
 import { IconButton } from '@/shared/ui/icon-button'
 import { menuRow } from '@/shared/ui/menu'
 import { floating } from '@/shared/ui/popover'
 import { type Place, placeOf } from '../lib/place'
+import { type NavMotion, useNavMotion } from '../lib/use-nav-motion'
 import type { Section } from '../model/route-data'
 import { useShellStore } from '../model/store'
 import { FilesIcon, HelpIcon, MapIcon, PanelIcon, ProfileIcon } from './icons'
@@ -44,8 +45,24 @@ function named(wide: boolean, label: string) {
   return wide ? {} : { 'aria-label': label, 'data-tip': label, 'data-tip-place': 'right' }
 }
 
+// Подпись есть, пока панель широкая или идёт к широкой: на ходу она открывается вместе с шириной строки и гаснет или
+// проявляется за 130 мс линейно, как ярлычки в демо. Прозрачность — не движение: и при reduced-motion те же 130 мс.
+function Caption({ motion, text }: { motion: NavMotion; text: string }) {
+  if (!motion.wide && !motion.laid) return null
+  return (
+    <span
+      className={cn(
+        'min-w-0 overflow-hidden [transition:opacity_130ms_linear]',
+        motion.wide ? motion.moving && 'starting:opacity-0' : 'opacity-0',
+      )}
+    >
+      {text}
+    </span>
+  )
+}
+
 interface NavAnchorProps extends ComponentProps<'a'> {
-  wide: boolean
+  motion: NavMotion
   label: string
   icon: ReactNode
   current?: boolean
@@ -53,23 +70,25 @@ interface NavAnchorProps extends ComponentProps<'a'> {
 
 // Текущий раздел объявляет экран. Роутер отметил бы ссылку по адресу: «Карта», которая ведёт к списку проектов,
 // стала бы текущей на нём самом.
-const NavLink = createLink(({ wide, label, icon, current = false, ...anchor }: NavAnchorProps) => (
-  <a
-    {...anchor}
-    {...named(wide, label)}
-    aria-current={current ? 'page' : undefined}
-    className={cn(navRow, navCurrent)}
-  >
-    {icon}
-    {wide && label}
-  </a>
-))
+const NavLink = createLink(
+  ({ motion, label, icon, current = false, ...anchor }: NavAnchorProps) => (
+    <a
+      {...anchor}
+      {...named(motion.wide, label)}
+      aria-current={current ? 'page' : undefined}
+      className={cn(navRow, navCurrent)}
+    >
+      {icon}
+      <Caption motion={motion} text={label} />
+    </a>
+  ),
+)
 
 interface ProfileMenuProps {
-  wide: boolean
+  motion: NavMotion
 }
 
-function ProfileMenu({ wide }: ProfileMenuProps) {
+function ProfileMenu({ motion }: ProfileMenuProps) {
   const { open, boxRef, buttonRef, toggle, openOnArrow } = useMenu()
   const logout = useLogoutMutation()
   const navigate = useNavigate()
@@ -90,10 +109,10 @@ function ProfileMenu({ wide }: ProfileMenuProps) {
         onClick={toggle}
         onKeyDown={openOnArrow}
         className={navRow}
-        {...named(wide, 'Профиль')}
+        {...named(motion.wide, 'Профиль')}
       >
         <ProfileIcon />
-        {wide && 'Профиль'}
+        <Caption motion={motion} text="Профиль" />
       </button>
       {/* Лист Menu, но с отказом выхода под пунктом: отказ — не пункт меню, роль menu ему не к месту. */}
       <div
@@ -130,14 +149,23 @@ interface AppSidebarProps {
 }
 
 export function AppSidebar({ section, project, map }: AppSidebarProps) {
-  const { navWide: wide, lastMap, toggleNav } = useShellStore()
+  const { lastMap, toggleNav } = useShellStore()
+  const panel = useRef<HTMLElement>(null)
+  const motion = useNavMotion(panel)
+  const { wide } = motion
   const place = placeOf({ project, map }, lastMap)
   const toggleLabel = wide ? 'Свернуть панель разделов' : 'Развернуть панель разделов'
 
   return (
     <nav
+      ref={panel}
       aria-label="Разделы"
-      className={cn('relative z-nav flex flex-col gap-2 px-1 py-2', wide ? 'w-sidebar' : 'w-rail')}
+      className={cn(
+        'relative z-nav flex flex-col gap-2 px-1 py-2',
+        wide
+          ? 'w-sidebar [transition:width_var(--motion-transition-panelEnter)]'
+          : 'w-rail [transition:width_var(--motion-transition-panelExit)]',
+      )}
     >
       <div className="ml-1">
         <IconButton
@@ -157,7 +185,7 @@ export function AppSidebar({ section, project, map }: AppSidebarProps) {
         <li>
           <NavLink
             {...mapLink(place)}
-            wide={wide}
+            motion={motion}
             label="Карта"
             icon={<MapIcon />}
             current={section === 'map'}
@@ -166,7 +194,7 @@ export function AppSidebar({ section, project, map }: AppSidebarProps) {
         <li>
           <NavLink
             {...filesLink(place)}
-            wide={wide}
+            motion={motion}
             label="Файлы"
             icon={<FilesIcon />}
             current={section === 'files'}
@@ -176,12 +204,12 @@ export function AppSidebar({ section, project, map }: AppSidebarProps) {
       <div className="flex flex-col gap-1 mt-auto">
         <NavLink
           to="/learning"
-          wide={wide}
+          motion={motion}
           label="Помощь"
           icon={<HelpIcon />}
           current={section === 'help'}
         />
-        <ProfileMenu wide={wide} />
+        <ProfileMenu motion={motion} />
       </div>
     </nav>
   )

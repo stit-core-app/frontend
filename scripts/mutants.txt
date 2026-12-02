@@ -4062,6 +4062,31 @@ src/shared/ui/icon-button/icon-button.tsx
 +       {...props}
 +       data-tip={label}
 
+# --- Движение оболочки: левая панель меняет настоящую ширину, подписи уходят по концу её движения
+
+## NM01 shell — подписи уходят по концу движения пункта панели, а не её ширины
+@ unit
+src/widgets/app-shell/lib/use-nav-motion.ts
+-       if (event.target === node && event.propertyName === 'width') settle()
++       if (event.propertyName === 'width') settle()
+
+## NM02 shell — подписи уходят по концу смены цвета панели
+@ unit
+src/widgets/app-shell/lib/use-nav-motion.ts
+-       if (event.target === node && event.propertyName === 'width') settle()
++       if (event.target === node) settle()
+
+## NM03 shell — без движения (длительность 0) подписи ждут конца движения, которого не будет
+@ unit
+src/widgets/app-shell/lib/use-nav-motion.ts
+-     if (!node || !(Number.parseFloat(getComputedStyle(node).transitionDuration) > 0)) {
++     if (!node || Number.parseFloat(getComputedStyle(node).transitionDuration) > 0) {
+
+## NM04 shell — оборванное движение листа оставляет панель на полпути
+@ unit
+src/widgets/app-shell/lib/use-nav-motion.ts
+-     node.addEventListener('transitioncancel', done)
+
 # --- Сообщения: Alert у места листа, Banner о карте целиком
 
 ## AL01 shared-ui — у сообщения нет слова тяжести: «Ошибка» не названа
