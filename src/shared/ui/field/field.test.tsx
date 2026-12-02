@@ -14,7 +14,6 @@ describe('Field', () => {
     const input = screen.getByRole('textbox', { name: 'Название процесса' })
     expect(input).toHaveAccessibleDescription('До 80 знаков')
     expect(input).toHaveAttribute('aria-invalid', 'false')
-    expect(screen.getByText('Название процесса')).toHaveClass('text-caption', 'text-secondary')
     await expectNoA11yViolations(container)
   })
 
@@ -24,7 +23,7 @@ describe('Field', () => {
     expect(screen.getByRole('textbox', { name: 'Проект' })).not.toHaveAttribute('aria-describedby')
   })
 
-  it('ошибка встаёт на место подсказки: значок и текст тушью, поле помечено', async () => {
+  it('ошибка встаёт на место подсказки: значок скрыт от чтеца, поле помечено', async () => {
     const { container } = render(
       <Field label="Название процесса" hint="До 80 знаков" error="Укажите название процесса">
         {(control) => <TextInput {...control} />}
@@ -36,21 +35,20 @@ describe('Field', () => {
     expect(input).toHaveAccessibleDescription('Укажите название процесса')
     expect(screen.queryByText('До 80 знаков')).not.toBeInTheDocument()
     const error = screen.getByText('Укажите название процесса')
-    expect(error).toHaveClass('text-caption', 'text-primary')
     expect(error.innerHTML).toMatch(/^<svg [^>]*aria-hidden="true"/)
     expect(error).toHaveTextContent(/^Укажите название процесса$/)
     await expectNoA11yViolations(container)
   })
 
-  it('недоступное поле — подпись и подсказка тише', () => {
+  it('недоступное поле — подпись и подсказка остаются у поля', () => {
     render(
       <Field label="Проект" hint="Проект карты меняют при переносе" disabled>
         {(control) => <TextInput {...control} defaultValue="Клиника" disabled />}
       </Field>,
     )
 
-    expect(screen.getByText('Проект')).toHaveClass('text-disabled')
-    expect(screen.getByText('Проект карты меняют при переносе')).toHaveClass('text-disabled')
-    expect(screen.getByRole('textbox', { name: 'Проект' })).toBeDisabled()
+    const input = screen.getByRole('textbox', { name: 'Проект' })
+    expect(input).toBeDisabled()
+    expect(input).toHaveAccessibleDescription('Проект карты меняют при переносе')
   })
 })

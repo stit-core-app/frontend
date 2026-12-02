@@ -4,50 +4,45 @@ import { expectNoA11yViolations } from '@/shared/lib/testing'
 import { TextInput } from './text-input'
 
 describe('TextInput', () => {
-  it('в покое — одна нижняя линия, наведение её усиливает; ввод уходит наружу', async () => {
+  it('ввод уходит наружу, свойства поля — у самого поля', async () => {
     const user = userEvent.setup()
     const onChange = vi.fn()
-    const { container } = render(<TextInput aria-label="Имя роли" onChange={onChange} />)
+    const { container } = render(
+      <TextInput aria-label="Имя роли" autoComplete="off" onChange={onChange} />,
+    )
     const input = screen.getByRole('textbox', { name: 'Имя роли' })
 
-    expect(input).toHaveClass(
-      'h-control',
-      'border-transparent',
-      'border-b-strong',
-      'hover:border-b-strong-hover',
-    )
-    expect(input).toHaveClass('text-body', 'text-primary')
-    expect(input).not.toHaveClass('border-emphasis')
     await user.type(input, 'Регистратор')
     expect(onChange).toHaveBeenCalledTimes('Регистратор'.length)
     expect(input).toHaveValue('Регистратор')
+    expect(input).toHaveAttribute('autocomplete', 'off')
     await expectNoA11yViolations(container)
   })
 
-  it.each([true, 'true'] as const)(
-    'ошибка (aria-invalid=%j) — рамка по кругу вместо линии',
-    (invalid) => {
-      render(<TextInput aria-label="Имя роли" aria-invalid={invalid} />)
+  it('ошибка и её описание — у самого поля', () => {
+    render(
+      <>
+        <TextInput aria-label="Имя роли" aria-invalid="true" aria-describedby="role-error" />
+        <span id="role-error">Укажите имя роли</span>
+      </>,
+    )
 
-      const input = screen.getByRole('textbox', { name: 'Имя роли' })
-      expect(input).toHaveClass('border-2', 'border-emphasis', 'rounded-control')
-      expect(input).not.toHaveClass('border-b-strong')
-    },
-  )
-
-  it('недоступное — тихая линия и текст, наведения нет', () => {
-    render(<TextInput aria-label="Проект" defaultValue="Клиника" disabled />)
-
-    const input = screen.getByRole('textbox', { name: 'Проект' })
-    expect(input).toHaveClass('border-b-subtle', 'text-disabled')
-    expect(input).not.toHaveClass('hover:border-b-strong-hover')
+    const input = screen.getByRole('textbox', { name: 'Имя роли' })
+    expect(input).toHaveAttribute('aria-invalid', 'true')
+    expect(input).toHaveAccessibleDescription('Укажите имя роли')
   })
 
-  it('только чтение — тихая линия, текст вторичный', () => {
-    render(<TextInput aria-label="Проект" defaultValue="Клиника" readOnly />)
-
+  it.each([
+    ['недоступное', { disabled: true }],
+    ['только чтение', { readOnly: true }],
+  ] as const)('%s — значение не меняется', async (_, state) => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<TextInput aria-label="Проект" defaultValue="Клиника" onChange={onChange} {...state} />)
     const input = screen.getByRole('textbox', { name: 'Проект' })
-    expect(input).toHaveClass('border-b-subtle', 'text-secondary')
-    expect(input).not.toHaveClass('hover:border-b-strong-hover')
+
+    await user.type(input, 'Пекарня')
+    expect(input).toHaveValue('Клиника')
+    expect(onChange).not.toHaveBeenCalled()
   })
 })

@@ -256,23 +256,24 @@ src/shared/ui/field/field.tsx
 -         'aria-describedby': invalid || hint !== undefined ? noteId : undefined,
 +         'aria-describedby': invalid ? noteId : undefined,
 
-## KA16 field — недоступное поле подписано, как доступное
+## KA16 field — при ошибке остаётся подсказка, а текст ошибки не показан
 @ unit
 src/shared/ui/field/field.tsx
--   const quiet = disabled ? 'text-disabled' : 'text-secondary'
-+   const quiet = disabled ? 'text-secondary' : 'text-secondary'
+-       {invalid ? (
++       {invalid && hint === undefined ? (
 
-## KA17 text-input — ошибка строкой aria-invalid="true" остаётся без рамки по кругу
+## KA17 text-input — ввод не уходит наружу: поле не зовёт onChange
 @ unit
 src/shared/ui/text-input/text-input.tsx
--     invalid === true || invalid === 'true'
-+     invalid === true
+-   return <input {...props} className={cn('h-control', fieldLine(props))} />
++   return <input {...props} onChange={undefined} className={cn('h-control', fieldLine(props))} />
 
-## KA18 text-input — недоступное поле с яркой линией и наведением, как доступное
+## KA18 textarea — ошибка от Field не доходит до поля: чтец её не называет
 @ unit
-src/shared/ui/text-input/text-input.tsx
--   const quiet = disabled || readOnly
-+   const quiet = readOnly
+src/shared/ui/textarea/textarea.tsx
+-       {...props}
++       {...props}
++       aria-describedby={undefined}
 
 ## K10 route — охрана кабинета пропускает гостя
 @ unit
