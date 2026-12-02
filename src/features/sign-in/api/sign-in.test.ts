@@ -6,8 +6,8 @@ const UNAVAILABLE =
 
 describe('signInErrorText', () => {
   it.each([
-    [401, 'Неверная почта или пароль'],
-    [429, 'Слишком много попыток. Подождите и попробуйте ещё раз'],
+    [401, 'Почта или пароль не подошли. Проверьте раскладку и Caps Lock'],
+    [429, 'Слишком много попыток входа. Подождите немного и войдите снова'],
     [500, UNAVAILABLE],
   ])('ответ %i — «%s»', (status, text) => {
     expect(signInErrorText(new ApiError(status, '/api/auth/login'))).toBe(text)

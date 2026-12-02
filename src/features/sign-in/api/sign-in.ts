@@ -1,19 +1,18 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { SessionResponseSchema, sessionQueryKey } from '@/entities/session'
 import { ApiError, apiClient } from '@/shared/api'
+import { t } from '@/shared/i18n'
 import type { SignInInput } from '../model/schema'
 
-const REFUSALS: Record<number, string> = {
-  401: 'Неверная почта или пароль',
-  429: 'Слишком много попыток. Подождите и попробуйте ещё раз',
-}
-
+// Отказ по паре и за частые попытки — свои тексты; остальное, и нет связи тоже, — сервис не отвечает.
 export function signInErrorText(error: Error): string {
-  const refusal = error instanceof ApiError ? REFUSALS[error.status] : undefined
-  return (
-    refusal ??
-    'Сервис кабинета не отвечает. Проверьте, что он запущен, или попросите агента запустить его'
-  )
+  if (error instanceof ApiError && error.status === 401) {
+    return t('app.vhod.wrong-credentials.inline-message')
+  }
+  if (error instanceof ApiError && error.status === 429) {
+    return t('app.vhod.too-many-attempts.inline-message')
+  }
+  return t('app.shell.service-unavailable.banner')
 }
 
 export function useSignInMutation() {

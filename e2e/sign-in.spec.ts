@@ -19,7 +19,9 @@ test('вход: неверная пара — сообщение, верная �
   await expect(page).toHaveURL(`/login?redirect=${encodeURIComponent(MAP)}`)
 
   await signIn(page, 'не-тот-пароль')
-  await expect(page.getByRole('alert')).toHaveText('Неверная почта или пароль')
+  await expect(page.getByRole('alert')).toHaveText(
+    'Почта или пароль не подошли. Проверьте раскладку и Caps Lock',
+  )
 
   await signIn(page, 'password123')
   await expect(page).toHaveURL(MAP)

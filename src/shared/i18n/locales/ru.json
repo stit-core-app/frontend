@@ -1,0 +1,2247 @@
+{
+  "app.ne-najdeno.title.title": ["Страница не найдена"],
+  "app.ne-najdeno.body.body": ["Возможно, в адресе опечатка или страницы больше нет"],
+  "app.ne-najdeno.to-projects.link": ["К проектам заказчиков"],
+  "app.vhod.title.title": ["Вход"],
+  "app.vhod.email.label": ["Почта"],
+  "app.vhod.password.label": ["Пароль"],
+  "app.vhod.submit.action": ["Войти"],
+  "app.vhod.submitting.status": ["Вход…"],
+  "app.vhod.email-empty.error": ["Введите почту"],
+  "app.vhod.email-format.error": ["Введите почту целиком: с «@» и доменом"],
+  "app.vhod.password-empty.error": ["Введите пароль"],
+  "app.vhod.wrong-credentials.inline-message": [
+    "Почта или пароль не подошли. Проверьте раскладку и Caps Lock"
+  ],
+  "app.seans-zakonchilsya.title.title": ["Сеанс закончился"],
+  "app.seans-zakonchilsya.body.body": ["Войдите заново — откроется этот же экран"],
+  "app.seans-zakonchilsya.login.action": ["Войти"],
+  "app.shell.projects.link": ["Проекты"],
+  "app.metody.label.aria": ["Метод:"],
+  "app.metody.kpo-code.action": ["КПО"],
+  "app.metody.kri-code.action": ["КРИ"],
+  "app.metody.kg-code.action": ["КГ"],
+  "app.metody.swot-code.action": ["SWOT"],
+  "app.metody.kpo-name.action": ["Карта процесса-опыта"],
+  "app.metody.kri-name.action": ["Карта реализации историй"],
+  "app.metody.kg-name.action": ["Карта гипотез"],
+  "app.metody.swot-name.action": ["LinkedSWOT"],
+  "app.metody.not-ready.badge": ["в разработке"],
+  "app.metody.not-ready.tooltip": ["Метод ещё не подключён к кабинету"],
+  "app.shell.all-maps.action": ["Все карты проекта"],
+  "app.shell.crumbs.aria": ["Путь"],
+  "app.shell.map-switch.aria": ["Карта:"],
+  "app.shell.map-switch.read-only.status": ["только чтение"],
+  "app.shell.project-switch.aria": ["Проект:"],
+  "app.shell.theme.aria": ["Оформление"],
+  "app.shell.theme-light.tab": ["Светлое"],
+  "app.shell.theme-dark.tab": ["Тёмное"],
+  "app.shell.theme-system.tab": ["Как в системе"],
+  "app.shell.theme-cycle.tooltip": [
+    "Оформление: ",
+    [
+      "state",
+      "select",
+      {
+        "system": ["как в системе"],
+        "light": ["светлое"],
+        "other": ["тёмное"]
+      }
+    ]
+  ],
+  "app.shell.help.link": ["Помощь"],
+  "app.shell.help.tooltip": ["Помощь"],
+  "app.shell.nav.aria": ["Разделы"],
+  "app.shell.nav-map.nav": ["Карта"],
+  "app.shell.nav-changes.nav": ["Правки"],
+  "app.shell.nav-changes.badge": [["count"]],
+  "app.shell.nav-files.nav": ["Файлы"],
+  "app.shell.nav-knowledge.nav": ["База знаний"],
+  "app.shell.nav-toggle.tooltip": [
+    [
+      "state",
+      "select",
+      {
+        "open": ["Свернуть панель разделов"],
+        "other": ["Развернуть панель разделов"]
+      }
+    ]
+  ],
+  "app.shell.side-toggle.tooltip": [
+    [
+      "state",
+      "select",
+      {
+        "open": ["Скрыть панель"],
+        "other": ["Показать панель"]
+      }
+    ]
+  ],
+  "app.shell.side-show.aria": ["Показать панель: ", ["name"]],
+  "app.shell.account.tooltip": ["Меню кабинета"],
+  "app.shell.account.nav": ["Профиль"],
+  "app.shell.signature.action": ["Подпись"],
+  "app.shell.logout.action": ["Выйти"],
+  "app.shell.signature-dialog.title": ["Задать подпись"],
+  "app.shell.signature-dialog-close.action": ["Закрыть"],
+  "app.shell.signature-dialog-submit.action": ["Задать подпись"],
+  "app.shell.service-unavailable.banner": [
+    "Сервис кабинета не отвечает. Проверьте, что он запущен, или попросите агента запустить его"
+  ],
+  "app.shell.session-expiry.banner": [
+    "Через ",
+    [
+      "minutes",
+      "plural",
+      {
+        "one": ["#", " минуту"],
+        "few": ["#", " минуты"],
+        "many": ["#", " минут"],
+        "other": ["#", " минуты"]
+      }
+    ],
+    " придётся войти заново, введённое не пропадёт"
+  ],
+  "app.shell.session-extend.action": ["Продлить"],
+  "app.shell.session-logout.action": ["Выйти"],
+  "app.shell.connection-lost.banner": [
+    "Нет связи с сервисом кабинета, правки не записываются. Введённое не пропадёт: повторите, когда связь вернётся"
+  ],
+  "app.shell.toast-close.tooltip": ["Закрыть"],
+  "app.shell.back-to-list.aria": ["Назад: ", ["name"]],
+  "app.demo.not-ready.toast": ["В макете этого экрана пока нет"],
+  "app.demo.no-action.toast": ["В макете этого действия пока нет"],
+  "app.demo.sample.caption": ["Пример"],
+  "app.demo.not-on-map.caption": ["В макете на карте только этап «Анализы и итог»"],
+  "app.demo.no-edit.toast": [
+    "В макете эту карту только смотрят. Правки — на карте «",
+    ["map"],
+    "»"
+  ],
+  "podpis.podpis-zapisej.loading-initial.status": ["Подпись открывается"],
+  "podpis.podpis-zapisej.error-load.inline-message": ["Кабинет не открыл подпись: ", ["reason"]],
+  "podpis.podpis-zapisej.retry.action": ["Повторить"],
+  "podpis.podpis-zapisej.error-action.inline-message": [
+    "Кабинет не записал подпись, но введённое не пропало — повторите"
+  ],
+  "podpis.podpis-zapisej.name.label": ["Подпись"],
+  "podpis.podpis-zapisej.set.status": ["Подпись задана"],
+  "podpis.podpis-zapisej.why.body": [
+    [
+      "reason",
+      "select",
+      {
+        "first": [
+          "Подпись нужна, чтобы записать правку: ею подписаны правки, комментарии, метки, подтверждения и ответы"
+        ],
+        "other": [
+          "Подписью отмечены правки, комментарии, метки, подтверждения и ответы, учётной записи за ней нет"
+        ]
+      }
+    ]
+  ],
+  "podpis.podpis-zapisej.name.hint": ["Имя или роль, например «аналитик студии»"],
+  "podpis.podpis-zapisej.name.error": ["Укажите подпись: имя или роль"],
+  "proekty.karty-v-proekte.loading.title": ["Карты проекта"],
+  "proekty.karty-v-proekte.loading-initial.status": ["Карты открываются"],
+  "proekty.karty-v-proekte.loading-refresh.status": ["Список обновляется"],
+  "proekty.karty-v-proekte.error-load.inline-message": [
+    "Кабинет не открыл карты проекта: ",
+    ["reason"]
+  ],
+  "proekty.karty-v-proekte.retry.action": ["Повторить"],
+  "proekty.karty-v-proekte.not-found.title": ["Проект не найден"],
+  "proekty.karty-v-proekte.not-found.body": [
+    "Возможно, в адресе опечатка или проект не подключён на этом устройстве"
+  ],
+  "proekty.karty-v-proekte.not-found-to-projects.link": ["К проектам заказчиков"],
+  "proekty.karty-v-proekte.empty-first-run.empty": [
+    "Здесь появятся карты процессов. Расскажите о процессе агенту или нажмите «Добавить карту»"
+  ],
+  "proekty.karty-v-proekte.no-active.empty": ["Все карты в архиве"],
+  "proekty.karty-v-proekte.show-archived.action": ["Показать карты в архиве"],
+  "proekty.karty-v-proekte.no-archived.empty": ["В архиве карт нет"],
+  "proekty.karty-v-proekte.show-active.action": ["Показать карты в работе"],
+  "proekty.karty-v-proekte.search-empty.empty": ["Карт с таким названием нет"],
+  "proekty.karty-v-proekte.search-reset.action": ["Сбросить поиск"],
+  "proekty.karty-v-proekte.overflow-many.status": ["Показано ", ["shown"], " из ", ["total"]],
+  "proekty.karty-v-proekte.read-only.inline-message": [
+    "Проект в архиве, его можно только читать. Вернуть из архива можно в списке проектов"
+  ],
+  "proekty.karty-v-proekte.read-only-projects.link": ["К проектам заказчиков"],
+  "proekty.karty-v-proekte.error-action.inline-message": [
+    [
+      "op",
+      "select",
+      {
+        "unarchive": ["Кабинет не вернул карту из архива"],
+        "other": ["Кабинет не удалил карту"]
+      }
+    ],
+    " — повторите"
+  ],
+  "proekty.karty-v-proekte.action-retry.action": ["Повторить"],
+  "proekty.karty-v-proekte.map-archived.toast": ["Карта «", ["map"], "» удалена, она в архиве"],
+  "proekty.karty-v-proekte.map-archived-return.action": ["Вернуть из архива"],
+  "proekty.vse-proekty.loading.title": ["Проекты заказчиков"],
+  "proekty.vse-proekty.loading-initial.status": ["Проекты открываются"],
+  "proekty.vse-proekty.loading-refresh.status": ["Список обновляется"],
+  "proekty.vse-proekty.error-load.inline-message": [
+    "Кабинет не открыл список проектов: ",
+    ["reason"]
+  ],
+  "proekty.vse-proekty.retry.action": ["Повторить"],
+  "proekty.vse-proekty.empty-first-run.empty": [
+    "Здесь появятся проекты заказчиков. Проект подключает агент — попросите его подключить стратегию заказчика"
+  ],
+  "proekty.vse-proekty.to-learning.link": ["База знаний и тестовая карта"],
+  "proekty.vse-proekty.no-active.empty": ["Все проекты в архиве"],
+  "proekty.vse-proekty.show-archived.action": ["Показать проекты в архиве"],
+  "proekty.vse-proekty.no-archived.empty": ["В архиве проектов нет"],
+  "proekty.vse-proekty.show-active.action": ["Показать проекты в работе"],
+  "proekty.vse-proekty.overflow-many.status": ["Показано ", ["shown"], " из ", ["total"]],
+  "proekty.vse-proekty.error-action.inline-message": [
+    [
+      "op",
+      "select",
+      {
+        "archive": ["Кабинет не перенёс проект в архив"],
+        "other": ["Кабинет не вернул проект из архива"]
+      }
+    ],
+    " — повторите"
+  ],
+  "proekty.vse-proekty.action-retry.action": ["Повторить"],
+  "proekty.vse-proekty.archived.toast": ["Проект «", ["project"], "» в архиве"],
+  "proekty.vse-proekty.archived-return.action": ["Вернуть из архива"],
+  "proekty.vse-proekty.unarchived.toast": ["Проект «", ["project"], "» вернули из архива"],
+  "proekty.arkhiv-proekta.more.tooltip": ["Действия с проектом «", ["project"], "»"],
+  "proekty.arkhiv-proekta.archive.action": ["Архивировать"],
+  "proekty.arkhiv-proekta.unarchive.action": ["Вернуть из архива"],
+  "proekty.karty-proekta.title.title": ["Карты проекта «", ["project"], "»"],
+  "proekty.karty-proekta.add.action": ["Добавить карту"],
+  "proekty.karty-proekta.active.tab": ["В работе"],
+  "proekty.karty-proekta.archived.tab": ["В архиве"],
+  "proekty.karty-proekta.search.placeholder": ["Найти карту"],
+  "proekty.karty-proekta.last-change.caption": ["Последняя правка: ", ["date"]],
+  "proekty.karty-proekta.changes.link": ["Неразобранные правки: ", ["count"]],
+  "proekty.karty-proekta.files-only.caption": [
+    "Карта есть только в файлах стратегии. Перенести её в кабинет можно на листе версии"
+  ],
+  "proekty.karty-proekta.more.tooltip": ["Действия с картой «", ["map"], "»"],
+  "proekty.karty-proekta.status.tooltip": [
+    [
+      "status",
+      "select",
+      {
+        "stable": ["Карту только читают и комментируют"],
+        "other": ["Карта собирает поправки, её уточняют"]
+      }
+    ]
+  ],
+  "proekty.karty-proekta.modality.tooltip": [
+    [
+      "modality",
+      "select",
+      {
+        "tobe": ["Целевая конфигурация процесса"],
+        "hybrid": ["Из «как есть» собирают «как будет»"],
+        "other": ["Реальное положение дел и опыт"]
+      }
+    ]
+  ],
+  "proekty.karty-proekta.archived.tooltip": ["Удалённые карты с их подготовками"],
+  "proekty.karty-proekta.remove.action": ["Удалить карту"],
+  "proekty.karty-proekta.restore.action": ["Вернуть из архива"],
+  "proekty.karty-proekta.add-dialog.title": ["Добавить карту"],
+  "proekty.karty-proekta.error-summary.inline-message": [
+    "Чтобы добавить карту, исправьте ",
+    [
+      "count",
+      "plural",
+      {
+        "one": ["#", " поле"],
+        "few": ["#", " поля"],
+        "many": ["#", " полей"],
+        "other": ["#", " поля"]
+      }
+    ]
+  ],
+  "proekty.karty-proekta.add-failed.inline-message": [
+    "Кабинет не добавил карту, но введённое не пропало — повторите"
+  ],
+  "proekty.karty-proekta.map-name.label": ["Название процесса"],
+  "proekty.karty-proekta.map-name.error": ["Укажите название процесса"],
+  "proekty.karty-proekta.modality.label": ["Модальность"],
+  "proekty.karty-proekta.modality-as-is.label": ["Как есть"],
+  "proekty.karty-proekta.modality-to-be.label": ["Как будет"],
+  "proekty.karty-proekta.modality-hybrid.label": ["Гибрид"],
+  "proekty.karty-proekta.modality.error": ["Выберите модальность"],
+  "proekty.karty-proekta.optional.section-title": [
+    "Цель, граница, контекст и пара — необязательно"
+  ],
+  "proekty.karty-proekta.purpose.label": ["Цель картирования"],
+  "proekty.karty-proekta.purpose.hint": ["Зачем нужна карта"],
+  "proekty.karty-proekta.purpose.error": ["Сократите до ", ["max"], " знаков"],
+  "proekty.karty-proekta.boundary-start.label": ["С чего процесс начинается"],
+  "proekty.karty-proekta.boundary.error": ["Сократите границу до ", ["max"], " знаков"],
+  "proekty.karty-proekta.boundary-end.label": ["Чем процесс кончается"],
+  "proekty.karty-proekta.context.label": ["Контекст создания"],
+  "proekty.karty-proekta.context.hint": [
+    "Домен, цели процесса, как он идёт сейчас и что в нём мешает"
+  ],
+  "proekty.karty-proekta.context.error": ["Сократите контекст до ", ["max"], " знаков"],
+  "proekty.karty-proekta.relation.label": ["Пара или точка"],
+  "proekty.karty-proekta.relation.hint": [
+    "Карта другой модальности — пара, или точка, которую раскроет эта карта"
+  ],
+  "proekty.karty-proekta.cancel.action": ["Отмена"],
+  "proekty.karty-proekta.add-submit.action": ["Добавить"],
+  "proekty.karty-proekta.remove-confirm.confirm-title": ["Удалить карту «", ["map"], "»?"],
+  "proekty.karty-proekta.remove-confirm.confirm-body": [
+    "Карта и подготовки её встреч уйдут в архив, откуда их можно вернуть"
+  ],
+  "proekty.karty-proekta.remove-cancel.action": ["Отмена"],
+  "proekty.karty-proekta.remove-submit.action": ["Удалить карту"],
+  "proekty.karty-proekta.map-empty.empty": ["Карта пока пустая"],
+  "proekty.proekty-zakazchikov.title.title": ["Проекты заказчиков"],
+  "proekty.proekty-zakazchikov.active.tab": ["В работе"],
+  "proekty.proekty-zakazchikov.archived.tab": ["В архиве"],
+  "karta.element.written.status": ["Записано в ", ["time"]],
+  "karta.element.kind.caption": [
+    [
+      "kind",
+      "select",
+      {
+        "point": ["Ключевая точка"],
+        "lane": ["Дорожка"],
+        "trigger": ["Триггер"],
+        "event": ["Событие"],
+        "link": ["Линия"],
+        "barrier": ["Барьер"],
+        "stage": ["Этап"],
+        "zone": ["Серая зона"],
+        "blank": ["Белое пятно"],
+        "corridor": ["Коридор"],
+        "map": ["Табличка карты"],
+        "other": ["Элемент карты"]
+      }
+    ]
+  ],
+  "karta.element.close.tooltip": ["Закрыть"],
+  "karta.element.edit.action": ["Изменить"],
+  "karta.element.comment.action": ["К комментариям"],
+  "karta.element.loading.title": ["Карта процесса"],
+  "karta.element.loading-initial.status": ["Карта открывается"],
+  "karta.element.panel.section-title": ["Элемент карты"],
+  "karta.element.loading-element.status": ["Элемент открывается"],
+  "karta.element.error-load.inline-message": [
+    "Кабинет не открыл элемент: ",
+    ["reason"],
+    ". Карта на месте, знак выбран"
+  ],
+  "karta.element.retry.action": ["Повторить"],
+  "karta.element.removed.section-title": ["Элемент удалён"],
+  "karta.element.removed.body": [
+    "Его нет на карте, а комментарии к нему остаются, пока их не решат"
+  ],
+  "karta.element.not-found.section-title": ["Элемента нет на карте"],
+  "karta.element.not-found.body": ["Возможно, в адресе опечатка"],
+  "karta.element.not-found-whole-map.link": ["Вся карта"],
+  "karta.element.partial-failure.inline-message": [
+    "Кабинет не открыл ",
+    ["parts"],
+    ". Остальное работает"
+  ],
+  "karta.element.partial-retry.action": ["Повторить"],
+  "karta.element.offline.inline-message": [
+    "Без связи карта только для чтения: правки не записываются, а введённое остаётся в поле до повтора"
+  ],
+  "karta.element.offline-view.inline-message": [
+    "Карта показана на ",
+    ["time"],
+    ": новых правок агента без связи не видно"
+  ],
+  "karta.element.no-links.empty": [
+    "Здесь появятся связи элемента с другими методами и частями стратегии"
+  ],
+  "karta.element.no-comments.empty": ["Здесь появятся вопросы и сомнения"],
+  "karta.element.loading-refresh.status": ["Элемент обновляется"],
+  "karta.element.writing.status": ["Правка записывается"],
+  "karta.element.not-written.status": ["Правка не записана"],
+  "karta.element.error-action.inline-message": [
+    "Кабинет не записал правку, но она не пропала — повторите"
+  ],
+  "karta.element.write-retry.action": ["Повторить"],
+  "karta.element.write-undo.action": ["Отменить правку"],
+  "karta.element.error-action-panel.inline-message": [
+    "Кабинет не записал правку, но введённое не пропало — повторите"
+  ],
+  "karta.element.panel-retry.action": ["Повторить"],
+  "karta.element.locked.inline-message": [
+    "Чтобы изменить это место, сначала подтвердите или отклоните правку агента"
+  ],
+  "karta.element.locked-open.link": ["Открыть правку"],
+  "karta.element.locked-panel.inline-message": [
+    "Чтобы изменить это поле, сначала подтвердите или отклоните правку агента"
+  ],
+  "karta.element.locked-panel-open.link": ["Открыть правку"],
+  "karta.element.read-only-stable.inline-message": [
+    "Карта устойчивая, её можно только читать и комментировать. Чтобы изменить её, верните карту в работу"
+  ],
+  "karta.element.read-only-version.link": ["Версия карты"],
+  "karta.element.read-only-archived.inline-message": [
+    "Проект в архиве, его можно только читать. Вернуть из архива можно в списке проектов"
+  ],
+  "karta.element.stale.banner": [
+    "Кабинет не получает новые правки с ",
+    ["time"],
+    ": данные могли устареть"
+  ],
+  "karta.element.stale-retry.action": ["Повторить"],
+  "karta.element.files-changed.inline-message": [
+    "Файлы в стратегии изменили в обход кабинета. Перенести изменения или перезаписать файлы можно на листе версии"
+  ],
+  "karta.element.files-changed-version.link": ["Открыть версию"],
+  "karta.element.element-removed.toast": [
+    [
+      "kind",
+      "select",
+      {
+        "point": ["Точка удалена"],
+        "lane": ["Дорожка удалена"],
+        "trigger": ["Триггер удалён"],
+        "event": ["Событие удалено"],
+        "link": ["Линия удалена"],
+        "barrier": ["Барьер удалён"],
+        "stage": ["Этап удалён"],
+        "zone": ["Серая зона удалена"],
+        "corridor": ["Коридор удалён"],
+        "other": ["Элемент удалён"]
+      }
+    ]
+  ],
+  "karta.element.element-removed-undo.action": ["Отменить"],
+  "karta.element.link-removed.toast": ["Связь удалена"],
+  "karta.element.link-removed-undo.action": ["Отменить"],
+  "karta.element.comment-removed.toast": ["Комментарий удалён"],
+  "karta.element.comment-removed-undo.action": ["Отменить"],
+  "karta.element.collision-kept.toast": ["Оставлена действующая, пришедшая отклонена"],
+  "karta.element.collision-kept-undo.action": ["Отменить"],
+  "karta.element.mark-added.toast": ["Метка добавлена"],
+  "karta.element.mark-removed.toast": ["Метка снята"],
+  "karta.element.mark-removed-undo.action": ["Отменить"],
+  "karta.holst.written.status": ["Записано в ", ["time"]],
+  "karta.holst.findings-open.action": ["Что разобрать"],
+  "karta.holst.comments-open.tooltip": ["Открытые комментарии: ", ["count"]],
+  "karta.holst.version-open.tooltip": ["Версия карты"],
+  "karta.holst.findings-open.tooltip": [
+    "Что разобрать. Правки: ",
+    ["changes"],
+    ", находки: ",
+    ["findings"],
+    ", зоны и пятна: ",
+    ["zones"]
+  ],
+  "karta.holst.legend-open.tooltip": ["Легенда"],
+  "karta.holst.summary-open.tooltip": ["Описание карты"],
+  "karta.holst.summary-close.tooltip": ["Закрыть"],
+  "karta.holst.more.tooltip": ["Ещё: комментарии, что разобрать, описание, легенда"],
+  "karta.holst.more-no-comments.tooltip": ["Ещё: что разобрать, описание, легенда"],
+  "karta.holst.tools.aria": ["Инструменты карты"],
+  "karta.holst.loading.title": ["Карта процесса"],
+  "karta.holst.loading-initial.status": ["Карта открывается"],
+  "karta.holst.error-load.inline-message": [
+    "Кабинет не открыл карту: ",
+    ["reason"],
+    ". Проект и его карты на месте"
+  ],
+  "karta.holst.retry.action": ["Повторить"],
+  "karta.holst.error-to-maps.link": ["К картам проекта"],
+  "karta.holst.not-found.title": ["Карта не найдена"],
+  "karta.holst.not-found.body": ["Возможно, в адресе опечатка или карты нет в этом проекте"],
+  "karta.holst.not-found-to-maps.link": ["К картам проекта"],
+  "karta.holst.archived-deleted.title": ["Карта в архиве"],
+  "karta.holst.archived-deleted.body": [
+    "Карта удалена ",
+    ["date"],
+    ", подпись: ",
+    ["author"],
+    ". Подготовки её встреч тоже в архиве"
+  ],
+  "karta.holst.restore.action": ["Вернуть из архива"],
+  "karta.holst.archived-to-maps.link": ["К картам проекта"],
+  "karta.holst.empty-first-run.empty": [
+    "Здесь появится карта процесса. Расскажите о процессе агенту или добавьте первую дорожку"
+  ],
+  "karta.holst.loading-refresh.status": ["Карта обновляется"],
+  "karta.holst.partial-failure.inline-message": [
+    "Кабинет не открыл ",
+    ["parts"],
+    ". Остальное работает"
+  ],
+  "karta.holst.partial-retry.action": ["Повторить"],
+  "karta.holst.writing.status": ["Правка записывается"],
+  "karta.holst.not-written.status": ["Правка не записана"],
+  "karta.holst.error-action.inline-message": [
+    "Кабинет не записал правку, но она не пропала — повторите"
+  ],
+  "karta.holst.write-retry.action": ["Повторить"],
+  "karta.holst.write-undo.action": ["Отменить правку"],
+  "karta.holst.offline.inline-message": [
+    "Без связи карта только для чтения: правки не записываются, а введённое остаётся в поле до повтора"
+  ],
+  "karta.holst.offline-view.inline-message": [
+    "Карта показана на ",
+    ["time"],
+    ": новых правок агента без связи не видно"
+  ],
+  "karta.holst.stale.banner": [
+    "Кабинет не получает новые правки с ",
+    ["time"],
+    ": данные могли устареть"
+  ],
+  "karta.holst.stale-retry.action": ["Повторить"],
+  "karta.holst.files-changed.inline-message": [
+    "Файлы в стратегии изменили в обход кабинета. Перенести изменения или перезаписать файлы можно на листе версии"
+  ],
+  "karta.holst.files-changed-version.link": ["Открыть версию"],
+  "karta.holst.locked.inline-message": [
+    "Чтобы изменить это место, сначала подтвердите или отклоните правку агента"
+  ],
+  "karta.holst.locked-open.link": ["Открыть правку"],
+  "karta.holst.read-only-stable.inline-message": [
+    "Карта устойчивая, её можно только читать и комментировать. Чтобы изменить её, верните карту в работу"
+  ],
+  "karta.holst.read-only-version.link": ["Версия карты"],
+  "karta.holst.read-only-archived.inline-message": [
+    "Проект в архиве, его можно только читать. Вернуть из архива можно в списке проектов"
+  ],
+  "karta.holst.read-only-guide.inline-message": [
+    "Карта объясняет, как работать со stit-core, поэтому её только читают: править и комментировать её нельзя"
+  ],
+  "karta.holst.read-only-guide.tooltip": [
+    "Карту только читают: она объясняет, как работать со stit-core"
+  ],
+  "karta.holst.element-removed.toast": [
+    [
+      "kind",
+      "select",
+      {
+        "point": ["Точка удалена"],
+        "lane": ["Дорожка удалена"],
+        "trigger": ["Триггер удалён"],
+        "event": ["Событие удалено"],
+        "link": ["Линия удалена"],
+        "barrier": ["Барьер удалён"],
+        "stage": ["Этап удалён"],
+        "zone": ["Серая зона удалена"],
+        "corridor": ["Коридор удалён"],
+        "other": ["Элемент удалён"]
+      }
+    ]
+  ],
+  "karta.holst.element-removed-undo.action": ["Отменить"],
+  "karta.holst.collision-kept.toast": ["Оставлена действующая, пришедшая отклонена"],
+  "karta.holst.collision-kept-undo.action": ["Отменить"],
+  "karta.holst.mark-open.aria": [["mark"], ": ", ["name"]],
+  "karta.versiya-i-vygruzka.title.title": ["Версия карты «", ["map"], "»"],
+  "karta.versiya-i-vygruzka.crumb.nav": ["Версия карты"],
+  "karta.versiya-i-vygruzka.to-map.link": ["К карте"],
+  "karta.versiya-i-vygruzka.review-changes.link": ["Неразобранные правки: ", ["count"]],
+  "karta.versiya-i-vygruzka.loading-initial.status": ["Версия открывается"],
+  "karta.versiya-i-vygruzka.error-load.inline-message": [
+    "Кабинет не открыл версию карты: ",
+    ["reason"],
+    ". Карта на месте"
+  ],
+  "karta.versiya-i-vygruzka.retry.action": ["Повторить"],
+  "karta.versiya-i-vygruzka.not-found.title": ["Карта не найдена"],
+  "karta.versiya-i-vygruzka.not-found.body": [
+    "Возможно, в адресе опечатка или карты нет в этом проекте"
+  ],
+  "karta.versiya-i-vygruzka.not-found-to-maps.link": ["К картам проекта"],
+  "karta.versiya-i-vygruzka.nothing-changed.empty": [
+    "После прошлой версии ничего не изменилось — фиксировать нечего"
+  ],
+  "karta.versiya-i-vygruzka.context-changed.empty": [
+    "Правок нет, но изменились комментарии, метки или находки — версию можно зафиксировать"
+  ],
+  "karta.versiya-i-vygruzka.loading-refresh.status": ["Лист обновляется"],
+  "karta.versiya-i-vygruzka.committing.status": ["Версия фиксируется"],
+  "karta.versiya-i-vygruzka.version-refused.inline-message": [
+    "Кабинет не зафиксировал версию: проверка карты нашла ошибки. Исправьте их и зафиксируйте снова"
+  ],
+  "karta.versiya-i-vygruzka.version-not-written.inline-message": [
+    "Кабинет не записал версию в стратегию. Файлы карты целы, повторите"
+  ],
+  "karta.versiya-i-vygruzka.commit-retry.action": ["Повторить"],
+  "karta.versiya-i-vygruzka.pull-failed.inline-message": [
+    "Кабинет не перенёс изменения: файлы и данные кабинета прежние, повторите"
+  ],
+  "karta.versiya-i-vygruzka.pull-retry.action": ["Повторить"],
+  "karta.versiya-i-vygruzka.read-only.inline-message": [
+    "Проект в архиве, его можно только читать. Вернуть из архива можно в списке проектов"
+  ],
+  "karta.versiya-i-vygruzka.version-done.inline-message": ["Версия зафиксирована"],
+  "karta.versiya-i-vygruzka.version-next.inline-message": ["Отправка дальше — отдельный шаг"],
+  "karta.versiya-i-vygruzka.files-overwritten.toast": ["Файлы перезаписаны"],
+  "karta.versiya-i-vygruzka.pulled.toast": ["Перенесено из файлов"],
+  "karta.blok-pod-tochkoj.title.section-title": ["Блок под точкой"],
+  "karta.blok-pod-tochkoj.channels.label": ["Каналы"],
+  "karta.blok-pod-tochkoj.in.label": ["Вход"],
+  "karta.blok-pod-tochkoj.actions.label": ["Действия"],
+  "karta.blok-pod-tochkoj.barriers.label": ["Барьеры"],
+  "karta.blok-pod-tochkoj.means.label": ["Средства"],
+  "karta.blok-pod-tochkoj.out.label": ["Выход"],
+  "karta.blok-pod-tochkoj.table.label": ["Таблица решений"],
+  "karta.blok-pod-tochkoj.table-verdict.label": ["Вердикт"],
+  "karta.blok-pod-tochkoj.table-to.label": ["Куда"],
+  "karta.blok-pod-tochkoj.feelings.label": ["Чувства"],
+  "karta.blok-pod-tochkoj.insights.label": ["Инсайты"],
+  "karta.blok-pod-tochkoj.ideas.label": ["Идеи"],
+  "karta.blok-pod-tochkoj.in-default.placeholder": ["Выход точки «", ["point"], "»"],
+  "karta.blok-pod-tochkoj.item-channel.placeholder": ["Канал"],
+  "karta.blok-pod-tochkoj.item-remove.tooltip": ["Удалить из раздела"],
+  "karta.blok-pod-tochkoj.in-add.action": ["Добавить вход"],
+  "karta.blok-pod-tochkoj.item-limit.error": ["Сократите до ", ["max"], " знаков"],
+  "karta.blok-pod-tochkoj.barrier-text.label": ["Что мешает"],
+  "karta.blok-pod-tochkoj.barrier-text.error": ["Укажите, что мешает"],
+  "karta.blok-pod-tochkoj.barrier-basis.label": ["Основа"],
+  "karta.blok-pod-tochkoj.basis-research.label": ["Исследование"],
+  "karta.blok-pod-tochkoj.basis-hypothesis.label": ["Гипотеза"],
+  "karta.blok-pod-tochkoj.basis-assumption.label": ["Допущение"],
+  "karta.blok-pod-tochkoj.remedies.label": ["Средства снятия"],
+  "karta.blok-pod-tochkoj.mark-exists.label": ["Есть"],
+  "karta.blok-pod-tochkoj.mark-building.label": ["Строим"],
+  "karta.blok-pod-tochkoj.mark-candidate.label": ["Кандидат"],
+  "karta.blok-pod-tochkoj.remedy-add.action": ["Добавить средство снятия"],
+  "karta.blok-pod-tochkoj.barrier-remove.action": ["Удалить барьер"],
+  "karta.blok-pod-tochkoj.barrier-add.action": ["Добавить барьер"],
+  "karta.blok-pod-tochkoj.means-add.action": ["Добавить средство"],
+  "karta.blok-pod-tochkoj.out-add.action": ["Добавить выход"],
+  "karta.blok-pod-tochkoj.done.action": ["Закончить правку"],
+  "karta.blok-pod-tochkoj.channels-add.action": ["Добавить канал"],
+  "karta.blok-pod-tochkoj.actions-add.action": ["Добавить действие"],
+  "karta.blok-pod-tochkoj.item-mark.placeholder": ["Пометка"],
+  "karta.blok-pod-tochkoj.thoughts.label": ["Мысли"],
+  "karta.blok-pod-tochkoj.item-thing.caption": ["вещь"],
+  "karta.blok-pod-tochkoj.item-remove.aria": ["Удалить из раздела: ", ["item"]],
+  "karta.blok-pod-tochkoj.barrier-remove.aria": ["Удалить барьер: ", ["barrier"]],
+  "karta.dvizhenie-po-karte.overview.tab": ["Общий вид"],
+  "karta.dvizhenie-po-karte.details.tab": ["Подробности"],
+  "karta.dvizhenie-po-karte.details-switch.label": ["Подробности"],
+  "karta.dvizhenie-po-karte.details-switch.tooltip": [
+    "Описания под знаками и тексты зон. Выключите — карта сожмётся, останутся имена (Ctrl+Q или Alt+Q)"
+  ],
+  "karta.dvizhenie-po-karte.zoom-out.tooltip": ["Отдалить"],
+  "karta.dvizhenie-po-karte.zoom-out-limit.tooltip": [
+    "Это самый мелкий масштаб — ",
+    ["scale"],
+    " %"
+  ],
+  "karta.dvizhenie-po-karte.scale.status": [["scale"], " %"],
+  "karta.dvizhenie-po-karte.zoom-in.tooltip": ["Приблизить"],
+  "karta.dvizhenie-po-karte.zoom-in-limit.tooltip": [
+    "Это самый крупный масштаб — ",
+    ["scale"],
+    " %"
+  ],
+  "karta.dvizhenie-po-karte.whole-map.action": ["Вся карта"],
+  "karta.dvizhenie-po-karte.to-point.label": ["К точке"],
+  "karta.dvizhenie-po-karte.to-point.error": ["Точки ", ["number"], " на карте нет"],
+  "karta.dvizhenie-po-karte.to-point.action": ["Перейти"],
+  "karta.dvizhenie-po-karte.blocks-in-details.hint": ["Блоки под точками видны в подробностях"],
+  "karta.dvizhenie-po-karte.zen-toggle.aria": ["Только карта"],
+  "karta.dvizhenie-po-karte.zen-toggle.tooltip": [
+    [
+      "state",
+      "select",
+      {
+        "on": ["Показать шапку и разделы (Esc)"],
+        "other": ["Только карта"]
+      }
+    ]
+  ],
+  "karta.istoriya-pravok.loading-initial.status": ["История правок открывается"],
+  "karta.istoriya-pravok.error-load.inline-message": [
+    "Кабинет не открыл историю правок. Остальное работает"
+  ],
+  "karta.istoriya-pravok.retry.action": ["Повторить"],
+  "karta.istoriya-pravok.empty-first-run.empty": ["Правок у элемента ещё нет"],
+  "karta.istoriya-pravok.title.section-title": ["История правок: ", ["count"]],
+  "karta.istoriya-pravok.before.label": ["Было"],
+  "karta.istoriya-pravok.after.label": ["Стало"],
+  "karta.istoriya-pravok.decided.label": ["Ответ по правке"],
+  "karta.istoriya-pravok.link-claim.caption": ["Пояснение связи"],
+  "karta.istoriya-pravok.item-channel.caption": [["section"], ": канал"],
+  "karta.istoriya-pravok.item-mark.caption": [["section"], ": пометка"],
+  "karta.karta-processa.title.title": ["Карта «", ["map"], "»"],
+  "karta.karta-processa.version.link": ["Версия карты"],
+  "karta.karta-processa.purpose.label": ["Цель картирования"],
+  "karta.karta-processa.modality.label": ["Модальность"],
+  "karta.karta-processa.boundary.label": ["Граница"],
+  "karta.karta-processa.summary-toggle.tooltip": [
+    [
+      "state",
+      "select",
+      {
+        "open": ["Свернуть описание"],
+        "other": ["Развернуть описание"]
+      }
+    ]
+  ],
+  "karta.karta-processa.summary-hide.tooltip": ["Убрать описание"],
+  "karta.karta-processa.summary-show.tooltip": ["Показать описание карты"],
+  "karta.karta-processa.open-comments.section-title": ["Открытые комментарии: ", ["count"]],
+  "karta.karta-processa.legend.section-title": ["Легенда"],
+  "karta.karta-processa.legend-channel.label": ["канал точки"],
+  "karta.karta-processa.legend-channel.tooltip": [
+    "Канал точки — значок и слово. Плашки стоят под именем точки в обоих видах, полное имя — в подсказке плашки"
+  ],
+  "karta.karta-processa.legend-channel-in.label": ["вход"],
+  "karta.karta-processa.legend-channel-out.label": ["выход"],
+  "karta.karta-processa.legend-channel-both.label": ["вход и выход"],
+  "karta.karta-processa.legend-channel-tmp.label": ["временная плашка"],
+  "karta.karta-processa.legend-channel-lit.tooltip": [
+    "Плашка горит, пока точка выбрана: у неё — каналы входа и выхода, у соседей — каналы передачи. Временная — канала нет среди каналов точки"
+  ],
+  "karta.karta-processa.legend-keys.section-title": ["Клавиши"],
+  "karta.karta-processa.legend-key-arrows.label": ["Стрелки"],
+  "karta.karta-processa.legend-key-arrows.caption": [
+    "перейти к соседнему знаку: вправо и влево — по дорожке, вверх и вниз — на соседнюю"
+  ],
+  "karta.karta-processa.legend-key-enter.label": ["Enter"],
+  "karta.karta-processa.legend-key-enter.caption": [
+    "выбрать знак и открыть его панель, ещё раз — снять выбор"
+  ],
+  "karta.karta-processa.legend-key-menu.label": ["Shift+F10"],
+  "karta.karta-processa.legend-key-menu.caption": [
+    "открыть меню знака; в нём стрелки, Home и End, Tab закрывает"
+  ],
+  "karta.karta-processa.legend-key-delete.label": ["Delete"],
+  "karta.karta-processa.legend-key-delete.caption": ["удалить выбранный знак"],
+  "karta.karta-processa.legend-key-undo.label": ["Ctrl+Z"],
+  "karta.karta-processa.legend-key-undo.caption": [
+    "отменить последнюю правку карты; в поле — сначала незаписанный текст"
+  ],
+  "karta.karta-processa.legend-key-esc.label": ["Esc"],
+  "karta.karta-processa.legend-key-esc.caption": [
+    "закрыть по шагам: меню, карточку, режим, поле, строку, список, панель, выбор"
+  ],
+  "karta.karta-processa.legend-key-details.label": ["Ctrl+Q, Alt+Q"],
+  "karta.karta-processa.legend-key-details.caption": [
+    "убрать или вернуть подробности — описания под знаками"
+  ],
+  "karta.karta-processa.legend-key-search.label": ["/"],
+  "karta.karta-processa.legend-key-search.caption": ["открыть поиск по карте"],
+  "karta.karta-processa.legend-key-zoom.label": ["+ − 0"],
+  "karta.karta-processa.legend-key-zoom.caption": [
+    "сделать карту крупнее, мельче или показать целиком"
+  ],
+  "karta.karta-processa.legend-key-island.label": ["Tab, стрелки"],
+  "karta.karta-processa.legend-key-island.caption": [
+    "пройти по кнопкам островка: стрелки, Home и End; в меню Tab закрывает"
+  ],
+  "karta.karta-processa.legend-key-lists.label": ["↑ ↓ Home End"],
+  "karta.karta-processa.legend-key-lists.caption": [
+    "перейти между строками в списках правой панели; Esc сворачивает строку"
+  ],
+  "karta.karta-processa.legend-toggle.tooltip": [
+    [
+      "state",
+      "select",
+      {
+        "open": ["Свернуть легенду"],
+        "other": ["Развернуть легенду"]
+      }
+    ]
+  ],
+  "karta.karta-processa.change-mark.badge": ["Правка агента"],
+  "karta.karta-processa.recheck-mark.badge": ["Перепроверить"],
+  "karta.karta-processa.pending-mark.badge": ["Не записано"],
+  "karta.karta-processa.sign-point.tooltip": [
+    "Ключевая точка — участник решает, что-то меняется или участники встречаются"
+  ],
+  "karta.karta-processa.sign-point-outside.tooltip": [
+    "Точка вне контроля — на ближайшем шаге на неё не влияют. Почему — первой строкой под ней"
+  ],
+  "karta.karta-processa.sign-point-optional.tooltip": [
+    "Опциональная точка — бывает не всегда, «шляпка» её обходит. Когда бывает — под точкой"
+  ],
+  "karta.karta-processa.sign-point-joint.tooltip": [
+    "Совместная точка — с участником без своей дорожки, он назван над точкой"
+  ],
+  "karta.karta-processa.sign-wip.tooltip": ["В разработке — этот узел ещё прорабатывают"],
+  "karta.karta-processa.sign-trigger.tooltip": [
+    "Триггер — развилка: по ответу на вопрос поток идёт по одной или нескольким веткам"
+  ],
+  "karta.karta-processa.sign-trigger-table.tooltip": [
+    "Таблица решений — каждая строка ведёт поток в свой узел"
+  ],
+  "karta.karta-processa.sign-event-start.tooltip": [
+    "Старт — событие, с которого начинается цепочка"
+  ],
+  "karta.karta-processa.sign-event-milestone.tooltip": [
+    "Веха — ориентир по результату. Ножка ведёт к точке, где он получен"
+  ],
+  "karta.karta-processa.sign-event-control.tooltip": [
+    "Управляющее событие — запускает одну или несколько цепочек"
+  ],
+  "karta.karta-processa.sign-event-signal.tooltip": [
+    "Внешний сигнал — событие за границей системы. Источник и код — под именем"
+  ],
+  "karta.karta-processa.sign-event-notch.tooltip": [
+    "Зарубка — результат, который пока не проектируют"
+  ],
+  "karta.karta-processa.sign-event.tooltip": [
+    "Событие — мгновенное изменение: старт, веха, управляющее событие, зарубка или внешний сигнал"
+  ],
+  "karta.karta-processa.sign-edge-start.tooltip": ["Начало — здесь процесс входит в карту"],
+  "karta.karta-processa.sign-edge-continue.tooltip": [
+    "Продолжение — карта обрезана, процесс идёт дальше"
+  ],
+  "karta.karta-processa.sign-custom.tooltip": ["Свой знак карты: ", ["meaning"]],
+  "karta.karta-processa.line-flow-solid.tooltip": [
+    "Сплошная линия тока — переход обеспечен, ничто не держит поток"
+  ],
+  "karta.karta-processa.line-flow-dashed.tooltip": [
+    "Штриховая линия тока — переход пока не обеспечен: может прерваться или затянуться"
+  ],
+  "karta.karta-processa.line-handover.tooltip": [
+    "Передача хода без встречи — участник закончил свою часть, следующий продолжает у себя"
+  ],
+  "karta.karta-processa.line-back.tooltip": [
+    "Возврат — поток идёт назад, и ранняя точка проходит так же, как в первый раз"
+  ],
+  "karta.karta-processa.line-parallel.tooltip": [
+    "Параллельные ветки — поток идёт по ним разом, без развилки"
+  ],
+  "karta.karta-processa.line-whisker.tooltip": [
+    "Вход вне основного сценария — ещё один старт, который ведёт прямо в эту точку"
+  ],
+  "karta.karta-processa.line-interaction-sync.tooltip": [
+    "Взаимодействие — участники в одной ситуации одновременно: встреча, звонок, приём"
+  ],
+  "karta.karta-processa.line-interaction-directed.tooltip": [
+    "Направленное взаимодействие — передача сигнала, вещи или документа. Стрелка — у получателя"
+  ],
+  "karta.karta-processa.line-interaction-delay.tooltip": [
+    "Взаимодействие с задержкой — получатель получает позже. Время и причина — на линии"
+  ],
+  "karta.karta-processa.area-grey-zone.tooltip": [
+    "Серая зона — понимание мутное. Пока она есть, карта не закончена"
+  ],
+  "karta.karta-processa.area-blank.tooltip": [
+    "Белое пятно — понимания нет. Пока оно есть, карта не закончена"
+  ],
+  "karta.karta-processa.area-corridor.tooltip": [
+    "Коридор — между двумя событиями в любой момент возможны отмена, отказ или возврат"
+  ],
+  "karta.karta-processa.area-stage.tooltip": [
+    "Этап — отрезок процесса: начинается своим первым узлом и длится до следующего этапа"
+  ],
+  "karta.karta-processa.area-lane.tooltip": [
+    "Дорожка участника. Каждая следующая обслуживает ту, что выше"
+  ],
+  "karta.karta-processa.block-channels.tooltip": [
+    "Каналы — русла, по которым идут люди, вещи и информация"
+  ],
+  "karta.karta-processa.block-in.tooltip": ["Вход — данные и вещи, которые есть до точки"],
+  "karta.karta-processa.block-actions.tooltip": ["Действия — что участник делает в точке"],
+  "karta.karta-processa.block-barriers.tooltip": [
+    "Барьер — что мешает участнику в этой точке. После «→» — средство его снять"
+  ],
+  "karta.karta-processa.block-means.tooltip": [
+    "Средства — чем точка работает: инструменты, системы, оснащение"
+  ],
+  "karta.karta-processa.block-out.tooltip": [
+    "Выход — что получается в точке: данные, вещи, решение или состояние человека"
+  ],
+  "karta.karta-processa.block-means-status.tooltip": [
+    [
+      "status",
+      "select",
+      {
+        "ready": ["Есть — уже работает"],
+        "building": ["Строим — решено построить"],
+        "other": ["Кандидат — предложено, не решено"]
+      }
+    ]
+  ],
+  "karta.karta-processa.line-whisker-event.tooltip": [
+    "Ус к событию — событие наступает по итогу этой точки и запускает свои цепочки"
+  ],
+  "karta.karta-processa.line-channel.tooltip": [
+    "Канал перехода — русло, по которому идут люди, вещи или информация"
+  ],
+  "karta.karta-processa.node-channel.tooltip": ["Канал: ", ["channel"]],
+  "karta.karta-processa.node-channels.aria": ["Каналы: ", ["channels"]],
+  "karta.karta-processa.node-channel-in.tooltip": ["Вход по каналу: ", ["channel"]],
+  "karta.karta-processa.node-channel-out.tooltip": ["Выход по каналу: ", ["channel"]],
+  "karta.karta-processa.node-channels-in.aria": ["Вход по каналам: ", ["channels"]],
+  "karta.karta-processa.node-channels-out.aria": ["Выход по каналам: ", ["channels"]],
+  "karta.karta-processa.block-condition.tooltip": [
+    "Когда бывает — при каком условии проходят опциональную точку"
+  ],
+  "karta.karta-processa.block-outside.tooltip": [
+    "Вне контроля — почему на точку не влияют на ближайшем шаге"
+  ],
+  "karta.karta-processa.block-table.tooltip": [
+    "Таблица решений — какие условия к какому вердикту ведут. Поток из точки идёт одной линией"
+  ],
+  "karta.karta-processa.block-thoughts.tooltip": [
+    "Мысли — что участник думает в этой точке, его словами"
+  ],
+  "karta.karta-processa.block-feelings.tooltip": ["Чувства — что участник чувствует в этой точке"],
+  "karta.karta-processa.block-insights.tooltip": ["Инсайты — что команда поняла о точке на сессии"],
+  "karta.karta-processa.block-ideas.tooltip": ["Идеи — что можно изменить в этой точке"],
+  "karta.kommentarii-elementa.title.section-title": ["Комментарии: ", ["count"]],
+  "karta.kommentarii-elementa.reply.action": ["Ответить"],
+  "karta.kommentarii-elementa.resolve.action": ["Решить комментарий"],
+  "karta.kommentarii-elementa.reopen.action": ["Открыть снова"],
+  "karta.kommentarii-elementa.remove.tooltip": ["Удалить комментарий"],
+  "karta.kommentarii-elementa.reply-to.caption": [
+    "Ответ на комментарий: ",
+    ["author"],
+    ", ",
+    ["time"]
+  ],
+  "karta.kommentarii-elementa.reply-cancel.action": ["Отмена"],
+  "karta.kommentarii-elementa.at-point.caption": [
+    "Комментарий встанет у точки «",
+    ["point"],
+    "»: у ",
+    [
+      "kind",
+      "select",
+      {
+        "link": ["линии"],
+        "other": ["барьера"]
+      }
+    ],
+    " нет своего адреса"
+  ],
+  "karta.kommentarii-elementa.text.label": ["Комментарий"],
+  "karta.kommentarii-elementa.text.hint": [
+    "Вопрос, сомнение или поправка — себе и тому, кому передадут карту"
+  ],
+  "karta.kommentarii-elementa.text.error": ["Введите текст комментария"],
+  "karta.kommentarii-elementa.comment.action": ["Прокомментировать"],
+  "karta.kommentarii-elementa.at-sign.caption": [
+    "Комментарий встанет у ",
+    [
+      "sign",
+      "select",
+      {
+        "event": ["события"],
+        "trigger": ["триггера"],
+        "other": ["точки"]
+      }
+    ],
+    " «",
+    ["point"],
+    "»: у ",
+    [
+      "kind",
+      "select",
+      {
+        "link": ["линии"],
+        "other": ["барьера"]
+      }
+    ],
+    " нет своего адреса"
+  ],
+  "karta.kommentarii-elementa.status-open.caption": ["открыт"],
+  "karta.kommentarii-elementa.status-done.caption": ["решён: ", ["author"], ", ", ["time"]],
+  "karta.kommentarii-karty.title.section-title": ["Комментарии карты"],
+  "karta.kommentarii-karty.open.section-title": ["Открытые: ", ["count"]],
+  "karta.kommentarii-karty.done.section-title": ["Решённые: ", ["count"]],
+  "karta.kommentarii-karty.empty.empty": [
+    "Комментариев нет. Вопрос или сомнение оставляют у элемента: выберите знак и откройте «Комментарии»"
+  ],
+  "karta.kommentarii-karty.open-empty.empty": ["Открытых нет: все решены"],
+  "karta.kommentarii-karty.replies.caption": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["#", " ответ"],
+        "few": ["#", " ответа"],
+        "many": ["#", " ответов"],
+        "other": ["#", " ответа"]
+      }
+    ]
+  ],
+  "karta.metki.title.section-title": ["Метки «перепроверить»"],
+  "karta.metki.recheck.inline-message": ["Перепроверить: то, на что элемент опирается, изменилось"],
+  "karta.metki.recheck.action": ["Снять метку"],
+  "karta.metki.add.section-title": ["Добавить метку"],
+  "karta.metki.why.label": ["Что изменилось и что проверить"],
+  "karta.metki.why.error": ["Укажите, что изменилось и что проверить"],
+  "karta.metki.add.action": ["Добавить метку"],
+  "karta.metki.no-mark.empty": ["Метки нет"],
+  "karta.nakhodki-i-probely.loading-initial.status": ["Проверка карты идёт"],
+  "karta.nakhodki-i-probely.error-load.inline-message": [
+    "Кабинет не открыл находки проверки. Остальное работает"
+  ],
+  "karta.nakhodki-i-probely.retry.action": ["Повторить"],
+  "karta.nakhodki-i-probely.empty-first-run.empty": ["Находок нет"],
+  "karta.nakhodki-i-probely.not-run.caption": [
+    [
+      "kind",
+      "select",
+      {
+        "check": ["Проверка карты ещё не запускалась"],
+        "other": ["Смысловой аудит ещё не запускали"]
+      }
+    ]
+  ],
+  "karta.nakhodki-i-probely.title.section-title": ["Что разобрать"],
+  "karta.nakhodki-i-probely.next-zone.action": ["К следующей зоне"],
+  "karta.nakhodki-i-probely.zone-position.status": ["Зона ", ["position"], " из ", ["count"]],
+  "karta.nakhodki-i-probely.spot-zone.caption": [["kind"], " · ", ["position"], " из ", ["count"]],
+  "karta.nakhodki-i-probely.spot-off.tooltip": ["Снять подсветку"],
+  "karta.nakhodki-i-probely.no-zones.tooltip": ["Серых зон и белых пятен на карте нет"],
+  "karta.nakhodki-i-probely.collapse.tooltip": ["Свернуть панель"],
+  "karta.nakhodki-i-probely.findings.section-title": ["Находки проверки: ", ["count"]],
+  "karta.nakhodki-i-probely.kind-check.badge": ["Проверка карты"],
+  "karta.nakhodki-i-probely.kind-audit.badge": ["Смысловой аудит"],
+  "karta.nakhodki-i-probely.risk.label": ["Чем грозит"],
+  "karta.nakhodki-i-probely.suggestion.label": ["Как исправить"],
+  "karta.nakhodki-i-probely.evidence.label": ["Основание"],
+  "karta.nakhodki-i-probely.zones.section-title": ["Серые зоны и белые пятна: ", ["count"]],
+  "karta.nakhodki-i-probely.changes.section-title": ["Неразобранные правки: ", ["count"]],
+  "karta.nakhodki-i-probely.zones-empty.empty": ["Серых зон и белых пятен на карте нет"],
+  "karta.nakhodki-i-probely.ask-who.label": ["Кого спросить"],
+  "karta.nakhodki-i-probely.ask-what.label": ["Что спросить"],
+  "karta.nakhodki-i-probely.zone-span.caption": [
+    "от ",
+    [
+      "fromKind",
+      "select",
+      {
+        "trigger": ["триггера"],
+        "event": ["события"],
+        "other": ["точки"]
+      }
+    ],
+    " ",
+    ["from"],
+    " до ",
+    [
+      "toKind",
+      "select",
+      {
+        "trigger": ["триггера"],
+        "event": ["события"],
+        "other": ["точки"]
+      }
+    ],
+    " ",
+    ["to"]
+  ],
+  "karta.nakhodki-i-probely.zone-point.caption": [
+    "у ",
+    [
+      "kind",
+      "select",
+      {
+        "trigger": ["триггера"],
+        "event": ["события"],
+        "other": ["точки"]
+      }
+    ],
+    " ",
+    ["point"]
+  ],
+  "karta.nakhodki-i-probely.zone-close.label": ["Как закрыть"],
+  "karta.nakhodki-i-probely.zone-close.caption": [
+    "Выясните это на встрече, допишите карту и уберите зону"
+  ],
+  "karta.nakhodki-i-probely.ask-what.hint": ["Вопрос на строку"],
+  "karta.nakhodki-i-probely.empty.empty": [
+    "Разбирать нечего: правок агента без ответа, находок и серых зон нет"
+  ],
+  "karta.nakhodki-i-probely.open-element.action": ["Открыть элемент"],
+  "karta.otvet-na-nakhodku.title.section-title": ["Ответ на находку"],
+  "karta.otvet-na-nakhodku.error-not-answered.caption": [
+    "Ошибку ответом не закрыть, её исправляют"
+  ],
+  "karta.otvet-na-nakhodku.act-only.caption": ["Ответ не нужен: сделайте это, и находка уйдёт"],
+  "karta.otvet-na-nakhodku.answer-choice.label": ["Ответ"],
+  "karta.otvet-na-nakhodku.answer-fix.label": ["Нужна правка"],
+  "karta.otvet-na-nakhodku.answer-accepted.label": ["Так задумано"],
+  "karta.otvet-na-nakhodku.answer-false.label": ["Находка ложная"],
+  "karta.otvet-na-nakhodku.answer-choice.error": ["Выберите ответ"],
+  "karta.otvet-na-nakhodku.answer-why.label": ["Почему"],
+  "karta.otvet-na-nakhodku.answer-why.error": ["Напишите почему: без этого ответ не записать"],
+  "karta.otvet-na-nakhodku.answer.action": ["Ответить"],
+  "karta.otvet-na-nakhodku.answer-undo.action": ["Отменить"],
+  "karta.podrobnosti-elementa.findings.section-title": ["Находки проверки: ", ["count"]],
+  "karta.podrobnosti-elementa.to-findings.link": ["К находкам"],
+  "karta.podrobnosti-elementa.properties.section-title": ["Свойства"],
+  "karta.podrobnosti-elementa.row.label": ["Ряд"],
+  "karta.podrobnosti-elementa.joint.label": ["Ещё участвуют"],
+  "karta.podrobnosti-elementa.flag-on.caption": ["да"],
+  "karta.podrobnosti-elementa.lines.section-title": ["Линии: ", ["count"]],
+  "karta.podrobnosti-elementa.lines-from.label": ["Откуда"],
+  "karta.podrobnosti-elementa.lines-to.label": ["Куда"],
+  "karta.podrobnosti-elementa.lines-contact.label": ["Взаимодействия"],
+  "karta.podrobnosti-elementa.no-lines.empty": [
+    "Линий пока нет. Добавить линию — «Соединить» в меню «Ещё»"
+  ],
+  "karta.podrobnosti-elementa.no-lines-read.empty": ["Линий нет"],
+  "karta.podrobnosti-elementa.width.tooltip": [
+    "Потяните, чтобы изменить ширину. Двойное нажатие вернёт обычную"
+  ],
+  "karta.podrobnosti-elementa.nested-map.section-title": ["Вложенная карта"],
+  "karta.podrobnosti-elementa.source.section-title": ["Откуда факт"],
+  "karta.podrobnosti-elementa.passport-name.label": ["Название процесса"],
+  "karta.podrobnosti-elementa.passport-name.error": ["Укажите название процесса"],
+  "karta.podrobnosti-elementa.passport-purpose.label": ["Цель картирования"],
+  "karta.podrobnosti-elementa.passport-limit.error": ["Сократите до ", ["max"], " знаков"],
+  "karta.podrobnosti-elementa.passport-system.label": ["Целевая система"],
+  "karta.podrobnosti-elementa.passport-system.hint": [
+    "Вся деятельность вокруг процесса, а не одно приложение"
+  ],
+  "karta.podrobnosti-elementa.passport-position.label": ["Мыслительная позиция"],
+  "karta.podrobnosti-elementa.passport-position.hint": ["Чьими глазами видят процесс"],
+  "karta.podrobnosti-elementa.passport-perspective.label": ["Перспектива"],
+  "karta.podrobnosti-elementa.passport-start.label": ["С чего процесс начинается"],
+  "karta.podrobnosti-elementa.passport-end.label": ["Чем процесс кончается"],
+  "karta.podrobnosti-elementa.passport-context.label": ["Контекст создания"],
+  "karta.podrobnosti-elementa.passport-authors.label": ["Авторы"],
+  "karta.podrobnosti-elementa.passport-pair.label": ["Пара"],
+  "karta.podrobnosti-elementa.passport-legend.label": ["Свои знаки"],
+  "karta.podrobnosti-elementa.passport-legend.hint": ["Свой знак и что он значит — строкой"],
+  "karta.podrobnosti-elementa.passport-done.action": ["Закончить правку"],
+  "karta.podrobnosti-elementa.lane-points.section-title": ["Точки: ", ["count"]],
+  "karta.podrobnosti-elementa.width.aria": ["Ширина панели"],
+  "karta.podrobnosti-elementa.content.aria": ["Подробности элемента"],
+  "karta.podrobnosti-elementa.line-open.aria": ["Свойства линии: ", ["from"], " → ", ["to"]],
+  "karta.podrobnosti-elementa.flag-off.caption": ["нет"],
+  "karta.podrobnosti-elementa.open-lane.tooltip": ["Открыть дорожку"],
+  "karta.podrobnosti-elementa.open-lane.aria": ["Открыть дорожку: ", ["name"]],
+  "karta.podrobnosti-elementa.not-filled.caption": ["Не заполнено"],
+  "karta.podrobnosti-elementa.fill.tooltip": ["Заполнить: ", ["label"]],
+  "karta.podrobnosti-elementa.switch-on.tooltip": ["Включить: ", ["label"]],
+  "karta.podrobnosti-elementa.lane-point-barriers.aria": ["Барьеры: ", ["count"]],
+  "karta.podrobnosti-elementa.lane-point-finding.aria": ["Есть находка"],
+  "karta.podrobnosti-elementa.lane-point-comments.aria": ["Открытые комментарии: ", ["count"]],
+  "karta.podrobnosti-elementa.lane-contact.caption": ["Линии взаимодействия: ", ["count"]],
+  "karta.podrobnosti-elementa.row-channel.caption": ["канал: ", ["channel"]],
+  "karta.podrobnosti-elementa.properties-jump.tooltip": ["Свойства: ", ["count"]],
+  "karta.polnota-karty.title.section-title": ["Полнота карты"],
+  "karta.polnota-karty.promote.action": ["Сделать устойчивой"],
+  "karta.polnota-karty.reopen.action": ["Вернуть в работу"],
+  "karta.polnota-karty.promote-confirm.confirm-title": [
+    "Сделать карту «",
+    ["map"],
+    "» устойчивой?"
+  ],
+  "karta.polnota-karty.promote-confirm.confirm-body": [
+    "Устойчивую карту только читают и комментируют"
+  ],
+  "karta.polnota-karty.promote-back.confirm-body": ["Чтобы её дополнить, верните карту в работу"],
+  "karta.polnota-karty.promote-cancel.action": ["Отмена"],
+  "karta.polnota-karty.promote-submit.action": ["Сделать устойчивой"],
+  "karta.pravka-karty.add.action": ["Добавить"],
+  "karta.pravka-karty.add-lane.action": ["Дорожка"],
+  "karta.pravka-karty.add-point.action": ["Точка"],
+  "karta.pravka-karty.need-lane.tooltip": ["Сначала добавьте дорожку"],
+  "karta.pravka-karty.add-trigger.action": ["Триггер"],
+  "karta.pravka-karty.add-event.action": ["Событие"],
+  "karta.pravka-karty.add-barrier.action": ["Барьер"],
+  "karta.pravka-karty.need-point.tooltip": ["Сначала выберите точку"],
+  "karta.pravka-karty.add-stage.action": ["Этап"],
+  "karta.pravka-karty.need-node.tooltip": ["Сначала выберите точку, триггер или событие"],
+  "karta.pravka-karty.add-zone.action": ["Серая зона"],
+  "karta.pravka-karty.add-corridor.action": ["Коридор"],
+  "karta.pravka-karty.need-event.tooltip": ["Сначала выберите событие"],
+  "karta.pravka-karty.connect.tooltip": ["Соединить"],
+  "karta.pravka-karty.connect-about.tooltip": [
+    "Соединить: укажите два узла, линию карта проложит сама"
+  ],
+  "karta.pravka-karty.move.tooltip": ["Перенести"],
+  "karta.pravka-karty.move-about.tooltip": [
+    "Перенести: укажите дорожку и столбец, линии пойдут следом"
+  ],
+  "karta.pravka-karty.remove.tooltip": ["Удалить"],
+  "karta.pravka-karty.undo.tooltip": ["Отменить"],
+  "karta.pravka-karty.nothing-to-undo.tooltip": ["Отменять пока нечего"],
+  "karta.pravka-karty.mode-connect.status": [
+    "Выберите второй узел: нажатием или стрелками и Enter"
+  ],
+  "karta.pravka-karty.mode-connect-first.status": [
+    "Выберите первый узел: нажатием или стрелками и Enter"
+  ],
+  "karta.pravka-karty.mode-move.status": [
+    "Выберите дорожку и столбец: нажатием или стрелками и Enter"
+  ],
+  "karta.pravka-karty.mode-move-first.status": [
+    "Выберите, что перенести: нажатием или стрелками и Enter"
+  ],
+  "karta.pravka-karty.mode-place.status": [
+    "Выберите место нового элемента: нажатием или стрелками и Enter"
+  ],
+  "karta.pravka-karty.mode-zone-first.status": [
+    "Выберите первую точку участка: нажатием или стрелками и Enter"
+  ],
+  "karta.pravka-karty.mode-zone.status": [
+    "Выберите последнюю точку участка: нажатием или стрелками и Enter"
+  ],
+  "karta.pravka-karty.mode-cancel.action": ["Отмена"],
+  "karta.pravka-karty.point-name.label": ["Имя точки"],
+  "karta.pravka-karty.point-name.error": ["Укажите имя точки"],
+  "karta.pravka-karty.lane-name.label": ["Роль"],
+  "karta.pravka-karty.lane-name.error": ["Укажите роль"],
+  "karta.pravka-karty.lane-kind.label": ["Актор или агент"],
+  "karta.pravka-karty.lane-kind.hint": ["Актор волен сойти с линий, агент служит процессу"],
+  "karta.pravka-karty.lane-kind.error": ["Выберите: актор или агент"],
+  "karta.pravka-karty.trigger-question.label": ["Вопрос триггера"],
+  "karta.pravka-karty.trigger-question.error": ["Укажите вопрос триггера"],
+  "karta.pravka-karty.event-name.label": ["Что произошло"],
+  "karta.pravka-karty.event-name.error": ["Укажите, что произошло"],
+  "karta.pravka-karty.barrier-text.label": ["Что мешает"],
+  "karta.pravka-karty.barrier-text.error": ["Укажите, что мешает"],
+  "karta.pravka-karty.zone-span.label": ["Участок"],
+  "karta.pravka-karty.zone-span.hint": ["Номера первой и последней точки через тире"],
+  "karta.pravka-karty.zone-span.error": [
+    "Укажите номера точек этой карты, первая — не правее последней"
+  ],
+  "karta.pravka-karty.zone-note.label": ["Что неясно"],
+  "karta.pravka-karty.stage-name.label": ["Имя этапа"],
+  "karta.pravka-karty.stage-name.error": ["Укажите имя этапа"],
+  "karta.pravka-karty.corridor-event.label": ["Событие внутри коридора"],
+  "karta.pravka-karty.corridor-event.error": ["Выберите событие этой карты"],
+  "karta.pravka-karty.properties.tooltip": ["Свойства элемента"],
+  "karta.pravka-karty.point-properties.section-title": ["Свойства точки"],
+  "karta.pravka-karty.point-lane.label": ["Дорожка"],
+  "karta.pravka-karty.point-basis.label": ["Основание"],
+  "karta.pravka-karty.point-control.label": ["Вне контроля"],
+  "karta.pravka-karty.point-control-reason.label": ["Почему вне контроля"],
+  "karta.pravka-karty.point-optional.label": ["Опциональная"],
+  "karta.pravka-karty.point-condition.label": ["Когда бывает"],
+  "karta.pravka-karty.point-wip.label": ["В разработке"],
+  "karta.pravka-karty.point-edge.label": ["Граница"],
+  "karta.pravka-karty.point-note.label": ["Уточнение"],
+  "karta.pravka-karty.lane-properties.section-title": ["Свойства дорожки"],
+  "karta.pravka-karty.lane-form.label": ["Человек или машина"],
+  "karta.pravka-karty.lane-external.label": ["Внешний участник"],
+  "karta.pravka-karty.lane-rows.label": ["Ряды"],
+  "karta.pravka-karty.lane-rows.hint": ["Подпись ряда — строкой"],
+  "karta.pravka-karty.lane-note.label": ["Уточнение"],
+  "karta.pravka-karty.trigger-properties.section-title": ["Свойства триггера"],
+  "karta.pravka-karty.trigger-lane.label": ["Дорожка"],
+  "karta.pravka-karty.trigger-note.label": ["Уточнение"],
+  "karta.pravka-karty.event-properties.section-title": ["Свойства события"],
+  "karta.pravka-karty.event-role.label": ["Назначение"],
+  "karta.pravka-karty.event-lane.label": ["Дорожка"],
+  "karta.pravka-karty.event-attach.label": ["Точка вехи"],
+  "karta.pravka-karty.event-source.label": ["Система-источник"],
+  "karta.pravka-karty.event-code.label": ["Код сигнала"],
+  "karta.pravka-karty.event-note.label": ["Уточнение"],
+  "karta.pravka-karty.link-properties.section-title": ["Свойства линии"],
+  "karta.pravka-karty.link-type.label": ["Вид линии"],
+  "karta.pravka-karty.link-type.error": [
+    "Взаимодействие бывает только между точками разных дорожек"
+  ],
+  "karta.pravka-karty.link-label.label": ["Подпись линии"],
+  "karta.pravka-karty.link-label.error": ["Сократите подпись линии до ", ["max"], " знаков"],
+  "karta.pravka-karty.link-gap.label": ["Штриховая"],
+  "karta.pravka-karty.link-back.label": ["Возврат"],
+  "karta.pravka-karty.link-direction.label": ["Направление"],
+  "karta.pravka-karty.link-channel.label": ["Канал"],
+  "karta.pravka-karty.link-delay-time.label": ["Задержка — сколько"],
+  "karta.pravka-karty.link-delay-reason.label": ["Задержка — почему"],
+  "karta.pravka-karty.zone-properties.section-title": ["Свойства серой зоны"],
+  "karta.pravka-karty.zone-kind.label": ["Вид"],
+  "karta.pravka-karty.zone-lanes.label": ["Дорожки"],
+  "karta.pravka-karty.stage-properties.section-title": ["Свойства этапа"],
+  "karta.pravka-karty.stage-from.label": ["С какого узла начинается"],
+  "karta.pravka-karty.stage-from.error": ["Выберите точку, триггер или событие этой карты"],
+  "karta.pravka-karty.corridor-properties.section-title": ["Свойства коридора"],
+  "karta.pravka-karty.corridor-from.label": ["Начало — событие"],
+  "karta.pravka-karty.corridor-from.error": ["Выберите событие, с которого коридор начинается"],
+  "karta.pravka-karty.corridor-to.label": ["Конец — событие"],
+  "karta.pravka-karty.corridor-note.label": ["Уточнение"],
+  "karta.pravka-karty.sign-menu.tooltip": ["Ещё"],
+  "karta.pravka-karty.sign-edit.action": ["Изменить"],
+  "karta.pravka-karty.sign-connect.action": ["Соединить"],
+  "karta.pravka-karty.sign-move.action": ["Перенести"],
+  "karta.pravka-karty.lane-up.action": ["Перенести выше"],
+  "karta.pravka-karty.lane-down.action": ["Перенести ниже"],
+  "karta.pravka-karty.sign-comment.action": ["К комментариям"],
+  "karta.pravka-karty.sign-remove.action": ["Удалить"],
+  "karta.pravka-karty.point-lane.error": ["Выберите дорожку этой карты"],
+  "karta.pravka-karty.limit.error": ["Сократите до ", ["max"], " знаков"],
+  "karta.pravka-karty.undo-keys.tooltip": ["Отменить (Ctrl+Z)"],
+  "karta.pravka-karty.not-set.label": ["Не указано"],
+  "karta.pravka-karty.lane-note.placeholder": ["Кто это — одной строкой"],
+  "karta.pravka-karty.need-points.tooltip": ["Сначала добавьте точку"],
+  "karta.pravka-karty.stage-exists.tooltip": ["С этого столбца уже начинается этап"],
+  "karta.pravka-karty.corridor-event.empty": [
+    "Других событий на карте нет — сначала добавьте событие"
+  ],
+  "karta.pravka-karty.corridor-to.hint": ["Без конца коридор открыт"],
+  "karta.stolknovenie-pravok.title.section-title": ["Две правки в одном месте"],
+  "karta.stolknovenie-pravok.choose.hint": ["Подтвердите одну правку: останется она"],
+  "karta.stolknovenie-pravok.before.label": ["Было"],
+  "karta.stolknovenie-pravok.current.label": ["Действующая"],
+  "karta.stolknovenie-pravok.keep-current.action": ["Подтвердить действующую"],
+  "karta.stolknovenie-pravok.incoming.label": ["Пришедшая"],
+  "karta.stolknovenie-pravok.take-incoming.action": ["Подтвердить пришедшую"],
+  "karta.stolknovenie-pravok.before.tooltip": ["Значение до обеих правок"],
+  "karta.stolknovenie-pravok.current.tooltip": ["Правка, которая сейчас на карте"],
+  "karta.stolknovenie-pravok.incoming.tooltip": ["Пришла со старой версией карты"],
+  "karta.stolknovenie-pravok.result.status": [
+    [
+      "result",
+      "select",
+      {
+        "kept": ["Оставлена действующая"],
+        "other": ["Оставлена пришедшая"]
+      }
+    ]
+  ],
+  "karta.stolknovenie-pravok.answer-undo.action": ["Отменить"],
+  "karta.svyazi-s-metodami.title.section-title": ["Связи с методами: ", ["count"]],
+  "karta.svyazi-s-metodami.missing.caption": ["Запись не найдена: ", ["method"]],
+  "karta.svyazi-s-metodami.neighbour-off.caption": [
+    "Приложение «",
+    ["method"],
+    "» не запущено: запись можно прочитать в стратегии заказчика"
+  ],
+  "karta.svyazi-s-metodami.open-neighbour.link": ["Открыть в «", ["method"], "»"],
+  "karta.svyazi-s-metodami.why-confirm.action": ["Подтвердить пояснение"],
+  "karta.svyazi-s-metodami.edit.action": ["Изменить связь"],
+  "karta.svyazi-s-metodami.edit-done.action": ["Закончить правку"],
+  "karta.svyazi-s-metodami.ask.action": ["К комментариям"],
+  "karta.svyazi-s-metodami.remove.tooltip": ["Удалить связь"],
+  "karta.svyazi-s-metodami.new.section-title": ["Новая связь"],
+  "karta.svyazi-s-metodami.address.label": ["Адрес записи"],
+  "karta.svyazi-s-metodami.address.hint": [
+    "Как в стратегии: код метода или части стратегии, вид и id записи"
+  ],
+  "karta.svyazi-s-metodami.address.error": ["Проверьте адрес: такой записи в стратегии нет"],
+  "karta.svyazi-s-metodami.address-direction.error": [
+    "Эта запись опирается на карту: связь ставят с её стороны"
+  ],
+  "karta.svyazi-s-metodami.rel.label": ["Род связи"],
+  "karta.svyazi-s-metodami.rel.error": ["Выберите род связи"],
+  "karta.svyazi-s-metodami.why.label": ["Почему связаны (необязательно)"],
+  "karta.svyazi-s-metodami.why.hint": [
+    "Пояснение можно дописать позже, но сделать карту устойчивой без него нельзя"
+  ],
+  "karta.svyazi-s-metodami.relate.action": ["Связать"],
+  "karta.svyazi-s-metodami.record.caption": [
+    ["method"],
+    ", ",
+    [
+      "kind",
+      "select",
+      {
+        "stakeholder": ["стейкхолдер"],
+        "segment": ["сегмент"],
+        "job": ["работа"],
+        "segment_problem": ["трение"],
+        "hypothesis": ["гипотеза"],
+        "goal": ["цель"],
+        "business_problem": ["проблема бизнеса"],
+        "offering": ["продукт или услуга"],
+        "channel": ["канал"],
+        "material": ["материал"],
+        "other": ["запись"]
+      }
+    ]
+  ],
+  "karta.svyazi-s-metodami.remove.aria": ["Удалить связь: ", ["name"]],
+  "karta.svyazi-s-metodami.claim-origin.caption": ["откуда: ", ["origin"]],
+  "karta.versiya-karty.title.section-title": ["Версия карты"],
+  "karta.versiya-karty.last-version.label": ["Последняя версия"],
+  "karta.versiya-karty.no-version.caption": ["Версию этой карты ещё не фиксировали"],
+  "karta.versiya-karty.commit.action": ["Зафиксировать версию"],
+  "karta.versiya-karty.commit-blocked.caption": [
+    "Проверка карты нашла ошибки: исправьте их, чтобы зафиксировать версию"
+  ],
+  "karta.versiya-karty.unanswered.caption": [
+    "Неразобранных правок агента: ",
+    ["count"],
+    ". В версию они войдут допущениями"
+  ],
+  "karta.versiya-karty.collisions.caption": [
+    "Столкновений: ",
+    ["count"],
+    ". В версию войдёт действующая правка, пришедшая будет ждать ответа"
+  ],
+  "karta.versiya-karty.files-changed.inline-message": [
+    "Файлы в стратегии изменили в обход кабинета"
+  ],
+  "karta.versiya-karty.diff.section-title": ["Что изменилось в файлах"],
+  "karta.versiya-karty.in-cabinet.label": ["В кабинете"],
+  "karta.versiya-karty.in-strategy.label": ["В стратегии"],
+  "karta.versiya-karty.files-choice.hint": [
+    "Выбор за вами: без него кабинет ничего не перезапишет"
+  ],
+  "karta.versiya-karty.pull.action": ["Перенести из файлов"],
+  "karta.versiya-karty.overwrite.action": ["Перезаписать файлы"],
+  "karta.versiya-karty.changes.section-title": ["Правки после прошлой версии: ", ["count"]],
+  "karta.versiya-karty.checks.section-title": ["Проверка карты перед фиксацией"],
+  "karta.versiya-karty.checks-passed.body": ["Ошибок нет: версию можно зафиксировать"],
+  "karta.versiya-karty.commit-confirm.confirm-title": ["Зафиксировать версию?"],
+  "karta.versiya-karty.commit-confirm.confirm-body": [
+    "Файлы карты станут новой версией в стратегии заказчика, отправка дальше — отдельный шаг"
+  ],
+  "karta.versiya-karty.commit-cancel.action": ["Отмена"],
+  "karta.versiya-karty.commit-submit.action": ["Зафиксировать версию"],
+  "karta.versiya-karty.pull-confirm.confirm-title": ["Перенести изменения из файлов?"],
+  "karta.versiya-karty.pull-confirm.confirm-body": [
+    "Изменения из файлов встанут в кабинет одной правкой, их допущения останутся допущениями"
+  ],
+  "karta.versiya-karty.pull-cancel.action": ["Отмена"],
+  "karta.versiya-karty.pull-submit.action": ["Перенести из файлов"],
+  "karta.versiya-karty.overwrite-confirm.confirm-title": ["Перезаписать файлы карты?"],
+  "karta.versiya-karty.overwrite-confirm.confirm-body": [
+    "Изменения в файлах уйдут, на их место встанет то, что записал кабинет"
+  ],
+  "karta.versiya-karty.overwrite-restore.confirm-body": [
+    "Вернуть их можно только из истории стратегии"
+  ],
+  "karta.versiya-karty.overwrite-cancel.action": ["Отмена"],
+  "karta.versiya-karty.overwrite-submit.action": ["Перезаписать файлы"],
+  "karta.vygruzki-karty.title.section-title": ["Выгрузки"],
+  "karta.vygruzki-karty.about.caption": ["Чтобы показать карту тем, у кого нет кабинета"],
+  "karta.vygruzki-karty.kind.label": ["Что выгрузить"],
+  "karta.vygruzki-karty.kind-pdf.label": ["PDF"],
+  "karta.vygruzki-karty.kind-pdf.hint": ["Для печати и пересылки"],
+  "karta.vygruzki-karty.kind-image.label": ["Картинка"],
+  "karta.vygruzki-karty.kind-image.hint": ["Для письма или презентации"],
+  "karta.vygruzki-karty.kind.hint": ["Легенда и подписи знаков словами уходят вместе с картой"],
+  "karta.vygruzki-karty.kind.error": ["Выберите, что выгрузить"],
+  "karta.vygruzki-karty.export.action": ["Выгрузить карту"],
+  "karta.vygruzki-karty.last-export.label": ["Последняя выгрузка"],
+  "karta.vygruzki-karty.exporting.status": [
+    [
+      "what",
+      "select",
+      {
+        "prep": ["Подготовка выгружается"],
+        "other": ["Карта выгружается"]
+      }
+    ]
+  ],
+  "karta.vygruzki-karty.export-image.action": ["Выгрузить картинку"],
+  "karta.vygruzki-karty.export.tooltip": ["PDF для печати и пересылки"],
+  "karta.vygruzki-karty.export-image.tooltip": ["Для письма или презентации"],
+  "karta.vygruzki-karty.open.action": ["Выгрузить"],
+  "karta.vygruzki-karty.run.action": ["Выгрузить"],
+  "karta.vygruzki-karty.what-map.label": ["Карта"],
+  "karta.vygruzki-karty.what-prep.label": ["Подготовка"],
+  "karta.vygruzki-karty.format.label": ["Формат"],
+  "karta.vygruzki-karty.light.label": ["Светлая для печати"],
+  "karta.vygruzki-karty.result-pdf.caption": [
+    "PDF карты «",
+    ["name"],
+    "», ",
+    [
+      "tone",
+      "select",
+      {
+        "light": ["светлый"],
+        "other": ["тёмный"]
+      }
+    ]
+  ],
+  "karta.vygruzki-karty.result-image.caption": [
+    "Картинка карты «",
+    ["name"],
+    "», ",
+    [
+      "tone",
+      "select",
+      {
+        "light": ["светлая"],
+        "other": ["тёмная"]
+      }
+    ]
+  ],
+  "karta.vygruzki-karty.export-name.caption": [
+    [
+      "kind",
+      "select",
+      {
+        "image": ["картинка"],
+        "other": ["PDF"]
+      }
+    ],
+    " ",
+    [
+      "what",
+      "select",
+      {
+        "host": ["подготовки для ведущего"],
+        "attendees": ["подготовки для приглашённых"],
+        "other": ["карты"]
+      }
+    ]
+  ],
+  "karta.vygruzki-karty.for.label": ["Кому"],
+  "karta.vygruzki-karty.for-attendees.label": ["Приглашённым"],
+  "karta.vygruzki-karty.for-host.label": ["Ведущему"],
+  "karta.vygruzki-karty.result-prep-pdf.caption": [
+    "PDF подготовки «",
+    ["name"],
+    "» ",
+    [
+      "for",
+      "select",
+      {
+        "host": ["для ведущего"],
+        "other": ["для приглашённых"]
+      }
+    ],
+    ", ",
+    [
+      "tone",
+      "select",
+      {
+        "light": ["светлый"],
+        "other": ["тёмный"]
+      }
+    ]
+  ],
+  "karta.vygruzki-karty.result-prep-image.caption": [
+    "Картинка подготовки «",
+    ["name"],
+    "» ",
+    [
+      "for",
+      "select",
+      {
+        "host": ["для ведущего"],
+        "other": ["для приглашённых"]
+      }
+    ],
+    ", ",
+    [
+      "tone",
+      "select",
+      {
+        "light": ["светлая"],
+        "other": ["тёмная"]
+      }
+    ]
+  ],
+  "karta.opisanie-karty.version.label": ["Версия"],
+  "karta.opisanie-karty.version-current.caption": ["Текущая — ", ["status"]],
+  "karta.opisanie-karty.versions.action": ["Другие версии"],
+  "karta.opisanie-karty.versions-none.tooltip": ["Зафиксированных версий пока нет"],
+  "karta.poisk-po-karte.title.section-title": ["Поиск по карте"],
+  "karta.poisk-po-karte.open.tooltip": ["Поиск по карте (/)"],
+  "karta.poisk-po-karte.back.action": ["Поиск"],
+  "karta.poisk-po-karte.field.aria": ["Найти на карте"],
+  "karta.poisk-po-karte.field.placeholder": ["Слово или номер точки"],
+  "karta.poisk-po-karte.clear.tooltip": ["Очистить"],
+  "karta.poisk-po-karte.start.empty": [
+    "Введите слово, его часть или номер точки. Поиск идёт по именам и полям точек, событий, дорожек, линий и зон"
+  ],
+  "karta.poisk-po-karte.none.empty": [
+    "По запросу «",
+    ["query"],
+    "» ничего не нашлось. Попробуйте часть слова или номер точки"
+  ],
+  "karta.poisk-po-karte.busy.status": ["Идёт поиск"],
+  "karta.poisk-po-karte.found.status": ["Нашлось: ", ["count"]],
+  "karta.poisk-po-karte.more.caption": ["И ещё: ", ["fields"]],
+  "pravki.spisok-pravok.loading.title": ["Неразобранные правки"],
+  "pravki.spisok-pravok.crumb.nav": ["Правки"],
+  "pravki.spisok-pravok.loading-initial.status": ["Правки открываются"],
+  "pravki.spisok-pravok.loading-refresh.status": ["Список обновляется"],
+  "pravki.spisok-pravok.error-load.inline-message": [
+    "Кабинет не открыл список правок: ",
+    ["reason"],
+    ". Карта на месте"
+  ],
+  "pravki.spisok-pravok.retry.action": ["Повторить"],
+  "pravki.spisok-pravok.not-found.title": ["Карта не найдена"],
+  "pravki.spisok-pravok.not-found.body": [
+    "Возможно, в адресе опечатка или карты нет в этом проекте"
+  ],
+  "pravki.spisok-pravok.not-found-to-maps.link": ["К картам проекта"],
+  "pravki.spisok-pravok.empty-first-run.empty": ["Неразобранных правок нет"],
+  "pravki.spisok-pravok.empty-cleared.empty": ["Все правки разобраны"],
+  "pravki.spisok-pravok.cleared-version.link": ["Версия карты"],
+  "pravki.spisok-pravok.empty-filtered.empty": ["Правок с таким статусом нет"],
+  "pravki.spisok-pravok.show-all.action": ["Показать все правки"],
+  "pravki.spisok-pravok.partial-failure.inline-message": [
+    "Кабинет не открыл ",
+    ["parts"],
+    ". Остальное работает"
+  ],
+  "pravki.spisok-pravok.partial-retry.action": ["Повторить"],
+  "pravki.spisok-pravok.error-action.inline-message": [
+    "Кабинет не записал ответ по правке: она осталась в списке, повторите"
+  ],
+  "pravki.spisok-pravok.answer-retry.action": ["Повторить"],
+  "pravki.spisok-pravok.rejected.toast": ["Правка отклонена"],
+  "pravki.spisok-pravok.rejected-undo.action": ["Отменить"],
+  "pravki.spisok-pravok.collision-kept.toast": ["Оставлена действующая, пришедшая отклонена"],
+  "pravki.spisok-pravok.collision-kept-undo.action": ["Отменить"],
+  "pravki.spisok-pravok.stale.banner": [
+    "Кабинет не получает новые правки с ",
+    ["time"],
+    ": данные могли устареть"
+  ],
+  "pravki.spisok-pravok.stale-retry.action": ["Повторить"],
+  "pravki.spisok-pravok.offline.inline-message": [
+    "Без связи правки агента только читают: ответ по правке кабинет не запишет"
+  ],
+  "pravki.spisok-pravok.read-only.inline-message": [
+    "Проект в архиве, его можно только читать. Вернуть из архива можно в списке проектов"
+  ],
+  "pravki.pravki-agenta.title.title": ["Неразобранные правки: ", ["count"]],
+  "pravki.pravki-agenta.undo.tooltip": ["Отменить последний ответ"],
+  "pravki.pravki-agenta.undo-empty.tooltip": ["Сначала ответьте на правку"],
+  "pravki.pravki-agenta.all.tab": ["Все"],
+  "pravki.pravki-agenta.assumed.tab": ["Допущения"],
+  "pravki.pravki-agenta.collisions.tab": ["Столкновения"],
+  "pravki.pravki-agenta.details.section-title": ["Правка ", ["n"]],
+  "pravki.pravki-agenta.who.label": ["Кто"],
+  "pravki.pravki-agenta.when.label": ["Когда"],
+  "pravki.pravki-agenta.where.column-header": ["Где"],
+  "pravki.pravki-agenta.before.column-header": ["Было"],
+  "pravki.pravki-agenta.after.column-header": ["Стало"],
+  "pravki.pravki-agenta.signed-as.caption": ["Подтверждаете как"],
+  "pravki.pravki-agenta.reject.action": ["Отклонить"],
+  "pravki.pravki-agenta.confirm-edit.action": ["Подтвердить и изменить"],
+  "pravki.pravki-agenta.confirm.action": ["Подтвердить"],
+  "pravki.pravki-agenta.to-record.link": ["Открыть запись"],
+  "pravki.pravki-agenta.when.caption": [
+    [
+      "day",
+      "select",
+      {
+        "today": ["сегодня, ", ["time"]],
+        "other": [["date"], ", ", ["time"]]
+      }
+    ]
+  ],
+  "pravki.pravki-agenta.where.label": ["Где"],
+  "pravki.pravki-agenta.path.caption": [["map"], " › ", ["stage"], " › ", ["element"]],
+  "pravki.pravki-agenta.element.caption": [
+    [
+      "kind",
+      "select",
+      {
+        "point": ["Точка ", ["n"], " «", ["name"], "»"],
+        "barrier": ["Барьер «", ["name"], "»"],
+        "means": ["Средство «", ["name"], "»"],
+        "other": [["name"]]
+      }
+    ]
+  ],
+  "pravki.pravki-agenta.show-on-map.link": ["Открыть на карте"],
+  "pravki.pravki-agenta.field.label": ["Поле"],
+  "pravki.pravki-agenta.field-mark.caption": ["Пометка"],
+  "pravki.pravki-agenta.source.label": ["Откуда"],
+  "pravki.pravki-agenta.source.link": ["Запись встречи [", ["time"], "]"],
+  "pravki.pravki-agenta.added.status": ["Добавлено"],
+  "pravki.pravki-agenta.removed.status": ["Удалено"],
+  "pravki.pravki-agenta.added-text.aria": ["добавлено:"],
+  "pravki.pravki-agenta.removed-text.aria": ["удалено:"],
+  "pravki.pravki-agenta.assumed.tooltip": ["Агент предложил сам — ждёт вашего «да»"],
+  "pravki.pravki-agenta.collision.tooltip": ["Две правки в одном месте — выберите одну"],
+  "pravki.pravki-agenta.source.tooltip": ["Место в записи встречи, где это сказано"],
+  "pravki.pravki-agenta.added-mark.tooltip": ["Добавлено этой правкой"],
+  "pravki.pravki-agenta.removed-mark.tooltip": ["Удалено этой правкой"],
+  "pravki.pravki-agenta.confirm-edit.tooltip": ["Подтвердить и сразу изменить руками"],
+  "pravki.pravki-agenta.reject.tooltip": ["Место вернётся к виду до правки"],
+  "pravki.pravki-agenta.none-selected.empty": ["Выберите правку в списке"],
+  "pravki.pravki-agenta.result.status": [
+    [
+      "result",
+      "select",
+      {
+        "rejected": ["отклонена"],
+        "other": ["подтверждена"]
+      }
+    ]
+  ],
+  "pravki.pravki-agenta.answer-undo.action": ["Отменить"],
+  "pravki.pravki-agenta.next.action": ["Следующая правка"],
+  "podgotovka.podgotovka-k-vstreche.agent-changes.link": ["Неразобранные правки: ", ["count"]],
+  "podgotovka.podgotovka-k-vstreche.written.status": ["Записано в ", ["time"]],
+  "podgotovka.podgotovka-k-vstreche.loading.title": ["Подготовка к встрече"],
+  "podgotovka.podgotovka-k-vstreche.loading-initial.status": ["Подготовка открывается"],
+  "podgotovka.podgotovka-k-vstreche.error-load.inline-message": [
+    "Кабинет не открыл подготовку: ",
+    ["reason"]
+  ],
+  "podgotovka.podgotovka-k-vstreche.retry.action": ["Повторить"],
+  "podgotovka.podgotovka-k-vstreche.not-found.title": ["Подготовка не найдена"],
+  "podgotovka.podgotovka-k-vstreche.not-found.body": [
+    "Возможно, в адресе опечатка или подготовку удалили"
+  ],
+  "podgotovka.podgotovka-k-vstreche.not-found-to-maps.link": ["К картам проекта"],
+  "podgotovka.podgotovka-k-vstreche.archived-deleted.title": ["Подготовка в архиве"],
+  "podgotovka.podgotovka-k-vstreche.archived-deleted.body": [
+    "Карта «",
+    ["map"],
+    "» удалена ",
+    ["date"],
+    ", подготовки её встреч в архиве вместе с ней"
+  ],
+  "podgotovka.podgotovka-k-vstreche.restore-map.action": ["Вернуть карту из архива"],
+  "podgotovka.podgotovka-k-vstreche.archived-to-maps.link": ["К картам проекта"],
+  "podgotovka.podgotovka-k-vstreche.empty-first-run.empty": [
+    "Здесь появятся приглашённые, вопросы и ход встречи. Их соберёт агент — попросите его или добавьте сами"
+  ],
+  "podgotovka.podgotovka-k-vstreche.loading-refresh.status": ["Лист обновляется"],
+  "podgotovka.podgotovka-k-vstreche.writing.status": ["Правка записывается"],
+  "podgotovka.podgotovka-k-vstreche.not-written.status": ["Правка не записана"],
+  "podgotovka.podgotovka-k-vstreche.error-action.inline-message": [
+    "Кабинет не записал правку, но она не пропала — повторите"
+  ],
+  "podgotovka.podgotovka-k-vstreche.write-retry.action": ["Повторить"],
+  "podgotovka.podgotovka-k-vstreche.write-undo.action": ["Отменить правку"],
+  "podgotovka.podgotovka-k-vstreche.collision.inline-message": [
+    "Две правки в одном месте. Подтвердите одну правку: останется она"
+  ],
+  "podgotovka.podgotovka-k-vstreche.collision-open.link": ["Открыть правку"],
+  "podgotovka.podgotovka-k-vstreche.export-failed.inline-message": [
+    "Кабинет не собрал выгрузку «",
+    ["export"],
+    "»: ",
+    ["reason"],
+    ". Подготовка осталась как была"
+  ],
+  "podgotovka.podgotovka-k-vstreche.export-ready.inline-message": [
+    "Выгрузка «",
+    ["export"],
+    "» готова"
+  ],
+  "podgotovka.podgotovka-k-vstreche.export-retry.action": ["Повторить"],
+  "podgotovka.podgotovka-k-vstreche.locked.inline-message": [
+    "Чтобы изменить это место, сначала подтвердите или отклоните правку агента"
+  ],
+  "podgotovka.podgotovka-k-vstreche.locked-open.link": ["Открыть правку"],
+  "podgotovka.podgotovka-k-vstreche.stale.banner": [
+    "Кабинет не получает новые правки с ",
+    ["time"],
+    ": данные могли устареть"
+  ],
+  "podgotovka.podgotovka-k-vstreche.stale-retry.action": ["Повторить"],
+  "podgotovka.podgotovka-k-vstreche.read-only.inline-message": [
+    "Проект в архиве, его можно только читать. Вернуть из архива можно в списке проектов"
+  ],
+  "podgotovka.podgotovka-k-vstreche.attendee-removed.toast": ["Приглашённый удалён"],
+  "podgotovka.podgotovka-k-vstreche.attendee-removed-undo.action": ["Отменить"],
+  "podgotovka.podgotovka-k-vstreche.question-removed.toast": ["Вопрос удалён"],
+  "podgotovka.podgotovka-k-vstreche.question-removed-undo.action": ["Отменить"],
+  "podgotovka.podgotovka-k-vstreche.item-removed.toast": [
+    [
+      "list",
+      "select",
+      {
+        "agenda": ["Удалено из хода встречи"],
+        "other": ["Удалено из списка «Что принести»"]
+      }
+    ]
+  ],
+  "podgotovka.podgotovka-k-vstreche.item-removed-undo.action": ["Отменить"],
+  "podgotovka.podgotovka-k-vstreche.export-done.toast": ["Выгрузка готова: ", ["export"]],
+  "podgotovka.podgotovka-k-vstreche.export-done.link": ["Открыть файл"],
+  "podgotovka.podgotovka-vstrechi.title.title": ["Подготовка к встрече «", ["meeting"], "»"],
+  "podgotovka.podgotovka-vstrechi.map.link": ["Карта «", ["map"], "»"],
+  "podgotovka.podgotovka-vstrechi.other-meeting.placeholder": ["Другая встреча"],
+  "podgotovka.podgotovka-vstrechi.undo.tooltip": ["Отменить"],
+  "podgotovka.podgotovka-vstrechi.more.tooltip": ["Ещё"],
+  "podgotovka.podgotovka-vstrechi.prep-remove.action": ["Удалить подготовку"],
+  "podgotovka.podgotovka-vstrechi.ready.action": ["Отметить готовой"],
+  "podgotovka.podgotovka-vstrechi.meeting.section-title": ["Встреча"],
+  "podgotovka.podgotovka-vstrechi.open-change.link": ["Открыть правку"],
+  "podgotovka.podgotovka-vstrechi.meeting-edit.action": ["Изменить встречу"],
+  "podgotovka.podgotovka-vstrechi.meeting-title.label": ["Название встречи"],
+  "podgotovka.podgotovka-vstrechi.meeting-title.error": ["Укажите название встречи"],
+  "podgotovka.podgotovka-vstrechi.when.label": ["Когда"],
+  "podgotovka.podgotovka-vstrechi.when.hint": [
+    "День и время словами — так их прочтут приглашённые"
+  ],
+  "podgotovka.podgotovka-vstrechi.limit.error": ["Сократите до ", ["max"], " знаков"],
+  "podgotovka.podgotovka-vstrechi.duration.label": ["Сколько минут"],
+  "podgotovka.podgotovka-vstrechi.duration.hint": ["Минуты числом"],
+  "podgotovka.podgotovka-vstrechi.format.label": ["Формат"],
+  "podgotovka.podgotovka-vstrechi.format-onsite.label": ["Очно"],
+  "podgotovka.podgotovka-vstrechi.format-remote.label": ["Удалённо"],
+  "podgotovka.podgotovka-vstrechi.facilitator.label": ["Ведущий"],
+  "podgotovka.podgotovka-vstrechi.facilitator.hint": ["Задаёт вопросы и держит ход встречи"],
+  "podgotovka.podgotovka-vstrechi.cartographer.label": ["Картограф"],
+  "podgotovka.podgotovka-vstrechi.cartographer.hint": ["Ставит на карту точки, линии и дорожки"],
+  "podgotovka.podgotovka-vstrechi.done.action": ["Закончить правку"],
+  "podgotovka.podgotovka-vstrechi.frame.section-title": ["Рамка"],
+  "podgotovka.podgotovka-vstrechi.frame-edit.action": ["Изменить рамку"],
+  "podgotovka.podgotovka-vstrechi.purpose.label": ["Назначение встречи"],
+  "podgotovka.podgotovka-vstrechi.lead.label": ["Ведущий участник"],
+  "podgotovka.podgotovka-vstrechi.lead.hint": ["Чья дорожка стоит наверху"],
+  "podgotovka.podgotovka-vstrechi.detail.label": ["Чей опыт подробно"],
+  "podgotovka.podgotovka-vstrechi.detail.hint": [
+    "Чей опыт на карте подробно, а чей — только стыками"
+  ],
+  "podgotovka.podgotovka-vstrechi.depth.label": ["Глубина"],
+  "podgotovka.podgotovka-vstrechi.depth-overview.label": ["Обзор"],
+  "podgotovka.podgotovka-vstrechi.depth-detailed.label": ["Детальная проработка"],
+  "podgotovka.podgotovka-vstrechi.modality.label": ["Модальность"],
+  "podgotovka.podgotovka-vstrechi.modality-as-is.label": ["Как есть"],
+  "podgotovka.podgotovka-vstrechi.modality-to-be.label": ["Как будет"],
+  "podgotovka.podgotovka-vstrechi.modality-hybrid.label": ["Гибрид"],
+  "podgotovka.podgotovka-vstrechi.position.label": ["Мыслительная позиция"],
+  "podgotovka.podgotovka-vstrechi.position.hint": ["Чьими глазами видят процесс"],
+  "podgotovka.podgotovka-vstrechi.system.label": ["Целевая система"],
+  "podgotovka.podgotovka-vstrechi.system.hint": [
+    "Вся деятельность вокруг процесса, а не одно приложение"
+  ],
+  "podgotovka.podgotovka-vstrechi.perspective.label": ["Перспектива"],
+  "podgotovka.podgotovka-vstrechi.perspective-path.label": ["Путь героя"],
+  "podgotovka.podgotovka-vstrechi.perspective-value.label": ["Конвейер ценности"],
+  "podgotovka.podgotovka-vstrechi.perspective-cycle.label": ["Временной цикл"],
+  "podgotovka.podgotovka-vstrechi.boundary-start.label": ["С чего процесс начинается"],
+  "podgotovka.podgotovka-vstrechi.boundary-end.label": ["Чем процесс кончается"],
+  "podgotovka.podgotovka-vstrechi.business.section-title": ["Бизнес и предположения"],
+  "podgotovka.podgotovka-vstrechi.business-edit.action": ["Изменить"],
+  "podgotovka.podgotovka-vstrechi.business-summary.label": ["Что известно о бизнесе"],
+  "podgotovka.podgotovka-vstrechi.business-facts.label": ["Факты о бизнесе"],
+  "podgotovka.podgotovka-vstrechi.business-facts.hint": [
+    "Факт на строку — с материалом, из которого он"
+  ],
+  "podgotovka.podgotovka-vstrechi.business-gaps.label": ["Чего о бизнесе не известно"],
+  "podgotovka.podgotovka-vstrechi.business-gaps.hint": ["Чего не знают — по одному на строку"],
+  "podgotovka.podgotovka-vstrechi.onion.label": ["Луковица заинтересованных лиц"],
+  "podgotovka.podgotovka-vstrechi.onion.hint": ["Кольцо и кто в нём — строкой"],
+  "podgotovka.podgotovka-vstrechi.hypotheses.label": ["Предположения до встречи"],
+  "podgotovka.podgotovka-vstrechi.hypotheses.hint": ["Предположение и как его проверить — строкой"],
+  "podgotovka.podgotovka-vstrechi.attendees.section-title": ["Кто придёт: ", ["count"]],
+  "podgotovka.podgotovka-vstrechi.without-questions.caption": ["Ещё без вопросов: ", ["names"]],
+  "podgotovka.podgotovka-vstrechi.attendee-edit.action": ["Изменить"],
+  "podgotovka.podgotovka-vstrechi.attendee-remove.action": ["Удалить"],
+  "podgotovka.podgotovka-vstrechi.attendee-name.label": ["Кто"],
+  "podgotovka.podgotovka-vstrechi.attendee-role.label": ["Роль в процессе"],
+  "podgotovka.podgotovka-vstrechi.attendee-role.error": ["Укажите роль в процессе"],
+  "podgotovka.podgotovka-vstrechi.attendee-area.label": ["За какой участок отвечает"],
+  "podgotovka.podgotovka-vstrechi.attendee-area.error": ["Укажите участок процесса"],
+  "podgotovka.podgotovka-vstrechi.session-role.label": ["Роль на встрече"],
+  "podgotovka.podgotovka-vstrechi.session-role-beneficiary.label": ["Выгодополучатель"],
+  "podgotovka.podgotovka-vstrechi.session-role-expert.label": ["Эксперт"],
+  "podgotovka.podgotovka-vstrechi.session-role-decider.label": ["Решает, что менять"],
+  "podgotovka.podgotovka-vstrechi.session-role-designer.label": ["Проектировщик"],
+  "podgotovka.podgotovka-vstrechi.session-role.hint": ["Кем он будет на встрече"],
+  "podgotovka.podgotovka-vstrechi.attendee-lane.label": ["Дорожка"],
+  "podgotovka.podgotovka-vstrechi.attendee-lane.hint": ["Какую дорожку карты он представляет"],
+  "podgotovka.podgotovka-vstrechi.stakeholder.label": ["Кто он в бизнесе"],
+  "podgotovka.podgotovka-vstrechi.stakeholder.hint": [
+    "Каким заинтересованным лицом его видит стратегия заказчика"
+  ],
+  "podgotovka.podgotovka-vstrechi.ask.label": ["Что спросить"],
+  "podgotovka.podgotovka-vstrechi.ask.hint": ["Вопрос на строку"],
+  "podgotovka.podgotovka-vstrechi.dig.label": ["Куда копать"],
+  "podgotovka.podgotovka-vstrechi.dig.hint": ["Направление на строку"],
+  "podgotovka.podgotovka-vstrechi.attendee-add.action": ["Добавить приглашённого"],
+  "podgotovka.podgotovka-vstrechi.agenda.section-title": ["Ход встречи"],
+  "podgotovka.podgotovka-vstrechi.agenda-edit.action": ["Изменить ход встречи"],
+  "podgotovka.podgotovka-vstrechi.item-remove.tooltip": ["Удалить из списка"],
+  "podgotovka.podgotovka-vstrechi.agenda-add.action": ["Добавить в ход встречи"],
+  "podgotovka.podgotovka-vstrechi.questions.section-title": ["Вопросы: ", ["count"]],
+  "podgotovka.podgotovka-vstrechi.question-group-edit.action": ["Изменить участок"],
+  "podgotovka.podgotovka-vstrechi.question.label": ["Вопрос"],
+  "podgotovka.podgotovka-vstrechi.question.error": ["Введите вопрос"],
+  "podgotovka.podgotovka-vstrechi.probes.label": ["Уточнения"],
+  "podgotovka.podgotovka-vstrechi.probes.hint": ["Уточнение на строку"],
+  "podgotovka.podgotovka-vstrechi.why.label": ["Что даст ответ"],
+  "podgotovka.podgotovka-vstrechi.fills.label": ["Что закроет на карте"],
+  "podgotovka.podgotovka-vstrechi.question-remove.action": ["Удалить вопрос"],
+  "podgotovka.podgotovka-vstrechi.group-title.label": ["Участок процесса"],
+  "podgotovka.podgotovka-vstrechi.group-title.error": ["Назовите участок процесса"],
+  "podgotovka.podgotovka-vstrechi.group-for.label": ["Кому вопросы"],
+  "podgotovka.podgotovka-vstrechi.question-add.action": ["Добавить вопрос"],
+  "podgotovka.podgotovka-vstrechi.group-add.action": ["Добавить участок"],
+  "podgotovka.podgotovka-vstrechi.bring.section-title": ["Что попросить принести"],
+  "podgotovka.podgotovka-vstrechi.bring-edit.action": ["Изменить список"],
+  "podgotovka.podgotovka-vstrechi.bring-add.action": ["Добавить в список"],
+  "podgotovka.podgotovka-vstrechi.talk-memo.section-title": ["Разговор и памятка"],
+  "podgotovka.podgotovka-vstrechi.talk-memo-edit.action": ["Изменить"],
+  "podgotovka.podgotovka-vstrechi.talk.label": ["Как пройдёт разговор"],
+  "podgotovka.podgotovka-vstrechi.talk.hint": [
+    "Без своего текста выгрузка приглашённым возьмёт стандартный абзац метода"
+  ],
+  "podgotovka.podgotovka-vstrechi.memo.label": ["Памятка ведущему"],
+  "podgotovka.podgotovka-vstrechi.memo.hint": ["Что напомнить ведущему — по одному на строку"],
+  "podgotovka.podgotovka-vstrechi.agenda-minutes.caption": [
+    [
+      "minutes",
+      "plural",
+      {
+        "one": ["#", " минута"],
+        "few": ["#", " минуты"],
+        "many": ["#", " минут"],
+        "other": ["#", " минуты"]
+      }
+    ]
+  ],
+  "podgotovka.vygruzki-podgotovki.title.section-title": ["Выгрузки к встрече"],
+  "podgotovka.vygruzki-podgotovki.not-ready.caption": [
+    "Подготовка в работе: выгрузка возьмёт её как есть"
+  ],
+  "podgotovka.vygruzki-podgotovki.host.action": ["Выгрузить ведущему"],
+  "podgotovka.vygruzki-podgotovki.host.caption": [
+    "Рамка, люди, ход по минутам, вопросы с подсказками, что проверить, памятка и заготовка карты"
+  ],
+  "podgotovka.vygruzki-podgotovki.last-export.label": ["Последняя выгрузка"],
+  "podgotovka.vygruzki-podgotovki.attendees.action": ["Выгрузить приглашённым"],
+  "podgotovka.vygruzki-podgotovki.attendees.caption": [
+    "Зачем встреча, кто за что отвечает, ход встречи, что подготовить и принести"
+  ],
+  "podgotovka.vygruzki-podgotovki.both.action": ["Выгрузить обе"],
+  "fajly.fajly-karty.crumb.nav": ["Файлы"],
+  "fajly.fajly-karty.title.title": ["Файлы карты «", ["map"], "»"],
+  "fajly.fajly-karty.files.section-title": ["Файлы карты в стратегии"],
+  "fajly.fajly-karty.files-written.status": ["Записано в ", ["time"]],
+  "fajly.fajly-karty.files-written.caption": [
+    "Карта и её текст для чтения: кабинет записывает их в стратегию после каждой правки"
+  ],
+  "fajly.fajly-karty.version.link": ["Версия карты"],
+  "fajly.fajly-karty.loading-initial.status": ["Файлы открываются"],
+  "fajly.fajly-karty.loading-refresh.status": ["Лист обновляется"],
+  "fajly.fajly-karty.error-load.inline-message": [
+    "Кабинет не открыл файлы карты: ",
+    ["reason"],
+    ". Карта на месте"
+  ],
+  "fajly.fajly-karty.retry.action": ["Повторить"],
+  "fajly.fajly-karty.not-found.title": ["Карта не найдена"],
+  "fajly.fajly-karty.not-found.body": ["Возможно, в адресе опечатка или карты нет в этом проекте"],
+  "fajly.fajly-karty.not-found-to-maps.link": ["К картам проекта"],
+  "fajly.fajly-karty.no-prep.empty": [
+    "Здесь появятся подготовки к встречам по этой карте. Их собирает агент — попросите его подготовить встречу"
+  ],
+  "fajly.fajly-karty.export-failed.inline-message": [
+    "Кабинет не собрал выгрузку «",
+    ["export"],
+    "»: ",
+    ["reason"],
+    ". Карта осталась как была"
+  ],
+  "fajly.fajly-karty.export-retry.action": ["Повторить"],
+  "fajly.fajly-karty.files-changed.inline-message": [
+    "Файлы в стратегии изменили в обход кабинета. Перенести изменения или перезаписать файлы можно на листе версии"
+  ],
+  "fajly.fajly-karty.files-changed-version.link": ["Открыть версию"],
+  "fajly.fajly-karty.read-only.inline-message": [
+    "Проект в архиве, его можно только читать. Вернуть из архива можно в списке проектов"
+  ],
+  "fajly.fajly-karty.export-done.toast": ["Выгрузка готова: ", ["export"]],
+  "fajly.fajly-karty.export-done.link": ["Открыть файл"],
+  "fajly.fajly-karty.prep-removed.toast": ["Подготовка «", ["meeting"], "» удалена"],
+  "fajly.fajly-karty.prep-removed-undo.action": ["Отменить"],
+  "fajly.fajly-karty.prep-open.action": ["Открыть подготовку"],
+  "fajly.fajly-karty.prep-open.tooltip": ["Приглашённые, ход встречи и вопросы"],
+  "fajly.fajly-karty.prep-open-empty.tooltip": ["Подготовки ещё нет, её собирает агент"],
+  "fajly.podgotovki-karty.preps.section-title": ["Подготовка к встрече"],
+  "fajly.podgotovki-karty.questions.section-title": ["Вопросы к встрече"],
+  "fajly.podgotovki-karty.questions.caption": [
+    "Вопросы — раздел подготовки: строка открывает его на листе подготовки"
+  ],
+  "fajly.podgotovki-karty.questions-count.caption": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["#", " вопрос"],
+        "few": ["#", " вопроса"],
+        "many": ["#", " вопросов"],
+        "other": ["#", " вопроса"]
+      }
+    ]
+  ],
+  "fajly.podgotovki-karty.meetings.section-title": ["Встречи по карте"],
+  "fajly.podgotovki-karty.meetings.caption": [
+    "Подготовку собирает агент, её можно открыть и изменить"
+  ],
+  "fajly.podgotovki-karty.prep-row.label": ["Подготовка к встрече"],
+  "fajly.podgotovki-karty.prep-row.caption": ["Приглашённые и ход встречи"],
+  "fajly.podgotovki-karty.questions-row.label": ["Вопросы к встрече"],
+  "fajly.podgotovki-karty.questions-row.caption": ["Что спросить на встрече"],
+  "fajly.podgotovki-karty.after-meeting.link": ["Как отдать агенту расшифровку"],
+  "fajly.provodnik-karty.tree.aria": ["Файлы карты"],
+  "fajly.provodnik-karty.folder-map.label": ["Карта"],
+  "fajly.provodnik-karty.folder-toggle.tooltip": [
+    [
+      "state",
+      "select",
+      {
+        "open": ["Свернуть"],
+        "other": ["Раскрыть"]
+      }
+    ]
+  ],
+  "fajly.provodnik-karty.col-name.label": ["Имя"],
+  "fajly.provodnik-karty.col-about.label": ["Что это"],
+  "fajly.provodnik-karty.written.label": ["Записан"],
+  "fajly.provodnik-karty.about-map.caption": ["Карта: дорожки, знаки, линии и описания"],
+  "fajly.provodnik-karty.about-text.caption": ["Карта текстом, для чтения"],
+  "fajly.provodnik-karty.about-comments.caption": ["Комментарии к карте"],
+  "fajly.provodnik-karty.about-changes.caption": ["История правок карты"],
+  "fajly.provodnik-karty.about-marks.caption": ["Метки «перепроверить»"],
+  "fajly.provodnik-karty.about-findings.caption": ["Находки проверки и ответы на них"],
+  "fajly.provodnik-karty.about-prep.caption": ["Приглашённые, ход встречи и вопросы"],
+  "fajly.provodnik-karty.about-exports.caption": ["PDF и картинки карты и подготовки"],
+  "fajly.provodnik-karty.place.label": ["Где лежит"],
+  "fajly.provodnik-karty.written-by.label": ["Кто записывает"],
+  "fajly.provodnik-karty.by-cabinet.caption": ["Кабинет, после каждой правки"],
+  "fajly.provodnik-karty.by-build.caption": ["Кабинет, вместе с картой"],
+  "fajly.provodnik-karty.by-findings.caption": ["Кабинет, после проверки и ваших ответов"],
+  "fajly.provodnik-karty.by-agent.caption": ["Агент, вы можете изменить"],
+  "fajly.provodnik-karty.by-export.caption": ["Кабинет, по кнопке «Выгрузить»"],
+  "fajly.provodnik-karty.preview.aria": ["Просмотр файла"],
+  "fajly.provodnik-karty.preview-empty.empty": ["Нажмите на файл, и он откроется здесь"],
+  "fajly.provodnik-karty.file-loading.status": ["Файл открывается"],
+  "fajly.provodnik-karty.file-error.inline-message": [
+    "Кабинет не открыл файл: ",
+    ["reason"],
+    ". Сам файл на месте"
+  ],
+  "fajly.provodnik-karty.file-retry.action": ["Повторить"],
+  "fajly.provodnik-karty.folder-empty.empty": ["Здесь пока нет файлов"],
+  "fajly.provodnik-karty.no-exports.empty": [
+    "PDF и картинки карты и подготовки делает агент. Попросите его — он сделает и светлые для печати"
+  ],
+  "fajly.provodnik-karty.zoom.tooltip": [
+    [
+      "state",
+      "select",
+      {
+        "full": ["Показать целиком"],
+        "other": ["Показать крупно"]
+      }
+    ]
+  ],
+  "fajly.provodnik-karty.about-export.caption": [
+    [
+      "what",
+      "select",
+      {
+        "host": ["Подготовка для ведущего"],
+        "attendees": ["Подготовка для приглашённых"],
+        "other": ["Карта"]
+      }
+    ],
+    ", ",
+    [
+      "tone",
+      "select",
+      {
+        "light": ["светлая"],
+        "other": ["тёмная"]
+      }
+    ]
+  ],
+  "fajly.provodnik-karty.view.aria": ["Как показать файл"],
+  "fajly.provodnik-karty.view-look.tab": [
+    [
+      "file",
+      "select",
+      {
+        "prep": ["Подготовка"],
+        "other": ["Карта"]
+      }
+    ]
+  ],
+  "fajly.provodnik-karty.view-file.tab": [
+    [
+      "file",
+      "select",
+      {
+        "text": ["Текст"],
+        "other": ["Файл"]
+      }
+    ]
+  ],
+  "fajly.provodnik-karty.map-picture.aria": ["Карта «", ["map"], "»"],
+  "fajly.provodnik-karty.big.tooltip": ["Открыть крупно"],
+  "fajly.provodnik-karty.big-close.tooltip": ["Закрыть"],
+  "fajly.provodnik-karty.big-map.hint": [
+    "Масштаб — колёсико или щипок, двойное нажатие — вся карта"
+  ],
+  "fajly.provodnik-karty.copy-path.tooltip": ["Скопировать полный путь"],
+  "fajly.provodnik-karty.copy-path.status": ["Скопировано"],
+  "fajly.provodnik-karty.copy-path.inline-message": [
+    "Браузер не дал скопировать. Выделите полный путь и скопируйте сами"
+  ],
+  "obuchenie.obuchenie-i-baza.loading.title": ["База знаний"],
+  "obuchenie.obuchenie-i-baza.crumb.nav": ["База знаний"],
+  "obuchenie.obuchenie-i-baza.loading-initial.status": ["Статьи открываются"],
+  "obuchenie.obuchenie-i-baza.loading-refresh.status": ["Статьи обновляются"],
+  "obuchenie.obuchenie-i-baza.error-load.inline-message": [
+    "Кабинет не открыл базу знаний: ",
+    ["reason"]
+  ],
+  "obuchenie.obuchenie-i-baza.retry.action": ["Повторить"],
+  "obuchenie.obuchenie-i-baza.test-map-failed.inline-message": [
+    "Кабинет не открыл тестовую карту: ",
+    ["reason"],
+    ". База знаний доступна и без неё"
+  ],
+  "obuchenie.obuchenie-i-baza.test-map-retry.action": ["Повторить"],
+  "obuchenie.obuchenie-metodu.title.title": ["База знаний"],
+  "obuchenie.obuchenie-metodu.test-map.action": ["Открыть тестовую карту"],
+  "obuchenie.obuchenie-metodu.start.section-title": [
+    "Начать за ",
+    [
+      "minutes",
+      "plural",
+      {
+        "one": ["#", " минуту"],
+        "few": ["#", " минуты"],
+        "many": ["#", " минут"],
+        "other": ["#", " минуты"]
+      }
+    ]
+  ],
+  "obuchenie.obuchenie-metodu.method.section-title": ["Метод"],
+  "obuchenie.obuchenie-metodu.meeting.section-title": ["Встреча"],
+  "obuchenie.obuchenie-metodu.agent.section-title": ["Агент"],
+  "obuchenie.obuchenie-metodu.glossary.section-title": ["Словарь"],
+  "obuchenie.obuchenie-metodu.course-progress.caption": ["Пройдено ", ["done"], " из ", ["total"]],
+  "obuchenie.obuchenie-metodu.lesson-done.badge": ["Пройден"],
+  "obuchenie.obuchenie-metodu.read-time.caption": [
+    [
+      "minutes",
+      "plural",
+      {
+        "one": ["#", " минута"],
+        "few": ["#", " минуты"],
+        "many": ["#", " минут"],
+        "other": ["#", " минуты"]
+      }
+    ],
+    " чтения"
+  ],
+  "obuchenie.obuchenie-metodu.next.link": ["Дальше"],
+  "obuchenie.obuchenie-metodu.in-article.section-title": ["В этой статье"],
+  "obuchenie.obuchenie-metodu.figure-lanes.caption": [
+    "Пример «Запись к врачу»: первая дорожка — пациент, за ним администратор, врач и лаборатория"
+  ],
+  "obuchenie.obuchenie-metodu.figure-points.caption": [
+    "Пример «Запись к врачу»: точки записи в том порядке, в каком идёт процесс"
+  ],
+  "obuchenie.obuchenie-metodu.figure-under.caption": [
+    "Что записано под точкой 4: барьер администратора и средство, которое может его снять"
+  ],
+  "obuchenie.obuchenie-metodu.figure-lines.caption": [
+    "Пример «Запись к врачу»: пациент не всегда дозванивается, с администратором говорит по телефону, а слот проверяют развилкой"
+  ],
+  "obuchenie.obuchenie-metodu.figure-legend.caption": [
+    "Знаки карты. Легенда на карте показывает те, что на ней есть"
+  ],
+  "obuchenie.obuchenie-metodu.figure-lanes.aria": [
+    "Четыре дорожки по порядку: пациент, администратор, врач, лаборатория. Точки и линии на них приглушены"
+  ],
+  "obuchenie.obuchenie-metodu.figure-points.aria": [
+    "Точки записи к врачу по порядку. У пациента — «Дозвон в клинику, 3» и «Подтверждение записи, 6». У администратора — «Подбор врача и слота, 4» и «Внесение записи в расписание, 5». Линии между ними приглушены"
+  ],
+  "obuchenie.obuchenie-metodu.figure-lines.aria": [
+    "Линии на дорожках пациента и администратора. Сплошная ведёт к «Дозвону в клинику, 3», от неё — штриховая «не всегда дозванивается». Линия точками — разговор с администратором. От «Подбора врача и слота, 4» сплошная идёт к ромбу развилки «Слот ещё свободен?» и дальше по «Да». Точки приглушены"
+  ],
+  "obuchenie.obuchenie-metodu.figure-axes.caption": [
+    "Пример «Запись к врачу»: этапы «Обращение» и «Запись», дорожки пациента и администратора, ряды пациента"
+  ],
+  "obuchenie.obuchenie-metodu.figure-point-signs.caption": [
+    "Четыре знака точек: ключевой, опциональной, вне контроля и той, за которой карта обрезана"
+  ],
+  "obuchenie.obuchenie-metodu.figure-trigger-table.caption": [
+    "Триггер с таблицей решений: каждая строка ведёт в свою точку"
+  ],
+  "obuchenie.obuchenie-metodu.figure-milestone.caption": [
+    "Веха «Запись создана»: ножка ведёт к точке, где получен результат"
+  ],
+  "obuchenie.obuchenie-metodu.figure-flow.caption": [
+    "Линия тока: возврат, передача хода без встречи и параллельные ветки"
+  ],
+  "obuchenie.obuchenie-metodu.figure-interaction.caption": [
+    "Взаимодействие: звонок, СМС со стрелкой у получателя и письмо с задержкой"
+  ],
+  "obuchenie.obuchenie-metodu.figure-barrier.caption": [
+    "Барьер точки 2 с пометкой «гипотеза» и два средства снятия: «кандидат» и «есть»"
+  ],
+  "obuchenie.obuchenie-metodu.figure-corridor.caption": [
+    "Коридор: от «Запись создана» до «Пациент пришёл» запись могут отменить в любой момент"
+  ],
+  "obuchenie.obuchenie-metodu.figure-skeleton.caption": [
+    "Скелет примера «Запись к врачу»: точки пациента по порядку, триггеры и линии тока между ними"
+  ],
+  "obuchenie.obuchenie-metodu.figure-one-point.caption": [
+    "Точка 4: три действия администратора собраны в одной точке"
+  ],
+  "obuchenie.obuchenie-metodu.figure-open.caption": [
+    "Конец примера: серая зона и белое пятно с вопросами, на которые ответа пока нет"
+  ],
+  "obuchenie.obuchenie-metodu.figure-waves.caption": [
+    "Один фрагмент примера в трёх волнах: скелет, другие участники и их встречи, подробности"
+  ],
+  "obuchenie.obuchenie-metodu.figure-quote.caption": [
+    "Барьер точки 4 и место в расшифровке, где о нём говорит старший администратор"
+  ],
+  "obuchenie.obuchenie-metodu.figure-whole.caption": [
+    "Вся карта «Запись к врачу»: штриховые линии показывают, где пациент ждёт или может уйти"
+  ],
+  "obuchenie.obuchenie-metodu.figure-axes.aria": [
+    "Левый верхний угол карты: этапы «Обращение» и «Запись», дорожки «Пациент» и «Администратор», у пациента ряды «САЙТ» и «ТЕЛЕФОН». Точки и линии приглушены"
+  ],
+  "obuchenie.obuchenie-metodu.figure-point-signs.aria": [
+    "Четыре точки крупно. Залитая — «Подбор врача и слота, 4». Со «шляпкой» и условием — «Напоминание о визите, 7». Без заливки и с причиной — «Анализ проб, 13». Со стрелкой вправо — «Освобождение слота, 8»"
+  ],
+  "obuchenie.obuchenie-metodu.figure-trigger-table.aria": [
+    "Ромб «Нужны анализы?» с таблицей. Анализы не нужны — к точке «Рекомендации на руках, 17». Нужны по полису ОМС — к «Сдаче анализов, 12.1». Нужны платно — к «Оплате анализов, 11»"
+  ],
+  "obuchenie.obuchenie-metodu.figure-milestone.aria": [
+    "Ряд вех над дорожкой пациента. От события «Запись создана» точечная ножка ведёт к точке «Подтверждение записи, 6». Остальное приглушено"
+  ],
+  "obuchenie.obuchenie-metodu.figure-flow.aria": [
+    "Три фрагмента. Ветка «Нет» возвращает от «Слот ещё свободен?» к точке 4. Передача хода «карта пациента» — от точки 9.1 к точке 10. Параллельные ветки — от события «Результат загружен» к точкам 13.1 и 14"
+  ],
+  "obuchenie.obuchenie-metodu.figure-interaction.aria": [
+    "Три взаимодействия. Звонок между точками 3 и 4 — без стрелок. СМС «подтверждение» от точки 5 — со стрелкой у точки 6. Письмо от точки 13.1 к точке 16 — наклонная линия с задержкой «до суток»"
+  ],
+  "obuchenie.obuchenie-metodu.figure-barrier.aria": [
+    "Блок под точкой «Выбор врача и времени, 2». Барьер «Удобного времени до работы и после неё нет», гипотеза. Средства: лист ожидания с уведомлением — кандидат, запись в соседнюю клинику сети — есть. Остальное приглушено"
+  ],
+  "obuchenie.obuchenie-metodu.figure-corridor.aria": [
+    "Светлая полоса между событиями «Запись создана» и «Пациент пришёл». На ней событие «Запись отменена», от него линия тока к точке «Освобождение слота, 8». Остальное приглушено"
+  ],
+  "obuchenie.obuchenie-metodu.figure-skeleton.aria": [
+    "Дорожка пациента от точки «Хочу к врачу!, 1» до точки «Рекомендации на руках, 17», с триггерами и линиями тока. Другие дорожки и взаимодействия приглушены"
+  ],
+  "obuchenie.obuchenie-metodu.figure-one-point.aria": [
+    "Точка «Подбор врача и слота, 4» и её действия: расспрос о жалобе, поиск окна в МИС, согласование времени с пациентом. Остальное приглушено"
+  ],
+  "obuchenie.obuchenie-metodu.figure-open.aria": [
+    "Серая зона — от точки «Сверка результатов, 14» до точки «Разбор результатов, 15». Белое пятно — от неё до точки «Рекомендации на руках, 17». У каждой зоны свой вопрос. Остальное приглушено"
+  ],
+  "obuchenie.obuchenie-metodu.figure-waves.aria": [
+    "Три кадра. Первый — точки пациента 3 и 6 и штриховая линия между ними. Второй добавляет администратора, точки 4 и 5, триггер «Слот ещё свободен?» и взаимодействия. Третий — подробности под точками"
+  ],
+  "obuchenie.obuchenie-metodu.figure-quote.aria": [
+    "Точка «Подбор врача и слота, 4» с барьером «Пока ищу окно, на линии копятся звонки». Рядом — место в расшифровке: 52:10, старший администратор. Остальное приглушено"
+  ],
+  "obuchenie.obuchenie-metodu.figure-whole.aria": [
+    "Четыре дорожки и пять этапов. Ярко — штриховые линии пациента с подписями: от 3 к 6, от 6 к 7.1, от 7.1 к 9 и от 12.1 к 16. Остальное приглушено"
+  ],
+  "obuchenie.obuchenie-metodu.point-channels.body": [
+    "Под именем точки — плашки её каналов: значок и слово. Они видны в обоих видах, и без подробностей тоже. Выберите точку — загорятся каналы её входа и выхода, а у соседей — каналы, по которым идёт передача"
+  ],
+  "obuchenie.obuchenie-metodu.figure-channels.caption": [
+    "Точка 16 и её канал «Почта». Во второй копии точка выбрана: «Почта» горит как вход, у соседа — временной плашкой выхода"
+  ],
+  "obuchenie.obuchenie-metodu.figure-channels.aria": [
+    "Две копии точки «Получение результата, 16». Под именем — плашка «Почта» со значком конверта. Во второй точка выбрана, плашка ярче и со значком «Вход». У точки «Передача результата пациенту, 13.1» — временная плашка «Почта» со значком «Выход»"
+  ]
+}

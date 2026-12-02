@@ -124,17 +124,16 @@ src/shared/config/index.ts
 -   API_BASE_URL: z.string().default('/api'),
 +   API_BASE_URL: z.string().default(''),
 
-## I01 i18n — локаль en грузит русский каталог
+## I01 i18n — подстановки не доходят до строки: «Показать панель: {name}» вместо имени
 @ unit
 src/shared/i18n/index.ts
--   en: () => import('./locales/en'),
-+   en: () => import('./locales/ru'),
+-   return i18n._(key, values)
++   return i18n._(key, values && {})
 
-## I02 i18n — ключи каталогов ru и en разошлись
+## I02 i18n — каталог загружен, а локаль не включена: вместо строк — ключи
 @ unit
-src/shared/i18n/locales/en.ts
--   hello: 'Hello, world',
-+   helo: 'Hello, world',
+src/shared/i18n/index.ts
+-   i18n.activate(locale)
 
 # --- Mock-обработчики и сценарии MSW, app-shell и хук сессии, init и провайдеры, наблюдаемость, компоненты
 
@@ -204,14 +203,26 @@ src/entities/project/ui/map-status.tsx
 @ unit
 src/features/sign-in/model/schema.ts
 -     .trim()
--     .min(1, { message: 'Введите почту', abort: true })
-+     .min(1, { message: 'Введите почту', abort: true })
+-     .min(1, { error: () => t('app.vhod.email-empty.error'), abort: true })
++     .min(1, { error: () => t('app.vhod.email-empty.error'), abort: true })
+
+## KA13 schema — SignInSchema: почта без домена получает ошибку пустого поля
+@ unit
+src/features/sign-in/model/schema.ts
+-     .regex(EMAIL, { error: () => t('app.vhod.email-format.error') }),
++     .regex(EMAIL, { error: () => t('app.vhod.email-empty.error') }),
 
 ## K05 mutation — неверная пара показана как сбой сервиса
 @ unit
 src/features/sign-in/api/sign-in.ts
--   401: 'Неверная почта или пароль',
-+   403: 'Неверная почта или пароль',
+-   if (error instanceof ApiError && error.status === 401) {
++   if (error instanceof ApiError && error.status === 403) {
+
+## KA14 mutation — отказ за частые попытки входа показан как сбой сервиса
+@ unit
+src/features/sign-in/api/sign-in.ts
+-   if (error instanceof ApiError && error.status === 429) {
++   if (error instanceof ApiError && error.status === 409) {
 
 ## K06 mutation — вход не кладёт сессию в кеш: охрана кабинета возвращает на /login
 @ unit
@@ -407,8 +418,8 @@ src/shared/api/mock/persist.ts
 ## K37 widget — сеанс кончился, а экран винит сервис
 @ unit
 src/widgets/app-shell/ui/service-screens.tsx
--     error instanceof ApiError && error.status === 401 ? SIGNED_OUT : SERVICE_DOWN
-+     error instanceof ApiError && error.status === 403 ? SIGNED_OUT : SERVICE_DOWN
+-   const signedOut = error instanceof ApiError && error.status === 401
++   const signedOut = error instanceof ApiError && error.status === 403
 
 ## K38 widget — «Войти» не спрашивает сессию: охрана пускает по памяти, и экран ошибки остаётся
 @ unit

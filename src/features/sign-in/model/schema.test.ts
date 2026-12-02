@@ -19,10 +19,10 @@ describe('SignInSchema', () => {
   })
 
   it.each(['me', 'me@', '@example.com', 'me @example.com', 'me@exam ple.com', 'a@b@c'])(
-    'почта %j — «Введите почту полностью»',
+    'почта %j — «Введите почту целиком»',
     (email) => {
       expect(messages({ email, password: 'p' })).toEqual([
-        ['email', 'Введите почту полностью, например name@example.com'],
+        ['email', 'Введите почту целиком: с «@» и доменом'],
       ])
     },
   )

@@ -46,7 +46,9 @@ describe('SignInForm', () => {
 
     await signIn('me@example.com', 'не-тот-пароль')
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Неверная почта или пароль')
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Почта или пароль не подошли. Проверьте раскладку и Caps Lock',
+    )
     expect(onSignedIn).not.toHaveBeenCalled()
     expect(queryClient.getQueryData(sessionQueryKey)).toBeUndefined()
     expect(submit).toBeEnabled()
@@ -85,7 +87,7 @@ describe('SignInForm', () => {
 
     await user.type(email, 'me')
     await user.click(submit)
-    expect(email).toHaveAccessibleDescription('Введите почту полностью, например name@example.com')
+    expect(email).toHaveAccessibleDescription('Введите почту целиком: с «@» и доменом')
     expect(requests).toBe(0)
 
     await user.type(email, '@example.com')
@@ -103,7 +105,7 @@ describe('SignInForm', () => {
     expect(password).toHaveAttribute('type', 'password')
   })
 
-  it('пока запрос в пути, кнопка заблокирована и подписана «Входим…»', async () => {
+  it('пока запрос в пути, кнопка заблокирована и подписана «Вход…»', async () => {
     const { signIn, submit, onSignedIn } = await setup()
     const reply = Promise.withResolvers<void>()
     server.use(http.post('/api/auth/login', () => reply.promise.then(() => undefined)))
@@ -111,7 +113,7 @@ describe('SignInForm', () => {
     await signIn('me@example.com', 'password123')
 
     await waitFor(() => expect(submit).toBeDisabled())
-    expect(submit).toHaveTextContent('Входим…')
+    expect(submit).toHaveTextContent('Вход…')
     reply.resolve()
     await waitFor(() => expect(onSignedIn).toHaveBeenCalledOnce())
   })

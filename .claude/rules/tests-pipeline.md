@@ -35,7 +35,7 @@ paths: ["src/**/*.test.{ts,tsx}", "src/**/testing/**", "e2e/**", "vitest.*.ts", 
 | store | значения по умолчанию, действия, ключ хранилища, подъём сохранённого | `vi.resetModules` | `features/theme/model/store.test.ts` |
 | хук с эффектом | результат на DOM и в i18n — через компонент-обвязку | Testing Library | `features/theme/ui/theme-switcher.test.tsx` |
 | конфиг | значения по умолчанию в dev и prod, приоритет источников, отказ с именем ключа | `vi.stubEnv`, `vi.resetModules` | `shared/config/index.test.ts` |
-| i18n | локаль по умолчанию, каталог своей локали, одинаковые ключи каталогов | Vitest | `shared/i18n/index.test.ts` |
+| i18n | локаль по умолчанию; строка по ключу реестра, подстановка, plural и select | Vitest | `shared/i18n/index.test.ts` |
 | наблюдаемость | без DSN — тишина, с DSN — один `init` со средой и релизом | `vi.mock` пакета | `shared/observability/index.test.ts` |
 | bootstrap, провайдеры, `App` | старт по режиму, настройки клиента запросов, сборка | `vi.mock` своих модулей | `app/init.test.ts`, `app/providers/providers.test.tsx`, `app/root.test.tsx` |
 | mock-обработчики | контракт ручек, владелец данных, сценарии, снимок базы, старт worker | `fetch` сквозь MSW | `shared/api/mock/handlers.test.ts`, `index.test.ts`, `persist.test.ts` |

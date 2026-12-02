@@ -1,5 +1,6 @@
 import { useForm } from '@tanstack/react-form'
 import { useId } from 'react'
+import { t } from '@/shared/i18n'
 import { signInErrorText, useSignInMutation } from '../api/sign-in'
 import { type SignInInput, SignInSchema } from '../model/schema'
 
@@ -69,7 +70,7 @@ export function SignInForm({ onSignedIn }: SignInFormProps) {
         {(field) => (
           // Не type="email": его значение браузер правит сам — домен кириллицей станет punycode, и вход не найдёт адрес.
           <TextField
-            label="Почта"
+            label={t('app.vhod.email.label')}
             type="text"
             inputMode="email"
             autoComplete="username"
@@ -82,7 +83,7 @@ export function SignInForm({ onSignedIn }: SignInFormProps) {
       <form.Field name="password">
         {(field) => (
           <TextField
-            label="Пароль"
+            label={t('app.vhod.password.label')}
             type="password"
             autoComplete="current-password"
             value={field.state.value}
@@ -103,7 +104,7 @@ export function SignInForm({ onSignedIn }: SignInFormProps) {
         disabled={signIn.isPending}
         className="h-control px-4 rounded-control bg-accent text-body-strong text-on-accent cursor-pointer hover:bg-accent-hover active:bg-accent-active disabled:cursor-default disabled:opacity-60"
       >
-        {signIn.isPending ? 'Входим…' : 'Войти'}
+        {signIn.isPending ? t('app.vhod.submitting.status') : t('app.vhod.submit.action')}
       </button>
     </form>
   )
