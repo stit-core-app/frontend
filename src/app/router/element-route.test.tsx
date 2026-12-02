@@ -25,6 +25,7 @@ const MAP = mapResponse({
       kind: 'агент',
       form: 'машина',
       external: true,
+      note: 'МИС клиники',
       rows: [{ id: 'r1', name: 'Стойка' }],
     },
   ],
@@ -187,6 +188,7 @@ describe('панель элемента', () => {
     const lane = within(await screen.findByRole('complementary', { name: 'Элемент карты' }))
     expect(lane.getByText('Дорожка')).toBeVisible()
     expect(lane.getByRole('heading', { level: 2, name: 'Регистратура' })).toBeVisible()
+    expect(lane.getByText('МИС клиники')).toBeVisible()
     expect(lane.queryByRole('button', { name: /^Открыть дорожку/ })).not.toBeInTheDocument()
     const laneProps = within(lane.getByRole('region', { name: 'Свойства' }))
     expect(laneProps.getAllByRole('definition').map((item) => item.textContent)).toEqual([

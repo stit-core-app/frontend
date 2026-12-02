@@ -1281,6 +1281,12 @@ src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.ts
 -       {end(link.to)}
 +       {end(link.from)}
 
+## EP10 page — у дорожки в шапке не видно, кто это: уточнение под ролью пропало
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-         <p className="m-0 text-body text-secondary [overflow-wrap:anywhere]">{element.lane.note}</p>
++         <p className="m-0 text-body text-secondary [overflow-wrap:anywhere]">{element.lane.name}</p>
+
 ## XO01 widget — узлы слева направо идут по порядку файла, а не по столбцам холста
 @ unit
 src/widgets/xpm-canvas/lib/order.ts

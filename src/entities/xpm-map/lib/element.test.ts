@@ -268,13 +268,12 @@ describe('свойства', () => {
     ])
   })
 
-  it('дорожки: вид, форма, внешний участник, ряды по именам или каналам', () => {
+  it('дорожки: вид, форма, внешний участник, ряды по именам или каналам; уточнение — в шапке, не здесь', () => {
     expect(propertiesOf(at('lane-1'), MAP)).toEqual([
       { key: 'lane-kind', value: 'агент' },
       { key: 'lane-form', value: 'машина' },
       { key: 'lane-external', value: true },
       { key: 'lane-rows', value: 'Телефон' },
-      { key: 'note', value: 'МИС' },
     ])
     expect(propertiesOf(at('lane-p'), MAP)).toEqual([
       { key: 'lane-kind', value: 'актор' },

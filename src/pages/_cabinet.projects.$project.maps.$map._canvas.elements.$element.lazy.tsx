@@ -228,6 +228,9 @@ function ElementPanel({ address }: { address: string }) {
           {number && <span className="flex-none text-body text-secondary">{number}</span>}
         </h2>
       </div>
+      {element.kind === 'lane' && element.lane.note && (
+        <p className="m-0 text-body text-secondary [overflow-wrap:anywhere]">{element.lane.note}</p>
+      )}
       <div className="flex items-center gap-1 min-w-0">
         {'node' in element && element.lane && (
           <button

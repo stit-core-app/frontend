@@ -209,7 +209,6 @@ function laneProperties(lane: XpmLane, map: XpmMap): [PropertyKey, string | bool
     ['lane-form', lane.form ?? 'человек'],
     ['lane-external', lane.external],
     ['lane-rows', rows],
-    ['note', lane.note],
   ]
 }
 
