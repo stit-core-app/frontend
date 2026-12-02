@@ -58,12 +58,12 @@ test('выход: сессия кончается на сервере — каб
   await expect(page).toHaveURL(`/login?redirect=${encodeURIComponent('/learning')}`)
 })
 
-test('ошибка сервера: отказ входа показан, форма остаётся рабочей', async ({ page, api }) => {
+test('нет связи: отказ входа показан, форма остаётся рабочей', async ({ page, api }) => {
   await api.scenario('populated')
   await page.goto('/login')
-  // Сервер ломается, когда форма уже на экране: охрана страницы входа сама читает сессию.
+  // Связь пропадает, когда форма уже на экране: охрана страницы входа сама читает сессию.
   await expect(page.getByRole('heading', { name: 'Вход' })).toBeVisible()
-  await api.scenario('error')
+  await api.scenario('offline', { signedIn: false })
 
   await signIn(page, 'password123')
 

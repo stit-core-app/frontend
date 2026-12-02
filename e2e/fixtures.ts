@@ -10,6 +10,7 @@ import {
   loadScenario,
   REFRESH_COOKIE,
   type Scenario,
+  type ScenarioOptions,
 } from '../src/shared/api/mock/scenarios'
 
 const TYPES: Record<string, string> = {
@@ -29,7 +30,7 @@ const RUNTIME_CONFIG = "window.__APP_CONFIG__ = { API_MODE: 'real' }\n"
 
 interface Server {
   origin: string
-  scenario: (name: Scenario) => void
+  scenario: (name: Scenario, options?: ScenarioOptions) => void
   unhandled: string[]
   close: () => Promise<void>
 }
@@ -42,9 +43,9 @@ async function startServer(dist: string): Promise<Server> {
   }
   let handlers: RequestHandler[] = []
   const unhandled: string[] = []
-  const scenario = (name: Scenario) => {
-    loadScenario(db, name)
-    handlers = buildHandlers(db, name === 'error')
+  const scenario = (name: Scenario, options: ScenarioOptions = {}) => {
+    loadScenario(db, name, options)
+    handlers = buildHandlers(db, name)
   }
   scenario('empty')
 
@@ -63,6 +64,11 @@ async function startServer(dist: string): Promise<Server> {
     if (!mocked) {
       unhandled.push(`${method} ${url.pathname}`)
       response.writeHead(404).end()
+      return
+    }
+    // «Нет связи» — сервер рвёт соединение без ответа, как упавшая сеть: запрос в браузере падает.
+    if (mocked.type === 'error') {
+      response.destroy()
       return
     }
     const cookies = mocked.headers.getSetCookie()
@@ -119,7 +125,7 @@ async function startServer(dist: string): Promise<Server> {
 
 interface MockApi {
   // Сценарий mock-слоя на сервере; сессию сценария браузер получает cookie — как в mock-режиме.
-  scenario: (name: Scenario) => Promise<void>
+  scenario: (name: Scenario, options?: ScenarioOptions) => Promise<void>
 }
 
 // Второй аргумент фикстуры — provide, а не use из документации Playwright: use правило хуков React принимает за хук.
@@ -137,8 +143,8 @@ export const test = base.extend<{ server: Server; api: MockApi }, { dist: string
   },
   api: async ({ server, context }, provide) => {
     await provide({
-      scenario: async (name) => {
-        server.scenario(name)
+      scenario: async (name, options) => {
+        server.scenario(name, options)
         // Пара cookie входа — как у бэкенда; их читают обработчики mock-слоя.
         await context.addCookies(
           db.session.getAll().flatMap((session) => [

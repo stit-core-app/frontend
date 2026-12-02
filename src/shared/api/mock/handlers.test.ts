@@ -1,4 +1,5 @@
 import { db, setScenario, setupMockApi } from '@/shared/lib/testing'
+import { SCENARIOS } from './scenarios'
 
 setupMockApi('authenticated')
 
@@ -196,35 +197,164 @@ describe('проекты', () => {
 })
 
 describe('сценарии', () => {
-  it('error: каждая ручка отвечает 500', async () => {
-    setScenario('error')
+  const clinicMap = () => `/projects/${idOf('klinika')}/maps/zapis-k-vrachu`
+  const json = async (path: string): Promise<unknown> => (await call('GET', path)).json()
 
-    for (const [method, path] of [
-      ['GET', '/users/me'],
-      ['GET', '/projects'],
-      ['POST', '/auth/login'],
-    ] as const) {
-      expect((await call(method, path, method === 'POST' ? {} : undefined)).status).toBe(500)
-    }
+  it('закрытый список FSD-карты: тринадцать сценариев', () => {
+    expect(SCENARIOS).toEqual([
+      'empty',
+      'populated',
+      'overflow-many',
+      'loading-initial',
+      'error-load',
+      'partial-failure',
+      'not-found',
+      'archived-deleted',
+      'read-only',
+      'locked',
+      'stale',
+      'offline',
+      'error-action',
+    ])
   })
 
-  it('empty — пустая база, populated — пользователь и проекты без входа', () => {
-    setScenario('empty')
-    expect([db.user.count(), db.session.count()]).toEqual([0, 0])
-    expect([db.project.count(), db.map.count()]).toEqual([0, 0])
-
-    setScenario('populated')
-    expect([db.user.count(), db.session.count()]).toEqual([1, 0])
-    expect([db.project.count(), db.map.count()]).toEqual([2, 4])
-    expect(document.cookie).not.toContain('access_token')
-  })
-
-  it('authenticated — один пользователь с входом, пара cookie в документе', () => {
-    setScenario('authenticated')
-
+  it('вход — опция: тот же сценарий со входом и без него — одни данные', () => {
+    setScenario('locked')
     expect([db.user.count(), db.session.count()]).toEqual([1, 1])
     expect([db.project.count(), db.map.count()]).toEqual([2, 4])
     expect(document.cookie).toContain('access_token=access-bootstrap')
     expect(document.cookie).toContain('refresh_token=refresh-bootstrap')
+
+    setScenario('locked', { signedIn: false })
+    expect([db.user.count(), db.session.count()]).toEqual([1, 0])
+    expect([db.project.count(), db.map.count()]).toEqual([2, 4])
+    expect(document.cookie).not.toContain('access_token')
+
+    setScenario('populated', { signedIn: true })
+    expect(db.session.count()).toBe(1)
   })
+
+  it('без входа по умолчанию — empty и populated', () => {
+    setScenario('empty')
+    expect([db.user.count(), db.session.count()]).toEqual([1, 0])
+
+    setScenario('populated')
+    expect([db.user.count(), db.session.count()]).toEqual([1, 0])
+    expect(document.cookie).not.toContain('access_token')
+  })
+
+  it('псевдонимы: authenticated — populated со входом, error — error-load', async () => {
+    setScenario('authenticated')
+    expect([db.session.count(), db.project.count(), db.map.count()]).toEqual([1, 2, 4])
+
+    setScenario('error')
+    expect((await call('GET', '/projects')).status).toBe(500)
+    expect((await call('GET', '/users/me')).status).toBe(200)
+  })
+
+  it('empty — первый запуск: учётная запись есть, проектов нет', async () => {
+    setScenario('empty', { signedIn: true })
+
+    expect([db.user.count(), db.project.count(), db.map.count()]).toEqual([1, 0, 0])
+    expect(await json('/projects')).toMatchObject({ data: [], total: 0 })
+  })
+
+  it('overflow-many — проектов и карт «Клиники» в десять раз больше наполненного', async () => {
+    setScenario('overflow-many')
+
+    expect(await json('/projects?size=100')).toMatchObject({ total: 20 })
+    expect(await json(`/projects/${idOf('klinika')}/maps?size=100`)).toMatchObject({ total: 30 })
+  })
+
+  it('loading-initial — проекты и карты в пути, учётная запись отвечает сразу', async () => {
+    setScenario('loading-initial')
+    const waiting = new Promise((resolve) => setTimeout(() => resolve('в пути'), 50))
+
+    expect(await Promise.race([call('GET', '/projects'), waiting])).toBe('в пути')
+    expect((await call('GET', '/users/me')).status).toBe(200)
+  })
+
+  it('error-load — чтение проектов и карт отвечает 500 в форме ответа бэкенда, учётная запись — нет', async () => {
+    setScenario('error-load')
+
+    const projects = await call('GET', '/projects')
+    expect(projects.status).toBe(500)
+    expect(await projects.json()).toMatchObject({ status: 500, code: 'INTERNAL' })
+    expect((await call('GET', clinicMap())).status).toBe(500)
+    expect((await call('GET', '/users/me')).status).toBe(200)
+  })
+
+  it('offline — связи нет: любой запрос к API обрывается', async () => {
+    setScenario('offline')
+
+    await expect(call('GET', '/users/me')).rejects.toThrow()
+    await expect(
+      call('POST', '/auth/login', { email: 'me@example.com', password: 'password123' }),
+    ).rejects.toThrow()
+  })
+
+  it('error-action — чтение проходит, запись правки отвечает 500', async () => {
+    setScenario('error-action')
+
+    expect((await call('GET', clinicMap())).status).toBe(200)
+    const write = await call('POST', `${clinicMap()}/changes`, {})
+    expect(write.status).toBe(500)
+    expect(await write.json()).toMatchObject({ code: 'INTERNAL' })
+  })
+
+  it('not-found — проект есть, карты «Запись к врачу» по адресу нет', async () => {
+    setScenario('not-found')
+
+    expect(await json(`/projects/${idOf('klinika')}/maps`)).toMatchObject({ total: 2 })
+    expect((await call('GET', clinicMap())).status).toBe(404)
+  })
+
+  it('archived-deleted — проект «Клиника» в архиве', async () => {
+    setScenario('archived-deleted')
+
+    expect(await json('/projects')).toMatchObject({
+      data: [
+        { org: 'klinika', state: 'archived' },
+        { org: 'stit-core', state: 'active' },
+      ],
+    })
+  })
+
+  it('read-only — карты «Клиники» устойчивые, папка открыта только на чтение с причиной', async () => {
+    setScenario('read-only')
+
+    expect(await json(clinicMap())).toMatchObject({
+      data: {
+        status: 'stable',
+        folder: {
+          access: 'read-only',
+          read_only_reason: 'папка стратегии открыта только на чтение',
+        },
+      },
+    })
+  })
+
+  it('locked — неразобранные правки агента запирают свои элементы', async () => {
+    setScenario('locked')
+
+    expect(await json(clinicMap())).toMatchObject({
+      data: {
+        pending: [
+          { n: 1, refs: ['xpm:point:zapis-k-vrachu/3'] },
+          { n: 2, refs: ['xpm:point:zapis-k-vrachu/13.1'] },
+        ],
+        locked: ['xpm:point:zapis-k-vrachu/3', 'xpm:point:zapis-k-vrachu/13.1'],
+      },
+    })
+  })
+
+  it.each(['partial-failure', 'stale'] as const)(
+    '%s — данные и ответы как у populated',
+    async (scenario) => {
+      setScenario(scenario)
+
+      expect([db.project.count(), db.map.count()]).toEqual([2, 4])
+      expect(await json(clinicMap())).toMatchObject({ data: { locked: [] } })
+    },
+  )
 })

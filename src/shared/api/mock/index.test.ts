@@ -45,7 +45,7 @@ describe('startMockWorker', () => {
     await startMockWorker()
     db.map.deleteMany({ where: { map: { equals: 'kak-rabotat' } } })
     vi.advanceTimersByTime(2000)
-    expect(JSON.parse(localStorage.getItem('app.mock.db.v2') ?? '{}')).toHaveProperty(
+    expect(JSON.parse(localStorage.getItem('app.mock.db.v3') ?? '{}')).toHaveProperty(
       'maps.length',
       3,
     )
@@ -61,12 +61,12 @@ describe('startMockWorker', () => {
     expect([db.project.count(), db.map.count()]).toEqual([2, 3])
   })
 
-  it('сценарий error — ручки worker отвечают 500', async () => {
-    config.MOCK_SCENARIO = 'error'
+  it('сценарий из конфига задаёт и сбои ответов: error-load — 500 на чтение проектов, учётная запись — нет', async () => {
+    config.MOCK_SCENARIO = 'error-load'
 
     await startMockWorker()
 
-    expect(await workerStatus('/api/users/me')).toBe(500)
+    expect(await workerStatus('/api/users/me')).toBe(200)
     expect(await workerStatus('/api/projects')).toBe(500)
   })
 
@@ -81,8 +81,17 @@ describe('startMockWorker', () => {
     expect([...(select?.options ?? [])].map((o) => o.value)).toEqual([
       'empty',
       'populated',
-      'authenticated',
-      'error',
+      'overflow-many',
+      'loading-initial',
+      'error-load',
+      'partial-failure',
+      'not-found',
+      'archived-deleted',
+      'read-only',
+      'locked',
+      'stale',
+      'offline',
+      'error-action',
     ])
 
     if (select) {
@@ -94,7 +103,7 @@ describe('startMockWorker', () => {
     expect(reload).toHaveBeenCalledTimes(1)
 
     panel?.querySelector('button')?.click()
-    expect(localStorage.getItem('app.mock.db.v2')).toBeNull()
+    expect(localStorage.getItem('app.mock.db.v3')).toBeNull()
     expect(reload).toHaveBeenCalledTimes(2)
     reload.mockRestore()
   })
@@ -115,7 +124,9 @@ describe('switchScenario', () => {
 
     switchScenario('empty')
 
-    expect(db.user.count()).toBe(0)
-    expect(JSON.parse(localStorage.getItem('app.mock.db.v2') ?? '{}')).toMatchObject({ users: [] })
+    expect([db.user.count(), db.project.count()]).toEqual([1, 0])
+    expect(JSON.parse(localStorage.getItem('app.mock.db.v3') ?? '{}')).toMatchObject({
+      projects: [],
+    })
   })
 })

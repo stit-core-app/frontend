@@ -5,7 +5,26 @@ const RuntimeConfigSchema = z.object({
   // Дефолт зависит от сборки: dev без env — mock, prod-образ — real
   // (иначе прод молча стартует с MSW). Override: VITE_API_MODE или __APP_CONFIG__.
   API_MODE: z.enum(['mock', 'real']).default(import.meta.env.DEV ? 'mock' : 'real'),
-  MOCK_SCENARIO: z.enum(['empty', 'populated', 'authenticated', 'error']).default('populated'),
+  // Сценарий mock-режима — из списка FSD-карты (shared/api/mock/scenarios) или его псевдоним.
+  MOCK_SCENARIO: z
+    .enum([
+      'empty',
+      'populated',
+      'overflow-many',
+      'loading-initial',
+      'error-load',
+      'partial-failure',
+      'not-found',
+      'archived-deleted',
+      'read-only',
+      'locked',
+      'stale',
+      'offline',
+      'error-action',
+      'authenticated',
+      'error',
+    ])
+    .default('populated'),
   MOCK_DEVTOOLS: z.boolean().default(false),
   SENTRY_DSN: z.string().default(''),
   SENTRY_ENVIRONMENT: z.string().default('development'),

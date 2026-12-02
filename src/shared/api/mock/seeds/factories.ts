@@ -28,10 +28,14 @@ export function makeSession(db: DB, userId: string, suffix?: string) {
   })
 }
 
+export const CLINIC_ID = '00000000-0000-4000-8000-000000000001'
+
+const SEEDED_AT = '2026-11-29T10:00:00Z'
+
 // Проекты и карты — как в макете: учебная «Клиника» и встроенный «stit-core» с картой только для чтения.
 const PROJECTS = [
   {
-    id: '00000000-0000-4000-8000-000000000001',
+    id: CLINIC_ID,
     org: 'klinika',
     name: 'Клиника',
     origin: 'connected',
@@ -65,23 +69,45 @@ const PROJECTS = [
   },
 ]
 
+type MapSeed = { map: string; name: string; status: string } & Parameters<DB['map']['create']>[0]
+
+function makeMap(db: DB, project: { id: string; origin: string }, position: number, map: MapSeed) {
+  db.map.create({
+    id: `${project.id}/${map.map}`,
+    projectId: project.id,
+    position,
+    readOnly: false,
+    version: 1,
+    pending: 0,
+    lastChangeAt: null,
+    lastChangeBy: null,
+    // Папки проектов заказчика загрузил агент; встроенные карты кабинета из файлов не загружают.
+    loadedAt: project.origin === 'builtin' ? null : SEEDED_AT,
+    ...map,
+  })
+}
+
 export function seedProjects(db: DB) {
   for (const { maps, ...project } of PROJECTS) {
-    db.project.create({ ...project, createdAt: '2026-11-29T10:00:00Z' })
-    for (const [position, map] of maps.entries()) {
-      db.map.create({
-        id: `${project.id}/${map.map}`,
-        projectId: project.id,
-        position,
-        readOnly: false,
-        version: 1,
-        pending: 0,
-        lastChangeAt: null,
-        lastChangeBy: null,
-        // Папки проектов заказчика загрузил агент; встроенные карты кабинета из файлов не загружают.
-        loadedAt: project.origin === 'builtin' ? null : '2026-11-29T10:00:00Z',
-        ...map,
-      })
-    }
+    db.project.create({ ...project, state: 'active', createdAt: SEEDED_AT })
+    for (const [position, map] of maps.entries()) makeMap(db, project, position, map)
+  }
+}
+
+// Объём кратно больше наполненного: проектов и карт «Клиники» — в десять раз больше.
+export function seedOverflow(db: DB) {
+  for (let index = 1; index <= 27; index += 1) {
+    const map = { map: `karta-${index}`, name: `Карта ${index}`, status: 'draft' }
+    makeMap(db, { id: CLINIC_ID, origin: 'connected' }, 2 + index, map)
+  }
+  for (let index = 1; index <= 18; index += 1) {
+    db.project.create({
+      id: `00000000-0000-4000-8000-${String(100 + index).padStart(12, '0')}`,
+      org: `proekt-${index}`,
+      name: `Проект ${index}`,
+      origin: 'connected',
+      state: 'active',
+      createdAt: SEEDED_AT,
+    })
   }
 }

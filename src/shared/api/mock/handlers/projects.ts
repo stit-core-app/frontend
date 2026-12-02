@@ -26,7 +26,7 @@ export function projectHandlers(db: DB) {
             org: project.org,
             name: project.name,
             origin: project.origin,
-            state: 'active',
+            state: project.state,
             strategy: `${project.org}/strategy`,
             version: 1,
             created_at: project.createdAt,

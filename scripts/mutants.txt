@@ -149,17 +149,121 @@ src/shared/i18n/index.ts
 
 # --- Mock-обработчики и сценарии MSW, app-shell и хук сессии, init и провайдеры, наблюдаемость, компоненты
 
-## H03 mock — сценарий authenticated не ставит cookie входа: «уже вошёл» оказывается гостем
+## H03 mock — сценарий со входом не ставит cookie доступа: «уже вошёл» оказывается гостем
 @ unit
 src/shared/api/mock/scenarios/index.ts
--   setSessionCookies(session)
-+   setSessionCookies(null)
+-     [ACCESS_COOKIE, session?.access],
++     [ACCESS_COOKIE, undefined],
 
-## H04 mock — режим ошибок перевёрнут: обычные сценарии отвечают 500, сценарий error — данными
+## H04 mock — сбои сценария стоят за обычными ручками: error-load и offline отвечают данными
 @ unit
 src/shared/api/mock/handlers/index.ts
--   if (errorMode) return errorHandlers()
-+   if (!errorMode) return errorHandlers()
+-     ...faultHandlers(scenarioName(scenario)),
+-     ...authHandlers(db),
+-     ...projectHandlers(db),
+-     ...mapHandlers(db),
+-     ...changeHandlers(db),
++     ...authHandlers(db),
++     ...projectHandlers(db),
++     ...mapHandlers(db),
++     ...changeHandlers(db),
++     ...faultHandlers(scenarioName(scenario)),
+
+## SC01 mock — empty сеет проекты: первый запуск не пуст
+@ unit
+src/shared/api/mock/scenarios/index.ts
+-   if (named.scenario !== 'empty') seedProjects(db)
++   seedProjects(db)
+
+## SC02 mock — вход по умолчанию перевёрнут: состояния экранов — гостем, populated — вошедшим
+@ unit
+src/shared/api/mock/scenarios/index.ts
+-   const signedIn = named.signedIn ?? !GUESTS.has(named.scenario)
++   const signedIn = named.signedIn ?? GUESTS.has(named.scenario)
+
+## SC03 mock — опция входа не действует: signedIn: false оставляет вошедшим
+@ unit
+src/shared/api/mock/scenarios/index.ts
+-   const signedIn = named.signedIn ?? !GUESTS.has(named.scenario)
++   const signedIn = !GUESTS.has(named.scenario)
+
+## SC04 mock — псевдоним error ведёт не туда: ошибки загрузки нет
+@ unit
+src/shared/api/mock/scenarios/index.ts
+-   error: { scenario: 'error-load' },
++   error: { scenario: 'populated' },
+
+## SC05 mock — overflow-many не больше наполненного: карт «Клиники» столько же
+@ unit
+src/shared/api/mock/seeds/factories.ts
+-   for (let index = 1; index <= 27; index += 1) {
++   for (let index = 1; index <= 0; index += 1) {
+
+## SC06 mock — not-found не убирает карту: «Запись к врачу» открывается
+@ unit
+src/shared/api/mock/scenarios/index.ts
+-       db.map.delete({ where: CLINIC_VISIT })
++       db.map.findFirst({ where: CLINIC_VISIT })
+
+## SC07 mock — archived-deleted не архивирует: «Клиника» в работе
+@ unit
+src/shared/api/mock/scenarios/index.ts
+-       db.project.update({ where: { id: { equals: CLINIC_ID } }, data: { state: 'archived' } })
++       db.project.update({ where: { id: { equals: CLINIC_ID } }, data: { state: 'active' } })
+
+## SC08 mock — read-only оставляет папку открытой на запись
+@ unit
+src/shared/api/mock/scenarios/index.ts
+-       db.map.updateMany({ where: CLINIC, data: { status: 'stable', readOnly: true } })
++       db.map.updateMany({ where: CLINIC, data: { status: 'stable', readOnly: false } })
+
+## SC09 mock — причина «только чтение» перепутана: у папки заказчика — «встроенный проект»
+@ unit
+src/shared/api/mock/handlers/maps.ts
+-             project?.origin === 'builtin'
++             project?.origin !== 'builtin'
+
+## SC10 mock — неразобранные правки не называют свои элементы
+@ unit
+src/shared/api/mock/handlers/maps.ts
+-             refs: map.locked.slice(index, index + 1),
++             refs: map.locked.slice(0, 0),
+
+## SC11 mock — карта не говорит, что в ней заперто
+@ unit
+src/shared/api/mock/handlers/maps.ts
+-           locked: map.locked,
++           locked: [],
+
+## SC12 mock — loading-initial отвечает сразу: долгого ответа нет
+@ unit
+src/shared/api/mock/handlers/faults.ts
+-       return [http.get('/api/projects*', () => delay('infinite'))]
++       return [http.get('/api/projects*', () => delay(0))]
+
+## SC13 mock — error-load не ломает чтение проектов
+@ unit
+src/shared/api/mock/handlers/faults.ts
+-       return [http.get('/api/projects*', failure)]
++       return [http.get('/api/nothing*', failure)]
+
+## SC14 mock — offline пропускает запросы: связь есть
+@ unit
+src/shared/api/mock/handlers/faults.ts
+-       return [http.all('/api/*', () => HttpResponse.error())]
++       return [http.all('/api/nothing/*', () => HttpResponse.error())]
+
+## SC15 mock — error-action ломает чтение, а запись пропускает
+@ unit
+src/shared/api/mock/handlers/faults.ts
+-           request.method === 'GET' ? undefined : failure(),
++           request.method === 'POST' ? undefined : failure(),
+
+## SC16 mock — проект всегда в работе: архив из базы не доходит до ответа
+@ unit
+src/shared/api/mock/handlers/projects.ts
+-             state: project.state,
++             state: 'active',
 
 ## W01 widget — app-shell показывает разделы кабинета гостю и прячет от вошедшего
 @ unit

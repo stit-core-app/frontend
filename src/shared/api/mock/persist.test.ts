@@ -2,11 +2,19 @@ import { db } from './db'
 import { clearSnapshot, loadSnapshot, saveSnapshot } from './persist'
 import { loadScenario } from './scenarios'
 
-const KEY = 'app.mock.db.v2'
+const KEY = 'app.mock.db.v3'
+
+// Перезагрузка страницы: база в памяти пуста.
+function reload() {
+  db.user.deleteMany({ where: {} })
+  db.session.deleteMany({ where: {} })
+  db.project.deleteMany({ where: {} })
+  db.map.deleteMany({ where: {} })
+}
 
 beforeEach(() => {
   localStorage.clear()
-  loadScenario(db, 'empty')
+  reload()
 })
 
 describe('снимок mock-базы', () => {
@@ -26,7 +34,7 @@ describe('снимок mock-базы', () => {
     expect(before.maps).toHaveLength(4)
 
     saveSnapshot(db)
-    loadScenario(db, 'empty')
+    reload()
 
     expect(loadSnapshot(db)).toBe(true)
     expect({

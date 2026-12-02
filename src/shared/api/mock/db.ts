@@ -23,6 +23,8 @@ export const db = factory({
     org: String,
     name: String,
     origin: String,
+    // В работе или в архиве — state проекта у бэкенда.
+    state: String,
     createdAt: String,
   },
   map: {
@@ -41,6 +43,8 @@ export const db = factory({
     loadedAt: nullable(String),
     // Файл слоя в JSON после правок; пусто — карта ещё не правилась, её содержание — из семян.
     content: String,
+    // Элементы неразобранных правок агента — по одному на правку, в её порядке: их меняет только разбор правки.
+    locked: (): string[] => [],
   },
 })
 

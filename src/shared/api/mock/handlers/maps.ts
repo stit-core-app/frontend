@@ -28,9 +28,10 @@ export function contentOf(db: DB, map: MapRow): unknown {
   return CONTENT.get(`${project?.org}/${map.map}`) ?? newMap(map.name, map.status)
 }
 
-// Встроенные карты кабинета открыты только на чтение; папку проекта заказчика загрузил агент.
-function summaryOf(map: MapRow) {
+// Только на чтение открыты встроенные карты кабинета и папки заказчика без записи; папку заказчика загрузил агент.
+function summaryOf(db: DB, map: MapRow) {
   const loaded = map.loadedAt === null ? {} : { loaded: { at: map.loadedAt, by: 'агент' } }
+  const project = db.project.findFirst({ where: { id: { equals: map.projectId } } })
   return {
     map: map.map,
     name: map.name,
@@ -40,7 +41,10 @@ function summaryOf(map: MapRow) {
     folder: map.readOnly
       ? {
           access: 'read-only',
-          read_only_reason: 'встроенный проект кабинета',
+          read_only_reason:
+            project?.origin === 'builtin'
+              ? 'встроенный проект кабинета'
+              : 'папка стратегии открыта только на чтение',
           sync: 'ok',
           ...loaded,
         }
@@ -64,7 +68,7 @@ export function mapHandlers(db: DB) {
       return HttpResponse.json(
         page(
           maps.map((map) => ({
-            ...summaryOf(map),
+            ...summaryOf(db, map),
             modality: PassportSchema.parse(contentOf(db, map)).map.modality,
             ...(map.lastChangeAt !== null &&
               map.lastChangeBy !== null && {
@@ -83,7 +87,7 @@ export function mapHandlers(db: DB) {
       if (!map) return notFound()
       return HttpResponse.json({
         data: {
-          ...summaryOf(map),
+          ...summaryOf(db, map),
           source: '',
           content: contentOf(db, map),
           order: { stages: [], channels: [], nodes: [], zones: [], corridors: [] },
@@ -93,9 +97,9 @@ export function mapHandlers(db: DB) {
             by: map.lastChangeBy ?? 'агент',
             at: map.lastChangeAt ?? '',
             state: 'допущение',
-            refs: [],
+            refs: map.locked.slice(index, index + 1),
           })),
-          locked: [],
+          locked: map.locked,
         },
       })
     }),

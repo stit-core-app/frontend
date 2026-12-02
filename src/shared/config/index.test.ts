@@ -68,6 +68,13 @@ describe('runtimeConfig', () => {
     },
   )
 
+  it.each(['locked', 'offline', 'authenticated'])(
+    'сценарий %s — из списка FSD-карты или псевдоним',
+    async (scenario) => {
+      expect((await load({ MOCK_SCENARIO: scenario })).MOCK_SCENARIO).toBe(scenario)
+    },
+  )
+
   it('значение вне списка — отказ старта с именем ключа', async () => {
     await expect(load({ API_MODE: 'prod' })).rejects.toThrow(/API_MODE/)
     await expect(load({ MOCK_SCENARIO: 'chaos' })).rejects.toThrow(/MOCK_SCENARIO/)

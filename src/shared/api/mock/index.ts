@@ -13,7 +13,7 @@ export async function startMockWorker(): Promise<void> {
   const hadSnapshot = loadSnapshot(db)
   if (!hadSnapshot) loadScenario(db, scenario)
 
-  worker = setupWorker(...buildHandlers(db, scenario === 'error'))
+  worker = setupWorker(...buildHandlers(db, scenario))
   await worker.start({
     onUnhandledRequest: 'bypass',
     serviceWorker: { url: '/mockServiceWorker.js' },
@@ -32,7 +32,7 @@ export async function startMockWorker(): Promise<void> {
 export function switchScenario(next: Scenario): void {
   loadScenario(db, next)
   if (worker) {
-    worker.resetHandlers(...buildHandlers(db, next === 'error'))
+    worker.resetHandlers(...buildHandlers(db, next))
   }
   saveSnapshot(db)
 }

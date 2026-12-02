@@ -7,6 +7,21 @@ interface ViteTypeOptions {
 interface ImportMetaEnv {
   readonly VITE_API_MODE?: 'mock' | 'real'
   readonly VITE_API_TARGET?: string
-  readonly VITE_MOCK_SCENARIO?: 'empty' | 'populated' | 'authenticated' | 'error'
+  readonly VITE_MOCK_SCENARIO?:
+    | 'empty'
+    | 'populated'
+    | 'overflow-many'
+    | 'loading-initial'
+    | 'error-load'
+    | 'partial-failure'
+    | 'not-found'
+    | 'archived-deleted'
+    | 'read-only'
+    | 'locked'
+    | 'stale'
+    | 'offline'
+    | 'error-action'
+    | 'authenticated'
+    | 'error'
   readonly VITE_MOCK_DEVTOOLS?: string
 }
