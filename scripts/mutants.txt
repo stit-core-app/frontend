@@ -196,7 +196,7 @@ src/shared/api/mock/scenarios/index.ts
 ## SC05 mock — overflow-many не больше наполненного: карт «Клиники» столько же
 @ unit
 src/shared/api/mock/seeds/factories.ts
--   for (let index = 1; index <= 27; index += 1) {
+-   for (let index = 1; index <= 147; index += 1) {
 +   for (let index = 1; index <= 0; index += 1) {
 
 ## SC06 mock — not-found не убирает карту: «Запись к врачу» открывается
@@ -1979,6 +1979,99 @@ src/shared/api/mock/handlers/maps.ts
 -             modality: PassportSchema.parse(contentOf(db, map)).map.modality,
 +             modality: PassportSchema.parse(newMap(map.name, map.status)).map.modality,
 
+## KA80 entity — страница списка выдаёт себя за весь список: «всего» — сколько на странице
+@ unit
+src/entities/project/model/schema.ts
+-     .transform(({ data, total }) => ({ data, total: total ?? data.length }))
++     .transform(({ data, total }) => ({ data, total: Math.min(total ?? data.length, data.length) }))
+
+## KA81 query — встроенные проекты страницы считаются во «всего» проектов заказчиков
+@ unit
+src/entities/project/api/queries.ts
+-         total: total - (data.length - connected.length),
++         total: total - (data.length - data.length),
+
+## KA82 query — проект в архиве не помечен: его карты открыты на запись
+@ unit
+src/entities/project/api/queries.ts
+-           archived: project.state === 'archived',
++           archived: false,
+
+## KA83 query — карт больше страницы, а «всего» — сколько пришло
+@ unit
+src/entities/project/api/queries.ts
+-           mapsTotal: maps.total,
++           mapsTotal: maps.data.length,
+
+## KA84 route — «Показано … из …» стоит и под полным списком проектов
+@ unit
+src/pages/_cabinet.index.tsx
+-       {total > projects.length && (
++       {total >= projects.length && (
+
+## KA85 route — «Показано … из …» стоит и под полным списком карт
+@ unit
+src/pages/_cabinet.projects.$project.index.tsx
+-           {mapsTotal > maps.length && (
++           {mapsTotal >= maps.length && (
+
+## KA86 widget — сеанс кончился, а экран говорит, что не открыл карты: «Повторить» не поможет
+@ unit
+src/widgets/app-shell/ui/service-screens.tsx
+-   const expired = error instanceof ApiError && error.status === 401
++   const expired = error instanceof ApiError && error.status === 403
+
+## KA87 widget — связи нет, а экран называет причину ответа, которого не было
+@ unit
+src/widgets/app-shell/ui/service-screens.tsx
+-   if (screen?.failed === undefined || expired || error instanceof TypeError) {
++   if (screen?.failed === undefined || expired) {
+
+## KA88 widget — причину сервера экран не слышит: всегда «сервис ответил ошибкой»
+@ unit
+src/widgets/app-shell/ui/service-screens.tsx
+-     .trim()
+-     .split(/(?<=\.)\s/)
++     .trim()
++     .slice(0, 0)
++     .split(/(?<=\.)\s/)
+
+## KA89 widget — причина целиком, с советом сервера после первой фразы
+@ unit
+src/widgets/app-shell/ui/service-screens.tsx
+-     .split(/(?<=\.)\s/)
++     .split(/$^/)
+
+## KA90 widget — причина с заглавной посреди фразы
+@ unit
+src/widgets/app-shell/ui/service-screens.tsx
+-   return text.charAt(0).toLowerCase() + text.slice(1)
++   return text
+
+## KA91 widget — сервер причины не назвал, и сообщение обрывается на двоеточии
+@ unit
+src/widgets/app-shell/ui/service-screens.tsx
+-   if (text === '') return t('app.shell.reason-server-error.label')
++   if (text === 'x') return t('app.shell.reason-server-error.label')
+
+## KA92 widget — «Повторить» у сообщения экрана ничего не загружает
+@ unit
+src/widgets/app-shell/ui/service-screens.tsx
+-           <Button onClick={() => void router.invalidate()}>{t(screen.failed.retry)}</Button>
++           <Button onClick={() => void router.state}>{t(screen.failed.retry)}</Button>
+
+## KA94 widget — сообщение берёт слова корня, а не открываемого экрана: экран «Сервис кабинета не отвечает»
+@ unit
+src/widgets/app-shell/ui/service-screens.tsx
+-   const screen = useMatches({ select: (matches) => matches.at(-1)?.staticData.loading })
++   const screen = useMatches({ select: (matches) => matches.at(0)?.staticData.loading })
+
+## KA93 route — о проекте в архиве над картами не сказано, а в работе — сказано
+@ unit
+src/pages/_cabinet.projects.$project.index.tsx
+-       {archived && (
++       {!archived && (
+
 ## IS01 widget — островок под указателем уезжает из-под него, когда открылась узкая панель
 @ unit
 src/widgets/xpm-canvas/lib/island.ts
@@ -3167,8 +3260,8 @@ src/shared/api/mock/handlers/projects.ts
 ## KA24 query — встроенный учебный проект стоит в списке заказчиков
 @ unit
 src/entities/project/api/queries.ts
--         .data.filter(({ origin }) => origin === 'connected')
-+         .data.filter(({ origin }) => origin === 'connected' || origin === 'builtin')
+-       const connected = data.filter(({ origin }) => origin === 'connected')
++       const connected = data.filter(({ origin }) => origin === 'connected' || origin === 'builtin')
 
 ## KA25 query — проекты не по имени: заказчика ищут глазами по всему списку
 @ unit

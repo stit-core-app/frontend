@@ -4,12 +4,12 @@ import {
   MapCardListSchema,
   type Project,
   ProjectListSchema,
-  type ProjectSummary,
+  type ProjectSummaries,
   ProjectSummaryListSchema,
   toProjectMap,
 } from '../model/schema'
 
-// Страница списка бэкенда — сотня: больше карт у проекта и проектов у кабинета не бывает, список приходит целиком.
+// Страница списка бэкенда — сотня; что не вошло, экран называет числом: «Показано 100 из 150».
 const PAGE_SIZE = 100
 
 // Проект по адресу кабинета — org: бэкенд отбирает его по org, у остальных ручек — id этой базы.
@@ -32,12 +32,14 @@ export function projectQueryOptions(slug: string) {
               signal,
             },
           ),
-        ).data
+        )
         return {
           id: project.id,
           slug: project.org,
           name: project.name,
-          maps: maps.map(toProjectMap),
+          archived: project.state === 'archived',
+          maps: maps.data.map(toProjectMap),
+          mapsTotal: maps.total,
         }
       } catch (error) {
         // Проект пропал между запросами — ответ, а не сбой: повторять запрос незачем.
@@ -49,20 +51,28 @@ export function projectQueryOptions(slug: string) {
   })
 }
 
-// Проекты заказчиков по имени: встроенный учебный проект открывают из базы знаний, а не из этого списка.
+// Проекты заказчиков по имени: встроенный учебный проект открывают из базы знаний, а не из этого списка. Встроенные
+// со страницы не входят и во «всего».
 export function projectsQueryOptions() {
   return queryOptions({
     queryKey: ['projects'],
-    queryFn: async ({ signal }): Promise<ProjectSummary[]> =>
-      ProjectSummaryListSchema.parse(await apiClient.get(`/projects?size=${PAGE_SIZE}`, { signal }))
-        .data.filter(({ origin }) => origin === 'connected')
-        .map(({ id, org, name, state }) => ({
-          id,
-          slug: org,
-          name,
-          archived: state === 'archived',
-        }))
-        .sort((a, b) => a.name.localeCompare(b.name, 'ru')),
+    queryFn: async ({ signal }): Promise<ProjectSummaries> => {
+      const { data, total } = ProjectSummaryListSchema.parse(
+        await apiClient.get(`/projects?size=${PAGE_SIZE}`, { signal }),
+      )
+      const connected = data.filter(({ origin }) => origin === 'connected')
+      return {
+        projects: connected
+          .map(({ id, org, name, state }) => ({
+            id,
+            slug: org,
+            name,
+            archived: state === 'archived',
+          }))
+          .sort((a, b) => a.name.localeCompare(b.name, 'ru')),
+        total: total - (data.length - connected.length),
+      }
+    },
     staleTime: 60_000,
   })
 }

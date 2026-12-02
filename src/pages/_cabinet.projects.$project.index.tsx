@@ -3,6 +3,7 @@ import { useId, useRef, useState } from 'react'
 import { MapStatus, type ProjectMap } from '@/entities/project'
 import { t } from '@/shared/i18n'
 import { cn } from '@/shared/lib'
+import { Alert } from '@/shared/ui/alert'
 import { Button } from '@/shared/ui/button'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { SearchIcon } from '@/shared/ui/icon'
@@ -16,6 +17,10 @@ export const Route = createFileRoute('/_cabinet/projects/$project/')({
     loading: {
       title: 'proekty.karty-v-proekte.loading.title',
       status: 'proekty.karty-v-proekte.loading-initial.status',
+      failed: {
+        message: 'proekty.karty-v-proekte.error-load.inline-message',
+        retry: 'proekty.karty-v-proekte.retry.action',
+      },
     },
   },
   component: ProjectMapsPage,
@@ -43,7 +48,7 @@ function changeDay(at: string): string {
 }
 
 function ProjectMapsPage() {
-  const { slug, name, maps } = projectRoute.useLoaderData()
+  const { slug, name, archived, maps, mapsTotal } = projectRoute.useLoaderData()
   const [query, setQuery] = useState('')
   const search = useRef<HTMLInputElement>(null)
   const needle = query.trim().toLocaleLowerCase('ru')
@@ -54,6 +59,16 @@ function ProjectMapsPage() {
       <h1 className="m-0 text-title-lg">
         {t('proekty.karty-proekta.title.title', { project: name })}
       </h1>
+      {archived && (
+        <div className="max-w-text-max">
+          <Alert tone="info" title={t('app.shell.alert-info.label')}>
+            <p>{t('proekty.karty-v-proekte.read-only.inline-message')}</p>
+            <p>
+              <TextLink to="/">{t('proekty.karty-v-proekte.read-only-projects.link')}</TextLink>
+            </p>
+          </Alert>
+        </div>
+      )}
       {maps.length === 0 ? (
         <EmptyState>{t('proekty.karty-v-proekte.empty-first-run.empty')}</EmptyState>
       ) : (
@@ -101,6 +116,14 @@ function ProjectMapsPage() {
                 </li>
               ))}
             </ul>
+          )}
+          {mapsTotal > maps.length && (
+            <p className="m-0 text-caption text-secondary">
+              {t('proekty.karty-v-proekte.overflow-many.status', {
+                shown: maps.length,
+                total: mapsTotal,
+              })}
+            </p>
           )}
         </div>
       )}

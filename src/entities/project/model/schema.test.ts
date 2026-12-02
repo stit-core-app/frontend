@@ -39,14 +39,23 @@ describe('списки', () => {
   it('пустой список бэкенд отдаёт как null — это пустой список', () => {
     expect(ProjectListSchema.parse({ data: null, page: 1, size: 20, total: 0 })).toEqual({
       data: [],
+      total: 0,
     })
-    expect(MapCardListSchema.parse({ data: null })).toEqual({ data: [] })
+    expect(MapCardListSchema.parse({ data: null })).toEqual({ data: [], total: 0 })
   })
 
-  it('проект без org или id — не проект', () => {
+  it('страница меньше списка — всего из ответа; без него — сколько на странице', () => {
+    expect(MapCardListSchema.parse({ data: [card], page: 1, size: 1, total: 150 })).toMatchObject({
+      total: 150,
+    })
+    expect(MapCardListSchema.parse({ data: [card, card] })).toMatchObject({ total: 2 })
+  })
+
+  it('проект без org, id или состояния — не проект', () => {
     for (const project of [
-      { id: '', org: 'klinika', name: 'Клиника' },
-      { id: '1', org: '', name: 'Клиника' },
+      { id: '', org: 'klinika', name: 'Клиника', state: 'active' },
+      { id: '1', org: '', name: 'Клиника', state: 'active' },
+      { id: '1', org: 'klinika', name: 'Клиника', state: 'deleted' },
     ]) {
       expect(ProjectListSchema.safeParse({ data: [project] }).success).toBe(false)
     }

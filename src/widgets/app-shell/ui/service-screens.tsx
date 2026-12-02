@@ -3,6 +3,7 @@ import { type ErrorComponentProps, useMatches, useRouter } from '@tanstack/react
 import { sessionQueryKey } from '@/entities/session'
 import { ApiError } from '@/shared/api'
 import { t } from '@/shared/i18n'
+import { Alert } from '@/shared/ui/alert'
 import { Button } from '@/shared/ui/button'
 import { TextLink } from '@/shared/ui/link'
 import { Skeleton } from '@/shared/ui/skeleton'
@@ -29,6 +30,40 @@ export function NotFoundScreen() {
       <p className={text}>{t('app.ne-najdeno.body.body')}</p>
       <TextLink to="/">{t('app.ne-najdeno.to-projects.link')}</TextLink>
     </>
+  )
+}
+
+// Причина словами — первая фраза ответа сервера, со строчной и без точки: она встаёт в середину сообщения. Сервер
+// причины не назвал — «сервис ответил ошибкой».
+function reasonOf(error: Error): string {
+  const [first = ''] = (error instanceof ApiError ? (error.detail ?? '') : '')
+    .trim()
+    .split(/(?<=\.)\s/)
+  const text = first.replace(/\.$/, '')
+  if (text === '') return t('app.shell.reason-server-error.label')
+  return text.charAt(0).toLowerCase() + text.slice(1)
+}
+
+// Данные экрана не пришли: заголовок экрана и сообщение у места — что не открылось, причина и «Повторить». Связи нет
+// или сеанс кончился — экран кабинета целиком: у них свои слова и свой выход. Так же — у экрана без своего сообщения.
+export function LoadErrorScreen(props: ErrorComponentProps) {
+  const router = useRouter()
+  const screen = useMatches({ select: (matches) => matches.at(-1)?.staticData.loading })
+  const { error } = props
+  const expired = error instanceof ApiError && error.status === 401
+  if (screen?.failed === undefined || expired || error instanceof TypeError) {
+    return <ServiceErrorScreen {...props} />
+  }
+  return (
+    <div className="flex flex-col gap-4 max-w-text-max">
+      <h1 className={title}>{t(screen.title)}</h1>
+      <Alert tone="error" title={t('app.shell.alert-error.label')} role="alert">
+        <p>{t(screen.failed.message, { reason: reasonOf(error) })}</p>
+        <div className="mt-3">
+          <Button onClick={() => void router.invalidate()}>{t(screen.failed.retry)}</Button>
+        </div>
+      </Alert>
+    </div>
   )
 }
 

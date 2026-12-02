@@ -184,6 +184,23 @@ describe('экраны кабинета', () => {
     expect(screen.queryByText('Карты открываются')).not.toBeInTheDocument()
   })
 
+  it.each([
+    ['/', 'Проекты заказчиков', 'Проекты открываются'],
+    ['/projects/klinika', 'Карты проекта', 'Карты открываются'],
+  ])(
+    'loading-initial, %s — заголовок экрана и заготовка со словом статуса',
+    async (path, title, status) => {
+      setScenario('loading-initial')
+      const { container } = renderApp(path)
+
+      expect(
+        await screen.findByRole('heading', { level: 1, name: title }, { timeout: 3000 }),
+      ).toBeInTheDocument()
+      expect(screen.getByRole('status')).toHaveTextContent(status)
+      await expectNoA11yViolations(container)
+    },
+  )
+
   it('проекты заказчиков: строка открывает карты проекта, учебного проекта в списке нет', async () => {
     const user = userEvent.setup()
     const { container } = renderApp('/')
@@ -191,12 +208,21 @@ describe('экраны кабинета', () => {
     const row = await screen.findByRole('link', { name: 'Клиника klinika' })
     expect(row).toHaveAttribute('href', '/projects/klinika')
     expect(screen.queryByRole('link', { name: /stit-core/ })).not.toBeInTheDocument()
+    expect(screen.queryByText(/^Показано/)).not.toBeInTheDocument()
     await expectNoA11yViolations(container)
 
     await user.click(row)
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Карты проекта «Клиника»' }),
     ).toBeInTheDocument()
+  })
+
+  it('проектов больше страницы списка — сказано, сколько показано из скольких', async () => {
+    setScenario('overflow-many')
+    renderApp('/')
+
+    expect(await screen.findByText('Показано 99 из 119')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Клиника klinika' })).toBeInTheDocument()
   })
 
   it('проектов заказчиков нет — сказано, кто их подключает, и путь в базу знаний', async () => {
@@ -246,7 +272,7 @@ describe('экраны кабинета', () => {
     expect(screen.queryByText(/^Здесь появятся проекты заказчиков/)).not.toBeInTheDocument()
   })
 
-  it('список проектов не пришёл — сказано, что делать; «Повторить» загружает список', async () => {
+  it('список проектов не пришёл — сообщение у места под заголовком; «Повторить» загружает список', async () => {
     const user = userEvent.setup()
     let broken = true
     server.use(
@@ -254,12 +280,71 @@ describe('экраны кабинета', () => {
         broken ? HttpResponse.json(null, { status: 500 }) : undefined,
       ),
     )
-    renderApp('/')
+    const { container } = renderApp('/')
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Сервис кабинета не отвечает')
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /^ОшибкаКабинет не открыл список проектов: сервис ответил ошибкойПовторить$/,
+    )
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Проекты заказчиков' }),
+    ).toBeInTheDocument()
+    await expectNoA11yViolations(container)
+
     broken = false
     await user.click(screen.getByRole('button', { name: 'Повторить' }))
     expect(await screen.findByRole('link', { name: 'Клиника klinika' })).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['/', 'Кабинет не открыл список проектов: сервис ответил ошибкой'],
+    ['/projects/klinika', 'Кабинет не открыл карты проекта: сервис ответил ошибкой'],
+  ])(
+    'error-load, %s — сообщение экрана, а не «Сервис кабинета не отвечает»',
+    async (path, text) => {
+      setScenario('error-load')
+      renderApp(path)
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(text)
+      expect(screen.queryByText('Сервис кабинета не отвечает')).not.toBeInTheDocument()
+    },
+  )
+
+  it('причину назвал сервер — в сообщении она, первой фразой и со строчной', async () => {
+    server.use(
+      http.get('/api/projects/:id/maps', () =>
+        HttpResponse.json(
+          {
+            status: 503,
+            title: 'Service Unavailable',
+            code: 'STORE_DOWN',
+            detail: 'Хранилище карт недоступно. Повторите позже.',
+          },
+          { status: 503 },
+        ),
+      ),
+    )
+    renderApp('/projects/klinika')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Кабинет не открыл карты проекта: хранилище карт недоступно',
+    )
+    expect(screen.getByRole('alert')).not.toHaveTextContent('Повторите позже')
+  })
+
+  it.each([
+    ['связи нет', '/', () => HttpResponse.error()],
+    [
+      'экран без своего сообщения',
+      '/projects/klinika/maps/zapis-k-vrachu',
+      () => HttpResponse.json(null, { status: 500 }),
+    ],
+  ])('%s — экран «Сервис кабинета не отвечает»', async (_, path, reply) => {
+    server.use(http.get('/api/projects', reply))
+    renderApp(path)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Сервис кабинета не отвечает')
+    expect(screen.queryByText(/^Кабинет не открыл/)).not.toBeInTheDocument()
   })
 
   it('карты проекта: карточка ведёт на карту, в ней статус и модальность, последняя правка и неразобранные правки', async () => {
@@ -283,7 +368,32 @@ describe('экраны кабинета', () => {
     expect(
       card('Дозвон в клинику').queryByRole('link', { name: /Неразобранные правки/ }),
     ).not.toBeInTheDocument()
+    expect(screen.queryByText(/^Показано/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/^Проект в архиве/)).not.toBeInTheDocument()
     await expectNoA11yViolations(container)
+  })
+
+  it('проект в архиве — над картами «К сведению» и путь к списку проектов', async () => {
+    setScenario('archived-deleted')
+    const { container } = renderApp('/projects/klinika')
+
+    expect(
+      await screen.findByText(
+        'Проект в архиве, его можно только читать. Вернуть из архива можно в списке проектов',
+      ),
+    ).toBeInTheDocument()
+    expect(screen.getByText('К сведению')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'К проектам заказчиков' })).toHaveAttribute('href', '/')
+    expect(screen.getAllByRole('article')).toHaveLength(3)
+    await expectNoA11yViolations(container)
+  })
+
+  it('карт больше страницы списка — сотня карточек и сказано, сколько из скольких', async () => {
+    setScenario('overflow-many')
+    renderApp('/projects/klinika')
+
+    expect(await screen.findByText('Показано 100 из 150')).toBeInTheDocument()
+    expect(screen.getAllByRole('article')).toHaveLength(100)
   })
 
   it('поиск карт: по названию без учёта регистра; не нашлось — «Сбросить поиск» возвращает все', async () => {
@@ -320,7 +430,7 @@ describe('экраны кабинета', () => {
     expect(screen.queryByRole('article')).not.toBeInTheDocument()
   })
 
-  it('сбой сервиса — сказано, что делать; «Повторить» загружает экран', async () => {
+  it('карты проекта не пришли — сообщение у места под заголовком; «Повторить» загружает экран', async () => {
     const user = userEvent.setup()
     let broken = true
     server.use(
@@ -330,7 +440,10 @@ describe('экраны кабинета', () => {
     )
     const { container } = renderApp('/projects/klinika')
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Сервис кабинета не отвечает')
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /^ОшибкаКабинет не открыл карты проекта: сервис ответил ошибкойПовторить$/,
+    )
+    expect(screen.getByRole('heading', { level: 1, name: 'Карты проекта' })).toBeInTheDocument()
     await expectNoA11yViolations(container)
 
     broken = false

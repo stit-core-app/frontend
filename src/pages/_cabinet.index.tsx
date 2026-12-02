@@ -14,6 +14,10 @@ export const Route = createFileRoute('/_cabinet/')({
     loading: {
       title: 'proekty.vse-proekty.loading.title',
       status: 'proekty.vse-proekty.loading-initial.status',
+      failed: {
+        message: 'proekty.vse-proekty.error-load.inline-message',
+        retry: 'proekty.vse-proekty.retry.action',
+      },
     },
   },
   loader: ({ context }) => context.queryClient.ensureQueryData(projectsQueryOptions()),
@@ -21,7 +25,7 @@ export const Route = createFileRoute('/_cabinet/')({
 })
 
 function ProjectsPage() {
-  const projects = Route.useLoaderData()
+  const { projects, total } = Route.useLoaderData()
   const active = projects.filter(({ archived }) => !archived)
 
   return (
@@ -53,6 +57,11 @@ function ProjectsPage() {
             </li>
           ))}
         </ul>
+      )}
+      {total > projects.length && (
+        <p className="mt-4 mb-0 text-caption text-secondary">
+          {t('proekty.vse-proekty.overflow-many.status', { shown: projects.length, total })}
+        </p>
       )}
     </>
   )

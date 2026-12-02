@@ -94,13 +94,13 @@ export function seedProjects(db: DB) {
   }
 }
 
-// Объём кратно больше наполненного: проектов и карт «Клиники» — в десять раз больше.
+// Объём кратно больше наполненного и больше страницы списка в сотню: 120 проектов, 150 карт «Клиники».
 export function seedOverflow(db: DB) {
-  for (let index = 1; index <= 27; index += 1) {
+  for (let index = 1; index <= 147; index += 1) {
     const map = { map: `karta-${index}`, name: `Карта ${index}`, status: 'draft' }
     makeMap(db, { id: CLINIC_ID, origin: 'connected' }, 2 + index, map)
   }
-  for (let index = 1; index <= 18; index += 1) {
+  for (let index = 1; index <= 118; index += 1) {
     db.project.create({
       id: `00000000-0000-4000-8000-${String(100 + index).padStart(12, '0')}`,
       org: `proekt-${index}`,

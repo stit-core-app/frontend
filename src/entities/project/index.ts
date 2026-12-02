@@ -6,6 +6,7 @@ export {
   type Project,
   ProjectListSchema,
   type ProjectMap,
+  type ProjectSummaries,
   type ProjectSummary,
   ProjectViewSchema,
   toProjectMap,

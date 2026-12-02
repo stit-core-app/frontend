@@ -1,19 +1,23 @@
 import { z } from 'zod'
 
-// Пустой список бэкенд отдаёт как null.
+// Пустой список бэкенд отдаёт как null; total — сколько всего, страница бывает меньше списка.
 const list = <T extends z.ZodType>(item: T) =>
-  z.object({
-    data: z
-      .array(item)
-      .nullable()
-      .transform((items) => items ?? []),
-  })
+  z
+    .object({
+      data: z
+        .array(item)
+        .nullable()
+        .transform((items) => items ?? []),
+      total: z.number().int().min(0).optional(),
+    })
+    .transform(({ data, total }) => ({ data, total: total ?? data.length }))
 
-// Проект — как его отдаёт бэкенд (listProjects): адрес в кабинете — org, у API — id этой базы.
+// Проект — как его отдаёт бэкенд (listProjects): адрес в кабинете — org, у API — id этой базы; в работе или в архиве.
 export const ProjectViewSchema = z.object({
   id: z.string().min(1),
   org: z.string().min(1),
   name: z.string().min(1),
+  state: z.enum(['active', 'archived']),
 })
 
 // Карта в перечне проекта (listMaps): папка, имя, статус слоя, модальность из паспорта, версия, доступ к папке,
@@ -35,7 +39,6 @@ export const ProjectListSchema = list(ProjectViewSchema)
 export const ProjectSummaryListSchema = list(
   ProjectViewSchema.extend({
     origin: z.enum(['connected', 'builtin']),
-    state: z.enum(['active', 'archived']),
   }),
 )
 export const MapCardListSchema = list(MapCardSchema)
@@ -62,11 +65,20 @@ export interface ProjectMap {
   lastChange: MapCard['last_change']
 }
 
+// Проект с картами: в архиве его только читают; mapsTotal — сколько карт всего, когда пришла лишь страница.
 export interface Project {
   id: string
   slug: string
   name: string
+  archived: boolean
   maps: ProjectMap[]
+  mapsTotal: number
+}
+
+// Проекты заказчиков страницей списка: total — сколько их всего.
+export interface ProjectSummaries {
+  projects: ProjectSummary[]
+  total: number
 }
 
 export function toProjectMap(card: MapCard): ProjectMap {

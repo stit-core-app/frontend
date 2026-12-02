@@ -10,4 +10,7 @@ export const ahead = {
   ],
   'app.shell.leave-unsaved-stay.action': ['Остаться'],
   'app.shell.leave-unsaved-leave.action': ['Уйти без правки'],
+  'app.shell.alert-error.label': ['Ошибка'],
+  'app.shell.alert-info.label': ['К сведению'],
+  'app.shell.reason-server-error.label': ['сервис ответил ошибкой'],
 } satisfies Messages

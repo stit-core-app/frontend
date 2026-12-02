@@ -4,6 +4,7 @@ import {
   HttpResponse,
   http,
   server,
+  setScenario,
   setupMockApi,
 } from '@/shared/lib/testing'
 import { projectQueryOptions, projectsQueryOptions } from './queries'
@@ -28,6 +29,8 @@ describe('projectQueryOptions', () => {
       id: idOf('klinika'),
       slug: 'klinika',
       name: 'Клиника',
+      archived: false,
+      mapsTotal: 3,
       maps: [
         { ...newMap, slug: 'dozvon-v-kliniku', name: 'Дозвон в клинику' },
         { ...newMap, slug: 'zabor-biomateriala', name: 'Забор биоматериала', status: 'stable' },
@@ -64,12 +67,22 @@ describe('projectQueryOptions', () => {
     ])
   })
 
+  it('проект в архиве помечен; карт больше страницы — всего из ответа', async () => {
+    setScenario('archived-deleted')
+    await expect(load('klinika')).resolves.toMatchObject({ archived: true, mapsTotal: 3 })
+
+    setScenario('overflow-many')
+    const project = await load('klinika')
+    expect(project?.maps).toHaveLength(100)
+    expect(project?.mapsTotal).toBe(150)
+  })
+
   it('проекта с таким org нет — null, а не ошибка', async () => {
     await expect(load('net-takogo')).resolves.toBeNull()
   })
 
   it('бэкенд без отбора по org отдаёт все проекты — кабинет берёт свой', async () => {
-    const all = db.project.getAll().map(({ id, org, name }) => ({ id, org, name }))
+    const all = db.project.getAll().map(({ id, org, name, state }) => ({ id, org, name, state }))
     server.use(http.get('/api/projects', () => HttpResponse.json({ data: all })))
 
     await expect(load('stit-core')).resolves.toMatchObject({ slug: 'stit-core', name: 'stit-core' })
@@ -119,9 +132,28 @@ describe('projectsQueryOptions', () => {
     )
 
   it('проекты заказчиков — без встроенного учебного проекта', async () => {
-    await expect(loadAll()).resolves.toEqual([
-      { id: idOf('klinika'), slug: 'klinika', name: 'Клиника', archived: false },
-    ])
+    await expect(loadAll()).resolves.toEqual({
+      projects: [{ id: idOf('klinika'), slug: 'klinika', name: 'Клиника', archived: false }],
+      total: 1,
+    })
+  })
+
+  it('страница меньше списка: всего — из ответа, без встроенных со страницы', async () => {
+    server.use(
+      http.get('/api/projects', () =>
+        HttpResponse.json({
+          data: [
+            view('zavod', 'Завод', 'connected', 'active'),
+            view('stit-core', 'stit-core', 'builtin', 'active'),
+          ],
+          page: 1,
+          size: 2,
+          total: 250,
+        }),
+      ),
+    )
+
+    await expect(loadAll()).resolves.toMatchObject({ projects: [{ slug: 'zavod' }], total: 249 })
   })
 
   it('по имени, по-русски; архивный помечен', async () => {
@@ -134,11 +166,14 @@ describe('projectsQueryOptions', () => {
       ]),
     )
 
-    await expect(loadAll()).resolves.toEqual([
-      { id: 'id-apteka', slug: 'apteka', name: 'Аптека', archived: true },
-      { id: 'id-bulochnaya', slug: 'bulochnaya', name: 'Булочная', archived: false },
-      { id: 'id-zavod', slug: 'zavod', name: 'Завод', archived: false },
-    ])
+    await expect(loadAll()).resolves.toEqual({
+      projects: [
+        { id: 'id-apteka', slug: 'apteka', name: 'Аптека', archived: true },
+        { id: 'id-bulochnaya', slug: 'bulochnaya', name: 'Булочная', archived: false },
+        { id: 'id-zavod', slug: 'zavod', name: 'Завод', archived: false },
+      ],
+      total: 3,
+    })
   })
 
   it('одной страницей и без отбора по org; пустой список бэкенд отдаёт как null', async () => {
@@ -150,7 +185,7 @@ describe('projectsQueryOptions', () => {
       }),
     )
 
-    await expect(loadAll()).resolves.toEqual([])
+    await expect(loadAll()).resolves.toEqual({ projects: [], total: 0 })
     expect(new URL(url).search).toBe('?size=100')
   })
 

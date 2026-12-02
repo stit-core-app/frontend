@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { sessionQueryOptions } from '@/entities/session'
-import { NotFoundScreen, ServiceErrorScreen } from '@/widgets/app-shell'
+import { LoadErrorScreen, NotFoundScreen } from '@/widgets/app-shell'
 
 // Охрана кабинета — одна на все его экраны. Гость после входа попадает туда, куда шёл.
 export const Route = createFileRoute('/_cabinet')({
@@ -13,5 +13,5 @@ export const Route = createFileRoute('/_cabinet')({
     })
   },
   notFoundComponent: NotFoundScreen,
-  errorComponent: ServiceErrorScreen,
+  errorComponent: LoadErrorScreen,
 })

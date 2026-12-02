@@ -259,11 +259,11 @@ describe('сценарии', () => {
     expect(await json('/projects')).toMatchObject({ data: [], total: 0 })
   })
 
-  it('overflow-many — проектов и карт «Клиники» в десять раз больше наполненного', async () => {
+  it('overflow-many — проектов и карт «Клиники» больше страницы списка в сотню', async () => {
     setScenario('overflow-many')
 
-    expect(await json('/projects?size=100')).toMatchObject({ total: 20 })
-    expect(await json(`/projects/${idOf('klinika')}/maps?size=100`)).toMatchObject({ total: 30 })
+    expect(await json('/projects?size=100')).toMatchObject({ size: 100, total: 120 })
+    expect(await json(`/projects/${idOf('klinika')}/maps?size=100`)).toMatchObject({ total: 150 })
   })
 
   it('loading-initial — проекты и карты в пути, учётная запись отвечает сразу', async () => {
