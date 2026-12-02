@@ -42,6 +42,8 @@
   --text-color-disabled: var(--color-text-disabled);
   --text-color-icon: var(--color-icon-default);
   --text-color-icon-subtle: var(--color-icon-subtle);
+  --text-color-link: var(--color-accent-text);
+  --text-color-link-hover: var(--color-accent-text-hover);
   --text-color-on-counter: var(--color-counter-text);
   /* Янтарь значит одно: здесь начинается раздел. Цвет заголовка раздела — тот же, что у счётчика. */
   --text-color-section-head: var(--color-counter-bg);

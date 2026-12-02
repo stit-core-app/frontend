@@ -1325,6 +1325,36 @@ src/shared/ui/combobox/combobox.tsx
 src/shared/ui/listbox/option-sheet.tsx
 -               aria-label={option.label}
 
+## KA60 shared-ui — кнопка без type отправляет форму, в которой стоит
+@ unit
+src/shared/ui/button/button.tsx
+-   type = 'button',
++   type = 'submit',
+
+## KA61 shared-ui — недоступная кнопка жмётся
+@ unit
+src/shared/ui/button/button.tsx
+-     <button {...props} type={type} disabled={disabled} className={buttonClass(variant, disabled)} />
++     <button {...props} type={type} disabled={false} className={buttonClass(variant, disabled)} />
+
+## KA62 shared-ui — кнопка-иконка без type отправляет форму, в которой стоит
+@ unit
+src/shared/ui/icon-button/icon-button.tsx
+-   type = 'button',
++   type = 'submit',
+
+## KA63 shared-ui — недоступная кнопка-иконка жмётся, а доступная — нет
+@ unit
+src/shared/ui/icon-button/icon-button.tsx
+-       onClick={disabled ? ignore : onClick}
++       onClick={!disabled ? ignore : onClick}
+
+## KA64 shared-ui — недоступная кнопка-иконка не названа недоступной: чтец её не отличит
+@ unit
+src/shared/ui/icon-button/icon-button.tsx
+-       aria-disabled={disabled || undefined}
++       aria-disabled={undefined}
+
 ## IS01 widget — островок под указателем уезжает из-под него, когда открылась узкая панель
 @ unit
 src/widgets/xpm-canvas/lib/island.ts
