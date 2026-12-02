@@ -26,4 +26,32 @@ export const ahead = {
       },
     ],
   ],
+  'fajly.provodnik-karty.size.label': ['Размер'],
+  'fajly.provodnik-karty.size.caption': [
+    ['unit', 'select', { kb: [['size'], ' КБ'], mb: [['size'], ' МБ'], other: [['size'], ' Б'] }],
+  ],
+  'fajly.provodnik-karty.file-state.status': [
+    [
+      'state',
+      'select',
+      {
+        written: [['when']],
+        behind: ['Ждёт записи'],
+        changed: ['Изменён в обход кабинета'],
+        missing: ['Файла нет'],
+        outside: ['Кабинет не пишет'],
+        unchecked: ['Не сверяется'],
+        other: ['—'],
+      },
+    ],
+  ],
+  'fajly.provodnik-karty.written-when.caption': [
+    ['day', 'select', { today: ['сегодня, ', ['time']], other: [['date'], ', ', ['time']] }],
+  ],
+  'fajly.fajly-karty.read-only-folder.inline-message': [
+    'Файлы проекта закрыты для записи: правки ждут в кабинете. Чтобы кабинет записал их, разрешите ему запись в файлы',
+  ],
+  'karta.holst.read-only-folder.inline-message': [
+    'Файлы проекта закрыты для записи: правки ждут в кабинете. Чтобы кабинет записал их, разрешите ему запись в файлы',
+  ],
 } satisfies Messages
