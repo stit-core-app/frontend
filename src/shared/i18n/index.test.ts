@@ -37,12 +37,12 @@ describe('i18n', () => {
   })
 
   it('дополнение к реестру — в том же каталоге и в том же формате', () => {
-    expect(t('app.shell.leave-unsaved.title')).toBe('Уйти без правки?')
-    expect(t('app.shell.leave-unsaved.body', { state: 'writing' })).toBe(
-      'Правка ещё записывается. Если уйти сейчас, она пропадёт',
+    expect(t('app.shell.leave-unsaved.confirm-title')).toBe('Уйти без правки?')
+    expect(t('app.shell.leave-unsaved.confirm-body', { state: 'writing' })).toBe(
+      'Если уйти сейчас, правка пропадёт: она ещё записывается',
     )
-    expect(t('app.shell.leave-unsaved.body', { state: 'failed' })).toBe(
-      'Правку не записали. Если уйти сейчас, она пропадёт',
+    expect(t('app.shell.leave-unsaved.confirm-body', { state: 'failed' })).toBe(
+      'Если уйти сейчас, правка пропадёт: её не записали',
     )
   })
 
