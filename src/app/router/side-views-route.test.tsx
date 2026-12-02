@@ -70,6 +70,15 @@ describe('виды справа над картой', () => {
     await expectNoA11yViolations(container)
   })
 
+  it('табличка паспорта на карте открывает описание, как иконка островка', async () => {
+    const { user } = await open(CLINIC)
+
+    await user.click(sign('Описание карты'))
+    const summary = within(screen.getByRole('complementary', { name: 'Описание карты' }))
+    expect(summary.getByRole('heading', { level: 3, name: 'Запись к врачу' })).toBeVisible()
+    expect(tool('Описание карты')).toHaveAttribute('aria-expanded', 'true')
+  })
+
   it('выбор знака показывает его панель вместо вида, и выбранного тоже', async () => {
     const { user, path } = await open(CLINIC)
 

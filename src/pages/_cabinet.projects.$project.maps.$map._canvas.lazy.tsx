@@ -123,6 +123,7 @@ function OpenedMap({ content }: { content: XpmMap }) {
         selected={selectionOf(content, element)}
         onSelect={select}
         tools={sideViewTools(view, setView)}
+        onPassport={() => setView('summary')}
       />
       {view === null ? (
         <Outlet />

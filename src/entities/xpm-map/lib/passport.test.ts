@@ -1,4 +1,4 @@
-import type { XpmMap } from '@/entities/xpm-map'
+import type { XpmMap } from '../model/schema'
 import { passportRows } from './passport'
 
 const PASSPORT: XpmMap['map'] = { name: 'Запись к врачу', modality: 'как есть', status: 'draft' }

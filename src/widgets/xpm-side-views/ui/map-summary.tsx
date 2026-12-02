@@ -1,21 +1,8 @@
 import { MapStatus } from '@/entities/project'
-import type { XpmMap } from '@/entities/xpm-map'
-import { type TextKey, t } from '@/shared/i18n'
+import { PASSPORT_LABEL, passportRows, type XpmMap } from '@/entities/xpm-map'
+import { t } from '@/shared/i18n'
 import { keyed } from '@/shared/lib'
 import { DescriptionList } from '@/shared/ui/description-list'
-import { type PassportField, passportRows } from '../lib/passport'
-
-const LABEL: Record<PassportField, TextKey> = {
-  system: 'karta.podrobnosti-elementa.passport-system.label',
-  purpose: 'karta.podrobnosti-elementa.passport-purpose.label',
-  position: 'karta.podrobnosti-elementa.passport-position.label',
-  modality: 'karta.karta-processa.modality.label',
-  perspective: 'karta.podrobnosti-elementa.passport-perspective.label',
-  start: 'karta.podrobnosti-elementa.passport-start.label',
-  end: 'karta.podrobnosti-elementa.passport-end.label',
-  context: 'karta.podrobnosti-elementa.passport-context.label',
-  authors: 'karta.podrobnosti-elementa.passport-authors.label',
-}
 
 // Место слова статуса в строке версии: слово — элементом, тем же, что у карты в списке карт проекта.
 const MARK = '\u0000'
@@ -27,7 +14,7 @@ export function MapSummary({ passport }: { passport: XpmMap['map'] }) {
     status: MARK,
   }).split(MARK)
   const fields = passportRows(passport).map(({ field, value }) => ({
-    label: t(LABEL[field]),
+    label: t(PASSPORT_LABEL[field]),
     value:
       typeof value === 'string'
         ? value

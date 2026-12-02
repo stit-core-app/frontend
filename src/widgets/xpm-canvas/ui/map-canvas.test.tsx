@@ -36,11 +36,17 @@ const CLINIC = makeMap({
 })
 
 // Страница вокруг холста: держит выбор и показывает его текстом.
-function Harness({ map }: { map: XpmMap }) {
+function Harness({ map, onPassport }: { map: XpmMap; onPassport?: () => void }) {
   const [selected, setSelected] = useState<MapSelection | null>(null)
   return (
     <>
-      <MapCanvas name="Карта" map={map} selected={selected} onSelect={setSelected} />
+      <MapCanvas
+        name="Карта"
+        map={map}
+        selected={selected}
+        onSelect={setSelected}
+        onPassport={onPassport}
+      />
       <output aria-label="выбор">{selected ? `${selected.kind} ${selected.id}` : 'нет'}</output>
     </>
   )
@@ -196,6 +202,70 @@ describe('масштаб', () => {
 
     await user.click(tool('Вся карта'))
     expect(scale()).toHaveTextContent('10 %')
+  })
+})
+
+describe('табличка паспорта', () => {
+  const PASSPORT = {
+    ...CLINIC,
+    map: {
+      ...CLINIC.map,
+      system: 'Сеть клиник',
+      pair: 'zapis-kak-budet',
+      authors: ['Аналитик', 'Администратор'],
+    },
+  }
+  // Размер листа — из разметки: у листа нет роли.
+  const stageSize = (html: string) => {
+    const [, width = '', height = ''] =
+      /class="xpm-stage" style="[^"]*width: ([\d.]+)px; height: ([\d.]+)px/.exec(html) ?? []
+    return [Number(width), Number(height)]
+  }
+
+  it('под дорожками — название и поля паспорта строками; нажатие открывает описание, выбора не трогает', async () => {
+    const onPassport = vi.fn()
+    const user = userEvent.setup()
+    const { container } = render(<Harness map={PASSPORT} onPassport={onPassport} />)
+    const plate = sheet().getByRole('button', { name: 'Описание карты' })
+
+    expect(plate).toHaveTextContent(
+      [
+        'Название процесса',
+        'Карта',
+        'Целевая система',
+        'Сеть клиник',
+        'Модальность',
+        'как есть',
+        'Пара',
+        'zapis-kak-budet',
+        'Авторы',
+        'Аналитик',
+        'Администратор',
+      ].join(''),
+      { normalizeWhitespace: false },
+    )
+    expect(plate).toHaveAttribute('tabindex', '-1')
+    await user.click(screen.getByRole('button', { name: 'Точка 2, 2' }))
+    await user.click(plate)
+    expect(onPassport).toHaveBeenCalledOnce()
+    expect(screen.getByRole('status', { name: 'выбор' })).toHaveTextContent('node 2')
+    await expectNoA11yViolations(container)
+  })
+
+  it('лист растёт на табличку: «Вся карта» держит в виду и её; без обработчика таблички нет', () => {
+    const view = render(<Harness map={PASSPORT} />)
+    expect(sheet().queryByRole('button', { name: 'Описание карты' })).not.toBeInTheDocument()
+    const [, height = 0] = stageSize(view.container.innerHTML)
+    expect(height).toBeGreaterThan(0)
+    view.unmount()
+
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(120)
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(5000)
+    const { container } = render(<Harness map={PASSPORT} onPassport={vi.fn()} />)
+    expect(stageSize(container.innerHTML)).toEqual([5000, height + 16 + 120])
+    expect(sheet().getByRole('button', { name: 'Описание карты' })).toHaveStyle({
+      top: `${height + 16}px`,
+    })
   })
 })
 

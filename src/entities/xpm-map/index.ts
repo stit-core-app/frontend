@@ -21,6 +21,7 @@ export {
   propertiesOf,
   refsOf,
 } from './lib/element'
+export { PASSPORT_LABEL, type PassportField, type PassportRow, passportRows } from './lib/passport'
 export {
   type XpmLane,
   type XpmLink,

@@ -1234,6 +1234,42 @@ src/widgets/xpm-canvas/lib/order.ts
 -   return [...columns.keys()].toSorted((a, b) => (columns.get(a) ?? 0) - (columns.get(b) ?? 0))
 +   return [...columns.keys()]
 
+## PL01 widget — нажатие на табличку паспорта не открывает описание карты
+@ unit
+src/widgets/xpm-canvas/ui/map-plate.tsx
+-       onClick={onOpen}
++       onDoubleClick={onOpen}
+
+## PL02 widget — лист не растёт на табличку: «Вся карта» её обрезает
+@ unit
+src/widgets/xpm-canvas/ui/map-canvas.tsx
+-           height={onPassport ? top + plate[1] : laid.layout.height * UNIT}
++           height={laid.layout.height * UNIT}
+
+## PL03 widget — табличка лежит на дорожках, а не под ними
+@ unit
+src/widgets/xpm-canvas/ui/map-canvas.tsx
+-   const top = (laid?.layout?.height ?? 0) * UNIT + PLATE_GAP
++   const top = PLATE_GAP
+
+## PL04 widget — табличка шире карты выходит за лист
+@ unit
+src/widgets/xpm-canvas/ui/map-canvas.tsx
+-           width={Math.max(laid.layout.width * UNIT, onPassport ? plate[0] : 0)}
++           width={laid.layout.width * UNIT}
+
+## PL05 widget — парная карта на табличке стоит не после модальности
+@ unit
+src/widgets/xpm-canvas/ui/map-plate.tsx
+-       return field === 'modality' ? [row, ...pair] : [row]
++       return field === 'perspective' ? [row, ...pair] : [row]
+
+## SV11 page — табличка паспорта открывает легенду, а не описание карты
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-         onPassport={() => setView('summary')}
++         onPassport={() => setView('legend')}
+
 ## IS08 widget — нажатие на полосу или подпись линии снимает выбор, как пустое место
 @ unit
 src/widgets/xpm-canvas/lib/view.ts
@@ -1246,9 +1282,9 @@ src/widgets/xpm-side-views/lib/keys.ts
 - export const keysOf = (label: string): string[] => label.split(/,\s*|\s+/).filter(Boolean)
 + export const keysOf = (label: string): string[] => label.split(/,\s*/).filter(Boolean)
 
-## SV02 widget — пустое поле описания карты показано подписью без значения
+## SV02 entity — пустое поле паспорта показано подписью без значения
 @ unit
-src/widgets/xpm-side-views/lib/passport.ts
+src/entities/xpm-map/lib/passport.ts
 -     value === undefined || value.length === 0 ? [] : [{ field, value }],
 +     value === undefined ? [] : [{ field, value }],
 

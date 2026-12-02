@@ -8,6 +8,7 @@ import { buildModel, type Model } from '../lib/model'
 import type { MapSelection, Select } from '../model/selection'
 import { LaneColumn } from './lane-column'
 import type { IslandMode, IslandTool } from './map-island'
+import { MapPlate } from './map-plate'
 import { MapSheet } from './map-sheet'
 import { MapWindow } from './map-window'
 import { MeasureLayer } from './measure-layer'
@@ -22,12 +23,27 @@ interface MapCanvasProps {
   edit?: ReactNode
   tools?: readonly IslandTool[] | undefined
   mode?: IslandMode | null | undefined
+  // Табличка паспорта под дорожками открывает описание карты; без обработчика таблички нет.
+  onPassport?: (() => void) | undefined
 }
 
+// Табличка — под дорожками, на полшага ниже.
+const PLATE_GAP = UNIT / 2
+
 // Холст карты: тексты меряет браузер, по их размерам строится раскладка. Что выбрано, решает страница.
-export function MapCanvas({ name, map, selected, onSelect, edit, tools, mode }: MapCanvasProps) {
+export function MapCanvas({
+  name,
+  map,
+  selected,
+  onSelect,
+  edit,
+  tools,
+  mode,
+  onPassport,
+}: MapCanvasProps) {
   const layer = useRef<HTMLDivElement>(null)
   const [laid, setLaid] = useState<Laid | null>(null)
+  const [plate, setPlate] = useState<readonly [number, number]>([0, 0])
 
   useLayoutEffect(() => {
     const texts = need(layer.current)
@@ -46,14 +62,15 @@ export function MapCanvas({ name, map, selected, onSelect, edit, tools, mode }: 
     return () => observer.disconnect()
   }, [map])
 
+  const top = (laid?.layout?.height ?? 0) * UNIT + PLATE_GAP
   return (
     <div className="xpm-map">
       <MeasureLayer ref={layer} model={buildModel(map)} />
       {laid?.layout && (
         <MapWindow
           name={name}
-          width={laid.layout.width * UNIT}
-          height={laid.layout.height * UNIT}
+          width={Math.max(laid.layout.width * UNIT, onPassport ? plate[0] : 0)}
+          height={onPassport ? top + plate[1] : laid.layout.height * UNIT}
           edit={edit}
           tools={tools}
           mode={mode}
@@ -71,6 +88,16 @@ export function MapCanvas({ name, map, selected, onSelect, edit, tools, mode }: 
             selected={selected}
             onSelect={onSelect}
           />
+          {onPassport && (
+            <MapPlate
+              passport={map.map}
+              top={top}
+              onOpen={onPassport}
+              onSize={(width, height) =>
+                setPlate((old) => (old[0] === width && old[1] === height ? old : [width, height]))
+              }
+            />
+          )}
         </MapWindow>
       )}
       {laid?.message && (

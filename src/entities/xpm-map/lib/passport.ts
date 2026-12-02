@@ -1,4 +1,5 @@
-import type { XpmMap } from '@/entities/xpm-map'
+import type { TextKey } from '@/shared/i18n'
+import type { XpmMap } from '../model/schema'
 
 export type PassportField =
   | 'system'
@@ -10,6 +11,19 @@ export type PassportField =
   | 'end'
   | 'context'
   | 'authors'
+
+// Подписи полей — те же в описании карты и на табличке.
+export const PASSPORT_LABEL: Record<PassportField, TextKey> = {
+  system: 'karta.podrobnosti-elementa.passport-system.label',
+  purpose: 'karta.podrobnosti-elementa.passport-purpose.label',
+  position: 'karta.podrobnosti-elementa.passport-position.label',
+  modality: 'karta.karta-processa.modality.label',
+  perspective: 'karta.podrobnosti-elementa.passport-perspective.label',
+  start: 'karta.podrobnosti-elementa.passport-start.label',
+  end: 'karta.podrobnosti-elementa.passport-end.label',
+  context: 'karta.podrobnosti-elementa.passport-context.label',
+  authors: 'karta.podrobnosti-elementa.passport-authors.label',
+}
 
 export interface PassportRow {
   field: PassportField
