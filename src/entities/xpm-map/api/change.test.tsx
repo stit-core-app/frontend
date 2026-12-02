@@ -107,6 +107,28 @@ it('правка уходит с отметкой загрузки, котору
   expect(result.current.failed).toBeNull()
 })
 
+it('отмена: своя последняя правка уходит назад, второй раз отменять нечего', async () => {
+  const { result, map } = await setup()
+  await act(async () => {
+    await result.current.record({
+      action: 'edit',
+      target: { ref: 'xpm:point:zapis-k-vrachu/1', field: 'name' },
+      value: 'Надо к врачу',
+    })
+  })
+
+  await act(async () => {
+    await result.current.undo()
+  })
+
+  await waitFor(() => expect(map()?.version).toBe(9))
+  expect(map()?.content.nodes.find(({ id }) => id === '1')?.name).toBe('Хочу к врачу!')
+  await act(async () => {
+    expect(await result.current.undo()).toBeNull()
+  })
+  expect(result.current.failed).toBeNull()
+})
+
 it('правку не записали — она на карте и после того, как карта пришла заново', async () => {
   const { result, map, client } = await setup()
   server.use(http.post('/api/projects/:id/maps/:map/changes', () => HttpResponse.error()))

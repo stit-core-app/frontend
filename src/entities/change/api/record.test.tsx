@@ -375,6 +375,86 @@ describe('карту изменили, пока правка шла', () => {
   })
 })
 
+describe('отмена записанной правки', () => {
+  const UNDO = { action: 'undo', target: { ref: 'doc' }, value: 2 } as const
+
+  it('номер последней своей записанной правки; после записанной отмены отменять нечего', async () => {
+    const { result } = setup(written)
+    expect(result.current.last).toBeNull()
+
+    await act(async () => {
+      await result.current.record(DRAFT)
+    })
+    expect(result.current.last).toBe(2)
+
+    await act(async () => {
+      await result.current.record(UNDO)
+    })
+    expect(result.current.last).toBeNull()
+  })
+
+  it('что вернёт отмена, знает сервер: до ответа её на карте нет', async () => {
+    let answer: (value: Response) => void = () => undefined
+    const { result, doc } = setup(() => new Promise<Response>((resolve) => (answer = resolve)))
+
+    let pending: Promise<unknown> = Promise.resolve()
+    act(() => {
+      pending = result.current.record(UNDO)
+    })
+
+    await waitFor(() => expect(status()).toEqual({ kind: 'saving' }))
+    expect(doc()).toEqual(START)
+    await act(async () => {
+      answer(HttpResponse.json({ data: { n: 2, version: 2, state: null, items: [] } }))
+      await pending
+    })
+  })
+
+  it('отменять нечего — карта записана, как была: в шапке то, что было до отмены, правки дальше идут', async () => {
+    const { sent, result } = setup((body, count) =>
+      count === 2 ? refusal(409, 'EXCHANGE_UNDO_UNAVAILABLE') : written(body),
+    )
+    await act(async () => {
+      await result.current.record(DRAFT)
+    })
+    const shown = status()
+
+    await act(async () => {
+      await result.current.record(UNDO)
+    })
+
+    expect(result.current).toMatchObject({
+      failed: { reason: 'undo-unavailable', action: 'undo' },
+      unwritten: false,
+    })
+    expect(status()).toBe(shown)
+    await act(async () => {
+      await result.current.record(DRAFT)
+    })
+    expect(sent).toHaveLength(3)
+  })
+
+  it('отмену не записали — её не держат и сами не повторяют: в шапке «Не записано», карта с сервера', async () => {
+    const { sent, client, result, served, doc } = setup((body, count) =>
+      count === 2 ? refusal(409, 'EXCHANGE_STALE_VERSION') : written(body),
+    )
+    await act(async () => {
+      await result.current.record(DRAFT)
+    })
+    await waitFor(() => expect(client.isFetching()).toBe(0))
+    served.doc = { ...served.doc, version: 7, words: ['раз', 'два', 'три', 'четыре'] }
+
+    await act(async () => {
+      await result.current.record(UNDO)
+    })
+
+    expect(result.current.unwritten).toBe(false)
+    expect(status()).toEqual({ kind: 'failed', failure: 'stale' })
+    await waitFor(() => expect(doc()).toEqual(served.doc))
+    expect(sent).toHaveLength(2)
+  })
+})
+
 it('recordChange: тело — правка, версия, отметка загрузки и ключ; ответ разбирается схемой', async () => {
   const seen: unknown[] = []
   server.use(

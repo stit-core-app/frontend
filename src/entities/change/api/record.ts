@@ -92,6 +92,9 @@ export function useRecordChange<Data>({
   const kept = useRef<Unwritten<Data> | null>(null)
   const [unwritten, setUnwritten] = useState(false)
   const [failed, setFailed] = useState<ChangeFailed | null>(null)
+  // Номер последней своей записанной правки: её отменяет отмена. После отмены отменять нечего — отмена отмены вернула
+  // бы отменённое.
+  const [last, setLast] = useState<number | null>(null)
   const hash = hashKey(queryKey)
 
   const keep = (next: Unwritten<Data> | null) => {
@@ -136,13 +139,19 @@ export function useRecordChange<Data>({
     onMutate: async ({ draft, again }) => {
       await client.cancelQueries({ queryKey })
       const before = client.getQueryData<Data>(queryKey)
-      if (before !== undefined && !again) client.setQueryData<Data>(queryKey, apply(before, draft))
+      // Что вернёт отмена, знает сервер: до ответа её на карте нет.
+      if (before !== undefined && !again && draft.action !== 'undo') {
+        client.setQueryData<Data>(queryKey, apply(before, draft))
+      }
+      // Строка записи до правки: отмена, которой нечего отменять, возвращает её.
+      const shown = useSaveStatus.getState().status
       setStatus({ kind: 'saving' })
       setFailed(null)
-      return { before }
+      return { before, shown }
     },
-    onSuccess: (result) => {
+    onSuccess: (result, { draft }) => {
       keep(null)
+      setLast(draft.action === 'undo' ? null : result.n)
       client.setQueryData<Data>(queryKey, (data) =>
         data === undefined ? data : withVersion(data, result.version),
       )
@@ -156,6 +165,14 @@ export function useRecordChange<Data>({
         keep(null)
         setStatus({ kind: 'written', at: new Date() })
         void client.invalidateQueries({ queryKey, refetchType: 'all' })
+        return
+      }
+      // Отмену на карте не держат: её там и нет. Отменять нечего — карта записана, как была: в шапке то, что было до
+      // отмены.
+      if (attempt.draft.action === 'undo') {
+        fail(reason, error, attempt)
+        if (reason === 'undo-unavailable' && context) setStatus(context.shown)
+        if (!KEEP_VIEW.has(reason)) void refresh()
         return
       }
       const before = attempt.again && kept.current ? kept.current.before : context?.before
@@ -195,6 +212,7 @@ export function useRecordChange<Data>({
         ? Promise.resolve(null)
         : send({ draft, requestId: crypto.randomUUID(), again: false, auto: false }),
     failed,
+    last,
     // Правка не записана и лежит на карте.
     unwritten,
     retry: () =>

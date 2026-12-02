@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { z } from 'zod'
 import { renderApp } from '@/app/testing'
@@ -372,4 +372,70 @@ describe('правка не записана — она остаётся на к
       expect(canvas().getByRole('button', { name: 'Звонок, 3' })).toBeInTheDocument()
     },
   )
+})
+
+describe('Ctrl+Z', () => {
+  const region = () => screen.getByRole('region', { name: 'Запись к врачу' })
+
+  it('отменяет записанную правку: новой точки нет, в шапке «Записано»', async () => {
+    const { user } = await open()
+    await addCall(user)
+    await waitFor(() => expect(written()).toEqual(['1', '2', '3']))
+
+    await user.keyboard('{Control>}z{/Control}')
+
+    await waitFor(() => expect(written()).toEqual(['1', '2']))
+    await waitFor(() =>
+      expect(canvas().queryByRole('button', { name: 'Звонок, 3' })).not.toBeInTheDocument(),
+    )
+    expect(header().getByText(/^Записано в \d\d:\d\d$/)).toBeInTheDocument()
+  })
+
+  it.each([
+    ['Ctrl+Я в русской раскладке', { key: 'я', ctrlKey: true }],
+    ['Cmd+Z на Mac', { key: 'z', metaKey: true }],
+  ])('%s — тоже отмена: клавиша по коду', async (_, keys) => {
+    const { user } = await open()
+    await addCall(user)
+    await waitFor(() => expect(written()).toEqual(['1', '2', '3']))
+
+    expect(fireEvent.keyDown(region(), { code: 'KeyZ', ...keys })).toBe(false)
+
+    await waitFor(() => expect(written()).toEqual(['1', '2']))
+  })
+
+  it.each([
+    ['Ctrl+Shift+Z', { shiftKey: true }],
+    ['Ctrl+Alt+Z', { altKey: true }],
+  ])('%s — не отмена', async (_, keys) => {
+    await open()
+
+    expect(fireEvent.keyDown(region(), { key: 'z', code: 'KeyZ', ctrlKey: true, ...keys })).toBe(
+      true,
+    )
+  })
+
+  it('незаписанную правку Ctrl+Z снимает, как «Отменить правку»', async () => {
+    server.use(http.post(CHANGES, () => HttpResponse.error()))
+    const { user } = await open()
+    await addCall(user)
+    expect(await screen.findByText('Не записано')).toBeInTheDocument()
+
+    await user.keyboard('{Control>}z{/Control}')
+
+    await waitFor(() =>
+      expect(canvas().queryByRole('button', { name: 'Звонок, 3' })).not.toBeInTheDocument(),
+    )
+    expect(header().queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('в поле ввода Ctrl+Z — у поля', async () => {
+    await open()
+    const field = document.createElement('input')
+    document.body.append(field)
+
+    expect(fireEvent.keyDown(field, { key: 'z', code: 'KeyZ', ctrlKey: true })).toBe(true)
+
+    field.remove()
+  })
 })

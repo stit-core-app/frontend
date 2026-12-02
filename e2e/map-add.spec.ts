@@ -55,3 +55,21 @@ test('Esc выходит из выбора места, фокус — снова
   await expect(page.getByRole('button', { name: /^Выберите место нового элемента/ })).toHaveCount(0)
   await expect(add).toBeFocused()
 })
+
+test('Ctrl+Z отменяет записанную точку: её нет и после перезагрузки', async ({ page }) => {
+  await page.getByRole('button', { name: 'Добавить' }).click()
+  await page.getByRole('menuitem', { name: 'Точка' }).click()
+  await page.keyboard.press('Enter')
+  await page.getByRole('textbox', { name: 'Имя точки' }).fill('Звонок в клинику')
+  await page.keyboard.press('Enter')
+  const sign = page.getByRole('button', { name: 'Звонок в клинику, 18' })
+  await expect(sign).toBeFocused()
+
+  await page.keyboard.press('ControlOrMeta+z')
+
+  await expect(sign).toHaveCount(0)
+  await expect(page.getByRole('banner').getByText(/^Записано в \d\d:\d\d$/)).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('region', { name: 'Запись к врачу' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Звонок в клинику, 18' })).toHaveCount(0)
+})

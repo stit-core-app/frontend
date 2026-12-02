@@ -487,13 +487,15 @@ src/entities/change/api/record.ts
 ## CH04 change — повтор кладёт правку на карту второй раз
 @ unit
 src/entities/change/api/record.ts
--       if (before !== undefined && !again) client.setQueryData<Data>(queryKey, apply(before, draft))
-+       if (before !== undefined && (!again || again)) client.setQueryData<Data>(queryKey, apply(before, draft))
+-       if (before !== undefined && !again && draft.action !== 'undo') {
++       if (before !== undefined && (!again || again) && draft.action !== 'undo') {
 
 ## CH05 change — после отказа карта под правкой прежняя: устойчивость карты и правка агента не видны
 @ unit
 src/entities/change/api/record.ts
+-       fail(reason, error, attempt)
 -       if (!KEEP_VIEW.has(reason)) void refresh()
++       fail(reason, error, attempt)
 
 ## CH06 change — сбой без ответа берёт карту с сервера: пустой ответ стирает карту под правкой
 @ unit
@@ -793,6 +795,98 @@ src/entities/xpm-map/lib/apply-change.ts
 src/entities/xpm-map/lib/apply-change.ts
 -   if (action === 'add') return hasLane(now, fields.lane)
 +   if (action === 'add') return hasLane(before, fields.lane)
+
+## CZ01 change — после записанной отмены отменять есть что: второй Ctrl+Z отменяет отмену
+@ unit
+src/entities/change/api/record.ts
+-       setLast(draft.action === 'undo' ? null : result.n)
++       setLast(result.n)
+
+## CZ02 change — номер записанной правки не запоминается: отменять нечего
+@ unit
+src/entities/change/api/record.ts
+-       setLast(draft.action === 'undo' ? null : result.n)
++       setLast(draft.action === 'undo' ? null : last)
+
+## CZ03 change — отказ отмены держит её как незаписанную правку: новые правки не идут
+@ unit
+src/entities/change/api/record.ts
+-       if (attempt.draft.action === 'undo') {
+-         fail(reason, error, attempt)
+-         if (reason === 'undo-unavailable' && context) setStatus(context.shown)
+-         if (!KEEP_VIEW.has(reason)) void refresh()
+-         return
+-       }
+
+## CZ04 change — отменять нечего, а в шапке «Не записано»
+@ unit
+src/entities/change/api/record.ts
+-         if (reason === 'undo-unavailable' && context) setStatus(context.shown)
+
+## CZ05 change — отмену не записали, карта старая: следующая отмена упрётся в ту же версию
+@ unit
+src/entities/change/api/record.ts
+-         if (reason === 'undo-unavailable' && context) setStatus(context.shown)
+-         if (!KEEP_VIEW.has(reason)) void refresh()
++         if (reason === 'undo-unavailable' && context) setStatus(context.shown)
+
+## CZ06 change — отмена до ответа ложится на карту, как правка
+@ unit
+src/entities/change/api/record.ts
+-       if (before !== undefined && !again && draft.action !== 'undo') {
++       if (before !== undefined && !again) {
+
+## CZ07 xpm-change — отменять нечего, а отмена уходит на сервер: в шапке «Не записано»
+@ unit
+src/entities/xpm-map/api/change.ts
+-       change.last === null
+-         ? Promise.resolve(null)
+-         : change.record({
++       change.record({
+
+## CZ08 page — Ctrl+Z ловит букву, а не клавишу: в русской раскладке Ctrl+Я не отменяет
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-     if (!chord || event.code !== 'KeyZ' || typing(event.target)) return
++     if (!chord || event.key !== 'z' || typing(event.target)) return
+
+## CZ09 page — Cmd+Z на Mac не отменяет
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-     const chord = (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey
++     const chord = event.ctrlKey && !event.shiftKey && !event.altKey
+
+## CZ10 page — Ctrl+Shift+Z отменяет, как Ctrl+Z
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-     const chord = (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey
++     const chord = (event.ctrlKey || event.metaKey) && !event.altKey
+
+## CZ11 page — Ctrl+Alt+Z (в части раскладок — AltGr+Z, буква) отменяет правку
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-     const chord = (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey
++     const chord = (event.ctrlKey || event.metaKey) && !event.shiftKey
+
+## CZ12 page — в поле ввода Ctrl+Z отменяет правку карты, а не текст поля
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-     if (!chord || event.code !== 'KeyZ' || typing(event.target)) return
++     if (!chord || event.code !== 'KeyZ' || typing(null)) return
+
+## CZ13 page — Ctrl+Z на холсте не забирает клавишу: её действие получает и браузер
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-     event.preventDefault()
+-     if (change.unwritten) change.discard()
++     if (change.unwritten) change.discard()
+
+## CZ14 page — незаписанную правку Ctrl+Z не снимает
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-     if (change.unwritten) change.discard()
+-     else void change.undo()
++     void change.undo()
 
 # --- Добавление на холсте: меню «Добавить», место нового узла, поле имени, сообщение у знака
 

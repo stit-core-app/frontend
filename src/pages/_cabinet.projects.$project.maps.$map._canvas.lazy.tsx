@@ -7,7 +7,7 @@ import {
   useNavigate,
   useParams,
 } from '@tanstack/react-router'
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useEffect, useEffectEvent, useState } from 'react'
 import { ZodError } from 'zod'
 import type { ChangeFailed } from '@/entities/change'
 import {
@@ -83,6 +83,11 @@ function CanvasLayout() {
   )
 }
 
+// Клавиши, которые поле ввода оставляет себе.
+const FIELDS = new Set(['INPUT', 'TEXTAREA', 'SELECT'])
+const typing = (target: EventTarget | null) =>
+  target instanceof HTMLElement && (FIELDS.has(target.tagName) || target.isContentEditable)
+
 // Пока карты нет, у листа свои поля и прокрутка: каркас полотна их не даёт.
 function Sheet({ children }: { children: ReactNode }) {
   return <div className="h-full p-page overflow-auto">{children}</div>
@@ -115,6 +120,21 @@ function OpenedMap({ data }: { data: XpmMapResponse }) {
   // новой не начинают — сначала её повторяют или отменяют.
   const editable = data.folder.access === 'editable' && data.status === 'draft' && !change.unwritten
   const add = async (node: NewNode) => addedNodeId(await change.record(newNodeDraft(map, node)))
+
+  // Ctrl+Z (на Mac — Cmd+Z) — по коду клавиши, в любой раскладке; в поле ввода клавиша у поля. Незаписанную правку
+  // снимает, как «Отменить правку», иначе отменяет последнюю записанную.
+  const onUndoKey = useEffectEvent((event: KeyboardEvent) => {
+    const chord = (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey
+    if (!chord || event.code !== 'KeyZ' || typing(event.target)) return
+    event.preventDefault()
+    if (change.unwritten) change.discard()
+    else void change.undo()
+  })
+  useEffect(() => {
+    const listen = (event: KeyboardEvent) => onUndoKey(event)
+    document.addEventListener('keydown', listen)
+    return () => document.removeEventListener('keydown', listen)
+  }, [])
 
   const select = (selection: MapSelection | null) => {
     // Вид справа уступает выбору: знак открывает свою панель, а Esc и пустое место сначала закрывают вид.
