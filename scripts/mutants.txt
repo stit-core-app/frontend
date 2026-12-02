@@ -1178,6 +1178,77 @@ src/widgets/xpm-canvas/lib/zoom.ts
 -     if (bezier(0.4, 0.2, middle) < time) low = middle
 +     if (bezier(0.2, 0.4, middle) < time) low = middle
 
+## ES01 shared-lib — Esc закрывает позднейший шаг порядка, а не самый ранний: выбор раньше меню
+@ unit
+src/shared/lib/escape.ts
+-     if (!next || rank(closer.step) <= rank(next.step)) next = closer
++     if (!next || rank(closer.step) >= rank(next.step)) next = closer
+
+## ES02 shared-lib — из равных шагов Esc закрывает открытый первым, а не последним
+@ unit
+src/shared/lib/escape.ts
+-     if (!next || rank(closer.step) <= rank(next.step)) next = closer
++     if (!next || rank(closer.step) < rank(next.step)) next = closer
+
+## ES03 shared-lib — Esc, который забрало меню или поле, закрывает ещё и шаг
+@ unit
+src/shared/lib/escape.ts
+-   if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return
++   if (event.key !== 'Escape' || event.isComposing) return
+
+## ES04 shared-lib — Esc, которым отменяют набор текста, закрывает шаг
+@ unit
+src/shared/lib/escape.ts
+-   if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return
++   if (event.key !== 'Escape' || event.defaultPrevented) return
+
+## ES05 shared-lib — закрытие уводит фокус с того места, куда его поставил закрывший
+@ unit
+src/shared/lib/escape.ts
+-     if (opener instanceof HTMLElement && !lost(opener) && lost(document.activeElement)) {
++     if (opener instanceof HTMLElement && !lost(opener)) {
+
+## ES06 shared-lib — фокус, оставшийся ни на чём, к открывшему не возвращается
+@ unit
+src/shared/lib/escape.ts
+-       opener.focus()
++       opener.blur()
+
+## ES07 shared-lib — первый открытый шаг не уходит и после закрытия
+@ unit
+src/shared/lib/escape.ts
+-     if (at >= 0) opened.splice(at, 1)
++     if (at > 0) opened.splice(at, 1)
+
+## ES08 shared-lib — шаг сам себе считается открытым раньше: карта отдаёт Esc выбора стеку, где его нет
+@ unit
+src/shared/lib/escape.ts
+-   return next !== undefined && rank(next.step) < rank(step)
++   return next !== undefined && rank(next.step) <= rank(step)
+
+## ES09 shared-lib — шаг открыт и тогда, когда он не активен
+@ unit
+src/shared/lib/escape.ts
+-     if (!active) return
+
+## IS12 widget — Esc в режиме из него не выходит
+@ unit
+src/widgets/xpm-canvas/ui/map-island.tsx
+-   useEscape('mode', () => mode?.onCancel(), mode !== null)
++   useEscape('mode', () => mode?.onCancel(), mode === null)
+
+## IS13 widget — Esc на карте снимает выбор, когда открыт шаг раньше — режим или панель
+@ unit
+src/widgets/xpm-canvas/lib/view.ts
+-     else if (event.key === 'Escape' && !escapesBefore('selection')) this.#events.onClear()
++     else if (event.key === 'Escape') this.#events.onClear()
+
+## EP11 page — Esc в панели элемента выбора не снимает
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-   useEscape('selection', deselect)
++   useEscape('selection', deselect, false)
+
 ## SP01 shared-ui — скрытая панель всё ещё закрывает карту: «Вся карта» встаёт левее пустого места
 @ unit
 src/shared/ui/side-panel/side-panel.tsx
@@ -1446,11 +1517,11 @@ src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
 +       return
 +     }
 
-## SP06 shared-ui — Esc внутри панели не доходит до того, кто её открыл
+## SP06 shared-ui — скрытая панель всё ещё забирает Esc у следующего шага
 @ unit
 src/shared/ui/side-panel/side-panel.tsx
--         if (event.key !== 'Escape' || event.defaultPrevented) return
-+         if (event.key !== 'Esc' || event.defaultPrevented) return
+-   useEscape('panel', () => onEscape?.(), open && onEscape !== undefined && slot !== null)
++   useEscape('panel', () => onEscape?.(), onEscape !== undefined && slot !== null)
 
 ## SP07 shared-ui — кнопка «Скрыть панель» указывает не на тело панели, а на чужой id
 @ unit

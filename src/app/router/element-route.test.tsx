@@ -316,6 +316,19 @@ describe('панель элемента', () => {
     expect(await screen.findByRole('heading', { level: 2, name: 'Оплата, 0' })).toBeVisible()
   })
 
+  it('Esc в панели элемента снимает выбор, как на карте: панели нет, адрес — карты', async () => {
+    const user = userEvent.setup()
+    const { router } = await open('point-1')
+
+    await user.keyboard('{Escape}')
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('complementary', { name: 'Элемент карты' }),
+      ).not.toBeInTheDocument(),
+    )
+    expect(router.state.location.pathname).toBe(CLINIC)
+  })
+
   it('по адресу нет элемента — так и сказано', async () => {
     await open('point-404')
     const panel = within(screen.getByRole('complementary', { name: 'Элемент карты' }))

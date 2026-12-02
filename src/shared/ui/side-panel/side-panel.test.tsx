@@ -142,24 +142,25 @@ describe('SidePanel', () => {
     await expectNoA11yViolations(container)
   })
 
-  it('Esc внутри панели отдаёт тому, кто её открыл; на тело указывает и «Скрыть панель»', async () => {
+  it('Esc на шаге «панель» отдаёт тому, кто её открыл, скрытая Esc не берёт; на тело указывает «Скрыть панель»', async () => {
     const user = userEvent.setup()
     const escaped = vi.fn()
-    render(
+    const panel = (open: boolean) => (
       <SidePanelProvider>
         <SidePanel
           id="vid-sprava"
           label="Легенда"
           title="Легенда"
-          open
+          open={open}
           onOpenChange={() => undefined}
           onEscape={escaped}
         >
           <button type="button">Строка</button>
         </SidePanel>
         <SidePanelSlot />
-      </SidePanelProvider>,
+      </SidePanelProvider>
     )
+    const { rerender } = render(panel(true))
     expect(screen.getByRole('button', { name: 'Скрыть панель' })).toHaveAttribute(
       'aria-controls',
       'vid-sprava',
@@ -168,6 +169,10 @@ describe('SidePanel', () => {
     await user.click(screen.getByRole('button', { name: 'Строка' }))
     await user.keyboard('{Enter}')
     expect(escaped).not.toHaveBeenCalled()
+    await user.keyboard('{Escape}')
+    expect(escaped).toHaveBeenCalledOnce()
+
+    rerender(panel(false))
     await user.keyboard('{Escape}')
     expect(escaped).toHaveBeenCalledOnce()
   })

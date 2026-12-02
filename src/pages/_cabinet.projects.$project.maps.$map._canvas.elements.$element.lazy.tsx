@@ -24,7 +24,7 @@ import {
   xpmMapQueryOptions,
 } from '@/entities/xpm-map'
 import { type TextKey, t } from '@/shared/i18n'
-import { cn, keyed } from '@/shared/lib'
+import { cn, keyed, useEscape } from '@/shared/lib'
 import { Accordion } from '@/shared/ui/accordion'
 import { DescriptionList } from '@/shared/ui/description-list'
 import { SidePanel } from '@/shared/ui/side-panel'
@@ -142,6 +142,10 @@ function ElementPanel({ address }: { address: string }) {
   const { project, map } = Route.useParams()
   const navigate = useNavigate()
   const { data } = useQuery({ ...xpmMapQueryOptions(project, map), enabled: false })
+  // Панель элемента и есть выбор: Esc снимает его, как на карте, и фокус возвращается к знаку.
+  const deselect = () =>
+    void navigate({ to: '/projects/$project/maps/$map', params: { project, map } })
+  useEscape('selection', deselect)
   const content = data?.content
   const element = content ? elementAt(content, address) : null
 

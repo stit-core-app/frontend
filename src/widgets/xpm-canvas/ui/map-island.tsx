@@ -8,7 +8,7 @@ import {
   useState,
 } from 'react'
 import { t } from '@/shared/i18n'
-import { cn } from '@/shared/lib'
+import { cn, useEscape } from '@/shared/lib'
 import { Counter } from '@/shared/ui/badge'
 import { need } from '../lib/access'
 import { type Held, islandCover, roveTo } from '../lib/island'
@@ -73,6 +73,8 @@ export function MapIsland({ zoom, cover, edit, info = [], mode = null, onWhole }
   const shown = islandCover(cover, held)
   const place = { translate: `${-shown / 2}px 0` }
   const scale = zoomPercent(zoom)
+
+  useEscape('mode', () => mode?.onCancel(), mode !== null)
 
   const hold = useEffectEvent(() => {
     const right = need(dock.current).getBoundingClientRect().right

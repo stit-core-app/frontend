@@ -194,6 +194,18 @@ describe('островок', () => {
     await expectNoA11yViolations(container)
   })
 
+  it('Esc в режиме выходит из него, как «Отмена», — откуда бы ни нажали', async () => {
+    const user = userEvent.setup()
+    const onCancel = vi.fn()
+    const { rerender } = render(island())
+    await user.keyboard('{Escape}')
+    expect(onCancel).not.toHaveBeenCalled()
+
+    rerender(island({ mode: { text: 'Выберите второй узел', onCancel } }))
+    await user.keyboard('{Escape}')
+    expect(onCancel).toHaveBeenCalledOnce()
+  })
+
   it('стоит посередине видимой части, под указателем — на месте, пока помещается левее панели', () => {
     // Окно — 1000 px, островок посередине — 400…600: панель до 400 px его не накрывает.
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (

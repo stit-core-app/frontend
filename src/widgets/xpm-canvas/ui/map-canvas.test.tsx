@@ -6,6 +6,7 @@ import { expectNoA11yViolations } from '@/shared/lib/testing'
 import type { MapSelection } from '../model/selection'
 import { event, flow, lane, makeMap, point, stubTextSizes, touch, trigger } from '../testing'
 import { MapCanvas } from './map-canvas'
+import type { IslandMode } from './map-island'
 
 const CLINIC = makeMap({
   lanes: [
@@ -156,6 +157,42 @@ describe('выбор', () => {
       'aria-pressed',
       'false',
     )
+  })
+
+  it('в режиме Esc на карте сначала выходит из режима — выбор остаётся, — потом снимает выбор', async () => {
+    const cancelled = vi.fn()
+    function Moded() {
+      const [selected, setSelected] = useState<MapSelection | null>(null)
+      const [mode, setMode] = useState<IslandMode | null>({
+        text: 'Выберите второй узел',
+        onCancel: () => {
+          cancelled()
+          setMode(null)
+        },
+      })
+      return (
+        <>
+          <MapCanvas
+            name="Карта"
+            map={CLINIC}
+            selected={selected}
+            onSelect={setSelected}
+            mode={mode}
+          />
+          <output aria-label="выбор">{selected ? `${selected.kind} ${selected.id}` : 'нет'}</output>
+        </>
+      )
+    }
+    const user = userEvent.setup()
+    render(<Moded />)
+    const selection = () => screen.getByRole('status', { name: 'выбор' })
+
+    await user.click(screen.getByRole('button', { name: 'Точка 2, 2' }))
+    await user.keyboard('{Escape}')
+    expect(cancelled).toHaveBeenCalledOnce()
+    expect(selection()).toHaveTextContent('node 2')
+    await user.keyboard('{Escape}')
+    expect(selection()).toHaveTextContent('нет')
   })
 
   it('Esc и нажатие на пустое место снимают выбор', async () => {

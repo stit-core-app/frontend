@@ -1,3 +1,4 @@
+import { escapesBefore } from '@/shared/lib'
 import {
   easeStandard,
   FIELD_X,
@@ -285,7 +286,8 @@ export class MapView {
     } else if (event.key === '+' || event.key === '=') this.step(1)
     else if (event.key === '-' || event.key === '_') this.step(-1)
     else if (event.key === '0') this.whole()
-    else if (event.key === 'Escape') this.#events.onClear()
+    // Открытое раньше выбора — режим, панель — Esc закрывает общим стеком шагов, а не здесь.
+    else if (event.key === 'Escape' && !escapesBefore('selection')) this.#events.onClear()
     else return
     event.preventDefault()
   }

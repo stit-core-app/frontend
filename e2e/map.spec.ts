@@ -214,6 +214,20 @@ test('карта: «Линии» в панели точки — образец �
   await expect(panel.getByRole('heading', { level: 2, name })).toBeVisible()
 })
 
+test('карта: Esc в панели элемента снимает выбор, фокус возвращается на знак', async ({ page }) => {
+  const sign = page.getByRole('button', { name: /, 1$/ }).first()
+  await sign.click()
+  const panel = page.getByRole('complementary', { name: 'Элемент карты' })
+  // Нажатие на заголовок уводит фокус со знака: его вернёт Esc.
+  await panel.getByRole('heading', { level: 2 }).click()
+  await expect(sign).not.toBeFocused()
+
+  await page.keyboard.press('Escape')
+  await expect(page).toHaveURL(CLINIC)
+  await expect(panel).toHaveCount(0)
+  await expect(sign).toBeFocused()
+})
+
 test('карта: «Назад» и «Вперёд» меняют выбор, а место и масштаб карты остаются', async ({
   page,
 }) => {

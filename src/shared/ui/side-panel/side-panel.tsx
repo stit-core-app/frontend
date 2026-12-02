@@ -2,14 +2,12 @@ import {
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
-  useEffect,
-  useEffectEvent,
   useId,
   useLayoutEffect,
   useRef,
 } from 'react'
 import { createPortal } from 'react-dom'
-import { cn } from '@/shared/lib'
+import { cn, useEscape } from '@/shared/lib'
 import { useSidePanelCoverReport, useSidePanelNode } from './slot'
 import { panelWidth, usePanelWidth, widthByKey } from './width'
 
@@ -29,7 +27,7 @@ interface SidePanelProps {
   resize?: { label: string; tip: string }
   open: boolean
   onOpenChange: (open: boolean) => void
-  // Esc внутри панели. Без него Esc панель не трогает.
+  // Esc на шаге «панель»: что закрыть и куда вернуть фокус, решает тот, кто панель открыл. Без него Esc её не трогает.
   onEscape?: (() => void) | undefined
   children: ReactNode
 }
@@ -51,7 +49,6 @@ export function SidePanel({
 }: SidePanelProps) {
   const slot = useSidePanelNode()
   const report = useSidePanelCoverReport()
-  const aside = useRef<HTMLElement>(null)
   const body = useRef<HTMLDivElement>(null)
   const drag = useRef<{ x: number; width: number } | null>(null)
   const saved = usePanelWidth((state) => state.width)
@@ -59,8 +56,6 @@ export function SidePanel({
   const width = resize ? saved : panelWidth.base
   const generated = useId()
   const bodyId = id ?? generated
-  const leave = useEffectEvent(() => onEscape?.())
-  const escapes = onEscape !== undefined
 
   // Открытая панель говорит оболочке свою ширину: «Вся карта» и островок встают левее неё.
   useLayoutEffect(() => {
@@ -77,22 +72,7 @@ export function SidePanel({
     }
   }, [open, report, slot])
 
-  // Esc внутри панели решает тот, кто её открыл: что закрыть и куда вернуть фокус.
-  useEffect(() => {
-    const node = aside.current
-    if (!escapes || !slot || !node) return
-    const off = new AbortController()
-    node.addEventListener(
-      'keydown',
-      (event) => {
-        if (event.key !== 'Escape' || event.defaultPrevented) return
-        event.preventDefault()
-        leave()
-      },
-      { signal: off.signal },
-    )
-    return () => off.abort()
-  }, [escapes, slot])
+  useEscape('panel', () => onEscape?.(), open && onEscape !== undefined && slot !== null)
 
   if (!slot) return null
 
@@ -117,7 +97,7 @@ export function SidePanel({
 
   const toggleLabel = open ? 'Скрыть панель' : `Показать панель: ${title}`
   return createPortal(
-    <aside ref={aside} aria-label={label}>
+    <aside aria-label={label}>
       <div
         ref={body}
         id={bodyId}
