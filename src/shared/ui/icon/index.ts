@@ -1,1 +1,1 @@
-export { CheckIcon, ChevronIcon, Icon } from './icon'
+export { CheckIcon, ChevronIcon, Icon, SearchIcon } from './icon'

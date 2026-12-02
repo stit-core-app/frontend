@@ -1840,6 +1840,29 @@ src/pages/_cabinet.projects.$project.index.tsx
 src/pages/_cabinet.projects.$project.index.tsx
 -       aria-labelledby={title}
 
+## KA74 route — поиск карт не отбирает: при любом вводе видны все карты
+@ unit
+src/pages/_cabinet.projects.$project.index.tsx
+-   const needle = query.trim().toLocaleLowerCase('ru')
++   const needle = ''
+
+## KA75 route — поиск карт различает регистр: «ЗАП» не находит «Запись к врачу»
+@ unit
+src/pages/_cabinet.projects.$project.index.tsx
+-   const found = maps.filter((map) => map.name.toLocaleLowerCase('ru').includes(needle))
++   const found = maps.filter((map) => map.name.includes(needle))
+
+## KA76 route — «Сбросить поиск» не сбрасывает: на экране снова пусто
+@ unit
+src/pages/_cabinet.projects.$project.index.tsx
+-                     setQuery('')
++                     setQuery(query)
+
+## KA77 route — после «Сбросить поиск» фокус уходит с поля: искать заново — снова к полю
+@ unit
+src/pages/_cabinet.projects.$project.index.tsx
+-                     search.current?.focus()
+
 ## IS01 widget — островок под указателем уезжает из-под него, когда открылась узкая панель
 @ unit
 src/widgets/xpm-canvas/lib/island.ts

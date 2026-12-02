@@ -286,6 +286,28 @@ describe('экраны кабинета', () => {
     await expectNoA11yViolations(container)
   })
 
+  it('поиск карт: по названию без учёта регистра; не нашлось — «Сбросить поиск» возвращает все', async () => {
+    const user = userEvent.setup()
+    const { container } = renderApp('/projects/klinika')
+    const search = await screen.findByRole('searchbox', { name: 'Найти карту' })
+
+    await user.type(search, 'ЗАП')
+    expect(
+      screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
+    ).toEqual(['Запись к врачу'])
+
+    await user.clear(search)
+    await user.type(search, 'хирург')
+    expect(screen.queryByRole('article')).not.toBeInTheDocument()
+    expect(screen.getByText('Карт с таким названием нет')).toBeInTheDocument()
+    await expectNoA11yViolations(container)
+
+    await user.click(screen.getByRole('button', { name: 'Сбросить поиск' }))
+    expect(search).toHaveValue('')
+    expect(search).toHaveFocus()
+    expect(screen.getAllByRole('article')).toHaveLength(3)
+  })
+
   it('карт в проекте нет — сказано, откуда они появятся', async () => {
     server.use(
       http.get('/api/projects/:id/maps', () =>

@@ -1,9 +1,13 @@
 import { createFileRoute, getRouteApi, Link } from '@tanstack/react-router'
-import { useId } from 'react'
+import { useId, useRef, useState } from 'react'
 import { MapStatus, type ProjectMap } from '@/entities/project'
 import { t } from '@/shared/i18n'
+import { cn } from '@/shared/lib'
+import { Button } from '@/shared/ui/button'
 import { EmptyState } from '@/shared/ui/empty-state'
+import { SearchIcon } from '@/shared/ui/icon'
 import { TextLink } from '@/shared/ui/link'
+import { fieldLine } from '@/shared/ui/text-input'
 
 const projectRoute = getRouteApi('/_cabinet/projects/$project')
 
@@ -40,6 +44,11 @@ function changeDay(at: string): string {
 
 function ProjectMapsPage() {
   const { slug, name, maps } = projectRoute.useLoaderData()
+  const [query, setQuery] = useState('')
+  const search = useRef<HTMLInputElement>(null)
+  const needle = query.trim().toLocaleLowerCase('ru')
+  const found = maps.filter((map) => map.name.toLocaleLowerCase('ru').includes(needle))
+  const placeholder = t('proekty.karty-proekta.search.placeholder')
   return (
     <div className="flex flex-col gap-8">
       <h1 className="m-0 text-title-lg">
@@ -48,16 +57,52 @@ function ProjectMapsPage() {
       {maps.length === 0 ? (
         <EmptyState>{t('proekty.karty-v-proekte.empty-first-run.empty')}</EmptyState>
       ) : (
-        <ul
-          className="grid gap-6 m-0 p-0 list-none"
-          style={{ gridTemplateColumns: columns(maps.length) }}
-        >
-          {maps.map((map) => (
-            <li key={map.slug} className="flex min-w-0">
-              <MapCard project={slug} map={map} />
-            </li>
-          ))}
-        </ul>
+        <div className="flex flex-col gap-6">
+          <div className="relative w-card max-w-full">
+            <SearchIcon className="absolute left-3 top-2 text-icon-subtle pointer-events-none" />
+            <input
+              ref={search}
+              type="search"
+              aria-label={placeholder}
+              placeholder={placeholder}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              className={cn(
+                'h-control',
+                fieldLine({}),
+                'pl-10 [&::-webkit-search-cancel-button]:appearance-none',
+              )}
+            />
+          </div>
+          {found.length === 0 ? (
+            <EmptyState
+              action={
+                <Button
+                  onClick={() => {
+                    setQuery('')
+                    search.current?.focus()
+                  }}
+                >
+                  {t('proekty.karty-v-proekte.search-reset.action')}
+                </Button>
+              }
+            >
+              {t('proekty.karty-v-proekte.search-empty.empty')}
+            </EmptyState>
+          ) : (
+            // Число карт для ширины — по всем картам, а не по найденным: при поиске карточки не меняют размер.
+            <ul
+              className="grid gap-6 m-0 p-0 list-none"
+              style={{ gridTemplateColumns: columns(maps.length) }}
+            >
+              {found.map((map) => (
+                <li key={map.slug} className="flex min-w-0">
+                  <MapCard project={slug} map={map} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       )}
     </div>
   )
