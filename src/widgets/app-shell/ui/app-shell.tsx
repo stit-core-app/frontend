@@ -3,6 +3,7 @@ import { useRef } from 'react'
 import { useSession } from '@/entities/session'
 import { cn } from '@/shared/lib'
 import { SidePanelProvider, SidePanelSlot } from '@/shared/ui/side-panel'
+import { Toaster } from '@/shared/ui/toast'
 import { useHere } from '../lib/use-here'
 import { useScreenFocus } from '../lib/use-screen-focus'
 import { AppHeader } from './app-header'
@@ -47,6 +48,7 @@ export function AppShell() {
             <Outlet />
           </main>
           <SidePanelSlot />
+          <Toaster />
         </div>
       </div>
     </SidePanelProvider>

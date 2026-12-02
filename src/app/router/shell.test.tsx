@@ -11,6 +11,7 @@ import {
   setScenario,
   setupMockApi,
 } from '@/shared/lib/testing'
+import { closeToast, showToast } from '@/shared/ui/toast'
 
 setupMockApi('authenticated')
 setupSmallMap()
@@ -320,5 +321,20 @@ describe('смена экрана', () => {
     await user.click(sign)
     expect(await screen.findByRole('complementary', { name: 'Элемент карты' })).toBeInTheDocument()
     expect(sign).toHaveFocus()
+  })
+})
+
+describe('уведомления', () => {
+  it('оболочка показывает их на любом экране; «Закрыть» убирает', async () => {
+    const { user } = open('/')
+    await findScreen('Проекты заказчиков')
+    let id = 0
+    act(() => {
+      id = showToast('Выгружено')
+    })
+    expect(screen.getByText('Выгружено')).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Закрыть' }))
+    expect(screen.queryByText('Выгружено')).not.toBeInTheDocument()
+    act(() => closeToast(id))
   })
 })

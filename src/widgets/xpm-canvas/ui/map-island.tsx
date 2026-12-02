@@ -10,6 +10,7 @@ import {
 import { t } from '@/shared/i18n'
 import { cn, useEscape } from '@/shared/lib'
 import { Counter } from '@/shared/ui/badge'
+import { liftToasts } from '@/shared/ui/toast'
 import { need } from '../lib/access'
 import { type Held, islandCover, roveTo } from '../lib/island'
 import { zoomPercent } from '../lib/zoom'
@@ -80,6 +81,13 @@ export function MapIsland({ zoom, cover, edit, info = [], mode = null, onWhole }
     const right = need(dock.current).getBoundingClientRect().right
     setHeld({ cover: shown, room: right - need(bar.current).getBoundingClientRect().right })
   })
+
+  // Уведомления встают над островком и строкой режима: островок говорит, сколько он занимает у низа листа. Высота
+  // меняется со строкой режима — замер после каждой отрисовки.
+  useLayoutEffect(() => {
+    liftToasts(need(dock.current).offsetHeight)
+  })
+  useEffect(() => () => liftToasts(0), [])
 
   // Остановку Tab ставит DOM, а не состояние: кнопки группы правки рисует страница.
   useLayoutEffect(() => settle(need(bar.current), last.current))

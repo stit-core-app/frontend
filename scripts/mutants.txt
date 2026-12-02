@@ -2959,3 +2959,61 @@ src/pages/_cabinet.index.tsx
 src/pages/_cabinet.index.tsx
 -       ) : active.length === 0 ? (
 +       ) : active.length < 0 ? (
+
+# --- Уведомления: место над островком, не больше двух, 6 с, «Отменить» до закрытия
+
+## TO01 toast — на экране три уведомления: старое не уходит
+@ unit
+src/shared/ui/toast/model.ts
+- const LIMIT = 2
++ const LIMIT = 3
+
+## TO02 toast — новое встаёт выше старого
+@ unit
+src/shared/ui/toast/model.ts
+-     set((state) => ({ items: [...state.items.filter((old) => !old.leaving), item].slice(-LIMIT) }))
++     set((state) => ({ items: [item, ...state.items.filter((old) => !old.leaving)].slice(0, LIMIT) }))
+
+## TO03 toast — уведомление с «Отменить» гаснет через 6 с, как без действия
+@ unit
+src/shared/ui/toast/toaster.tsx
+-     if (action || leaving) return
++     if (leaving) return
+
+## TO04 toast — без действия живёт минуту, а не 6 с
+@ unit
+src/shared/ui/toast/toaster.tsx
+- const LIFETIME = 6000
++ const LIFETIME = 60_000
+
+## TO05 toast — «Отменить» откатывает правку, а уведомление остаётся
+@ unit
+src/shared/ui/toast/toaster.tsx
+-             action.run()
+-             close(item.id)
++             action.run()
+
+## TO06 toast — «Закрыть» не закрывает
+@ unit
+src/shared/ui/toast/toaster.tsx
+-         onClick={() => close(item.id)}
++         onClick={() => undefined}
+
+## TO07 shell — уведомлений нет: слой не подключён к оболочке
+@ unit
+src/widgets/app-shell/ui/app-shell.tsx
+- import { Toaster } from '@/shared/ui/toast'
+src/widgets/app-shell/ui/app-shell.tsx
+-           <Toaster />
+
+## TO08 map-canvas — уведомления встают поверх островка: он не говорит свою высоту
+@ unit
+src/widgets/xpm-canvas/ui/map-island.tsx
+-     liftToasts(need(dock.current).offsetHeight)
++     liftToasts(need(dock.current).offsetHeight * 0)
+
+## TO09 map-canvas — островок ушёл, а уведомления висят на его высоте
+@ unit
+src/widgets/xpm-canvas/ui/map-island.tsx
+-   useEffect(() => () => liftToasts(0), [])
+

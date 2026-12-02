@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, renderHook, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { expectNoA11yViolations } from '@/shared/lib/testing'
+import { useToastFloor } from '@/shared/ui/toast'
 import { type IslandMode, type IslandTool, MapIsland } from './map-island'
 
 const noop = () => undefined
@@ -233,5 +234,15 @@ describe('островок', () => {
 
     fireEvent.pointerLeave(tools())
     expect(shift()).toBe('-180px 0')
+  })
+
+  it('уведомления встают над ним и строкой режима, пока он на листе', () => {
+    const height = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(88)
+    const { result } = renderHook(() => useToastFloor())
+    const view = render(island({ mode: { text: 'Выберите знак', onCancel: noop } }))
+    expect(result.current).toBe(88)
+    view.unmount()
+    expect(result.current).toBe(0)
+    height.mockRestore()
   })
 })
