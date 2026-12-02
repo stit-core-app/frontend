@@ -284,8 +284,8 @@ src/pages/_cabinet.projects.$project.maps.$map.preps.$prep.tsx
 ## K17 route — другой элемент не открывает панель, которую скрыли у прежнего
 @ unit
 src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
--   return <ElementPanel key={element} element={element} />
-+   return <ElementPanel element={element} />
+-   return <ElementPanel key={element} address={element} />
++   return <ElementPanel address={element} />
 
 ## K18 widget — раздел слева берётся у внешнего маршрута: на «Файлах» выделена «Карта»
 @ unit
@@ -793,6 +793,144 @@ src/shared/ui/accordion/accordion.tsx
 -         inert={!expanded}
 +         inert={false}
 
+## IS01 widget — островок под указателем уезжает из-под него, когда открылась узкая панель
+@ unit
+src/widgets/xpm-canvas/lib/island.ts
+-   held !== null && cover <= held.room ? held.cover : cover
++   cover
+
+## IS02 widget — островок под указателем остаётся на месте и под широкой панелью
+@ unit
+src/widgets/xpm-canvas/lib/island.ts
+-   held !== null && cover <= held.room ? held.cover : cover
++   held !== null ? held.cover : cover
+
+## IS03 widget — стрелка вправо на последней кнопке островка не ведёт к первой
+@ unit
+src/widgets/xpm-canvas/lib/island.ts
+-   if (key === 'ArrowRight') return (at + 1) % count
++   if (key === 'ArrowRight') return Math.min(at + 1, count - 1)
+
+## IS04 widget — 0 даёт ступень масштаба, а не «Вся карта»
+@ unit
+src/widgets/xpm-canvas/lib/view.ts
+-     else if (event.key === '0') this.whole()
++     else if (event.key === '0') this.step(1)
+
+## IS05 widget — «Вся карта» и ступени не видят панель справа: карта уходит под неё
+@ unit
+src/widgets/xpm-canvas/lib/view.ts
+-     return { width: Math.max(clientWidth - this.#cover, 0), height: clientHeight }
++     return { width: clientWidth, height: clientHeight }
+
+## IS06 widget — у самого мелкого масштаба «Отдалить» не говорит, почему не сработает
+@ unit
+src/widgets/xpm-canvas/ui/map-island.tsx
+-         zoom <= ZOOM_MIN ? say('karta.dvizhenie-po-karte.zoom-out-limit.tooltip', { scale }) : '',
++         zoom < ZOOM_MIN ? say('karta.dvizhenie-po-karte.zoom-out-limit.tooltip', { scale }) : '',
+
+## IS07 widget — переход вида идёт не по кривой ДС
+@ unit
+src/widgets/xpm-canvas/lib/zoom.ts
+-     if (bezier(0.4, 0.2, middle) < time) low = middle
++     if (bezier(0.2, 0.4, middle) < time) low = middle
+
+## SP01 shared-ui — скрытая панель всё ещё закрывает карту: «Вся карта» встаёт левее пустого места
+@ unit
+src/shared/ui/side-panel/side-panel.tsx
+-       report(0)
++       report(1)
+
+## SP02 shared-ui — стрелка влево сужает панель, хотя край тянут влево
+@ unit
+src/shared/ui/side-panel/width.ts
+-   if (key === 'ArrowLeft') return panelWidth.clamp(width + STEP)
++   if (key === 'ArrowLeft') return panelWidth.clamp(width - STEP)
+
+## SP03 shared-ui — панель шире 560: клавиша уводит её за предел
+@ unit
+src/shared/ui/side-panel/width.ts
+-   clamp: (width: number) => Math.min(MAX, Math.max(MIN, Math.round(width))),
++   clamp: (width: number) => Math.max(MIN, Math.round(width)),
+
+## SP04 shared-ui — край панели едет навстречу указателю
+@ unit
+src/shared/ui/side-panel/side-panel.tsx
+-     if (from) setWidth(from.width + from.x - event.clientX)
++     if (from) setWidth(from.width - from.x + event.clientX)
+
+## SP05 shared-ui — ширину тянет и правая кнопка мыши
+@ unit
+src/shared/ui/side-panel/side-panel.tsx
+-     if (event.button !== 0) return
++     if (event.button > 2) return
+
+## EL01 entity — адрес «trigger-1» открывает точку 1: вид в адресе не сверяется
+@ unit
+src/entities/xpm-map/lib/element.ts
+-   const node = map.nodes.find((item) => item.type === kind && item.id === id)
++   const node = map.nodes.find((item) => item.id === id)
+
+## EL02 entity — в блоке под точкой стоят пустые подразделы
+@ unit
+src/entities/xpm-map/lib/element.ts
+-     return group.items.length > 0
++     return group.items.length >= 0
+
+## EL03 entity — у триггера последний столбец таблицы решений — вердикт, а не куда ведёт ветка
+@ unit
+src/entities/xpm-map/lib/element.ts
+-   const last = node.type === 'trigger' ? 'to' : 'verdict'
++   const last = node.type === 'event' ? 'to' : 'verdict'
+
+## EL04 entity — выключенный признак стоит в свойствах парой
+@ unit
+src/entities/xpm-map/lib/element.ts
+-     value === undefined || value === false || value === '' ? [] : [{ key, value }],
++     value === undefined || value === '' ? [] : [{ key, value }],
+
+## EL05 entity — у дорожки без формы не сказано, что это человек
+@ unit
+src/entities/xpm-map/lib/element.ts
+-     ['lane-form', lane.form ?? 'человек'],
++     ['lane-form', lane.form],
+
+## EP01 page — включённый признак в свойствах — «true», а не «да»
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-     value: value === true ? say('karta.podrobnosti-elementa.flag-on.caption') : value,
++     value: String(value),
+
+## EP02 page — переход к разделу его не раскрывает
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-     flushSync(() => toggle(section, true))
++     flushSync(() => toggle(section, false))
+
+## EP03 page — связи с методами раскрыты сразу: второстепенное не свёрнуто
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-   const [shut, setShut] = useState<ReadonlySet<Section>>(new Set(['links']))
++   const [shut, setShut] = useState<ReadonlySet<Section>>(new Set([]))
+
+## MS01 shared-lib — select всегда берёт ветку other
+@ unit
+src/shared/lib/message.ts
+-   if (kind === 'select') return message(cases.get(String(value)) ?? need(cases, 'other'), values)
++   if (kind === 'select') return message(need(cases, 'other'), values)
+
+## MS02 shared-lib — plural не видит точную ветку «=0»
+@ unit
+src/shared/lib/message.ts
+-   const text = cases.get(`=${count}`) ?? cases.get(PLURAL.select(count)) ?? need(cases, 'other')
++   const text = cases.get(PLURAL.select(count)) ?? need(cases, 'other')
+
+## MS03 shared-lib — «#» в plural остаётся значком, а не числом
+@ unit
+src/shared/lib/message.ts
+-   return message(text, values).replaceAll('#', String(count))
++   return message(text, values)
+
 # --- Карта процесса-опыта: схема слоя, запрос, раскладка, линии, подписи и масштаб
 
 ## K39 schema — карта другой версии формата принимается как своя
@@ -1098,9 +1236,9 @@ src/widgets/xpm-canvas/ui/map-sheet.tsx
 
 ## K78 component — у самого крупного масштаба «Приблизить» выглядит доступной
 @ unit
-src/widgets/xpm-canvas/ui/zoom-toolbar.tsx
--         limit={zoom >= ZOOM_MAX ? `Это самый крупный масштаб — ${percent} %` : ''}
-+         limit={zoom > ZOOM_MAX ? `Это самый крупный масштаб — ${percent} %` : ''}
+src/widgets/xpm-canvas/ui/map-island.tsx
+-         zoom >= ZOOM_MAX ? say('karta.dvizhenie-po-karte.zoom-in-limit.tooltip', { scale }) : '',
++         zoom > ZOOM_MAX ? say('karta.dvizhenie-po-karte.zoom-in-limit.tooltip', { scale }) : '',
 
 ## K79 component — взаимодействие рисуется сплошной линией тока, а ток — точками
 @ unit

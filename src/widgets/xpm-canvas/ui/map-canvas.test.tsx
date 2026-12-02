@@ -171,7 +171,8 @@ describe('масштаб', () => {
       ...window.matchMedia('(prefers-reduced-motion: reduce)'),
       matches: true,
     })
-  const scale = () => within(screen.getByRole('group')).getByRole('status')
+  const scale = () =>
+    within(screen.getByRole('toolbar', { name: 'Инструменты карты' })).getByRole('status')
   const tool = (name: string) => screen.getByRole('button', { name })
 
   it('кнопки меняют его по ступеням и показывают', async () => {

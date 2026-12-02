@@ -1,5 +1,5 @@
 import {
-  easeOut,
+  easeStandard,
   FIELD_X,
   FIELD_Y,
   fitZoom,
@@ -59,6 +59,8 @@ export class MapView {
   readonly #listeners: (() => void)[] = []
   #width = 0
   #height = 0
+  // Сколько пикселей окна справа закрывает панель: видимая часть карты — левее неё.
+  #cover = 0
   #zoom = ZOOM_START
   // Масштаб, к которому идёт переход: его показывает панель, от него считается следующий шаг.
   #goal = ZOOM_START
@@ -95,14 +97,19 @@ export class MapView {
     this.#opened = true
   }
 
-  // Ступень мельче или крупнее вокруг середины окна.
+  // Панель справа карту не двигает: от неё зависят только «Вся карта» и середина для ступеней масштаба.
+  cover(width: number) {
+    this.#cover = width
+  }
+
+  // Ступень мельче или крупнее вокруг середины видимой части.
   step(direction: 1 | -1) {
     this.#glideTo(zoomStep(this.#goal, direction))
   }
 
-  // «Вся карта»: посередине окна, а если не помещается и в самом мелком масштабе, видно её начало.
+  // «Вся карта»: посередине видимой части, а если не помещается и в самом мелком масштабе, видно её начало.
   whole() {
-    const { clientWidth: width, clientHeight: height } = this.#parts.frame
+    const { width, height } = this.#seen()
     const zoom = fitZoom({ width, height }, { width: this.#width, height: this.#height })
     this.#glide(zoom, {
       x: FIELD_X - Math.max((width - this.#width * zoom) / 2, VIEW_PAD),
@@ -118,6 +125,11 @@ export class MapView {
   ) {
     target.addEventListener(type, listener, options)
     this.#listeners.push(() => target.removeEventListener(type, listener, options))
+  }
+
+  #seen() {
+    const { clientWidth, clientHeight } = this.#parts.frame
+    return { width: Math.max(clientWidth - this.#cover, 0), height: clientHeight }
   }
 
   #scroll(): Point {
@@ -161,8 +173,8 @@ export class MapView {
   }
 
   #glideTo(zoom: number) {
-    const { clientWidth, clientHeight } = this.#parts.frame
-    this.#glide(zoom, this.#held(zoom, { x: clientWidth / 2, y: clientHeight / 2 }))
+    const { width, height } = this.#seen()
+    this.#glide(zoom, this.#held(zoom, { x: width / 2, y: height / 2 }))
   }
 
   // Плавный переход к масштабу и месту; при сокращённом движении — сразу.
@@ -182,7 +194,7 @@ export class MapView {
         this.#show(goal, end)
         return
       }
-      const eased = easeOut(share)
+      const eased = easeStandard(share)
       const zoom = from * (goal / from) ** eased
       // место меняется вместе с масштабом, иначе точка под серединой окна в пути уплывает
       const way = goal === from ? eased : (zoom - from) / (goal - from)
@@ -268,8 +280,8 @@ export class MapView {
       const { x, y } = this.#scroll()
       this.#show(this.#zoom, { x: x + arrow.x, y: y + arrow.y })
     } else if (event.key === '+' || event.key === '=') this.step(1)
-    else if (event.key === '-') this.step(-1)
-    else if (event.key === '0') this.#glideTo(1)
+    else if (event.key === '-' || event.key === '_') this.step(-1)
+    else if (event.key === '0') this.whole()
     else if (event.key === 'Escape') this.#events.onClear()
     else return
     event.preventDefault()

@@ -1,4 +1,12 @@
-import { easeOut, fitZoom, mapPointAt, scrollFor, wheelZoom, zoomPercent, zoomStep } from './zoom'
+import {
+  easeStandard,
+  fitZoom,
+  mapPointAt,
+  scrollFor,
+  wheelZoom,
+  zoomPercent,
+  zoomStep,
+} from './zoom'
 
 describe('ступени масштаба', () => {
   it.each([
@@ -23,8 +31,11 @@ describe('ступени масштаба', () => {
   })
 })
 
-it('движение масштаба начинается быстро и замедляется к концу', () => {
-  expect([0, 0.5, 1].map(easeOut)).toEqual([0, 0.875, 1])
+it('движение масштаба — по кривой ДС: разгон и долгое замедление к концу', () => {
+  const path = [-0.1, 0, 0.25, 0.5, 0.75, 1, 1.1].map((time) => easeStandard(time))
+  expect(path.map((share) => Math.round(share * 1000) / 1000)).toEqual([
+    0, 0, 0.237, 0.776, 0.959, 1, 1,
+  ])
 })
 
 describe('колесо с Ctrl', () => {

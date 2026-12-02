@@ -261,18 +261,18 @@ describe('карта и панель элемента', () => {
     expect(screen.getByRole('main')).toContainElement(canvas)
     expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
 
-    go(`${MAP}/elements/point-3`)
+    go(`${MAP}/elements/point-1`)
     const panel = await screen.findByRole('complementary', { name: 'Элемент карты' })
-    expect(within(panel).getByRole('heading', { name: 'point-3' })).toBeVisible()
+    expect(within(panel).getByRole('heading', { name: 'Выбор, 1' })).toBeVisible()
     expect(screen.getByRole('main')).not.toContainElement(panel)
     expect(await findCanvas()).toBe(canvas)
     await expectNoA11yViolations(container)
 
     await user.click(screen.getByRole('button', { name: 'Скрыть панель' }))
-    expect(screen.getByRole('button', { name: 'Показать панель: point-3' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Показать панель: Выбор' })).toBeInTheDocument()
 
-    go(`${MAP}/elements/point-4`)
-    expect(await screen.findByRole('heading', { name: 'point-4' })).toBeVisible()
+    go(`${MAP}/elements/trigger-Т-1`)
+    expect(await screen.findByRole('heading', { name: 'Есть время?, Т-1' })).toBeVisible()
     expect(await findCanvas()).toBe(canvas)
 
     go(MAP)

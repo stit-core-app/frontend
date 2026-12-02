@@ -59,14 +59,17 @@ test('раскладка: рамка во всё окно без прокрут�
   })
   const canvas = page.getByRole('region', { name: 'Запись к врачу' })
   expect(await canvas.boundingBox()).toEqual(await page.getByRole('main').boundingBox())
-  expect(await panel.locator('> div').boundingBox()).toEqual({
-    x: 1080,
-    y: 49,
-    width: 360,
-    height: 851,
-  })
+  // Панель выезжает справа: место меряется, когда она встала.
+  await expect
+    .poll(() => panel.locator('> div').boundingBox())
+    .toEqual({
+      x: 1080,
+      y: 49,
+      width: 360,
+      height: 851,
+    })
   // Кнопка панели — на одном месте и у открытой, и у скрытой панели.
-  const toggle = panel.getByRole('button')
+  const toggle = panel.getByRole('button', { name: /^(Скрыть|Показать) панель/ })
   const place = await toggle.boundingBox()
   expect(place).toMatchObject({ x: 1384, width: 32, height: 32 })
   await toggle.click()

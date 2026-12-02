@@ -171,6 +171,28 @@ describe('«Вся карта»', () => {
     expect(under(CENTER)).toEqual([2000, 500])
   })
 
+  it('панель справа закрывает часть окна — карта целиком левее неё, ступени — вокруг середины видимой части', () => {
+    const { view, zoom, under } = setup(4000, 1000)
+    const middle = { x: 300, y: 300 }
+
+    view.cover(400)
+    view.whole()
+    vi.advanceTimersByTime(250)
+    expect(zoom()).toBe(0.138)
+    expect(under(middle)).toEqual([2000, 500])
+
+    view.step(1)
+    vi.advanceTimersByTime(250)
+    expect(zoom()).toBe(0.25)
+    expect(under(middle)).toEqual([2000, 500])
+
+    view.cover(0)
+    view.whole()
+    vi.advanceTimersByTime(250)
+    expect(zoom()).toBe(0.238)
+    expect(under(CENTER)).toEqual([2000, 500])
+  })
+
   it('не помещается и на 10 % — видно начало карты', () => {
     const { view, frame, zoom } = setup(20_000, 9000)
 
@@ -348,8 +370,8 @@ describe('выбор', () => {
 })
 
 describe('клавиши', () => {
-  it('«+», «−» и 0 меняют масштаб, Esc снимает выбор', () => {
-    const { key, zoom, onClear } = setup()
+  it('«+» и «−» меняют масштаб, 0 — «Вся карта», Esc снимает выбор', () => {
+    const { key, zoom, under, onClear } = setup()
     const press = (name: string) => {
       expect(key(name)).toBe(true)
       vi.advanceTimersByTime(250)
@@ -358,8 +380,10 @@ describe('клавиши', () => {
 
     expect(press('+')).toBe(1)
     expect(press('=')).toBe(1.5)
-    expect(press('0')).toBe(1)
-    expect(press('-')).toBe(0.75)
+    expect(press('-')).toBe(1)
+    expect(press('_')).toBe(0.75)
+    expect(press('0')).toBe(0.238)
+    expect(under(CENTER)).toEqual([2000, 1000])
     expect(onClear).not.toHaveBeenCalled()
     press('Escape')
     expect(onClear).toHaveBeenCalledOnce()

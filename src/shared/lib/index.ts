@@ -1,4 +1,5 @@
 export { cn } from './cn'
 export { invariant } from './invariant'
 export { keyed } from './keyed'
+export { type MessageValues, message } from './message'
 export { useMenu } from './use-menu'

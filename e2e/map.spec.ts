@@ -81,7 +81,7 @@ test('карта: настоящие размеры текстов — стро�
 
 test('карта: масштаб кнопками, колесом и клавишами', async ({ page }) => {
   const sign = page.getByRole('button', { name: /, 1$/ }).first()
-  const scale = page.getByRole('group', { name: 'Движение по карте' }).getByRole('status')
+  const scale = page.getByRole('toolbar', { name: 'Инструменты карты' }).getByRole('status')
   await expect(scale).toHaveText('75 %')
   const start = await boxOf(sign)
 
@@ -102,23 +102,51 @@ test('карта: масштаб кнопками, колесом и клави�
   expect(Math.abs(after.x + after.width / 2 - x)).toBeLessThan(1.5)
   expect(Math.abs(after.y + after.height / 2 - y)).toBeLessThan(1.5)
 
+  const whole = async () => {
+    const map = await boxOf(page.locator('.xpm-stage'))
+    const view = await boxOf(page.getByRole('region', { name: 'Запись к врачу' }))
+    return (
+      map.x >= view.x &&
+      map.y >= view.y &&
+      map.x + map.width <= view.x + view.width &&
+      map.y + map.height <= view.y + view.height
+    )
+  }
+  // 0 — то же, что «Вся карта»: карта целиком в окне.
   await sign.focus()
   await page.keyboard.press('0')
-  await expect(scale).toHaveText('100 %')
+  await expect.poll(whole).toBe(true)
+
+  await page.getByRole('button', { name: 'Приблизить' }).click()
+  await expect.poll(whole).toBe(false)
+  await page.getByRole('button', { name: 'Вся карта' }).click()
+  await expect.poll(whole).toBe(true)
+})
+
+test('карта: с панелью справа «Вся карта» и островок — в видимой части левее панели', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: /, 1$/ }).first().click()
+  const panel = page.getByRole('complementary', { name: 'Элемент карты' })
+  await expect(panel.getByRole('heading', { level: 2 })).toBeVisible()
+  const view = await boxOf(page.getByRole('region', { name: 'Запись к врачу' }))
+  // Панель выезжает справа: её край меряется, когда она встала на место.
+  const edge = view.x + view.width - 360
+  await expect.poll(async () => (await boxOf(panel.locator('> div'))).x).toBe(edge)
 
   await page.getByRole('button', { name: 'Вся карта' }).click()
   await expect
     .poll(async () => {
       const map = await boxOf(page.locator('.xpm-stage'))
-      const view = await boxOf(page.getByRole('region', { name: 'Запись к врачу' }))
-      return (
-        map.x >= view.x &&
-        map.y >= view.y &&
-        map.x + map.width <= view.x + view.width &&
-        map.y + map.height <= view.y + view.height
-      )
+      return map.x >= view.x && map.x + map.width <= edge
     })
     .toBe(true)
+  await expect
+    .poll(async () => {
+      const island = await boxOf(page.getByRole('toolbar', { name: 'Инструменты карты' }))
+      return Math.abs(island.x + island.width / 2 - (view.x + edge) / 2)
+    })
+    .toBeLessThan(1.5)
 })
 
 test('карта: перетаскивание двигает карту и ничего не выбирает, нажатие выбирает знак', async ({
@@ -151,7 +179,7 @@ test('карта: дорожка в адресе, пустое место сни
   await lane.click()
   await expect(lane).toHaveAttribute('aria-pressed', 'true')
   await expect(page).toHaveURL(`${CLINIC}/elements/lane-patient`)
-  await expect(panel.getByRole('heading', { name: 'lane-patient' })).toBeVisible()
+  await expect(panel.getByRole('heading', { level: 2, name: 'Пациент' })).toBeVisible()
 
   const { x, y } = await boxOf(page.getByRole('region', { name: 'Запись к врачу' }))
   await page.mouse.click(x + 8, y + 8)
@@ -170,7 +198,7 @@ test('карта: «Назад» и «Вперёд» меняют выбор, а
   page,
 }) => {
   const sign = page.getByRole('button', { name: /, 1$/ }).first()
-  const scale = page.getByRole('group', { name: 'Движение по карте' }).getByRole('status')
+  const scale = page.getByRole('toolbar', { name: 'Инструменты карты' }).getByRole('status')
   await drag(page, sign, 60, 40)
   await sign.click()
   await expect(page).toHaveURL(`${CLINIC}/elements/point-1`)

@@ -7,6 +7,7 @@ import { measureTexts } from '../lib/measure'
 import { buildModel, type Model } from '../lib/model'
 import type { MapSelection, Select } from '../model/selection'
 import { LaneColumn } from './lane-column'
+import type { IslandMode, IslandTool } from './map-island'
 import { MapSheet } from './map-sheet'
 import { MapWindow } from './map-window'
 import { MeasureLayer } from './measure-layer'
@@ -17,10 +18,13 @@ interface MapCanvasProps {
   map: XpmMap
   selected: MapSelection | null
   onSelect: Select
+  // Кнопки сведений на островке и строка режима — от страницы: виды панели справа и правка карты.
+  tools?: readonly IslandTool[] | undefined
+  mode?: IslandMode | null | undefined
 }
 
 // Холст карты: тексты меряет браузер, по их размерам строится раскладка. Что выбрано, решает страница.
-export function MapCanvas({ name, map, selected, onSelect }: MapCanvasProps) {
+export function MapCanvas({ name, map, selected, onSelect, tools, mode }: MapCanvasProps) {
   const layer = useRef<HTMLDivElement>(null)
   const [laid, setLaid] = useState<Laid | null>(null)
 
@@ -49,6 +53,8 @@ export function MapCanvas({ name, map, selected, onSelect }: MapCanvasProps) {
           name={name}
           width={laid.layout.width * UNIT}
           height={laid.layout.height * UNIT}
+          tools={tools}
+          mode={mode}
           onClear={() => onSelect(null)}
         >
           <MapSheet

@@ -1,0 +1,197 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { mapResponse, renderApp } from '@/app/testing'
+import {
+  db,
+  expectNoA11yViolations,
+  HttpResponse,
+  http,
+  server,
+  setupMockApi,
+} from '@/shared/lib/testing'
+
+setupMockApi('authenticated')
+
+const CLINIC = '/projects/klinika/maps/zapis-k-vrachu'
+
+const MAP = mapResponse({
+  xpm: 4,
+  map: { name: 'Запись к врачу', modality: 'как есть', status: 'draft' },
+  lanes: [
+    { id: 'p', name: 'Пациент', kind: 'актор' },
+    {
+      id: 'r',
+      name: 'Регистратура',
+      kind: 'агент',
+      form: 'машина',
+      external: true,
+      rows: [{ id: 'r1', name: 'Стойка' }],
+    },
+  ],
+  channels: [{ id: 'mail', name: 'Почта' }],
+  nodes: [
+    {
+      id: '1',
+      type: 'point',
+      lane: 'p',
+      name: 'Выбор врача',
+      note: 'по отзывам',
+      optional: true,
+      condition: 'если есть направление',
+      in: [{ text: 'направление', channel: 'mail' }],
+      barriers: [
+        {
+          text: 'нет свободных окон',
+          basis: 'гипотеза',
+          remedies: [{ text: 'лист ожидания', status: 'строим' }],
+        },
+      ],
+      out: [{ text: 'полис', nature: 'вещь' }],
+      refs: [{ ref: 'strategy:job:vybrat-vracha', rel: 'воплощает', why: 'та же работа' }],
+    },
+    {
+      id: 'Т1',
+      type: 'trigger',
+      lane: 'p',
+      name: 'Есть полис?',
+      table: { columns: ['Ответ'], rows: [{ cells: ['да'], to: '1' }] },
+    },
+    { id: 'С1', type: 'event', lane: 'r', name: 'Запись создана', role: 'веха', attach: '1' },
+  ],
+})
+
+beforeEach(() => {
+  const clinic = db.project.findFirst({ where: { org: { equals: 'klinika' } } })
+  server.use(
+    http.get(`/api/projects/${clinic?.id ?? ''}/maps/zapis-k-vrachu`, () => HttpResponse.json(MAP)),
+  )
+})
+
+const open = async (element: string) => {
+  const view = renderApp(`${CLINIC}/elements/${element}`)
+  await screen.findByRole('complementary', { name: 'Элемент карты' }, { timeout: 10_000 })
+  return view
+}
+
+describe('панель элемента', () => {
+  it('точка: вид, имя и номер, дорожка; блок под точкой, свойства, связи свёрнуты', async () => {
+    const { container } = await open('point-1')
+    const panel = within(screen.getByRole('complementary', { name: 'Элемент карты' }))
+
+    expect(panel.getByText('Ключевая точка')).toBeVisible()
+    expect(panel.getByRole('heading', { level: 2, name: 'Выбор врача, 1' })).toBeVisible()
+    expect(panel.getByRole('button', { name: 'Открыть дорожку: Пациент' })).toBeVisible()
+    expect(panel.getByRole('region', { name: 'Подробности элемента' })).toBeVisible()
+
+    const head = (name: string | RegExp) =>
+      panel.getAllByRole('button', { name }).find((button) => button.hasAttribute('aria-expanded'))
+    expect(head('Блок под точкой')).toHaveAttribute('aria-expanded', 'true')
+    expect(head('Свойства')).toHaveAttribute('aria-expanded', 'true')
+    expect(head('Связи с методами: 1')).toHaveAttribute('aria-expanded', 'false')
+
+    const block = within(panel.getByRole('region', { name: 'Блок под точкой' }))
+    expect(block.getAllByRole('heading', { level: 4 }).map((group) => group.textContent)).toEqual([
+      'Вход',
+      'Барьеры',
+      'Выход',
+    ])
+    expect(block.getByText('направление')).toBeVisible()
+    expect(block.getByText('Почта:')).toBeVisible()
+    expect(block.getByText('лист ожидания')).toBeVisible()
+    expect(block.getByText(', строим')).toBeVisible()
+    expect(block.getByText('Основа: гипотеза')).toBeVisible()
+    expect(block.getByText('вещь')).toBeVisible()
+
+    const props = within(panel.getByRole('region', { name: 'Свойства' }))
+    const terms = props.getAllByRole('term').map((term) => term.textContent)
+    const values = props.getAllByRole('definition').map((item) => item.textContent)
+    expect(Object.fromEntries(terms.map((term, index) => [term, values[index]]))).toEqual({
+      Дорожка: 'Пациент',
+      Опциональная: 'да',
+      'Когда бывает': 'если есть направление',
+      Уточнение: 'по отзывам',
+    })
+    await expectNoA11yViolations(container)
+  })
+
+  it('переход «Связи с методами» раскрывает раздел; «Свойства» — тоже', async () => {
+    const user = userEvent.setup()
+    await open('point-1')
+    const panel = within(screen.getByRole('complementary', { name: 'Элемент карты' }))
+    const scroll = vi.fn()
+    Element.prototype.scrollIntoView = scroll
+
+    const [jump, section] = panel.getAllByRole('button', { name: 'Связи с методами: 1' })
+    expect(section).toHaveAttribute('aria-expanded', 'false')
+    await user.click(jump as HTMLElement)
+    expect(section).toHaveAttribute('aria-expanded', 'true')
+    const links = within(panel.getByRole('region', { name: 'Связи с методами: 1' }))
+    expect(links.getByText('strategy:job:vybrat-vracha')).toBeVisible()
+    expect(links.getByText('воплощает')).toBeVisible()
+    expect(links.getByText('та же работа')).toBeVisible()
+    expect(scroll).toHaveBeenCalledOnce()
+
+    await user.click(panel.getByRole('button', { name: 'Свойства' }))
+    expect(panel.getByRole('button', { name: 'Свойства' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
+    await user.click(panel.getByRole('button', { name: 'Свойства: 4' }))
+    expect(panel.getByRole('button', { name: 'Свойства' })).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('дорожка точки открывает панель дорожки: вид, форма, внешний участник, ряды', async () => {
+    const user = userEvent.setup()
+    const { router } = await open('event-С1')
+    const panel = within(screen.getByRole('complementary', { name: 'Элемент карты' }))
+    expect(panel.getByText('Событие')).toBeVisible()
+    const props = within(panel.getByRole('region', { name: 'Свойства' }))
+    expect(props.getAllByRole('definition').map((item) => item.textContent)).toEqual([
+      'веха',
+      'Регистратура',
+      'Выбор врача, 1',
+    ])
+    expect(
+      panel.getByText('Здесь появятся связи элемента с другими методами и частями стратегии'),
+    ).toBeInTheDocument()
+
+    await user.click(panel.getByRole('button', { name: 'Открыть дорожку: Регистратура' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe(`${CLINIC}/elements/lane-r`))
+    const lane = within(await screen.findByRole('complementary', { name: 'Элемент карты' }))
+    expect(lane.getByText('Дорожка')).toBeVisible()
+    expect(lane.getByRole('heading', { level: 2, name: 'Регистратура' })).toBeVisible()
+    expect(lane.queryByRole('button', { name: /^Открыть дорожку/ })).not.toBeInTheDocument()
+    const laneProps = within(lane.getByRole('region', { name: 'Свойства' }))
+    expect(laneProps.getAllByRole('definition').map((item) => item.textContent)).toEqual([
+      'агент',
+      'машина',
+      'да',
+      'Стойка',
+    ])
+  })
+
+  it('триггер: таблица решений в свойствах, последний столбец — куда ведёт ветка', async () => {
+    await open('trigger-Т1')
+    const panel = within(screen.getByRole('complementary', { name: 'Элемент карты' }))
+
+    expect(panel.getByText('Триггер')).toBeVisible()
+    expect(panel.queryByRole('button', { name: 'Блок под точкой' })).not.toBeInTheDocument()
+    const table = within(panel.getByRole('table'))
+    expect(table.getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual([
+      'Ответ',
+      'Куда',
+    ])
+    expect(table.getAllByRole('cell').map((cell) => cell.textContent)).toEqual([
+      'да',
+      'Выбор врача, 1',
+    ])
+  })
+
+  it('по адресу нет элемента — так и сказано', async () => {
+    await open('point-404')
+    const panel = within(screen.getByRole('complementary', { name: 'Элемент карты' }))
+
+    expect(panel.getByRole('heading', { level: 2, name: 'Элемента нет на карте' })).toBeVisible()
+    expect(panel.getByText('Возможно, в адресе опечатка')).toBeVisible()
+  })
+})

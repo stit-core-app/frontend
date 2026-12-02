@@ -43,7 +43,7 @@ describe('учебная карта', () => {
     const panel = within(
       await screen.findByRole('complementary', { name: 'Элемент карты' }, { timeout: 10_000 }),
     )
-    expect(panel.getByRole('heading', { name: 'Оплата анализов' })).toBeVisible()
+    expect(panel.getByRole('heading', { name: 'Оплата анализов, 11' })).toBeVisible()
     expect(panel.getByText('₽ — только анализы вне полиса')).toBeVisible()
     expect(panel.getByText('направление с перечнем анализов')).toBeVisible()
     expect(panel.getByText('чек и договор')).toBeVisible()
@@ -195,7 +195,7 @@ const POINT = 'Выбор, 1'
 const LANE = 'Пациент'
 
 const scale = () =>
-  within(screen.getByRole('group', { name: 'Движение по карте' })).getByRole('status')
+  within(screen.getByRole('toolbar', { name: 'Инструменты карты' })).getByRole('status')
 
 describe('выбор на карте и адрес', () => {
   setupSmallMap()

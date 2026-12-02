@@ -1,21 +1,24 @@
 import { type ReactNode, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
+import { useSidePanelCover } from '@/shared/ui/side-panel'
 import { need } from '../lib/access'
 import { MapView } from '../lib/view'
 import { FIELD_X, FIELD_Y, ZOOM_START } from '../lib/zoom'
-import { ZoomToolbar } from './zoom-toolbar'
+import { type IslandMode, type IslandTool, MapIsland } from './map-island'
 
 interface MapWindowProps {
   name: string
   // Размер карты в пикселях на 100 %.
   width: number
   height: number
+  tools?: readonly IslandTool[] | undefined
+  mode?: IslandMode | null | undefined
   onClear: () => void
   children: ReactNode
 }
 
-// Окно карты: прокрутка, перетаскивание, масштаб и панель вида. Обработчики указателя, колеса и клавиш вешает
+// Окно карты: прокрутка, перетаскивание, масштаб и островок. Обработчики указателя, колеса и клавиш вешает
 // MapView: колесо с Ctrl отменяет масштаб страницы, а пассивный обработчик React этого не может.
-export function MapWindow({ name, width, height, onClear, children }: MapWindowProps) {
+export function MapWindow({ name, width, height, tools, mode, onClear, children }: MapWindowProps) {
   const root = useRef<HTMLDivElement>(null)
   const frame = useRef<HTMLElement>(null)
   const sizer = useRef<HTMLDivElement>(null)
@@ -23,6 +26,7 @@ export function MapWindow({ name, width, height, onClear, children }: MapWindowP
   const view = useRef<MapView>(null)
   const [zoom, setZoom] = useState<number>(ZOOM_START)
   const clear = useEffectEvent(onClear)
+  const cover = useSidePanelCover()
 
   useLayoutEffect(() => {
     const opened = new MapView(
@@ -41,6 +45,10 @@ export function MapWindow({ name, width, height, onClear, children }: MapWindowP
   useLayoutEffect(() => {
     need(view.current).resize(width, height)
   }, [width, height])
+
+  useLayoutEffect(() => {
+    need(view.current).cover(cover)
+  }, [cover])
 
   return (
     <div ref={root}>
@@ -61,13 +69,14 @@ export function MapWindow({ name, width, height, onClear, children }: MapWindowP
           </div>
         </div>
       </section>
-      <div className="xpm-dock">
-        <ZoomToolbar
-          zoom={zoom}
-          onStep={(direction) => need(view.current).step(direction)}
-          onWhole={() => need(view.current).whole()}
-        />
-      </div>
+      <MapIsland
+        zoom={zoom}
+        cover={cover}
+        info={tools}
+        mode={mode}
+        onStep={(direction) => need(view.current).step(direction)}
+        onWhole={() => need(view.current).whole()}
+      />
     </div>
   )
 }

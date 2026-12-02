@@ -475,71 +475,7 @@
   line-height: 20px;
 }
 
-/* Панель вида и сообщения */
-
-.xpm-dock {
-  position: absolute;
-  right: 0;
-  bottom: 16px;
-  left: 0;
-  display: flex;
-  justify-content: center;
-  pointer-events: none;
-}
-
-.xpm-toolbar {
-  display: flex;
-  gap: 2px;
-  align-items: center;
-  min-width: 0;
-  margin: 0;
-  padding: 4px;
-  border: 1px solid var(--map-control);
-  border-radius: 8px;
-  background: var(--map-paper);
-  box-shadow: 0 4px 0 0 var(--map-shadow);
-  pointer-events: auto;
-}
-
-.xpm-tool {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-}
-
-.xpm-tool:hover {
-  background: var(--map-hover);
-}
-
-.xpm-tool:active {
-  background: var(--map-press);
-}
-
-.xpm-tool[aria-disabled="true"] {
-  background: transparent;
-  color: var(--map-disabled);
-  cursor: default;
-}
-
-.xpm-tool:focus-visible {
-  outline: 2px solid var(--map-ink);
-  outline-offset: 2px;
-}
-
-.xpm-scale {
-  min-width: 56px;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-}
+/* Сообщения */
 
 .xpm-message {
   position: absolute;
