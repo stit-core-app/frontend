@@ -3168,3 +3168,29 @@ src/shared/ui/icon-button/icon-button.tsx
 +       {...props}
 +       data-tip={label}
 
+# --- Сообщения: Alert у места листа, Banner о карте целиком
+
+## AL01 shared-ui — у сообщения нет слова тяжести: «Ошибка» не названа
+@ unit
+src/shared/ui/alert/alert.tsx
+-         <span className="text-body-strong">{title}</span>
+
+## AL02 shared-ui — роль, которую дал вызов, до сообщения не доходит: чтец его не слышит
+@ unit
+src/shared/ui/alert/alert.tsx
+-       {...props}
++       {...props}
++       role={undefined}
+
+## BN01 shared-ui — баннер не объявляется чтецу
+@ unit
+src/shared/ui/banner/banner.tsx
+-       role="status"
++       role="group"
+
+## BN02 shared-ui — «Повторить» в баннере ничего не делает
+@ unit
+src/shared/ui/banner/banner.tsx
+-           <Button variant="tertiary" onClick={action.run}>
++           <Button variant="tertiary" onClick={() => undefined}>
+
