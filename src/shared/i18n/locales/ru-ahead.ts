@@ -81,4 +81,15 @@ export const ahead = {
   'karta.karta-processa.area-grey-zone.label': ['серая зона'],
   'karta.karta-processa.area-blank.label': ['белое пятно'],
   'karta.karta-processa.area-corridor.label': ['коридор'],
+  'karta.holst.undo-unavailable.toast': ['Правку уже не отменить: после неё карту изменили'],
+  'karta.element.undo-unavailable.toast': ['Правку уже не отменить: после неё карту изменили'],
+  'karta.holst.write-check-failed.inline-message': [
+    'Кабинет не записал правку: проверка карты нашла ошибку. Правка не пропала — исправьте и повторите',
+  ],
+  'karta.element.write-check-failed.inline-message': [
+    'Кабинет не записал правку: проверка карты нашла ошибку. Правка не пропала — исправьте и повторите',
+  ],
+  'karta.element.write-check-failed-panel.inline-message': [
+    'Кабинет не записал правку: проверка карты нашла ошибку. Введённое не пропало — исправьте и повторите',
+  ],
 } satisfies Messages
