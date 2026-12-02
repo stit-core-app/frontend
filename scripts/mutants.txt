@@ -981,6 +981,26 @@ src/widgets/app-shell/ui/service-screens.tsx
 -       <h1 className={title}>{t(loading.title)}</h1>
 +       <h1 className={title}>{t(loading.status)}</h1>
 
+## KA29 shared-ui — закрытый лист слышен чтецу: пункты закрытого меню попадают в обход
+@ unit
+src/shared/ui/popover/popover.tsx
+-       aria-hidden={!open}
++       aria-hidden={false}
+
+## KA30 shared-ui — закрытое меню остаётся в обходе чтеца и клавиатуры
+@ unit
+src/shared/ui/menu/menu.tsx
+-       aria-hidden={!open}
+-       inert={!open}
++       aria-hidden={false}
++       inert={false}
+
+## KA31 shared-ui — навигация ссылками объявлена меню команд
+@ unit
+src/shared/ui/menu/menu.tsx
+-       role={role}
++       role="menu"
+
 ## IS01 widget — островок под указателем уезжает из-под него, когда открылась узкая панель
 @ unit
 src/widgets/xpm-canvas/lib/island.ts
