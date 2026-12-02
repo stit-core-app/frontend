@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import type { XpmMap } from '@/entities/xpm-map'
@@ -167,5 +167,63 @@ describe('выбор линии', () => {
 
     expect(at('1>3')).toBeGreaterThan(-1)
     expect(at('1>3')).toBeLessThan(at('1>2'))
+  })
+})
+
+describe('пути при наведении', () => {
+  // 1 → 2 → 3 по одной дорожке, у линии 2 → 3 подпись.
+  const PATHS = makeMap({
+    lanes: [lane('a', { name: 'Пациент' })],
+    nodes: [point('1', 'a'), point('2', 'a'), point('3', 'a')],
+    links: [flow('1', '2'), flow('2', '3', { label: 'потом' })],
+  })
+  // Контуры и рамки рисует разметка без ролей: смотрим её.
+  const marks = (container: HTMLElement) => {
+    const { innerHTML: html } = container
+    return {
+      hover: html.split('xpm-path xpm-path-hover').length - 1,
+      selected: html.split('xpm-path xpm-path-selected').length - 1,
+      ends: [...html.matchAll(/data-node="([^"]+)"[^>]*data-put=""/g)].map(([, id]) => id),
+    }
+  }
+
+  it('знак под указателем: контуры всех его линий, у других концов рамок нет; ушёл — контуров нет', async () => {
+    const { user, container } = setup(PATHS)
+
+    await user.hover(sign(/, 2$/))
+    expect(marks(container)).toEqual({ hover: 2, selected: 0, ends: ['2'] })
+    await user.unhover(sign(/, 2$/))
+    expect(marks(container)).toEqual({ hover: 0, selected: 0, ends: [] })
+  })
+
+  it('подпись линии под указателем: контур линии и рамки обоих её концов', async () => {
+    const { user, container } = setup(PATHS)
+
+    await user.hover(sheet().getByText('потом'))
+    expect(marks(container)).toEqual({ hover: 1, selected: 0, ends: ['2', '3'] })
+  })
+
+  it('выбор сильнее наведения: у выбранной линии контур выбора, а не наведения', async () => {
+    const { user, container } = setup(PATHS)
+
+    await user.click(sheet().getByText('потом'))
+    expect(marks(container)).toMatchObject({ hover: 0, selected: 1 })
+    await user.hover(sign(/, 3$/))
+    expect(marks(container)).toMatchObject({ hover: 0, selected: 1 })
+  })
+
+  it('касание пути не подсвечивает', () => {
+    const { container } = setup(PATHS)
+
+    fireEvent.pointerEnter(sign(/, 2$/), { pointerType: 'touch' })
+    expect(marks(container).hover).toBe(0)
+  })
+
+  it('фокус с клавиатуры подсвечивает пути знака, как наведение', async () => {
+    const { user, container } = setup(PATHS)
+
+    await user.tab()
+    expect(sign(/, 1$/)).toHaveFocus()
+    expect(marks(container)).toEqual({ hover: 1, selected: 0, ends: ['1'] })
   })
 })

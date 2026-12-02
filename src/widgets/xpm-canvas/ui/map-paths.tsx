@@ -1,4 +1,4 @@
-import { type MouseEvent, useId } from 'react'
+import { type MouseEvent, type PointerEvent, useId } from 'react'
 import { UNIT } from '../lib/geometry'
 import type { Line, MapLayout } from '../lib/layout'
 import { linePaths, roundedPath } from '../lib/paths'
@@ -22,9 +22,20 @@ export function pickLine(event: MouseEvent<Element>, onSelect: Select) {
   onSelect({ kind: 'link', id })
 }
 
+// Наведение указателем: что под ним или null, когда он ушёл. Касание пути не подсвечивает.
+export type Point = (event: PointerEvent<Element>, hot: Hot | null) => void
+
 // Полосы нажатия линий: над линиями и под знаками — знак выигрывает у линии. Длинная линия лежит ниже короткой: где
 // линии идут одним путём, нажимается короткая.
-export function MapHits({ layout, onSelect }: { layout: MapLayout; onSelect: Select }) {
+export function MapHits({
+  layout,
+  onSelect,
+  onPoint,
+}: {
+  layout: MapLayout
+  onSelect: Select
+  onPoint: Point
+}) {
   const { width, height } = layout
   const lines = layout.lines.toSorted((a, b) => lengthOf(b) - lengthOf(a))
   return (
@@ -36,25 +47,66 @@ export function MapHits({ layout, onSelect }: { layout: MapLayout; onSelect: Sel
       aria-hidden="true"
       onClickCapture={(event) => pickLine(event, onSelect)}
     >
-      {lines.map((line) => (
-        <path key={line.wire.n} data-line={lineId(line.wire)} d={roundedPath(line.points)} />
-      ))}
+      {lines.map((line) => {
+        const id = lineId(line.wire)
+        return (
+          <path
+            key={line.wire.n}
+            data-line={id}
+            d={roundedPath(line.points)}
+            onPointerEnter={(event) => onPoint(event, { kind: 'line', id })}
+            onPointerLeave={(event) => onPoint(event, null)}
+          />
+        )
+      })}
     </svg>
   )
 }
 
-// Контур выбранной линии: две линии вдоль неё и её стрелки с зазором, середину вырезает маска.
+// Что подсвечено путями: линия или знак под указателем или в фокусе с клавиатуры.
+export interface Hot {
+  kind: 'line' | 'node'
+  id: string
+}
+
+// Линии, которые подсвечивает наведение: сама линия или все линии знака.
+export function hotLines(layout: MapLayout, hot: Hot | null): Set<string> {
+  if (!hot) return new Set()
+  if (hot.kind === 'line') return new Set([hot.id])
+  return new Set(
+    layout.lines
+      .filter(({ wire }) => wire.from === hot.id || wire.to === hot.id)
+      .map(({ wire }) => lineId(wire)),
+  )
+}
+
+// Концы линии под указателем — у них рамка наведения; у знака под указателем рамка своя.
+export function hotEnds(layout: MapLayout, hot: Hot | null): Set<string> {
+  if (hot?.kind === 'node') return new Set([hot.id])
+  const line = hot && layout.lines.find(({ wire }) => lineId(wire) === hot.id)
+  return new Set(line ? [line.wire.from, line.wire.to] : [])
+}
+
+// Контуры путей: у выбранной линии — контур выбора, у подсвеченных наведением — контур наведения. Контур — две линии
+// вдоль линии и её стрелки с зазором, середину вырезает маска. Выбор сильнее наведения.
 export function MapPaths({
   layout,
   selected,
+  hot,
 }: {
   layout: MapLayout
   selected: MapSelection | null
+  hot: Hot | null
 }) {
   const { width, height } = layout
   const prefix = useId()
   const chosen = selected?.kind === 'link' ? selected.id : null
-  const lines = layout.lines.filter(({ wire }) => lineId(wire) === chosen)
+  const lit = hotLines(layout, hot)
+  const lines = layout.lines.flatMap((line): { line: Line; kind: 'selected' | 'hover' }[] => {
+    const id = lineId(line.wire)
+    if (id === chosen) return [{ line, kind: 'selected' as const }]
+    return lit.has(id) ? [{ line, kind: 'hover' as const }] : []
+  })
   return (
     <svg
       className="xpm-paths"
@@ -63,13 +115,13 @@ export function MapPaths({
       viewBox={`0 0 ${width} ${height}`}
       aria-hidden="true"
     >
-      {lines.map((line) => (
+      {lines.map(({ line, kind }) => (
         <Contour
           key={line.wire.n}
           line={line}
           mask={`${prefix}-${line.wire.n}`}
           size={[width, height]}
-          kind="selected"
+          kind={kind}
         />
       ))}
     </svg>

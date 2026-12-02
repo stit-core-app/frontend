@@ -26,6 +26,14 @@ async function atFullSize(page: Page) {
   await expect.poll(() => zoomOf(page)).toBe(1)
 }
 
+// Полоса нажатия линии: её концы через «>». Рамка пути у прямой линии нулевой высоты, и Playwright считает её
+// невидимой: нажатие и наведение — силой, в середину линии; что полоса нажимается, проверяет результат.
+const strip = (page: Page, line: string) =>
+  page.locator('.xpm-hits').locator(`[data-line="${line}"]`)
+
+// Подпись линии на карте: ветка, канал или текст у линии.
+const label = (page: Page, line: string) => page.locator(`.xpm-text[data-line="${line}"]`)
+
 // Рамка и кольцо фокуса узла — знака вместе с подписью.
 function marksOf(sign: Locator) {
   return sign.locator('xpath=..').evaluate((element) => {
@@ -110,17 +118,34 @@ test('линия: полоса нажатия и подпись выбирают
   page,
 }) => {
   await atFullSize(page)
-  // У прямой линии рамка пути нулевой высоты, и Playwright считает полосу невидимой: нажатие — силой, в середину
-  // линии; что полоса нажимается, проверяет адрес.
-  const strip = (line: string) => page.locator('.xpm-hits').locator(`[data-line="${line}"]`)
-  const label = (line: string) => page.locator(`.xpm-text[data-line="${line}"]`)
-  await strip('1>Т1').click({ force: true })
+  await strip(page, '1>Т1').click({ force: true })
   await expect(page).toHaveURL(/\/elements\/link-1%3E%D0%A21$/)
   await expect(page.locator('.xpm-paths .xpm-path-selected')).toHaveCount(1)
 
-  await label('Т1>2').filter({ hasText: /^Да$/ }).click()
+  await label(page, 'Т1>2').filter({ hasText: /^Да$/ }).click()
   await expect(page).toHaveURL(/\/elements\/link-%D0%A21%3E2$/)
   await page.keyboard.press('Escape')
   await expect(page).toHaveURL(CLINIC)
-  await expect(page.locator('.xpm-paths .xpm-path')).toHaveCount(0)
+  // Указатель остался на подписи: у линии контур наведения, контура выбора нет.
+  await expect(page.locator('.xpm-paths .xpm-path-selected')).toHaveCount(0)
+  await expect(page.locator('.xpm-paths .xpm-path-hover')).toHaveCount(1)
+})
+
+test('пути при наведении: у линии — контур и рамки концов, у знака — контуры всех его линий', async ({
+  page,
+}) => {
+  await atFullSize(page)
+  const contours = page.locator('.xpm-paths .xpm-path-hover')
+  const ends = page.locator('.xpm-node[data-put]')
+
+  await strip(page, '1>Т1').hover({ force: true })
+  await expect(contours).toHaveCount(1)
+  await expect(ends).toHaveCount(2)
+
+  await page.getByRole('button', { name: /, 1$/ }).hover()
+  await expect(contours).toHaveCount(2)
+  await expect(ends).toHaveCount(1)
+
+  await page.mouse.move(0, 0)
+  await expect(contours).toHaveCount(0)
 })

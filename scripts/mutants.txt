@@ -1196,17 +1196,47 @@ src/widgets/xpm-canvas/ui/map-sheet.tsx
 - const LINE_TEXTS = new Set<MapText['kind']>(['line', 'branch', 'channel'])
 + const LINE_TEXTS = new Set<MapText['kind']>(['line', 'branch', 'channel', 'delay'])
 
-## KL04 component — контур стоит не у выбранной линии, а у всех остальных
+## KL04 component — контур выбора стоит не у выбранной линии, а у всех остальных
 @ unit
 src/widgets/xpm-canvas/ui/map-paths.tsx
--   const lines = layout.lines.filter(({ wire }) => lineId(wire) === chosen)
-+   const lines = layout.lines.filter(({ wire }) => lineId(wire) !== chosen)
+-     if (id === chosen) return [{ line, kind: 'selected' as const }]
++     if (id !== chosen) return [{ line, kind: 'selected' as const }]
 
 ## KL05 route — выбранная линия попадает в адрес как дорожка
 @ unit
 src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
 -   if (kind === 'link') return `link-${id}`
 +   if (kind === 'link') return `lane-${id}`
+
+## KP01 map-paths — у знака под указателем подсвечены только исходящие линии
+@ unit
+src/widgets/xpm-canvas/ui/map-paths.tsx
+-       .filter(({ wire }) => wire.from === hot.id || wire.to === hot.id)
++       .filter(({ wire }) => wire.from === hot.id)
+
+## KP02 map-paths — наведение сильнее выбора: у выбранной линии под указателем — контур наведения
+@ unit
+src/widgets/xpm-canvas/ui/map-paths.tsx
+-     if (id === chosen) return [{ line, kind: 'selected' as const }]
++     if (id === chosen && !lit.has(id)) return [{ line, kind: 'selected' as const }]
+
+## KP03 map-paths — у линии под указателем рамка только на начале, конец без неё
+@ unit
+src/widgets/xpm-canvas/ui/map-paths.tsx
+-   return new Set(line ? [line.wire.from, line.wire.to] : [])
++   return new Set(line ? [line.wire.from] : [])
+
+## KP04 component — касание подсвечивает пути, как указатель
+@ unit
+src/widgets/xpm-canvas/ui/map-sheet.tsx
+-     if (event.pointerType !== 'touch') setPointer(next)
++     if (event.pointerType !== 'pen') setPointer(next)
+
+## KP05 component — фокус с клавиатуры не подсвечивает пути знака
+@ unit
+src/widgets/xpm-canvas/ui/map-sheet.tsx
+-     setKeyboard(visible ? { kind: 'node', id } : null)
++     setKeyboard(visible ? null : null)
 
 ## K59 map-zoom — колесо с Ctrl меняет масштаб в обратную сторону
 @ unit

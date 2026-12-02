@@ -7,7 +7,7 @@ import type { MapLayout } from '../lib/layout'
 import { type Model, nodeOf } from '../lib/model'
 import { lineId, type MapSelection, type Select } from '../model/selection'
 import { MapLines } from './map-lines'
-import { MapHits, MapPaths, pickLine } from './map-paths'
+import { type Hot, hotEnds, MapHits, MapPaths, type Point, pickLine } from './map-paths'
 import { Sign } from './sign'
 import {
   ChannelText,
@@ -31,6 +31,18 @@ interface MapSheetProps {
 // фокусе или первый знак карты; по остальным ведут стрелки.
 export function MapSheet({ model, layout, selected, onSelect }: MapSheetProps) {
   const [focused, setFocused] = useState<string | null>(null)
+  // Пути подсвечивает указатель, а без него — знак в фокусе с клавиатуры.
+  const [pointer, setPointer] = useState<Hot | null>(null)
+  const [keyboard, setKeyboard] = useState<Hot | null>(null)
+  const hot = pointer ?? keyboard
+  const ends = hotEnds(layout, hot)
+  const point: Point = (event, next) => {
+    if (event.pointerType !== 'touch') setPointer(next)
+  }
+  const focus = (id: string, visible: boolean) => {
+    setFocused(id)
+    setKeyboard(visible ? { kind: 'node', id } : null)
+  }
   const chosen = selected?.kind === 'node' ? selected.id : null
   const shown = new Set(layout.nodes.map(({ node }) => node.id))
   const stop = [chosen, focused].find((id) => id !== null && shown.has(id)) ?? firstSign(layout)
@@ -58,8 +70,8 @@ export function MapSheet({ model, layout, selected, onSelect }: MapSheetProps) {
         />
       ))}
       <MapLines layout={layout} />
-      <MapPaths layout={layout} selected={selected} />
-      <MapHits layout={layout} onSelect={onSelect} />
+      <MapPaths layout={layout} selected={selected} hot={hot} />
+      <MapHits layout={layout} onSelect={onSelect} onPoint={point} />
       {layout.texts.map((text) => {
         const line = lineOf(text, model)
         return (
@@ -69,6 +81,8 @@ export function MapSheet({ model, layout, selected, onSelect }: MapSheetProps) {
             data-line={line}
             style={{ left: text.box[0] * UNIT, top: text.box[1] * UNIT }}
             onClickCapture={line ? (event) => pickLine(event, onSelect) : undefined}
+            onPointerEnter={line ? (event) => point(event, { kind: 'line', id: line }) : undefined}
+            onPointerLeave={line ? (event) => point(event, null) : undefined}
           >
             <TextContent text={text} model={model} />
           </div>
@@ -81,8 +95,11 @@ export function MapSheet({ model, layout, selected, onSelect }: MapSheetProps) {
           model={model}
           pressed={chosen === place.node.id}
           stop={stop === place.node.id}
+          lit={ends.has(place.node.id)}
           onSelect={onSelect}
-          onFocus={setFocused}
+          onFocus={focus}
+          onBlur={() => setKeyboard(null)}
+          onPoint={point}
           onStep={step}
         />
       ))}
@@ -104,8 +121,11 @@ function NodeView({
   model,
   pressed,
   stop,
+  lit,
   onSelect,
   onFocus,
+  onBlur,
+  onPoint,
   onStep,
 }: {
   place: MapLayout['nodes'][number]
@@ -113,8 +133,13 @@ function NodeView({
   pressed: boolean
   // Знак — остановка Tab на карте.
   stop: boolean
+  // Знак — конец линии под указателем или сам подсвечен с клавиатуры: рамка наведения.
+  lit: boolean
   onSelect: Select
-  onFocus: (id: string) => void
+  // visible — фокус с клавиатуры: он подсвечивает пути знака, как наведение.
+  onFocus: (id: string, visible: boolean) => void
+  onBlur: () => void
+  onPoint: Point
   onStep: (event: KeyboardEvent<HTMLButtonElement>, from: string) => void
 }) {
   const side = half(node)
@@ -123,6 +148,7 @@ function NodeView({
     <div
       className="xpm-node"
       data-node={node.id}
+      data-put={lit ? '' : undefined}
       style={{ left: (x - side) * UNIT, top: (y - side) * UNIT }}
     >
       <button
@@ -134,7 +160,10 @@ function NodeView({
         tabIndex={stop ? 0 : -1}
         style={{ width: size, height: size }}
         onClick={() => onSelect(pressed ? null : { kind: 'node', id: node.id })}
-        onFocus={() => onFocus(node.id)}
+        onFocus={(event) => onFocus(node.id, event.currentTarget.matches(':focus-visible'))}
+        onBlur={onBlur}
+        onPointerEnter={(event) => onPoint(event, { kind: 'node', id: node.id })}
+        onPointerLeave={(event) => onPoint(event, null)}
         onKeyDown={(event) => onStep(event, node.id)}
       >
         <Sign node={node} />
