@@ -51,11 +51,7 @@ export function NodeLabel({
   }
   return (
     <div className={brief ? 'xpm-label xpm-brief' : 'xpm-label'}>
-      {hasAnswers(node) ? (
-        <Question node={node} />
-      ) : (
-        <Name node={node} line={strip !== null} number={!brief || node.type !== 'point'} />
-      )}
+      {hasAnswers(node) ? <Question node={node} /> : <Name node={node} line={strip !== null} />}
       <ChannelRow chips={chipsOf(node, model, marks, spare)} />
       {keyed(notes, String).map(({ key, item }) => (
         <div key={key} className="xpm-dim" style={{ maxWidth }}>
@@ -175,21 +171,9 @@ export function channelsDescription(
   return parts.length > 0 ? parts.join('. ') : undefined
 }
 
-function Name({
-  node,
-  line = false,
-  number = true,
-}: {
-  node: XpmNode
-  line?: boolean
-  number?: boolean
-}) {
-  return (
-    <div className={line ? 'xpm-name xpm-name-line' : 'xpm-name'}>
-      {node.name}
-      {number && <span className="xpm-id">,&nbsp;{node.id}</span>}
-    </div>
-  )
+// Узел на карте называют по имени: номер и код узла — в данных и адресе, читать карту они мешают.
+function Name({ node, line = false }: { node: XpmNode; line?: boolean }) {
+  return <div className={line ? 'xpm-name xpm-name-line' : 'xpm-name'}>{node.name}</div>
 }
 
 // Вопрос триггера и его таблица решений: верх таблицы — у центра ромба, от каждой её строки идёт своя линия.

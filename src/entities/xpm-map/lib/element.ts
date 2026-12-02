@@ -111,7 +111,8 @@ export function blockGroups(node: XpmNode, map: XpmMap): BlockGroup[] {
   })
 }
 
-// Таблица решений: у точки последний столбец — вердикт, у триггера — имя и номер узла, куда ведёт ветка.
+// Таблица решений: у точки последний столбец — вердикт, у триггера — имя узла, куда ведёт ветка; узла на карте нет —
+// его id.
 export function decisionTable(node: XpmNode, map: XpmMap): DecisionTable {
   const rows = node.table?.rows ?? []
   const columns = node.table?.columns ?? []
@@ -120,7 +121,7 @@ export function decisionTable(node: XpmNode, map: XpmMap): DecisionTable {
     return { columns, rows: rows.map((row) => row.cells), last: null }
   }
   const end = (row: (typeof rows)[number]) =>
-    last === 'to' ? (row.to === undefined ? '' : nameOf(map, row.to)) : (row.verdict ?? '')
+    last === 'to' ? (row.to === undefined ? '' : targetOf(map, row.to)) : (row.verdict ?? '')
   return { columns, rows: rows.map((row) => [...row.cells, end(row)]), last }
 }
 
@@ -234,6 +235,8 @@ function nameOf(map: XpmMap, id: string): string {
   const node = map.nodes.find((item) => item.id === id)
   return node ? `${node.name}, ${node.id}` : id
 }
+
+const targetOf = (map: XpmMap, id: string) => map.nodes.find((item) => item.id === id)?.name ?? id
 
 // Канал именем; канала нет среди каналов карты — его id.
 const channelOf = (map: XpmMap, id: string | undefined) =>

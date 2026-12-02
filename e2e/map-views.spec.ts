@@ -44,6 +44,20 @@ test('описание карты справа: подпись и значени
   await expectAccessible(page, 'описание карты')
 })
 
+test('на карте номеров нет: узлы — по имени, без номера точки и кода события и триггера, в любом виде', async ({
+  page,
+}) => {
+  const map = page.getByRole('region', { name: 'Запись к врачу' })
+  const numbered = async () =>
+    (await map.locator('.xpm-name').allTextContents()).filter((name) => /,\s*[СТ]?\d/u.test(name))
+  await expect(map.locator('.xpm-name').filter({ hasText: /^Появились симптомы$/ })).toHaveCount(1)
+  expect(await numbered()).toEqual([])
+
+  await page.getByRole('button', { name: 'Подробности' }).click()
+  await expect(page.locator('.xpm-stage .xpm-block')).toHaveCount(0)
+  expect(await numbered()).toEqual([])
+})
+
 test('табличка паспорта — под дорожками у левого края карты; нажатие открывает описание справа', async ({
   page,
 }) => {

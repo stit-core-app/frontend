@@ -260,13 +260,13 @@ describe('подробности', () => {
   })
   const details = () => screen.getByRole('button', { name: 'Подробности' })
 
-  it('по умолчанию нажаты; отжали — общий вид: у точки имя без номера, без уточнения, имён рядов и заметок коридоров, подписи линий остаются', async () => {
+  it('по умолчанию нажаты; отжали — общий вид: без уточнения, имён рядов и заметок коридоров, подписи линий остаются; номеров нет ни в одном виде', async () => {
     const { user, container } = setup(NOTED)
 
     expect(details()).toHaveAttribute('aria-pressed', 'true')
     expect(details()).toHaveAttribute('aria-keyshortcuts', 'Control+Q Alt+Q')
     expect(sheet().getByText('Запись')).toBeInTheDocument()
-    expect(sheet().getByText(', 1')).toBeInTheDocument()
+    expect(sheet().queryByText(', 1')).not.toBeInTheDocument()
     expect(sheet().getByText('с телефона')).toBeInTheDocument()
     expect(sheet().getByText('САЙТ')).toBeInTheDocument()
     expect(sheet().getByText('Ждёт визита')).toBeInTheDocument()
@@ -277,7 +277,7 @@ describe('подробности', () => {
     expect(sheet().getByText('Запись')).toBeInTheDocument()
     expect(sheet().queryByText(', 1')).not.toBeInTheDocument()
     expect(sheet().queryByText('с телефона')).not.toBeInTheDocument()
-    expect(sheet().getByText(', С2')).toBeInTheDocument()
+    expect(sheet().queryByText(', С2')).not.toBeInTheDocument()
     expect(sheet().queryByText('САЙТ')).not.toBeInTheDocument()
     expect(sheet().queryByText('Ждёт визита')).not.toBeInTheDocument()
     expect(sheet().queryByText('внешний')).not.toBeInTheDocument()
@@ -285,7 +285,7 @@ describe('подробности', () => {
     await expectNoA11yViolations(container)
 
     await user.click(details())
-    expect(sheet().getByText(', 1')).toBeInTheDocument()
+    expect(sheet().queryByText(', 1')).not.toBeInTheDocument()
     expect(sheet().getByText('с телефона')).toBeInTheDocument()
   })
 

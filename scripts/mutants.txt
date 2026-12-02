@@ -3437,17 +3437,17 @@ src/widgets/xpm-canvas/lib/labels.ts
 -       layout.size(layout.brief ? sizeKey.zoneName(id) : sizeKey.zone(id, width))
 +       layout.size(layout.brief && id === '' ? sizeKey.zoneName(id) : sizeKey.zone(id, width))
 
-## KO11 texts — без подробностей у точки номер остаётся
+## KO11 texts — у точки на карте снова номер: «Имя, 16»
 @ unit
 src/widgets/xpm-canvas/ui/texts.tsx
--         <Name node={node} line={strip !== null} number={!brief || node.type !== 'point'} />
-+         <Name node={node} line={strip !== null} number />
+-   return <div className={line ? 'xpm-name xpm-name-line' : 'xpm-name'}>{node.name}</div>
++   return <div className={line ? 'xpm-name xpm-name-line' : 'xpm-name'}>{`${node.name}, ${node.id}`}</div>
 
-## KO12 texts — без подробностей у события и триггера номера нет
+## KO12 texts — у события и триггера на карте снова код: «Звонок, С1»
 @ unit
 src/widgets/xpm-canvas/ui/texts.tsx
--         <Name node={node} line={strip !== null} number={!brief || node.type !== 'point'} />
-+         <Name node={node} line={strip !== null} number={!brief} />
+-   return <div className={line ? 'xpm-name xpm-name-line' : 'xpm-name'}>{node.name}</div>
++   return <div className={line ? 'xpm-name xpm-name-line' : 'xpm-name'}>{node.type === 'point' ? node.name : `${node.name}, ${node.id}`}</div>
 
 ## KO13 texts — без подробностей уточнение остаётся под именем
 @ unit
@@ -4257,11 +4257,23 @@ src/widgets/xpm-canvas/ui/texts.tsx
 -   out: 'karta.karta-processa.node-channel-out.tooltip',
 +   out: 'karta.karta-processa.node-channel-in.tooltip',
 
-## TN01 map — у выбранной точки без подробностей номер появляется: подпись меняется при выборе
+## TN01 map — у вопроса триггера с таблицей решений на карте снова код
 @ unit
 src/widgets/xpm-canvas/ui/texts.tsx
--         <Name node={node} line={strip !== null} number={!brief || node.type !== 'point'} />
-+         <Name node={node} line={strip !== null} number={!brief || node.type !== 'point' || marks !== undefined} />
+-       <Name node={node} />
++       <Name node={{ ...node, name: `${node.name}, ${node.id}` }} />
+
+## TN02 entity — цель строки таблицы решений в панели — с номером узла
+@ unit
+src/entities/xpm-map/lib/element.ts
+- const targetOf = (map: XpmMap, id: string) => map.nodes.find((item) => item.id === id)?.name ?? id
++ const targetOf = (map: XpmMap, id: string) => nameOf(map, id)
+
+## TN03 page — в шапке панели элемента на экране снова номер рядом с именем
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-           <span className="flex-1 min-w-0 [overflow-wrap:anywhere]">{name}</span>
++           <span className="flex-1 min-w-0 [overflow-wrap:anywhere]">{name}{number}</span>
 
 # --- Полоса этапов: границы этапов во всю высоту карты, имена у верха окна, когда подпись на карте не прочитать
 

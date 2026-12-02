@@ -204,12 +204,6 @@
   color: var(--map-note);
 }
 
-/* Номер точки — в конце имени, через запятую, как в книге: «Получение результата, 16». */
-.xpm-id {
-  color: var(--map-note);
-  font-weight: var(--map-weight-text);
-}
-
 .xpm-question {
   display: flex;
   gap: 16px;

@@ -37,12 +37,12 @@ function label(node: Record<string, unknown>, strip: number | null = null) {
 }
 
 describe('подпись узла', () => {
-  it('имя с номером, уточнение и источник сигнала; пустого блока нет', () => {
+  it('имя, уточнение и источник сигнала; пустого блока нет', () => {
     const { container } = label(
       event('С1', 'a', { name: 'Звонок', note: 'С 8 до 20', source: 'АТС', code: '200' }),
     )
 
-    expect(container.textContent).toBe('Звонок, С1С 8 до 20АТС, код 200')
+    expect(container.textContent).toBe('ЗвонокС 8 до 20АТС, код 200')
     expect(screen.getByText('С 8 до 20')).toHaveStyle({ maxWidth: '256px' })
     expect(container.innerHTML).not.toContain('xpm-block')
   })
@@ -61,7 +61,7 @@ describe('подпись узла', () => {
     const words = ['Почта', 'Telegram', 'Лабораторная-ин…', 'нет']
     const chips = words.map((word) => screen.getByText(word, { selector: '.xpm-chip' }))
 
-    expect(container.textContent).toBe(`Запись,\u00a01${words.join('')}днём`)
+    expect(container.textContent).toBe(`Запись${words.join('')}днём`)
     expect(chips.map((chip) => chip.getAttribute('data-tip'))).toEqual([
       'Канал: Почта — Письмо с результатом',
       'Канал: Чат в Telegram',
@@ -170,34 +170,35 @@ describe('подпись узла', () => {
   })
 })
 
-describe('номер точки', () => {
+describe('имя узла без номера', () => {
   const built = model({
-    nodes: [point('16', 'a', { name: 'Получение результата', channels: ['mail'], in: ['Письмо'] })],
+    nodes: [
+      point('16', 'a', { name: 'Получение результата', channels: ['mail'], in: ['Письмо'] }),
+      event('С1', 'a', { name: 'Появились симптомы' }),
+      trigger('Т1', 'a', { name: 'Запишусь на сайте' }),
+    ],
     channels: [{ id: 'mail', name: 'Почта' }],
   })
-  const node = nodeOf(built, '16')
   // Каналы, которые горят при выборе точки: другого следа выбора у подписи нет.
   const chosen = { in: new Set(['mail']), out: new Set<string>() }
-  const name = () => screen.getByText('Получение результата')
+  const names = { '16': 'Получение результата', С1: 'Появились симптомы', Т1: 'Запишусь на сайте' }
 
-  it('в подробностях — в конце имени, через запятую, как в книге; выбор подпись не меняет', () => {
-    const { rerender } = render(<NodeLabel node={node} model={built} strip={null} />)
-    expect(name()).toHaveTextContent(/^Получение результата, 16$/)
-
-    rerender(<NodeLabel node={node} model={built} strip={null} marks={chosen} />)
-    expect(name()).toHaveTextContent(/^Получение результата, 16$/)
+  it('в подробностях и у выбранной точки — имя, без номера точки и кода события и триггера', () => {
+    for (const [id, name] of Object.entries(names)) {
+      const view = render(
+        <NodeLabel node={nodeOf(built, id)} model={built} strip={null} marks={chosen} />,
+      )
+      expect(screen.getByText(name)).toHaveTextContent(new RegExp(`^${name}$`))
+      view.unmount()
+    }
   })
 
-  it('без подробностей номера нет и у выбранной точки; он уходит и приходит вместе с блоком', () => {
-    const { rerender, container } = render(
-      <NodeLabel node={node} model={built} strip={null} marks={chosen} brief />,
+  it('без подробностей — тоже имя, а блок уходит', () => {
+    const { container } = render(
+      <NodeLabel node={nodeOf(built, '16')} model={built} strip={null} marks={chosen} brief />,
     )
-    expect(name()).toHaveTextContent(/^Получение результата$/)
+    expect(screen.getByText('Получение результата')).toHaveTextContent(/^Получение результата$/)
     expect(container.innerHTML).not.toContain('xpm-block')
-
-    rerender(<NodeLabel node={node} model={built} strip={null} marks={chosen} />)
-    expect(name()).toHaveTextContent(/^Получение результата, 16$/)
-    expect(container.innerHTML).toContain('xpm-block')
   })
 })
 
@@ -218,14 +219,14 @@ describe('подпись без подробностей', () => {
     expect(container.innerHTML).not.toContain('xpm-block')
   })
 
-  it('у события и триггера номер остаётся; у события в ряду вех имя — одной строкой', () => {
+  it('у события и триггера — тоже имя без кода; у события в ряду вех имя — одной строкой', () => {
     const view = brief(event('С1', 'a', { name: 'Звонок', note: 'С 8 до 20' }), 256)
-    expect(view.container.textContent).toBe('Звонок,\u00a0С1')
+    expect(view.container.textContent).toBe('Звонок')
     expect(screen.getByText('Звонок')).toHaveClass('xpm-name-line')
     view.unmount()
 
     expect(brief(trigger('Т1', 'a', { name: 'Есть ли запись?' })).container.textContent).toBe(
-      'Есть ли запись?,\u00a0Т1',
+      'Есть ли запись?',
     )
   })
 })
@@ -236,7 +237,7 @@ describe('вопрос триггера', () => {
   it('таблица решений стоит рядом с именем', () => {
     const { container } = label(trigger('Т1', 'a', { name: 'Что нужно', table }))
 
-    expect(container.textContent).toBe('Что нужно, Т1ЧтоКтоАнализыВрач')
+    expect(container.textContent).toBe('Что нужноЧтоКтоАнализыВрач')
     expect(container.innerHTML).toContain('xpm-question')
     expect(screen.getByRole('table')).toHaveClass('xpm-answers')
     expect(screen.getByRole('table')).toHaveStyle({ gridTemplateColumns: 'repeat(2, max-content)' })

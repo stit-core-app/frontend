@@ -102,12 +102,14 @@ const open = async (element: string) => {
 }
 
 describe('панель элемента', () => {
-  it('точка: вид, имя и номер, дорожка; блок под точкой, свойства, связи свёрнуты', async () => {
+  it('точка: вид, имя — номер только для чтеца, дорожка; блок под точкой, свойства, связи свёрнуты', async () => {
     const { container } = await open('point-1')
     const panel = within(screen.getByRole('complementary', { name: 'Элемент карты' }))
 
     expect(panel.getByText('Ключевая точка')).toBeVisible()
     expect(panel.getByRole('heading', { level: 2, name: 'Выбор врача, 1' })).toBeVisible()
+    // на экране в шапке — имя без номера, как у знака на карте
+    expect(panel.getByRole('heading', { level: 2 })).toHaveTextContent(/^Выбор врача$/)
     expect(panel.getByRole('button', { name: 'Открыть дорожку: Пациент' })).toBeVisible()
     expect(panel.getByRole('region', { name: 'Подробности элемента' })).toBeVisible()
 
@@ -212,7 +214,7 @@ describe('панель элемента', () => {
     ])
     expect(table.getAllByRole('cell').map((cell) => cell.textContent)).toEqual([
       'да',
-      'Выбор врача, 1',
+      'Выбор врача',
     ])
   })
 

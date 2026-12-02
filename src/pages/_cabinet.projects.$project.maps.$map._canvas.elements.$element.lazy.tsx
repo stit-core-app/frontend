@@ -225,13 +225,12 @@ function ElementPanel({ address }: { address: string }) {
         ) : (
           <Paper element={element} map={content} />
         )}
-        {/* Имя и номер — как у знака на карте: «Имя, номер». */}
+        {/* На экране — имя, как у знака на карте; для чтеца — имя и номер, как у кнопки знака. */}
         <h2
           aria-label={number ? `${name}, ${number}` : undefined}
           className="flex flex-1 items-baseline gap-2 min-w-0 m-0 text-section"
         >
           <span className="flex-1 min-w-0 [overflow-wrap:anywhere]">{name}</span>
-          {number && <span className="flex-none text-body text-secondary">{number}</span>}
         </h2>
       </div>
       {element.kind === 'lane' && element.lane.note && (
