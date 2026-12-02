@@ -3100,3 +3100,42 @@ src/widgets/app-shell/ui/app-shell.tsx
 src/widgets/app-shell/ui/app-shell.tsx
 -       <TooltipLayer />
 
+# --- Подсказки оболочки: полоска, кнопка панели, значок метода, IconButton
+
+## TS01 shell — у пунктов полоски нет подсказки: имя только для чтеца
+@ unit
+src/widgets/app-shell/ui/app-sidebar.tsx
+-   return wide ? {} : { 'aria-label': label, 'data-tip': label, 'data-tip-place': 'right' }
++   return wide ? {} : { 'aria-label': label, 'data-tip-place': 'right' }
+
+## TS02 shell — подсказка пункта полоски встаёт над ним, а не справа
+@ unit
+src/widgets/app-shell/ui/app-sidebar.tsx
+-   return wide ? {} : { 'aria-label': label, 'data-tip': label, 'data-tip-place': 'right' }
++   return wide ? {} : { 'aria-label': label, 'data-tip': label }
+
+## TS03 shell — подсказка кнопки панели — через 8, как у пунктов, а не через 12
+@ unit
+src/widgets/app-shell/ui/app-sidebar.tsx
+-           data-tip-gap="12"
+
+## TS04 shell — у значка метода подсказки нет
+@ unit
+src/widgets/app-shell/ui/app-header.tsx
+-         data-tip={CURRENT.name}
+
+## TS05 shared-ui — у иконочной кнопки подсказки нет
+@ unit
+src/shared/ui/icon-button/icon-button.tsx
+-       data-tip={label}
+-       {...props}
++       {...props}
+
+## TS06 shared-ui — недоступная иконочная кнопка подсказывает имя, а не причину вызова
+@ unit
+src/shared/ui/icon-button/icon-button.tsx
+-       data-tip={label}
+-       {...props}
++       {...props}
++       data-tip={label}
+

@@ -5,6 +5,27 @@ import { CheckIcon } from '@/shared/ui/icon'
 import { IconButton } from './icon-button'
 
 describe('IconButton', () => {
+  it('подсказка — имя кнопки, у недоступной — причина, которую дал вызов', () => {
+    render(
+      <>
+        <IconButton label="Вся карта">
+          <CheckIcon />
+        </IconButton>
+        <IconButton label="Отменить" disabled data-tip="Отменять пока нечего">
+          <CheckIcon />
+        </IconButton>
+      </>,
+    )
+    expect(screen.getByRole('button', { name: 'Вся карта' })).toHaveAttribute(
+      'data-tip',
+      'Вся карта',
+    )
+    expect(screen.getByRole('button', { name: 'Отменить' })).toHaveAttribute(
+      'data-tip',
+      'Отменять пока нечего',
+    )
+  })
+
   it('имя — подпись действия, нажатие зовёт обработчик', async () => {
     const user = userEvent.setup()
     const onClick = vi.fn()

@@ -36,6 +36,7 @@ export function IconButton({
   const ignore = (event: MouseEvent<HTMLButtonElement>) => event.preventDefault()
   return (
     <button
+      data-tip={label}
       {...props}
       type={type}
       aria-label={label}

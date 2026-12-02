@@ -179,3 +179,25 @@ test('смена экрана: фокус — на заголовке новог
   await expect(page).toHaveURL(`${MAP}/elements/point-1`)
   await expect(sign).toBeFocused()
 })
+
+test('подсказки полоски — справа от пункта через 8, у кнопки панели — через 12', async ({
+  page,
+  api,
+}) => {
+  await api.scenario('authenticated')
+  await page.goto(MAP)
+  const sections = page.getByRole('navigation', { name: 'Разделы' })
+  const tip = page.getByRole('tooltip')
+  for (const [name, gap] of [
+    ['Профиль', 8],
+    ['Развернуть панель разделов', 12],
+  ] as const) {
+    const item = sections.getByRole('button', { name })
+    await item.hover()
+    await expect(tip).toHaveText(name)
+    const [own, sheet] = [await item.boundingBox(), await tip.boundingBox()]
+    if (!own || !sheet) throw new Error('подсказки или пункта нет на экране')
+    expect(sheet.x - (own.x + own.width)).toBeCloseTo(gap, 0)
+    expect(sheet.y + sheet.height / 2).toBeCloseTo(own.y + own.height / 2, 0)
+  }
+})

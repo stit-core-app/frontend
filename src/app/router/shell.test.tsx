@@ -71,6 +71,9 @@ describe('шапка', () => {
       name: 'Метод: КПО Карта процесса-опыта',
       expanded: false,
     })
+    // Значок метода — подсказка справа, как у пунктов левой панели.
+    expect(button).toHaveAttribute('data-tip', 'Карта процесса-опыта')
+    expect(button).toHaveAttribute('data-tip-place', 'right')
 
     await user.click(button)
     const menu = within(screen.getByRole('menu', { name: 'Метод' }))
@@ -181,9 +184,17 @@ describe('левая панель', () => {
     expect(
       sections()
         .getAllByRole('link')
-        .map((link) => link.title),
+        .map((link) => link.getAttribute('data-tip')),
     ).toEqual(names)
-    expect(sections().getByRole('button', { name: 'Профиль' })).toHaveAttribute('title', 'Профиль')
+    // Подсказки полоски — справа: у пунктов через 8, у кнопки панели — через 12.
+    const profile = sections().getByRole('button', { name: 'Профиль' })
+    expect(profile).toHaveAttribute('data-tip-place', 'right')
+    expect(toggle).toHaveAttribute('data-tip-place', 'right')
+    expect(toggle).toHaveAttribute('data-tip-gap', '12')
+    await user.hover(profile)
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Профиль')
+    await user.hover(toggle)
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Развернуть панель разделов')
     expect(sections().queryByText('Файлы')).not.toBeInTheDocument()
     await expectNoA11yViolations(container)
 
@@ -192,7 +203,7 @@ describe('левая панель', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
     const links = sections().getAllByRole('link')
     expect(links.map((link) => link.textContent)).toEqual(names)
-    for (const link of links) expect(link).not.toHaveAttribute('title')
+    for (const link of links) expect(link).not.toHaveAttribute('data-tip')
     expect(sections().getByText('Профиль')).toBeInTheDocument()
     await expectNoA11yViolations(container)
 

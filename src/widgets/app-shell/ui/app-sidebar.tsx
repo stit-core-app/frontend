@@ -39,9 +39,9 @@ function filesLink(place: Place) {
   })
 }
 
-// Подпись — словом у развёрнутой панели, у полоски — именем и подсказкой.
+// Подпись — словом у развёрнутой панели, у полоски — именем и подсказкой справа.
 function named(wide: boolean, label: string) {
-  return wide ? {} : { 'aria-label': label, title: label }
+  return wide ? {} : { 'aria-label': label, 'data-tip': label, 'data-tip-place': 'right' }
 }
 
 interface NavAnchorProps extends ComponentProps<'a'> {
@@ -142,7 +142,8 @@ export function AppSidebar({ section, project, map }: AppSidebarProps) {
       <div className="ml-1">
         <IconButton
           label={toggleLabel}
-          title={toggleLabel}
+          data-tip-place="right"
+          data-tip-gap="12"
           aria-expanded={wide}
           aria-controls="app-sections"
           onClick={toggleNav}

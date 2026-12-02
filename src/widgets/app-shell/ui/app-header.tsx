@@ -22,7 +22,8 @@ function MethodSwitcher() {
       <button
         ref={buttonRef}
         type="button"
-        title={CURRENT.name}
+        data-tip={CURRENT.name}
+        data-tip-place="right"
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={toggle}

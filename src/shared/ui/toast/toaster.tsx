@@ -82,7 +82,6 @@ function Toast({ item }: { item: ToastItem }) {
       <IconButton
         size="sm"
         label={t('app.shell.toast-close.tooltip')}
-        data-tip={t('app.shell.toast-close.tooltip')}
         onClick={() => close(item.id)}
       >
         <Icon size="sm">
