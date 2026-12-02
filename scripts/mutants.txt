@@ -784,241 +784,241 @@ src/entities/xpm-map/api/queries.ts
 
 ## K42 map-model — линия к узлу, которого на карте нет, попадает в раскладку и роняет холст
 @ unit
-src/widgets/map-canvas/lib/model.ts
+src/widgets/xpm-canvas/lib/model.ts
 -     if (!nodes.has(from) || !nodes.has(to) || from === to || strip.includes(to)) return
 +     if (!nodes.has(from) || from === to || strip.includes(to)) return
 
 ## K43 map-columns — направленное взаимодействие не держит концы в одном столбце
 @ unit
-src/widgets/map-canvas/lib/columns.ts
+src/widgets/xpm-canvas/lib/columns.ts
 -   const pairs = ends(wires.filter((wire) => wire.kind === 'touch' && !wire.slant))
 +   const pairs = ends(wires.filter((wire) => wire.sync && !wire.slant))
 
 ## K44 map-columns — ток по кругу: возвратом становится линия вперёд, а не назад
 @ unit
-src/widgets/map-canvas/lib/columns.ts
+src/widgets/xpm-canvas/lib/columns.ts
 -         get(order, wire.to) < get(order, wire.from) &&
 +         get(order, wire.to) > get(order, wire.from) &&
 
 ## K45 map-columns — возврат двигает столбцы, как обычная линия: карта с возвратом не раскладывается
 @ unit
-src/widgets/map-canvas/lib/columns.ts
+src/widgets/xpm-canvas/lib/columns.ts
 -   const ahead = () => [...ends(flows.filter((wire) => !wire.back)), ...rest]
 +   const ahead = () => [...ends(flows), ...rest]
 
 ## K46 map-router — ветка тока ложится на взаимодействие
 @ unit
-src/widgets/map-canvas/lib/router.ts
+src/widgets/xpm-canvas/lib/router.ts
 -     if (b.kind !== 'flow') return false
 +     if (b.kind !== 'flow') return true
 
 ## K47 map-router — сливаются линии к разным знакам: по карте не понять, куда какая идёт
 @ unit
-src/widgets/map-canvas/lib/router.ts
+src/widgets/xpm-canvas/lib/router.ts
 -     return a.to === b.to && (alike || final)
 +     return a.to !== b.to && (alike || final)
 
 ## K48 map-router — возврат входит в опциональную точку сверху, сквозь её «шляпку»
 @ unit
-src/widgets/map-canvas/lib/router.ts
+src/widgets/xpm-canvas/lib/router.ts
 -       node.optional === true ||
 
 ## K49 map-layout — ряд встаёт под самый глубокий блок дорожки, даже если тот не над ним
 @ unit
-src/widgets/map-canvas/lib/layout.ts
+src/widgets/xpm-canvas/lib/layout.ts
 -               if (touches(other, p.x0, p.x1)) at = Math.max(at, other.low + SPACE.rows + p.up)
 +               at = Math.max(at, other.low + SPACE.rows + p.up)
 
 ## K50 map-layout — линия, которой не нашлось пути, пропадает молча
 @ unit
-src/widgets/map-canvas/lib/layout.ts
+src/widgets/xpm-canvas/lib/layout.ts
 -     if (loose) missed.push(...model.wires.splice(model.wires.indexOf(failed), 1))
 +     if (loose) missed.concat(model.wires.splice(model.wires.indexOf(failed), 1))
 
 ## K51 map-layout — наклонная линия ложится на чужой блок
 @ unit
-src/widgets/map-canvas/lib/layout.ts
+src/widgets/xpm-canvas/lib/layout.ts
 -     if (free(to)) return [from, to]
 +     if (free(to) || down !== 0) return [from, to]
 
 ## K52 map-layout — сверху линия входит в «шляпку» опциональной точки
 @ unit
-src/widgets/map-canvas/lib/layout.ts
+src/widgets/xpm-canvas/lib/layout.ts
 -     return down < 0 && node.optional ? Math.max(half(node), HAT) : half(node)
 +     return down > 0 && node.optional ? Math.max(half(node), HAT) : half(node)
 
 ## K53 map-labels — подписи ложатся на линии карты
 @ unit
-src/widgets/map-canvas/lib/labels.ts
+src/widgets/xpm-canvas/lib/labels.ts
 -       ({ owner, segment }) => (owner === null || owner !== own) && hits(segment, box, margin),
 +       ({ owner, segment }) => owner === null && owner !== own && hits(segment, box, margin),
 
 ## K54 map-labels — подписи тесно, а раздвигается не тот просвет
 @ unit
-src/widgets/map-canvas/lib/labels.ts
+src/widgets/xpm-canvas/lib/labels.ts
 -         columns.add(Math.max(...ends.map((id) => get(col, id))))
 +         columns.add(Math.min(...ends.map((id) => get(col, id))))
 
 ## K55 map-paths — линия заходит под свою подпись
 @ unit
-src/widgets/map-canvas/lib/paths.ts
+src/widgets/xpm-canvas/lib/paths.ts
 -   const start = inside[0] * whole - air
 +   const start = inside[0] * whole + air
 
 ## K56 map-paths — излом наклонной линии скругляется дугой прямого угла
 @ unit
-src/widgets/map-canvas/lib/paths.ts
+src/widgets/xpm-canvas/lib/paths.ts
 -   if (!near(cos, 0)) return 0
 
 ## K57 map-block — под знаком видны заголовки пустых разделов
 @ unit
-src/widgets/map-canvas/lib/block.ts
+src/widgets/xpm-canvas/lib/block.ts
 -     [items, barriers, table].some((content) => content !== undefined && content.length > 0),
 +     [items, barriers, table].some((content) => content !== undefined),
 
 ## K58 map-block — таблица решений триггера повторяется в его блоке
 @ unit
-src/widgets/map-canvas/lib/block.ts
+src/widgets/xpm-canvas/lib/block.ts
 -     { title: 'Таблица решений', table: node.type === 'trigger' ? [] : decisionTable(node) },
 +     { title: 'Таблица решений', table: decisionTable(node) },
 
 ## K59 map-zoom — колесо с Ctrl меняет масштаб в обратную сторону
 @ unit
-src/widgets/map-canvas/lib/zoom.ts
+src/widgets/xpm-canvas/lib/zoom.ts
 - export const wheelZoom = (z: number, deltaY: number) => clampZoom(z * Math.exp(-deltaY * 0.002))
 + export const wheelZoom = (z: number, deltaY: number) => clampZoom(z * Math.exp(deltaY * 0.002))
 
 ## K60 map-zoom — «Вся карта» растягивает маленькую карту крупнее 100 %
 @ unit
-src/widgets/map-canvas/lib/zoom.ts
+src/widgets/xpm-canvas/lib/zoom.ts
 -     (view.height - 2 * VIEW_PAD) / map.height,
 -     1,
 +     (view.height - 2 * VIEW_PAD) / map.height,
 
 ## K61 map-zoom — у масштаба нет верхнего предела
 @ unit
-src/widgets/map-canvas/lib/zoom.ts
+src/widgets/xpm-canvas/lib/zoom.ts
 - export const clampZoom = (z: number) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z))
 + export const clampZoom = (z: number) => Math.max(ZOOM_MIN, z)
 
 ## K62 map-zoom — точка карты под курсором уезжает при смене масштаба
 @ unit
-src/widgets/map-canvas/lib/zoom.ts
+src/widgets/xpm-canvas/lib/zoom.ts
 -   x: (scroll.x + at.x - FIELD_X) / z,
 +   x: (scroll.x + at.x) / z - FIELD_X,
 
 ## K63 map-geometry — знак «в работе» считается не больше обычного: линии заходят под его кольцо
 @ unit
-src/widgets/map-canvas/lib/geometry.ts
+src/widgets/xpm-canvas/lib/geometry.ts
 -   return node.wip ? 0.9 : 0.5
 +   return 0.5
 
 ## K64 map-view — после перетаскивания карты отпущенная кнопка мыши выбирает знак
 @ unit
-src/widgets/map-canvas/lib/view.ts
+src/widgets/xpm-canvas/lib/view.ts
 -     this.#dragged = this.#drag.scroll !== null
 +     this.#dragged = false
 
 ## K65 map-view — колесо с Ctrl меняет масштаб вокруг края окна, а не вокруг указателя
 @ unit
-src/widgets/map-canvas/lib/view.ts
+src/widgets/xpm-canvas/lib/view.ts
 -     this.#show(zoom, this.#held(zoom, this.#at(event)))
 +     this.#show(zoom, this.#held(zoom, { ...this.#at(event), x: 0 }))
 
 ## K66 map-view — колесо с Ctrl вместе с картой увеличивает страницу браузера
 @ unit
-src/widgets/map-canvas/lib/view.ts
+src/widgets/xpm-canvas/lib/view.ts
 -     event.preventDefault()
 -     const step = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? LINE : 1
 +     const step = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? LINE : 1
 
 ## K67 map-view — колесо без Ctrl меняет масштаб: карту не прокрутить
 @ unit
-src/widgets/map-canvas/lib/view.ts
+src/widgets/xpm-canvas/lib/view.ts
 -     if (!event.ctrlKey && !event.metaKey) return
 +     if (event.altKey) return
 
 ## K68 map-view — при сокращённом движении масштаб всё равно меняется плавно
 @ unit
-src/widgets/map-canvas/lib/view.ts
+src/widgets/xpm-canvas/lib/view.ts
 -     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
 +     if (window.matchMedia('(prefers-reduced-motion: none)').matches) {
 
 ## K69 map-view — второе нажатие «Приблизить» подряд теряется: ступень считается от масштаба в пути
 @ unit
-src/widgets/map-canvas/lib/view.ts
+src/widgets/xpm-canvas/lib/view.ts
 -     this.#glideTo(zoomStep(this.#goal, direction))
 +     this.#glideTo(zoomStep(this.#zoom, direction))
 
 ## K70 map-view — дрожание руки при нажатии на знак двигает карту вместо выбора
 @ unit
-src/widgets/map-canvas/lib/view.ts
+src/widgets/xpm-canvas/lib/view.ts
 -       if (Math.hypot(x, y) < DRAG) return
 +       if (Math.hypot(x, y) < DRAG - DRAG) return
 
 ## K71 map-view — закрытое окно карты слушает события дальше
 @ unit
-src/widgets/map-canvas/lib/view.ts
+src/widgets/xpm-canvas/lib/view.ts
 -     for (const remove of this.#listeners) remove()
 +     this.#listeners.length = 0
 
 ## K72 map-view — сочетания браузера с Ctrl и Cmd карта забирает себе
 @ unit
-src/widgets/map-canvas/lib/view.ts
+src/widgets/xpm-canvas/lib/view.ts
 -     if (event.ctrlKey || event.metaKey || event.altKey) return
 +     if (event.altKey) return
 
 ## K73 map-view — нажатие на подпись знака снимает выбор, как на пустое место
 @ unit
-src/widgets/map-canvas/lib/view.ts
+src/widgets/xpm-canvas/lib/view.ts
 -     if (target instanceof Element && !target.closest('button, [data-node]')) this.#events.onClear()
 +     if (target instanceof Element && !target.closest('button')) this.#events.onClear()
 
 ## K74 map-measure — ширина подписи узла берётся по коробке блока: линиям не остаётся места
 @ unit
-src/widgets/map-canvas/lib/measure.ts
+src/widgets/xpm-canvas/lib/measure.ts
 -     const own = TIGHT.test(key) ? textRight(item, left) - left : width
 +     const own = TIGHT.test('') ? textRight(item, left) - left : width
 
 ## K75 map-geometry — подпись события в ряду вех стоит под ромбом, а раскладка держит ей место справа
 @ unit
-src/widgets/map-canvas/lib/geometry.ts
+src/widgets/xpm-canvas/lib/geometry.ts
 -     ? { marginTop: (side - NAME_UP) * UNIT, marginLeft: GAP * UNIT }
 +     ? { marginTop: (side + NAME_UP) * UNIT, marginLeft: GAP * UNIT }
 
 ## K76 component — нажатие на знак не отдаёт выбор наружу
 @ unit
-src/widgets/map-canvas/ui/map-sheet.tsx
+src/widgets/xpm-canvas/ui/map-sheet.tsx
 -         onClick={() => onSelect({ kind: 'node', id: node.id })}
 +         onClick={() => onSelect(null)}
 
 ## K77 component — выбрана дорожка, а отмечен ещё и узел с тем же id
 @ unit
-src/widgets/map-canvas/ui/map-sheet.tsx
+src/widgets/xpm-canvas/ui/map-sheet.tsx
 -           pressed={selected?.kind === 'node' && selected.id === place.node.id}
 +           pressed={selected?.id === place.node.id}
 
 ## K78 component — у самого крупного масштаба «Приблизить» выглядит доступной
 @ unit
-src/widgets/map-canvas/ui/zoom-toolbar.tsx
+src/widgets/xpm-canvas/ui/zoom-toolbar.tsx
 -         limit={zoom >= ZOOM_MAX ? `Это самый крупный масштаб — ${percent} %` : ''}
 +         limit={zoom > ZOOM_MAX ? `Это самый крупный масштаб — ${percent} %` : ''}
 
 ## K79 component — взаимодействие рисуется сплошной линией тока, а ток — точками
 @ unit
-src/widgets/map-canvas/ui/map-lines.tsx
+src/widgets/xpm-canvas/ui/map-lines.tsx
 -             className={kind === 'flow' ? 'xpm-line' : 'xpm-line xpm-dots'}
 +             className={kind === 'touch' ? 'xpm-line' : 'xpm-line xpm-dots'}
 
 ## K80 component — штриховая линия тока рисуется сплошной, а сплошная — штрихами
 @ unit
-src/widgets/map-canvas/ui/map-lines.tsx
+src/widgets/xpm-canvas/ui/map-lines.tsx
 -             strokeDasharray={kind === 'flow' && dashed ? dashArray(part) : undefined}
 +             strokeDasharray={kind === 'flow' && !dashed ? dashArray(part) : undefined}
 
 ## K81 component — таблица решений точки рисуется вопросом триггера
 @ unit
-src/widgets/map-canvas/ui/texts.tsx
+src/widgets/xpm-canvas/ui/texts.tsx
 - export const hasAnswers = (node: XpmNode) => node.type === 'trigger' && node.table !== undefined
 + export const hasAnswers = (node: XpmNode) => node.table !== undefined
 
@@ -1048,13 +1048,13 @@ src/shared/api/mock/handlers/maps.ts
 
 ## K86 map-view — кнопку мыши отпустили за окном: карта липнет к вернувшемуся указателю
 @ unit
-src/widgets/map-canvas/lib/view.ts
+src/widgets/xpm-canvas/lib/view.ts
 -     if (event.buttons === 0) {
 +     if (event.buttons < 0) {
 
 ## K87 map-view — полоса прокрутки вместе с окном тащит и карту
 @ unit
-src/widgets/map-canvas/lib/view.ts
+src/widgets/xpm-canvas/lib/view.ts
 -     if (from.x > clientWidth || from.y > clientHeight) return
 +     if (from.x > clientWidth && from.y > clientHeight) return
 

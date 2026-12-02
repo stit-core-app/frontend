@@ -10,7 +10,7 @@ import type { ReactNode } from 'react'
 import { ZodError } from 'zod'
 import { type XpmMap, xpmMapQueryOptions } from '@/entities/xpm-map'
 import { ApiError } from '@/shared/api'
-import { MapCanvas, type MapSelection } from '@/widgets/map-canvas'
+import { MapCanvas, type MapSelection } from '@/widgets/xpm-canvas'
 
 const mapRoute = getRouteApi('/_cabinet/projects/$project/maps/$map')
 
