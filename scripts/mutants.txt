@@ -4150,6 +4150,92 @@ src/widgets/xpm-canvas/ui/texts.tsx
 -         <Name node={node} line={strip !== null} number={!brief || node.type !== 'point'} />
 +         <Name node={node} line={strip !== null} number={!brief || node.type !== 'point' || marks !== undefined} />
 
+# --- Полоса этапов: границы этапов во всю высоту карты, имена у верха окна, когда подпись на карте не прочитать
+
+## SB01 map — граница этапа без зазора: стоит у самого знака, а не на 0,25 d левее
+@ unit
+src/widgets/xpm-canvas/model/stages.ts
+-           x: (column(from.x) - GAP) * UNIT,
++           x: (column(from.x) + GAP) * UNIT,
+
+## SB02 map — столбец этапа — один его первый знак: граница режет ромб триггера рядом
+@ unit
+src/widgets/xpm-canvas/model/stages.ts
+-     Math.min(...layout.nodes.filter((other) => Math.abs(other.x - x) < 0.6).map(left))
++     Math.min(...layout.nodes.filter((other) => Math.abs(other.x - x) < 0.1).map(left))
+
+## SB03 map — этапы в полосе не слева направо
+@ unit
+src/widgets/xpm-canvas/model/stages.ts
+-     .sort((a, b) => a.x - b.x)
++     .sort((a, b) => b.x - a.x)
+
+## SB04 map — граница рисуется и у этапа, который начинается с края карты
+@ unit
+src/widgets/xpm-canvas/model/stages.ts
+-     edge: index > 0 || mark.x > marks.first + 0.5,
++     edge: index >= 0 || mark.x > marks.first + 0.5,
+
+## SB05 map — последний отрезок кончается на следующей границе, которой нет: до края карты не доходит
+@ unit
+src/widgets/xpm-canvas/model/stages.ts
+-     x1: x(marks.list[index + 1]?.x ?? marks.width),
++     x1: x(marks.list[index + 1]?.x ?? mark.x),
+
+## SB06 map — кегль подписи меряется высотой строки: мелкая подпись считается читаемой, полосы нет
+@ unit
+src/widgets/xpm-canvas/model/stages.ts
+-       (y(label[3]) - y(label[1])) / 1.25 > READABLE - 0.01 &&
++       y(label[3]) - y(label[1]) > READABLE - 0.01 &&
+
+## SB07 map — подпись наполовину за левым краем окна считается читаемой: имени в полосе нет
+@ unit
+src/widgets/xpm-canvas/model/stages.ts
+-       x(label[0]) > view.left - 0.5 &&
++       x(label[2]) > view.left - 0.5 &&
+
+## SB08 map — подпись у самого верха окна: имя в полосе ставится поверх неё
+@ unit
+src/widgets/xpm-canvas/model/stages.ts
+-     const below = fine && y(label[1]) > view.top + BAND_HEIGHT - 0.5
++     const below = fine && y(label[1]) > view.top - 0.5
+
+## SB09 map — отрезок уже 24 px тоже с именем: имя обрезано краем окна
+@ unit
+src/widgets/xpm-canvas/model/stages.ts
+-     const wide = Math.min(x1, view.right) - Math.max(x0, view.left) >= NARROW
++     const wide = Math.min(x1, view.right) - Math.max(x0, view.left) >= 0
+
+## SB10 map — подпись у верха окна читается, а полоса всё равно выходит: имя видно дважды
+@ unit
+src/widgets/xpm-canvas/model/stages.ts
+-     on: !read.some(({ top }) => top) && read.some(({ show }) => show),
++     on: read.some(({ top }) => top) || read.some(({ show }) => show),
+
+## SB11 map — полоса не слушает прокрутку: подписи ушли за верх окна, а полосы нет
+@ unit
+src/widgets/xpm-canvas/ui/stage-band.tsx
+-     node.addEventListener('scroll', look, { passive: true, signal: off.signal })
++     node.addEventListener('scrollend', look, { passive: true, signal: off.signal })
+
+## SB12 map — в плавном переходе полоса идёт за конечным масштабом: границы обгоняют карту
+@ unit
+src/widgets/xpm-canvas/ui/stage-band.tsx
+-     watch.observe(paper, { attributeFilter: ['style'] })
++     watch.observe(paper, { attributeFilter: ['class'] })
+
+## SB13 map — панель справа не закрывает отрезок: имя встаёт под панель
+@ unit
+src/widgets/xpm-canvas/ui/stage-band.tsx
+-         right: node.scrollLeft + node.clientWidth - cover,
++         right: node.scrollLeft + node.clientWidth,
+
+## SB14 map — имя, которому мало места, стоит обрезанным
+@ unit
+src/widgets/xpm-canvas/ui/stage-band.tsx
+-         return (names.current[index]?.scrollWidth ?? 0) <= room + 0.5
++         return (names.current[index]?.scrollWidth ?? 0) <= room + 1000
+
 ## TT13 tooltip — у раскрытой кнопки подсказка закрывает то, что она открыла
 @ unit
 src/shared/ui/tooltip/tooltip-layer.tsx

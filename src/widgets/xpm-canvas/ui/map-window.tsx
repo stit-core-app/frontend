@@ -3,7 +3,9 @@ import { useSidePanelCover } from '@/shared/ui/side-panel'
 import { need } from '../lib/access'
 import { MapView } from '../lib/view'
 import { FIELD_X, FIELD_Y, ZOOM_START } from '../lib/zoom'
+import type { StageMarks } from '../model/stages'
 import { type IslandMode, type IslandTool, MapIsland } from './map-island'
+import { StageBand } from './stage-band'
 
 interface MapWindowProps {
   name: string
@@ -14,6 +16,8 @@ interface MapWindowProps {
   tools?: readonly IslandTool[] | undefined
   details?: ReactNode
   mode?: IslandMode | null | undefined
+  // Этапы карты — для полосы этапов у верха окна.
+  stages?: StageMarks | undefined
   onClear: () => void
   onLine: (id: string) => void
   children: ReactNode
@@ -29,6 +33,7 @@ export function MapWindow({
   tools,
   details,
   mode,
+  stages,
   onClear,
   onLine,
   children,
@@ -83,6 +88,17 @@ export function MapWindow({
             {children}
           </div>
         </div>
+        {stages && (
+          <StageBand
+            marks={stages}
+            zoom={zoom}
+            frame={frame}
+            sheet={stage}
+            cover={cover}
+            width={width}
+            height={height}
+          />
+        )}
       </section>
       <MapIsland
         zoom={zoom}

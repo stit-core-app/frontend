@@ -65,6 +65,37 @@ test('табличка паспорта — под дорожками у лев�
   await expectAccessible(page, 'карта с табличкой и описанием')
 })
 
+test('полоса этапов: подписи этапов читаются — полосы нет; ушли за верх окна или мелкие — имена у верха окна', async ({
+  page,
+}) => {
+  const map = page.getByRole('region', { name: 'Запись к врачу' })
+  const layer = page.locator('.xpm-stages')
+  // Границы — у четырёх этапов из пяти: первый начинается у края карты.
+  await expect(layer.locator('.xpm-stage-edge')).toHaveCount(4)
+  await expect(layer).not.toHaveAttribute('data-on')
+
+  const box = await boxOf(map)
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.wheel(0, 400)
+  await expect(layer).toHaveAttribute('data-on', 'true')
+  const named = layer.locator('.xpm-stage-cut[data-show][data-fit] .xpm-stage-cut-name')
+  await expect(named.first()).toHaveAttribute('data-name', 'Обращение')
+  // Полоса держится у верха окна.
+  expect(Math.abs((await boxOf(layer.locator('.xpm-stage-band'))).y - box.y)).toBeLessThan(1)
+  await expectAccessible(page, 'карта с полосой этапов')
+
+  await page.mouse.wheel(0, -400)
+  await expect(layer).not.toHaveAttribute('data-on')
+  // На 25 % подпись этапа мельче 10 px: полоса видна и у верха карты.
+  await map.focus()
+  await page.keyboard.press('-')
+  await page.keyboard.press('-')
+  await expect(
+    page.getByRole('toolbar', { name: 'Инструменты карты' }).getByRole('status'),
+  ).toHaveText('25 %')
+  await expect(layer).toHaveAttribute('data-on', 'true')
+})
+
 test('легенда справа: плашка канала и свои знаки на листе, клавиши; Esc закрывает, фокус — на иконке', async ({
   page,
 }) => {

@@ -10,6 +10,7 @@ import { type Level, layoutMap, type MapLayout } from '../lib/layout'
 import { measureTexts } from '../lib/measure'
 import { buildModel, type Model } from '../lib/model'
 import type { MapSelection, Select } from '../model/selection'
+import { stageMarks } from '../model/stages'
 import { LaneColumn } from './lane-column'
 import { useMapAdding } from './map-adding'
 import { type IslandMode, IslandToggle, type IslandTool } from './map-island'
@@ -170,6 +171,7 @@ export function MapCanvas({
             />
           }
           mode={add.mode ?? mode}
+          stages={stageMarks(laid.layout, laid.model.stages)}
           onClear={() => onSelect(null)}
           onLine={(id) => onSelect({ kind: 'link', id })}
         >

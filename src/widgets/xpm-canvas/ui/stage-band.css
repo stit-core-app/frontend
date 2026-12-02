@@ -1,0 +1,89 @@
+/* Полоса этапов — слой окна карты над листом: на картинку и в PDF не попадает. Слой — во всё содержимое окна: в нём
+ * полоса держится у верха при любой прокрутке, а имя этапа — у левого края окна. */
+
+.xpm-stages {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* граница этапа — янтарный штрих от верха до низа карты */
+.xpm-stage-edge {
+  position: absolute;
+  width: 2px;
+  margin-left: -1px;
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--color-counter-bg) 0 6px,
+    transparent 6px 11px
+  );
+  opacity: 0.6;
+}
+
+.xpm-stage-band {
+  position: sticky;
+  top: 0;
+  height: 24px;
+}
+
+.xpm-stage-cut {
+  position: absolute;
+  top: 0;
+  height: 24px;
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--map-rule);
+  background: var(--map-paper);
+  opacity: 0;
+  transition: opacity var(--motion-duration-default) linear;
+}
+
+.xpm-stage-cut + .xpm-stage-cut {
+  border-left: 1px solid var(--map-control);
+}
+
+.xpm-stages[data-on] .xpm-stage-cut {
+  opacity: 1;
+}
+
+/* имя — как подпись этапа на карте: прописными, полужирным, с разрядкой; одним тоном */
+.xpm-stage-cut-name {
+  position: sticky;
+  left: 8px;
+  display: inline-block;
+  box-sizing: border-box;
+  margin-left: 8px;
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: var(--map-weight-stage);
+  line-height: 23px;
+  letter-spacing: calc(var(--map-tracking-caps) * 1em);
+  text-transform: uppercase;
+  white-space: nowrap;
+  vertical-align: top;
+}
+
+/* имя — не текстом страницы: этап на ней уже назван подписью на карте, поиск по странице находит её одну */
+.xpm-stage-cut-name::before {
+  content: attr(data-name);
+}
+
+/* имя — только целиком: не влезает в видимую часть отрезка — его нет, без многоточия и обрезка краем окна */
+.xpm-stage-cut:not([data-show]) .xpm-stage-cut-name,
+.xpm-stage-cut:not([data-fit]) .xpm-stage-cut-name {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xpm-stage-cut {
+    transition: none;
+  }
+}
+
+@media print {
+  .xpm-stages {
+    display: none;
+  }
+}
