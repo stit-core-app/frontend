@@ -3702,6 +3702,125 @@ src/pages/_cabinet.index.tsx
 -       ) : customers.every(({ archived }) => archived) ? (
 +       ) : customers.every(({ archived }) => !archived) ? (
 
+# --- Файлы карты: дерево папки, просмотр «Карта / Файл», сведения, полный путь, мок API файлов
+
+## FL01 schema — пустой список бэкенда (null) не принят: папка без файлов роняет лист
+@ unit
+src/entities/map-file/model/schema.ts
+-     .array(item)
+-     .nullable()
++     .array(item)
++     .optional()
+
+## FL02 entity — находки пишет «после правки», а не «после проверки и ваших ответов»; у агента — тоже кабинет
+@ unit
+src/entities/map-file/lib/describe.ts
+-   name === 'map.findings.yaml' && writer === 'app'
++   name === 'map.findings.yaml'
+
+## FL03 entity — карта открывается строками, а её текст — картинкой
+@ unit
+src/entities/map-file/lib/describe.ts
+- export const firstView = (name: string): FileView => (name === 'map.yaml' ? 'look' : 'file')
++ export const firstView = (name: string): FileView => (name === 'map.md' ? 'look' : 'file')
+
+## FL04 entity — косая черта в конце корня удваивается в полном пути
+@ unit
+src/entities/map-file/lib/describe.ts
+-   root === undefined ? path : `${root.replace(/\/+$/, '')}/${path}`
++   root === undefined ? path : `${root}/${path}`
+
+## FL05 entity — «сегодня» по числу месяца: 2 ноября 2 декабря тоже «сегодня»
+@ unit
+src/entities/map-file/lib/describe.ts
+-     day: date.toDateString() === now.toDateString() ? 'today' : 'other',
++     day: date.getDate() === now.getDate() ? 'today' : 'other',
+
+## FL06 entity — расшифровки встреч видны в дереве, хотя раздела для них нет
+@ unit
+src/entities/map-file/ui/file-tree.tsx
+-     const files = group.files.filter(({ name, exists }) => exists && !HIDDEN.has(name))
++     const files = group.files.filter(({ name, exists }) => exists && name !== '')
+
+## FL07 entity — второе нажатие на открытый файл выбор не снимает
+@ unit
+src/entities/map-file/ui/file-tree.tsx
+-       onPlace({ folder: row.folder, file: row.id === selected ? null : row.file.name })
++       onPlace({ folder: row.folder, file: row.file.name })
+
+## FL08 entity — влево с файла не ведёт к его папке
+@ unit
+src/entities/map-file/ui/file-tree.tsx
+-         else if (row.kind === 'file') focus(parent)
++         else if (row.kind === 'folder') focus(parent)
+
+## FL09 entity — выбранного файла нет в дереве: остановки Tab нет, дерево с клавиатуры не достать
+@ unit
+src/entities/map-file/ui/file-tree.tsx
+-     rows.find(({ id }) => id === selected) ??
+-     rows.find(({ id }) => id === place.folder)
++     rows.find(({ id }) => id === selected)
+
+## FL10 entity — блок «|» не запоминается: строки внутри блока выделены как ключи
+@ unit
+src/entities/map-file/lib/text.ts
+-     if (BLOCK.test(value)) block = indent + dashes.length
++     if (BLOCK.test(value)) block = -1
+
+## FL11 entity — строка-разделитель таблицы Markdown идёт строкой таблицы
+@ unit
+src/entities/map-file/lib/text.ts
+- const RULE = /^\s*\|?\s*:?-{3,}/
++ const RULE = /^\s*\|?\s*:?-{9,}/
+
+## FL12 page — пропавший файл карты не говорит, что файлы изменили в обход кабинета
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map.files.lazy.tsx
+-   const stale = files.sync === 'changed' || files.sync === 'missing'
++   const stale = files.sync === 'changed'
+
+## FL13 page — кончился сеанс: лист файлов предлагает «Повторить», а не вход
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map.files.lazy.tsx
+-   if (error instanceof ApiError && error.status === 401) throw error
++   if (error instanceof ApiError && error.status === 403) throw error
+
+## FL14 page — текст карты показан строками файла, а не словами
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map.files.lazy.tsx
+-         <FileText text={data.text} as={file.name.endsWith('.md') ? 'markdown' : 'code'} />
++         <FileText text={data.text} as={file.name.endsWith('.mdx') ? 'markdown' : 'code'} />
+
+## FL15 page — в буфер обмена уходит путь без корня стратегии
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map.files.lazy.tsx
+-   const full = fullPath(root, path)
++   const full = fullPath(root?.slice(root.length), path)
+
+## FL16 mock — stale: папка карты сверена, хотя файлы изменили в обход
+@ unit
+src/shared/api/mock/handlers/files.ts
+-           sync: scenario === 'stale' ? 'changed' : 'ok',
++           sync: 'ok',
+
+## FL17 entity — запись без времени показывает пустое место, а не прочерк
+@ unit
+src/entities/map-file/lib/describe.ts
+-     state: state === 'written' && when === undefined ? 'unknown' : state,
++     state,
+
+## FL18 entity — файл меньше 1 КБ, но больше 1000 байт — уже в КБ
+@ unit
+src/entities/map-file/lib/describe.ts
+-   if (bytes < 1024)
++   if (bytes < 1000)
+
+## FL19 entity — ровно 1 МБ показан в КБ
+@ unit
+src/entities/map-file/lib/describe.ts
+-   const [unit, base] = bytes < MB ? ['kb', 1024] : ['mb', MB]
++   const [unit, base] = bytes <= MB ? ['kb', 1024] : ['mb', MB]
+
 # --- Уведомления: место над островком, не больше двух, 6 с, «Отменить» до закрытия
 
 ## TO01 toast — на экране три уведомления: старое не уходит
