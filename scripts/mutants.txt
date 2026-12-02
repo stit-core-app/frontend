@@ -1116,6 +1116,59 @@ src/shared/ui/select/select.tsx
 -         onClick={() => (open ? close() : show(undefined))}
 +         onClick={() => show(undefined)}
 
+## KA51 shared-ui — подсказки не по вводу: список всегда целиком
+@ unit
+src/shared/ui/combobox/combobox.tsx
+-   const shown = options.filter((option) => lower(option.label).includes(needle))
++   const shown = options.filter((option) => lower(option.label).includes(''))
+
+## KA52 shared-ui — закрытие подсказок стирает введённое
+@ unit
+src/shared/ui/combobox/combobox.tsx
+-     setOpen(false)
++     setOpen(false)
++     setTyped(undefined)
+
+## KA53 shared-ui — выбранная подсказка не встаёт в поле: в нём остаётся введённое
+@ unit
+src/shared/ui/combobox/combobox.tsx
+-     setTyped(undefined)
+
+## KA54 shared-ui — совпадение с вводом в подсказке не выделено
+@ unit
+src/shared/ui/combobox/combobox.tsx
+-   if (needle === '' || at < 0) return label
++   if (needle !== '' || at < 0) return label
+
+## KA55 shared-ui — стрелка открывает подсказки на первой, а не на выбранной
+@ unit
+src/shared/ui/combobox/combobox.tsx
+-           : (reachable[at] ?? reachable[0])?.value,
++           : reachable[0]?.value,
+
+## KA56 shared-ui — ввод в закрытое поле не открывает подсказки
+@ unit
+src/shared/ui/combobox/combobox.tsx
+-           setTyped(event.target.value)
+-           setOpen(true)
++           setTyped(event.target.value)
+
+## KA57 shared-ui — уход фокуса оставляет подсказки открытыми
+@ unit
+src/shared/ui/combobox/combobox.tsx
+-         onBlur={close}
+
+## KA58 shared-ui — Escape не закрывает подсказки
+@ unit
+src/shared/ui/combobox/combobox.tsx
+-     if (event.key === 'Escape' && open) {
++     if (event.key === 'Esc' && open) {
+
+## KA59 shared-ui — имя пункта дробится выделенным совпадением: чтец не слышит подпись целиком
+@ unit
+src/shared/ui/listbox/option-sheet.tsx
+-               aria-label={option.label}
+
 ## IS01 widget — островок под указателем уезжает из-под него, когда открылась узкая панель
 @ unit
 src/widgets/xpm-canvas/lib/island.ts

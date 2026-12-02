@@ -11,6 +11,8 @@
  */
 @theme inline {
   --font-sans: var(--primitive-font-family-sans);
+  /* Совпадение с вводом в подсказках — весом, а не цветом: вес этапа карты. */
+  --font-weight-match: var(--map-weight-stage);
 
   --background-color-canvas: var(--color-bg-canvas);
   --background-color-surface: var(--color-bg-surface);

@@ -50,6 +50,8 @@ export function OptionSheet<T extends string>({
               key={option.value}
               id={optionId(id, option.value)}
               role="option"
+              // Имя — подпись целиком: выделенное совпадение не дробит её для чтеца.
+              aria-label={option.label}
               aria-selected={option.value === selected}
               aria-disabled={off || undefined}
               data-active={option.value === active || undefined}
