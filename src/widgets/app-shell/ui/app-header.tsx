@@ -3,8 +3,8 @@ import { useSaveStatus, writtenTime } from '@/entities/change'
 import { MapStatus, type Project, type ProjectMap } from '@/entities/project'
 import { t } from '@/shared/i18n'
 import { cn, useMenu } from '@/shared/lib'
+import { CheckIcon, ChevronIcon } from '@/shared/ui/icon'
 import { Menu, MenuGroupLabel, MenuSeparator, menuRow } from '@/shared/ui/menu'
-import { CheckIcon, ChevronIcon } from './icons'
 
 const METHODS = [
   { code: 'КПО', name: 'Карта процесса-опыта', ready: true },

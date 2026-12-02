@@ -1007,6 +1007,59 @@ src/widgets/app-shell/ui/app-sidebar.tsx
 -         aria-hidden={!open}
 +         aria-hidden={false}
 
+## KA33 shared-ui — в списке с несколькими выбранными отметку не снять
+@ unit
+src/shared/ui/listbox/listbox.tsx
+-           ? value.filter((chosen) => chosen !== option)
++           ? [...value]
+
+## KA34 shared-ui — список одного выбора копит выбранные: отмечено несколько
+@ unit
+src/shared/ui/listbox/listbox.tsx
+-         : [option],
++         : [...value, option],
+
+## KA35 shared-ui — недоступный пункт списка выбирается и стоит на пути стрелок
+@ unit
+src/shared/ui/listbox/listbox.tsx
+-   const reachable = disabled ? [] : options.filter((option) => option.disabled !== true)
++   const reachable = disabled ? [] : [...options]
+
+## KA36 shared-ui — недоступный список выбирает и стоит в обходе Tab
+@ unit
+src/shared/ui/listbox/listbox.tsx
+-   const reachable = disabled ? [] : options.filter((option) => option.disabled !== true)
++   const reachable = options.filter((option) => option.disabled !== true)
+
+## KA37 shared-ui — пробел не выбирает пункт списка
+@ unit
+src/shared/ui/listbox/listbox.tsx
+-     if ((event.key === ' ' || event.key === 'Enter') && enabled(option)) {
++     if (event.key === 'Enter' && enabled(option)) {
+
+## KA38 shared-ui — стрелка вверх не двигает фокус по списку
+@ unit
+src/shared/ui/listbox/listbox.tsx
+-   ArrowUp: (at) => Math.max(at - 1, 0),
++   ArrowUp: (at) => at,
+
+## KA39 shared-ui — Home не ведёт к первому пункту списка
+@ unit
+src/shared/ui/listbox/listbox.tsx
+-   Home: () => 0,
++   Home: (at) => at,
+
+## KA40 shared-ui — в обходе Tab все пункты списка, кроме того, где фокус
+@ unit
+src/shared/ui/listbox/listbox.tsx
+-             tabIndex={option.value === current ? 0 : -1}
++             tabIndex={option.value !== current ? 0 : -1}
+
+## KA41 shared-ui — Tab ведёт на первый пункт списка, а не на выбранный
+@ unit
+src/shared/ui/listbox/listbox.tsx
+-     reachable.find((option) => value.includes(option.value)) ??
+
 ## IS01 widget — островок под указателем уезжает из-под него, когда открылась узкая панель
 @ unit
 src/widgets/xpm-canvas/lib/island.ts

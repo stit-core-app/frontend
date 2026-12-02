@@ -1,24 +1,4 @@
-import type { ReactNode } from 'react'
-
-// Значки оболочки — контуром, как в макете: штрих 2 по сетке 24, цвет — от текста.
-function Icon({ size = 20, children }: { size?: 16 | 20; children: ReactNode }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className="flex-none"
-    >
-      {children}
-    </svg>
-  )
-}
+import { Icon } from '@/shared/ui/icon'
 
 export function MapIcon() {
   return (
@@ -56,7 +36,7 @@ export function ProfileIcon() {
 
 export function PanelIcon({ wide }: { wide: boolean }) {
   return (
-    <Icon size={16}>
+    <Icon size="sm">
       <path
         d={
           wide
@@ -64,22 +44,6 @@ export function PanelIcon({ wide }: { wide: boolean }) {
             : 'M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2zM9 4v16M14 10l2 2l-2 2'
         }
       />
-    </Icon>
-  )
-}
-
-export function ChevronIcon() {
-  return (
-    <Icon size={16}>
-      <path d="M6 9l6 6l6 -6" />
-    </Icon>
-  )
-}
-
-export function CheckIcon() {
-  return (
-    <Icon size={16}>
-      <path d="M5 12l5 5l10 -10" />
     </Icon>
   )
 }
