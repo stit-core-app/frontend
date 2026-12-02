@@ -58,6 +58,17 @@ async function open(path = CLINIC) {
 
 const canvas = () => within(screen.getByRole('region', { name: 'Запись к врачу' }))
 const header = () => within(screen.getByRole('banner'))
+// Отказ сервера на правку; times — сколько запросов его получат, дальше правки пишет мок.
+const refuse = (status: number, code: string, detail = 'Причина.', times = Infinity) => {
+  let left = times
+  server.use(
+    http.post(CHANGES, () => {
+      if (left <= 0) return undefined
+      left -= 1
+      return HttpResponse.json({ status, title: 'Refused', code, detail }, { status })
+    }),
+  )
+}
 
 // Точка «Звонок» — с клавиатуры: меню, место у середины окна, Enter, имя и Enter.
 async function addCall(user: ReturnType<typeof userEvent.setup>) {
@@ -160,18 +171,6 @@ describe('«Добавить» на холсте', () => {
 })
 
 describe('правка не записана — она остаётся на карте', () => {
-  // times — сколько запросов получат отказ; дальше правки пишет мок.
-  const refuse = (status: number, code: string, detail = 'Причина.', times = Infinity) => {
-    let left = times
-    server.use(
-      http.post(CHANGES, () => {
-        if (left <= 0) return undefined
-        left -= 1
-        return HttpResponse.json({ status, title: 'Refused', code, detail }, { status })
-      }),
-    )
-  }
-
   it('без ответа сервера: знак остаётся — «Не записано», сообщение и «Отменить правку»', async () => {
     server.use(http.post(CHANGES, () => HttpResponse.error()))
     const { user, container } = await open()
@@ -413,6 +412,21 @@ describe('Ctrl+Z', () => {
     expect(fireEvent.keyDown(region(), { key: 'z', code: 'KeyZ', ctrlKey: true, ...keys })).toBe(
       true,
     )
+  })
+
+  it('правку уже не отменить — уведомление, в шапке «Записано»', async () => {
+    const { user } = await open()
+    await addCall(user)
+    await waitFor(() => expect(written()).toEqual(['1', '2', '3']))
+    refuse(409, 'EXCHANGE_UNDO_UNAVAILABLE')
+
+    await user.keyboard('{Control>}z{/Control}')
+
+    expect(
+      await screen.findByText('Правку уже не отменить: после неё карту изменили'),
+    ).toBeInTheDocument()
+    expect(header().getByText(/^Записано в \d\d:\d\d$/)).toBeInTheDocument()
+    expect(written()).toEqual(['1', '2', '3'])
   })
 
   it('незаписанную правку Ctrl+Z снимает, как «Отменить правку»', async () => {

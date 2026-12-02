@@ -393,6 +393,25 @@ describe('отмена записанной правки', () => {
     expect(result.current.last).toBeNull()
   })
 
+  it('undo — отмена своей последней правки по номеру; отказ — его причина; отменять нечего — запроса нет', async () => {
+    const { sent, result } = setup((body, count) =>
+      count === 2 ? refusal(409, 'EXCHANGE_UNDO_UNAVAILABLE') : written(body),
+    )
+    await act(async () => {
+      expect(await result.current.undo({ ref: 'doc' })).toBeNull()
+    })
+    expect(sent).toHaveLength(0)
+    await act(async () => {
+      await result.current.record(DRAFT)
+    })
+
+    await act(async () => {
+      expect(await result.current.undo({ ref: 'doc' })).toBe('undo-unavailable')
+    })
+
+    expect(sent[1]).toMatchObject({ action: 'undo', target: { ref: 'doc' }, value: 2 })
+  })
+
   it('что вернёт отмена, знает сервер: до ответа её на карте нет', async () => {
     let answer: (value: Response) => void = () => undefined
     const { result, doc } = setup(() => new Promise<Response>((resolve) => (answer = resolve)))

@@ -836,13 +836,11 @@ src/entities/change/api/record.ts
 -       if (before !== undefined && !again && draft.action !== 'undo') {
 +       if (before !== undefined && !again) {
 
-## CZ07 xpm-change — отменять нечего, а отмена уходит на сервер: в шапке «Не записано»
+## CZ07 change — отменять нечего, а отмена уходит на сервер: в шапке «Не записано»
 @ unit
-src/entities/xpm-map/api/change.ts
--       change.last === null
--         ? Promise.resolve(null)
--         : change.record({
-+       change.record({
+src/entities/change/api/record.ts
+-       if (last === null || kept.current) return null
++       if (kept.current) return null
 
 ## CZ08 page — Ctrl+Z ловит букву, а не клавишу: в русской раскладке Ctrl+Я не отменяет
 @ unit
@@ -878,15 +876,26 @@ src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
 @ unit
 src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
 -     event.preventDefault()
--     if (change.unwritten) change.discard()
-+     if (change.unwritten) change.discard()
+-     if (change.unwritten) {
++     if (change.unwritten) {
 
 ## CZ14 page — незаписанную правку Ctrl+Z не снимает
 @ unit
 src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
--     if (change.unwritten) change.discard()
--     else void change.undo()
-+     void change.undo()
+-     if (change.unwritten) {
++     if (change.unwritten && !change.unwritten) {
+
+## CZ15 page — правку уже не отменить, а уведомления нет: Ctrl+Z молчит
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-       if (failure === 'undo-unavailable') showToast(t('karta.holst.undo-unavailable.toast'))
++       if (failure === 'stale') showToast(t('karta.holst.undo-unavailable.toast'))
+
+## CZ16 change — отказ отмены не доходит до кабинета: уведомления о нём нет
+@ unit
+src/entities/change/api/record.ts
+-         return failureOf(error)
++         return error === null ? failureOf(error) : null
 
 # --- Добавление на холсте: меню «Добавить», место нового узла, поле имени, сообщение у знака
 

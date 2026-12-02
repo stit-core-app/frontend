@@ -19,6 +19,7 @@ import {
 import { addedNodeId, type NewNode, newNodeDraft } from '@/features/xpm-add-element'
 import { ApiError } from '@/shared/api'
 import { t } from '@/shared/i18n'
+import { showToast } from '@/shared/ui/toast'
 import {
   CHANNEL_ICONS,
   channelChip,
@@ -127,8 +128,13 @@ function OpenedMap({ data }: { data: XpmMapResponse }) {
     const chord = (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey
     if (!chord || event.code !== 'KeyZ' || typing(event.target)) return
     event.preventDefault()
-    if (change.unwritten) change.discard()
-    else void change.undo()
+    if (change.unwritten) {
+      change.discard()
+      return
+    }
+    void change.undo().then((failure) => {
+      if (failure === 'undo-unavailable') showToast(t('karta.holst.undo-unavailable.toast'))
+    })
   })
   useEffect(() => {
     const listen = (event: KeyboardEvent) => onUndoKey(event)

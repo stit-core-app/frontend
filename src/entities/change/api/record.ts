@@ -219,6 +219,23 @@ export function useRecordChange<Data>({
       kept.current
         ? send({ ...kept.current.attempt, again: true, auto: false })
         : Promise.resolve(null),
+    // Отмена своей последней записанной правки — действием над документом целиком. Отменили или отменять нечего —
+    // null, отказ — его причина: кабинет говорит её уведомлением.
+    undo: async (target: ChangeDraft['target']): Promise<ChangeFailure | null> => {
+      if (last === null || kept.current) return null
+      const draft: ChangeDraft = { action: 'undo', target, value: last }
+      try {
+        await mutation.mutateAsync({
+          draft,
+          requestId: crypto.randomUUID(),
+          again: false,
+          auto: false,
+        })
+        return null
+      } catch (error) {
+        return failureOf(error)
+      }
+    },
     // Карта заново с сервера; незаписанная правка остаётся поверх неё.
     refresh: async () => {
       await refresh()

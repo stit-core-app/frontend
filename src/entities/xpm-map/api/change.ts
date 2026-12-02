@@ -16,16 +16,5 @@ export function useMapChange(project: string, map: string) {
     apply: (data, draft) => ({ ...data, content: applyChange(data.content, draft) }),
     sameTarget: (before, now, draft) => sameTarget(before.content, now.content, draft),
   })
-  return {
-    ...change,
-    // Отменять нечего — null.
-    undo: () =>
-      change.last === null
-        ? Promise.resolve(null)
-        : change.record({
-            action: 'undo',
-            target: { ref: elementRef(map, 'map') },
-            value: change.last,
-          }),
-  }
+  return { ...change, undo: () => change.undo({ ref: elementRef(map, 'map') }) }
 }
