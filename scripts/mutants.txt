@@ -2955,8 +2955,8 @@ src/widgets/xpm-canvas/lib/marks.ts
 ## KM07 component — горящая плашка со значком канала, а не входа или выхода
 @ unit
 src/widgets/xpm-canvas/ui/texts.tsx
--         <path d={side ? SIDE_ICONS[side] : CHANNEL_ICONS[icon]} />
-+         <path d={side && !side ? SIDE_ICONS[side] : CHANNEL_ICONS[icon]} />
+-         <path d={side ? DIRECTION_SIGNS[side] : CHANNEL_ICONS[icon]} />
++         <path d={side && !side ? DIRECTION_SIGNS[side] : CHANNEL_ICONS[icon]} />
 
 ## KM08 component — канал и входа, и выхода горит одним входом
 @ unit
@@ -3652,6 +3652,88 @@ src/widgets/app-shell/lib/keep-entry.ts
 src/widgets/app-shell/ui/leave-guard.tsx
 -         client.removeQueries({ queryKey: xpmMapQueryKey(left.project, left.map) })
 +         client.removeQueries({ queryKey: xpmMapQueryKey(left.map, left.project) })
+
+# --- Каналы в блоке: у «Входа» и «Выхода» плашка со знаком направления, в «Действиях» — плашки в тексте
+
+## CP01 entity — знак входа за словом, как у выхода
+@ unit
+src/entities/xpm-map/ui/channel-plate.tsx
+-       {side === 'in' && sign}
+-       {word}
++       {word}
++       {side === 'in' && sign}
+
+## CP02 entity — знаки входа и выхода перепутаны
+@ unit
+src/entities/xpm-map/ui/channel-plate.tsx
+-       <path d={DIRECTION_SIGNS[side]} />
++       <path d={DIRECTION_SIGNS[side === 'in' ? 'out' : 'in']} />
+
+## BC01 map — основа имени не теряет последнюю гласную: «почта» не находит «по почте»
+@ unit
+src/widgets/xpm-canvas/lib/block-channels.ts
+-   return word.length > 4 && VOWEL_END.test(word) ? word.slice(0, -1) : word
++   return word.length > 4 && VOWEL_END.test(word) ? word : word
+
+## BC02 map — у короткого слова основа тоже короче
+@ unit
+src/widgets/xpm-canvas/lib/block-channels.ts
+-   return word.length > 4 && VOWEL_END.test(word) ? word.slice(0, -1) : word
++   return word.length > 3 && VOWEL_END.test(word) ? word.slice(0, -1) : word
+
+## BC03 map — слово канала находится и в середине слова
+@ unit
+src/widgets/xpm-canvas/lib/block-channels.ts
+-   const pattern = new RegExp(`(?<![\\p{L}\\p{N}])(${stems})[\\p{L}\\p{N}-]*`, 'giu')
++   const pattern = new RegExp(`(${stems})[\\p{L}\\p{N}-]*`, 'giu')
+
+## BC04 map — регистр мешает: «Почте» с большой буквы плашкой не становится
+@ unit
+src/widgets/xpm-canvas/lib/block-channels.ts
+-   const pattern = new RegExp(`(?<![\\p{L}\\p{N}])(${stems})[\\p{L}\\p{N}-]*`, 'giu')
++   const pattern = new RegExp(`(?<![\\p{L}\\p{N}])(${stems})[\\p{L}\\p{N}-]*`, 'gu')
+
+## BC05 map — короткая основа раньше длинной: «чат клиники» становится плашкой «чат»
+@ unit
+src/widgets/xpm-canvas/lib/block-channels.ts
+-     .sort((a, b) => b.stem.length - a.stem.length)
++     .sort((a, b) => a.stem.length - b.stem.length)
+
+## BC06 map — основа короче трёх знаков тоже ищется
+@ unit
+src/widgets/xpm-canvas/lib/block-channels.ts
+-     .filter(({ stem }) => stem.length >= 3)
++     .filter(({ stem }) => stem.length >= 2)
+
+## BC07 map — слова каналов точки в тексте действия не ищутся
+@ unit
+src/widgets/xpm-canvas/lib/block-channels.ts
+-     ...own.map((channel) => ({ stem: channelStem(channelChip(channel).word), channel })),
++     ...own.map((channel) => ({ stem: channelStem(channelChip(channel).word), channel })).slice(own.length),
+
+## BC08 map — канал пункта по имени не находится: плашка без пояснения канала
+@ unit
+src/widgets/xpm-canvas/lib/block-channels.ts
+-       ({ id, name }) => id.toLowerCase() === low || name.toLowerCase() === low,
++       ({ id }) => id.toLowerCase() === low,
+
+## TX01 map — канал «Входа» — словом, а не плашкой со знаком
+@ unit
+src/widgets/xpm-canvas/ui/texts.tsx
+- const SIDE_OF: Readonly<Record<string, 'in' | 'out'>> = { [PLATED.in]: 'in', [PLATED.out]: 'out' }
++ const SIDE_OF: Readonly<Record<string, 'in' | 'out'>> = { [PLATED.out]: 'out' }
+
+## TX02 map — в «Действиях» каналов-плашек нет
+@ unit
+src/widgets/xpm-canvas/ui/texts.tsx
+-   const words = title === PLATED.actions ? plates.words : []
++   const words = title === PLATED.out ? plates.words : []
+
+## TX03 map — у плашки выхода подсказка входа
+@ unit
+src/widgets/xpm-canvas/ui/texts.tsx
+-   out: 'karta.karta-processa.node-channel-out.tooltip',
++   out: 'karta.karta-processa.node-channel-in.tooltip',
 
 ## TT13 tooltip — у раскрытой кнопки подсказка закрывает то, что она открыла
 @ unit

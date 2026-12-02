@@ -31,3 +31,4 @@ export {
   XpmMapSchema,
   type XpmNode,
 } from './model/schema'
+export { ChannelPlate, DIRECTION_SIGNS } from './ui/channel-plate'

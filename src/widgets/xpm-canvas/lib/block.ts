@@ -27,6 +27,9 @@ type Item =
   | string
   | { text: string; channel?: string | undefined; status?: string; nature?: string | undefined }
 
+// Разделы, у пунктов которых канал — плашкой: во «Входе» и «Выходе» — со знаком направления, в «Действиях» — в тексте.
+export const PLATED = { in: 'Вход', actions: 'Действия', out: 'Выход' } as const
+
 const LISTS = [
   ['Мысли', 'thoughts'],
   ['Чувства', 'feelings'],
@@ -56,8 +59,8 @@ export function blockSections(
   const sections: BlockSection[] = [
     list('Когда бывает', node.condition ? [node.condition] : []),
     list('Вне контроля', node.control_reason ? [node.control_reason] : []),
-    list('Вход', node.in),
-    list('Действия', node.actions),
+    list(PLATED.in, node.in),
+    list(PLATED.actions, node.actions),
     { title: 'Таблица решений', table: node.type === 'trigger' ? [] : decisionTable(node) },
     {
       title: 'Барьеры',
@@ -68,7 +71,7 @@ export function blockSections(
       })),
     },
     list('Средства', node.means),
-    list('Выход', node.out),
+    list(PLATED.out, node.out),
     ...LISTS.map(([title, key]) => list(title, node[key])),
     ...Object.entries(node.sections ?? {}).map(([title, values]) => list(title, values)),
   ]

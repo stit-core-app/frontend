@@ -1,0 +1,42 @@
+/* Плашка канала в тексте пункта (MapChannel, плашки в блоке) — видом горящей плашки. Размеры — доли кегля текста
+ * вокруг: строка плашки — 1,2 em, ниже строки текста, поэтому текст от плашки не растёт. Рамка — 1 px экрана при любом
+ * масштабе карты, поэтому она тенью внутрь. */
+
+.xpm-channel-plate {
+  display: inline-block;
+  height: 1.2em;
+  padding: 0 0.3em;
+  box-sizing: border-box;
+  border-radius: 0.25em;
+  background: var(--map-press);
+  box-shadow: inset 0 0 0 calc(1px / var(--map-z, 1)) var(--map-control);
+  color: var(--map-ink);
+  font-weight: var(--map-weight-stage);
+  line-height: 1.2em;
+  text-indent: 0;
+  white-space: nowrap;
+}
+
+/* у плашки действия — ещё 0,1 em с боков */
+.xpm-channel-plate:not([data-side]) {
+  padding: 0 0.4em;
+}
+
+.xpm-channel-sign {
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.15em;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.xpm-channel-plate[data-side="in"] .xpm-channel-sign {
+  margin-right: 0.25em;
+}
+
+.xpm-channel-plate[data-side="out"] .xpm-channel-sign {
+  margin-left: 0.25em;
+}

@@ -1,7 +1,15 @@
-import type { XpmNode } from '@/entities/xpm-map'
+import { Fragment } from 'react'
+import { ChannelPlate, DIRECTION_SIGNS, type XpmNode } from '@/entities/xpm-map'
 import { type TextKey, t } from '@/shared/i18n'
 import { keyed } from '@/shared/lib'
-import { type BlockItem, type BlockSection, blockSections, signalSource } from '../lib/block'
+import {
+  type BlockItem,
+  type BlockSection,
+  blockSections,
+  PLATED,
+  signalSource,
+} from '../lib/block'
+import { type ChannelWord, channelByRef, channelParts, channelWords } from '../lib/block-channels'
 import { CHANNEL_ICONS, type Channel, channelChip, channelsOf, channelTitle } from '../lib/channels'
 import { type ChannelMarks, spareChannels } from '../lib/marks'
 import { type Model, nodeOf, type Wire } from '../lib/model'
@@ -34,6 +42,10 @@ export function NodeLabel({
   const maxWidth = strip ?? WIDTH
   const notes = [node.note ?? '', signalSource(node)].filter(Boolean)
   const sections = blockSections(node, model.channels)
+  const plates = {
+    known: model.channelInfo,
+    words: channelWords(model.channelInfo.values(), channelsOf(node.channels, model.channelInfo)),
+  }
   return (
     <div className="xpm-label">
       {hasAnswers(node) ? <Question node={node} /> : <Name node={node} line={strip !== null} />}
@@ -46,7 +58,7 @@ export function NodeLabel({
       {sections.length > 0 && (
         <div className="xpm-block" style={{ maxWidth }}>
           {keyed(sections, ({ title }) => title).map(({ key, item }) => (
-            <Section key={key} section={item} />
+            <Section key={key} section={item} plates={plates} />
           ))}
         </div>
       )}
@@ -65,13 +77,6 @@ interface Chip {
 }
 
 type Side = '' | 'in' | 'out' | 'both'
-
-// Значки «Вход», «Выход» и оба — у горящей плашки вместо значка канала.
-const SIDE_ICONS = {
-  in: 'M14 12l-10 0M14 12l-4 4M14 12l-4 -4M20 4l0 16',
-  out: 'M20 12l-10 0M20 12l-4 4M20 12l-4 -4M4 4l0 16',
-  both: 'M2 12h6M5 9l3 3l-3 3M10 5v14M14 5v14M14 12h7M18 9l3 3l-3 3',
-} as const
 
 const sideOf = (id: string, marks: ChannelMarks | undefined): Side => {
   if (!marks) return ''
@@ -134,7 +139,7 @@ function ChannelChip({ chip: { channel, side, extra } }: { chip: Chip }) {
       data-tip={TIPS[side].map((key) => t(key, title)).join('. ')}
     >
       <svg className="xpm-chip-icon" viewBox="0 0 24 24" aria-hidden="true">
-        <path d={side ? SIDE_ICONS[side] : CHANNEL_ICONS[icon]} />
+        <path d={side ? DIRECTION_SIGNS[side] : CHANNEL_ICONS[icon]} />
       </svg>
       {word}
     </span>
@@ -219,14 +224,26 @@ function Table({
   )
 }
 
-function Section({ section }: { section: BlockSection }) {
+// Плашки в блоке (MapChannel): канал пункта «Входа» и «Выхода» — со знаком направления, каналы в тексте действия — без
+// знака; в остальных разделах канал — словом.
+interface Plates {
+  known: ReadonlyMap<string, Channel>
+  // Что ищут в тексте действия: имена каналов карты и слова каналов точки.
+  words: readonly ChannelWord[]
+}
+
+const SIDE_OF: Readonly<Record<string, 'in' | 'out'>> = { [PLATED.in]: 'in', [PLATED.out]: 'out' }
+
+function Section({ section, plates }: { section: BlockSection; plates: Plates }) {
   const { title, items = [], barriers = [], table } = section
+  const side = SIDE_OF[title]
+  const words = title === PLATED.actions ? plates.words : []
   return (
     <div className="xpm-section">
       <div className="xpm-section-title">{title}</div>
       {keyed(items, ({ text }) => text).map(({ key, item }) => (
         <div key={key} className="xpm-item">
-          <ItemText item={item} />
+          <ItemText item={item} side={side} known={plates.known} words={words} />
         </div>
       ))}
       {keyed(barriers, ({ text }) => text).map(({ key, item: { text, basis, remedies } }) => (
@@ -235,7 +252,7 @@ function Section({ section }: { section: BlockSection }) {
           {basis && <span className="xpm-mark">({basis})</span>}
           {keyed(remedies, (remedy) => remedy.text).map((remedy) => (
             <div key={remedy.key} className="xpm-remedy">
-              <ItemText item={remedy.item} />
+              <ItemText item={remedy.item} known={plates.known} words={[]} />
             </div>
           ))}
         </div>
@@ -245,11 +262,49 @@ function Section({ section }: { section: BlockSection }) {
   )
 }
 
-function ItemText({ item: { channel, text, thing, tag } }: { item: BlockItem }) {
+const SIDE_TIPS = {
+  in: 'karta.karta-processa.node-channel-in.tooltip',
+  out: 'karta.karta-processa.node-channel-out.tooltip',
+} as const satisfies Record<'in' | 'out', TextKey>
+
+function ItemText({
+  item: { channel, text, thing, tag },
+  side,
+  known,
+  words,
+}: {
+  item: BlockItem
+  side?: 'in' | 'out' | undefined
+  known: ReadonlyMap<string, Channel>
+  words: readonly ChannelWord[]
+}) {
+  const plate = side && channel ? { side, via: channelByRef(channel, known) } : null
   return (
     <>
-      {channel && <span className="xpm-dim">{channel}: </span>}
-      {text}
+      {plate ? (
+        <>
+          <ChannelPlate
+            word={channelChip(plate.via).word}
+            side={plate.side}
+            tip={t(SIDE_TIPS[plate.side], { channel: channelTitle(plate.via) })}
+          />{' '}
+        </>
+      ) : (
+        channel && <span className="xpm-dim">{channel}: </span>
+      )}
+      {keyed(channelParts(text, words), (part) => part.text).map(({ key, item: part }) =>
+        part.channel ? (
+          <ChannelPlate
+            key={key}
+            word={part.text}
+            tip={t('karta.karta-processa.node-channel.tooltip', {
+              channel: channelTitle(part.channel),
+            })}
+          />
+        ) : (
+          <Fragment key={key}>{part.text}</Fragment>
+        ),
+      )}
       {thing && <span className="xpm-mark">вещь</span>}
       {tag && (
         <span className="xpm-tag" data-status={tag}>

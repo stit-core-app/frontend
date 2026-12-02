@@ -96,10 +96,44 @@ describe('подпись узла', () => {
     )
 
     expect(screen.getByText('Вход')).toHaveClass('xpm-section-title')
-    expect(screen.getByText('Талон')).toHaveTextContent('Почта: Талонвещь')
+    expect(screen.getByText('Талон')).toHaveTextContent('Почта Талонвещь')
     expect(screen.getByText('Паспорт')).toHaveTextContent(/^Паспорт$/)
     expect(screen.getByText('есть')).toHaveAttribute('data-status', 'есть')
     expect(screen.getByText('строим')).toHaveAttribute('data-status', 'строим')
+  })
+
+  it('канал пункта во «Входе» и «Выходе» — плашкой со знаком, в «Действиях» каналы в тексте — плашками, в прочих — словом', () => {
+    label(
+      point('1', 'a', {
+        channels: ['tg'],
+        in: [{ text: 'Талон', channel: 'mail' }],
+        out: [{ text: 'Результат', channel: 'почта' }],
+        actions: ['Ответить в Telegram и прислать по почте', 'Позвонить'],
+        means: [{ text: 'Бот', status: 'есть', channel: 'tg' }],
+      }),
+    )
+
+    expect(screen.getByText('Талон')).toHaveTextContent(/^Почта Талон$/)
+    expect(screen.getByText('Результат')).toHaveTextContent(/^Почта Результат$/)
+    const [entry, exit] = screen.getAllByText('Почта')
+    expect(entry).toHaveAttribute('data-side', 'in')
+    expect(entry).toHaveAttribute('data-tip', 'Вход по каналу: Почта — Письмо с результатом')
+    expect(exit).toHaveAttribute('data-side', 'out')
+    expect(exit).toHaveAttribute('data-tip', 'Выход по каналу: Почта — Письмо с результатом')
+
+    const action = screen.getByText(/^Ответить в/)
+    expect(action).toHaveTextContent('Ответить в Telegram и прислать по почте')
+    const telegram = within(action).getByText('Telegram')
+    expect(telegram).toHaveClass('xpm-channel-plate')
+    expect(telegram).not.toHaveAttribute('data-side')
+    expect(telegram).toHaveAttribute('data-tip', 'Канал: Чат в Telegram')
+    expect(within(action).getByText('почте')).toHaveAttribute(
+      'data-tip',
+      'Канал: Почта — Письмо с результатом',
+    )
+    expect(screen.getByText('Позвонить')).toHaveTextContent(/^Позвонить$/)
+
+    expect(screen.getByText('Бот')).toHaveTextContent(/^Чат в Telegram: Ботесть$/)
   })
 
   it('барьер — с основанием и средствами снятия; одинаковые пункты видны все', () => {
