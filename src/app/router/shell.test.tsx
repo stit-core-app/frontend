@@ -65,7 +65,7 @@ describe('«Карта» и «Файлы»', () => {
 })
 
 describe('шапка', () => {
-  it('метод: выбрана КПО, остальные — «скоро» и не переключаются', async () => {
+  it('метод: выбрана КПО, остальные — «в разработке» и не переключаются', async () => {
     const { user, container } = open('/')
     const button = await screen.findByRole('button', {
       name: 'Метод: КПО Карта процесса-опыта',
@@ -81,16 +81,19 @@ describe('шапка', () => {
     const soon = menu.getAllByRole('menuitemradio', { checked: false })
     expect(kpo).toHaveFocus()
     expect(soon.map((item) => item.textContent)).toEqual([
-      'КРИ Карта реализации историй скоро',
-      'КГ Карта гипотез скоро',
-      'SWOT LinkedSWOT скоро',
+      'КРИ Карта реализации историй в разработке',
+      'КГ Карта гипотез в разработке',
+      'SWOT LinkedSWOT в разработке',
     ])
     for (const item of soon) expect(item).toHaveAttribute('aria-disabled', 'true')
     expect(kpo).toHaveAttribute('aria-disabled', 'false')
     await expectNoA11yViolations(container)
 
+    // Причину неготового метода показывает и нажатие — сразу, справа от пункта.
     await user.click(soon[0] as HTMLElement)
     expect(button).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Метод ещё не подключён к кабинету')
+    expect(soon[0]).toHaveAttribute('data-tip-place', 'right')
 
     await user.click(kpo)
     expect(button).toHaveAttribute('aria-expanded', 'false')
@@ -100,13 +103,16 @@ describe('шапка', () => {
   it('карта: имя и статус, в списке — карты проекта; выбор открывает карту и закрывает список', async () => {
     const { user, router, container } = open(MAP)
     // Первый в файле экран карты грузит ленивый модуль холста: под нагрузкой дольше секунды ожидания по умолчанию.
-    await user.click(
-      await screen.findByRole(
-        'button',
-        { name: named('Карта: Запись к врачу, черновик') },
-        { timeout: 5000 },
-      ),
+    const switcher = await screen.findByRole(
+      'button',
+      { name: named('Карта: Запись к врачу, черновик') },
+      { timeout: 5000 },
     )
+    // Имя, сокращённое многоточием, подсказка показывает целиком — под шапкой.
+    expect(switcher).toHaveAttribute('data-tip', 'Запись к врачу')
+    expect(switcher).toHaveAttribute('data-tip-overflow')
+    expect(switcher).toHaveAttribute('data-tip-place', 'below')
+    await user.click(switcher)
 
     const maps = within(screen.getByRole('navigation', { name: 'Клиника' }))
     expect(
@@ -201,6 +207,13 @@ describe('левая панель', () => {
     await user.click(toggle)
     expect(toggle).toHaveAccessibleName('Свернуть панель разделов')
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    // Кнопка левой панели подсказывает и у раскрытой панели — когда указатель сдвинулся после нажатия.
+    await user.pointer({
+      target: sections().getByRole('link', { name: 'Карта' }),
+      coords: { x: 60 },
+    })
+    await user.pointer({ target: toggle, coords: { x: 20 } })
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Свернуть панель разделов')
     const links = sections().getAllByRole('link')
     expect(links.map((link) => link.textContent)).toEqual(names)
     for (const link of links) expect(link).not.toHaveAttribute('data-tip')

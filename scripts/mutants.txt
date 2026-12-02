@@ -392,8 +392,8 @@ src/widgets/app-shell/ui/app-header.tsx
 ## K27 widget — переключатель называет проект картой, а карту проектом
 @ unit
 src/widgets/app-shell/ui/app-header.tsx
--         <span className="sr-only">{map ? 'Карта: ' : 'Проект: '}</span>
-+         <span className="sr-only">{map ? 'Проект: ' : 'Карта: '}</span>
+-           {`${t(map ? 'app.shell.map-switch.aria' : 'app.shell.project-switch.aria')} `}
++           {`${t(map ? 'app.shell.project-switch.aria' : 'app.shell.map-switch.aria')} `}
 
 ## K28 hook — меню: Esc закрывает, но фокус на кнопку не возвращается
 @ unit
@@ -3134,11 +3134,11 @@ src/shared/ui/tooltip/tooltip-layer.tsx
 -       if (!target || quiet || target === pressed || target === shown?.target || target === waiting)
 +       if (!target || target === pressed || target === shown?.target || target === waiting)
 
-## TT07 tooltip — у раскрытой кнопки меню подсказка закрывает само меню
+## TT07 tooltip — у раскрытой кнопки левой панели подсказки нет, как у любой раскрытой
 @ unit
 src/shared/ui/tooltip/tooltip-layer.tsx
--     target.getAttribute('aria-expanded') === 'true' && target.hasAttribute('aria-haspopup')
-+     target.getAttribute('aria-expanded') === 'true' && target.hasAttribute('aria-haspopups')
+-     target.getAttribute('aria-expanded') === 'true' && !target.hasAttribute('data-tip-open')
++     target.getAttribute('aria-expanded') === 'true' && !target.hasAttribute('data-tip-opened')
 
 ## TT08 tooltip — указатель ушёл, а подсказка висит
 @ unit
@@ -3192,7 +3192,7 @@ src/widgets/app-shell/ui/app-sidebar.tsx
 ## TS04 shell — у значка метода подсказки нет
 @ unit
 src/widgets/app-shell/ui/app-header.tsx
--         data-tip={CURRENT.name}
+-         data-tip={t(CURRENT.name)}
 
 ## TS05 shared-ui — у иконочной кнопки подсказки нет
 @ unit
@@ -3303,4 +3303,32 @@ src/shared/ui/modal/confirm-modal.tsx
 src/shared/ui/modal/confirm-modal.tsx
 -   onClose = onCancel,
 +   onClose = onConfirm,
+
+## TT13 tooltip — у раскрытой кнопки подсказка закрывает то, что она открыла
+@ unit
+src/shared/ui/tooltip/tooltip-layer.tsx
+-     target.getAttribute('aria-expanded') === 'true' && !target.hasAttribute('data-tip-open')
++     target.getAttribute('aria-expanded') === 'false' && !target.hasAttribute('data-tip-open')
+
+## TT14 tooltip — имя, которое влезло, повторяется подсказкой
+@ unit
+src/shared/ui/tooltip/tooltip-layer.tsx
+-   if (target.hasAttribute('data-tip-overflow') && !clipped(target)) return null
++   if (target.hasAttribute('data-tip-overflow') && clipped(target)) return null
+
+## TS07 shell — у раскрытой левой панели её кнопка без подсказки
+@ unit
+src/widgets/app-shell/ui/app-sidebar.tsx
+-           data-tip-open=""
+
+## TS08 shell — у неготового метода нет причины
+@ unit
+src/widgets/app-shell/ui/app-header.tsx
+-                 : { 'data-tip': t('app.metody.not-ready.tooltip'), 'data-tip-place': 'right' })}
++                 : { 'data-tip-place': 'right' })}
+
+## TS09 shell — у имени карты в шапке подсказка и тогда, когда имя влезло
+@ unit
+src/widgets/app-shell/ui/app-header.tsx
+-         data-tip-overflow=""
 

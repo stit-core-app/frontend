@@ -19,8 +19,14 @@ function setup() {
       <button type="button" aria-haspopup="menu" aria-expanded="true" data-tip="Добавить">
         Добавить
       </button>
-      <button type="button" aria-expanded="true" data-tip="Свернуть панель">
+      <button type="button" aria-expanded="true" data-tip="Легенда">
+        Легенда
+      </button>
+      <button type="button" aria-expanded="true" data-tip="Свернуть панель" data-tip-open="">
         Панель
+      </button>
+      <button type="button" data-tip="Запись к врачу в клинике на Садовой" data-tip-overflow="">
+        <span data-tip-clip="">Запись к врачу в клини…</span>
       </button>
       <p>Поле</p>
     </>,
@@ -104,13 +110,32 @@ describe('подсказки data-tip', () => {
     expect(tip()).toHaveTextContent('Отменять пока нечего')
   })
 
-  it('у раскрытой кнопки меню подсказки нет, у раскрытой кнопки панели — есть', () => {
+  it('у раскрытой кнопки подсказки нет, у кнопки левой панели — есть', () => {
     setup()
     point(button('Добавить'))
+    wait(400)
+    expect(tip()).toBeNull()
+    point(button('Легенда'))
     wait(400)
     expect(tip()).toBeNull()
     point(button('Панель'))
     wait(400)
     expect(tip()).toHaveTextContent('Свернуть панель')
+  })
+
+  it('имя целиком — только когда оно сокращено многоточием', () => {
+    setup()
+    const name = button('Запись к врачу в клини…')
+    point(name)
+    wait(400)
+    expect(tip()).toBeNull()
+
+    const wide = vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(240)
+    point(screen.getByText('Поле'))
+    wait(400)
+    point(name)
+    wait(400)
+    expect(tip()).toHaveTextContent('Запись к врачу в клинике на Садовой')
+    wide.mockRestore()
   })
 })

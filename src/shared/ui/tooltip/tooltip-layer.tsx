@@ -4,7 +4,9 @@ import { cn } from '@/shared/lib'
 import { placeTip, type TipPlace } from './place'
 
 // Подсказки кабинета вместо подсказок браузера (title). У элемента — data-tip с текстом: у кнопки имя, у недоступной
-// причина. data-tip-place — «below» у шапки, «right» у левой панели и меню; data-tip-gap — отступ, если не 8.
+// причина. data-tip-place — «below» у шапки, «right» у левой панели и меню; data-tip-gap — отступ, если не 8;
+// data-tip-open — подсказка есть и у раскрытой кнопки; data-tip-overflow — только когда текст не влез: у самой кнопки
+// или у её части с data-tip-clip.
 const DELAY = 400
 // Сразу после другой подсказки следующая открывается без задержки: столько указатель идёт между кнопками.
 const WARM = 300
@@ -25,13 +27,19 @@ interface Tip {
 const tipOf = (node: EventTarget | null) =>
   node instanceof Element ? node.closest<HTMLElement>('[data-tip]') : null
 
+// Текст сокращён многоточием: он шире своего места.
+const clipped = (target: HTMLElement) => {
+  const clip = target.querySelector<HTMLElement>('[data-tip-clip]') ?? target
+  return clip.scrollWidth > clip.clientWidth
+}
+
 function read(target: HTMLElement): Omit<Tip, 'open'> | null {
   const { tip: text = '', tipPlace, tipGap } = target.dataset
-  // У раскрытой кнопки меню подсказки нет: открытое меню говорит само за себя. Кнопка панели — не меню, её подсказка есть
-  // и у раскрытой.
-  const menu =
-    target.getAttribute('aria-expanded') === 'true' && target.hasAttribute('aria-haspopup')
-  if (text === '' || menu) return null
+  // У раскрытой кнопки подсказки нет: открытое говорит само за себя. Исключение — кнопка левой панели (data-tip-open).
+  const expanded =
+    target.getAttribute('aria-expanded') === 'true' && !target.hasAttribute('data-tip-open')
+  if (text === '' || expanded) return null
+  if (target.hasAttribute('data-tip-overflow') && !clipped(target)) return null
   const place = tipPlace === 'below' || tipPlace === 'right' ? tipPlace : 'above'
   return { target, text, place, gap: tipGap === undefined ? GAP : Number(tipGap) }
 }

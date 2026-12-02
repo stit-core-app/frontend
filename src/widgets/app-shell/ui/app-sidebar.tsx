@@ -144,6 +144,8 @@ export function AppSidebar({ section, project, map }: AppSidebarProps) {
           label={toggleLabel}
           data-tip-place="right"
           data-tip-gap="12"
+          // Подсказка кнопки левой панели есть и у раскрытой панели.
+          data-tip-open=""
           aria-expanded={wide}
           aria-controls="app-sections"
           onClick={toggleNav}

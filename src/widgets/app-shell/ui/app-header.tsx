@@ -1,17 +1,23 @@
 import { Link } from '@tanstack/react-router'
 import { useSaveStatus, writtenTime } from '@/entities/change'
 import { MapStatus, type Project, type ProjectMap } from '@/entities/project'
-import { t } from '@/shared/i18n'
+import { type TextKey, t } from '@/shared/i18n'
 import { cn, useMenu } from '@/shared/lib'
 import { CheckIcon, ChevronIcon } from '@/shared/ui/icon'
 import { Menu, MenuGroupLabel, MenuSeparator, menuRow } from '@/shared/ui/menu'
 
-const METHODS = [
-  { code: 'КПО', name: 'Карта процесса-опыта', ready: true },
-  { code: 'КРИ', name: 'Карта реализации историй', ready: false },
-  { code: 'КГ', name: 'Карта гипотез', ready: false },
-  { code: 'SWOT', name: 'LinkedSWOT', ready: false },
-] as const
+interface Method {
+  code: TextKey
+  name: TextKey
+  ready: boolean
+}
+
+const METHODS: readonly [Method, ...Method[]] = [
+  { code: 'app.metody.kpo-code.action', name: 'app.metody.kpo-name.action', ready: true },
+  { code: 'app.metody.kri-code.action', name: 'app.metody.kri-name.action', ready: false },
+  { code: 'app.metody.kg-code.action', name: 'app.metody.kg-name.action', ready: false },
+  { code: 'app.metody.swot-code.action', name: 'app.metody.swot-name.action', ready: false },
+]
 
 const [CURRENT] = METHODS
 
@@ -22,7 +28,7 @@ function MethodSwitcher() {
       <button
         ref={buttonRef}
         type="button"
-        data-tip={CURRENT.name}
+        data-tip={t(CURRENT.name)}
         data-tip-place="right"
         aria-haspopup="menu"
         aria-expanded={open}
@@ -30,9 +36,9 @@ function MethodSwitcher() {
         onKeyDown={openOnArrow}
         className="flex items-center justify-center w-10 h-control rounded-control border border-emphasis text-caption-strong cursor-pointer hover:bg-control-hover active:bg-control-active aria-expanded:bg-control-active"
       >
-        <span className="sr-only">Метод: </span>
-        {CURRENT.code}
-        <span className="sr-only"> {CURRENT.name}</span>
+        <span className="sr-only">{t('app.metody.label.aria')} </span>
+        {t(CURRENT.code)}
+        <span className="sr-only"> {t(CURRENT.name)}</span>
       </button>
       <Menu open={open} placement="below" aria-label="Метод">
         {METHODS.map((method) => {
@@ -46,13 +52,19 @@ function MethodSwitcher() {
               data-row={current ? 'now' : ''}
               aria-checked={current}
               aria-disabled={!method.ready}
+              // Неготовый метод недоступен: причину показывают наведение и нажатие.
+              {...(method.ready
+                ? {}
+                : { 'data-tip': t('app.metody.not-ready.tooltip'), 'data-tip-place': 'right' })}
               onClick={method.ready ? close : undefined}
               className={cn(menuRow, 'text-left aria-disabled:text-secondary')}
             >
               <span className="flex-none w-4">{current && <CheckIcon />}</span>
-              <span className="flex-none w-10 text-caption-strong">{method.code}</span>{' '}
-              <span className="flex-1">{method.name}</span>{' '}
-              {!method.ready && <span className="text-caption">скоро</span>}
+              <span className="flex-none w-10 text-caption-strong">{t(method.code)}</span>{' '}
+              <span className="flex-1">{t(method.name)}</span>{' '}
+              {!method.ready && (
+                <span className="text-caption">{t('app.metody.not-ready.badge')}</span>
+              )}
             </button>
           )
         })}
@@ -72,10 +84,18 @@ function MapSwitcher({ project, map }: { project: Project; map: ProjectMap | und
         aria-controls="app-maps"
         onClick={toggle}
         onKeyDown={openOnArrow}
+        // Имя, сокращённое многоточием, подсказка показывает целиком.
+        data-tip={map?.name ?? project.name}
+        data-tip-place="below"
+        data-tip-overflow=""
         className="flex items-center gap-2 max-w-full h-control px-2 rounded-control whitespace-nowrap cursor-pointer hover:bg-control-hover active:bg-control-active aria-expanded:bg-control-active"
       >
-        <span className="sr-only">{map ? 'Карта: ' : 'Проект: '}</span>
-        <span className="min-w-0 truncate text-body-strong">{map?.name ?? project.name}</span>
+        <span className="sr-only">
+          {`${t(map ? 'app.shell.map-switch.aria' : 'app.shell.project-switch.aria')} `}
+        </span>
+        <span data-tip-clip="" className="min-w-0 truncate text-body-strong">
+          {map?.name ?? project.name}
+        </span>
         {map && (
           <span className="text-caption text-secondary">
             <span className="sr-only">, </span>
