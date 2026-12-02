@@ -79,7 +79,7 @@ function parse(source) {
   return tokens
 }
 
-const tag = process.argv[2] ?? 'app-v0.3.1'
+const tag = process.argv[2] ?? 'app-v0.4.0'
 const strategy = resolve(import.meta.dirname, '..', process.argv[3] ?? '../strategy')
 const registry = execFileSync('git', ['-C', strategy, 'show', `${tag}:${REGISTRY}`], {
   encoding: 'utf8',
