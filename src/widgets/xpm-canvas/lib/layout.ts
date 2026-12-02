@@ -27,6 +27,10 @@ const EMPTY_UP = 0.5
 const EMPTY_DOWN = 2
 // Сколько раз карта раздвигается, чтобы встали все подписи.
 const ATTEMPTS = 80
+// Просвет (по 0,25 d) и дорожку (по 0,5 d) раздвигают, пока прибавка меньше двух размеров подписи и ещё 2 d: у края
+// зоны просвет растёт по очереди с двух сторон. Подписи, которой не помогло и это, не поможет и больше — она встаёт у
+// своего места как есть, а карта не растягивается зря.
+const roomy = (added: number, need: number) => added >= 2 * (need + 1)
 // Сколько линий без пути пробуют провести раньше других.
 const RETRIES = 8
 // Сдвиг второй линии пары «туда и обратно» от первой, в d.
@@ -284,11 +288,17 @@ export class Layout {
     for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
       const short = this.#attempt(false)
       if (!short) return
-      for (const column of short.columns) {
+      const columns = short.columns.filter(
+        (column) => !roomy((this.#tries.get(column) ?? 0) * 0.25, short.need),
+      )
+      const lane = short.lane
+      const deeper = lane !== null && !roomy(this.#more.get(lane) ?? 0, short.need)
+      if (columns.length === 0 && !deeper) break
+      for (const column of columns) {
         this.#tries.set(column, (this.#tries.get(column) ?? 0) + 1)
       }
-      if (short.lane !== null) {
-        this.#more.set(short.lane, (this.#more.get(short.lane) ?? 0) + 0.5)
+      if (deeper) {
+        this.#more.set(lane, (this.#more.get(lane) ?? 0) + 0.5)
       }
     }
     // Место так и не нашлось: подписи встают у своих линий как есть.
@@ -862,24 +872,26 @@ function route(
       first.push(failed)
       continue
     }
-    if (loose) return rough(model, col, depth, first, missed)
+    if (loose) return rough(model, col, depth, first, failed, missed)
     loose = true
     first = []
   }
 }
 
-// Последний прогон: линии без пути в сетке идут после остальных и поверх чужих линий. Пути нет и так — карта
-// обходится без линии.
+// Последний прогон: линии без пути в сетке идут после остальных и поверх чужих линий. Порядок тот же, что у
+// прогона, где не нашлось пути hopeless, — ей и сейчас его не найти: обычный поиск её пропускает. Пути нет и так —
+// карта обходится без линии.
 function rough(
   model: Model,
   col: ReadonlyMap<string, number>,
   depth: readonly number[],
   first: readonly Wire[],
+  hopeless: Wire,
   missed: Wire[],
 ): Router {
-  for (;;) {
+  for (let skip: Wire | null = hopeless; ; skip = null) {
     const router = new Router(model, col, depth, true)
-    const failed = router.run(first, true)
+    const failed = router.run(first, true, skip)
     if (!failed) return router
     missed.push(...model.wires.splice(model.wires.indexOf(failed), 1))
   }

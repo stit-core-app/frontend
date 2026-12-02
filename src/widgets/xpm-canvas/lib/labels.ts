@@ -17,6 +17,7 @@ import {
 } from './geometry'
 import type { Layout, Line } from './layout'
 import { type Model, nodeOf, rowIndex } from './model'
+import { Nearby } from './nearby'
 import { sizeKey, ZONE_WIDTHS } from './sizes'
 import { LEFT, SPACE } from './space'
 
@@ -39,10 +40,12 @@ export interface MapText {
   width?: number
 }
 
-// Каким столбцам и какой дорожке не хватило места под подпись; пустая дорожка — ряд вех.
+// Каким столбцам и какой дорожке не хватило места под подпись; пустая дорожка — ряд вех. need — размер подписи
+// поперёк раздвигания, в d: у просвета — ширина, у дорожки — высота.
 export interface Shortage {
   columns: number[]
   lane: string | null
+  need: number
 }
 
 type Free = (box: Box, own?: Line, pad?: number, margin?: number) => boolean
@@ -55,8 +58,8 @@ export class Labels {
   readonly texts: MapText[] = []
   readonly #layout: Layout
   readonly #force: boolean
-  readonly #solid: Box[] = []
-  readonly #segments: { owner: Line | null; segment: Segment }[] = []
+  readonly #solid = new Nearby<Box>()
+  readonly #segments = new Nearby<{ owner: Line | null; segment: Segment }>()
 
   constructor(layout: Layout, force: boolean) {
     this.#layout = layout
@@ -76,15 +79,27 @@ export class Labels {
   }
 
   #put(text: MapText) {
-    this.#solid.push(text.box)
+    this.#block(text.box)
     this.texts.push(text)
   }
 
   readonly #free: Free = (box, own, pad = 0.12, margin = 0.16) =>
-    !this.#solid.some((other) => overlaps(box, other, pad)) &&
+    !this.#solid.some(box, pad, (other) => overlaps(box, other, pad)) &&
     !this.#segments.some(
+      box,
+      margin,
       ({ owner, segment }) => (owner === null || owner !== own) && hits(segment, box, margin),
     )
+
+  #block(box: Box) {
+    this.#solid.add(box, box)
+  }
+
+  #line(owner: Line | null, segment: Segment) {
+    const [[x0, y0], [x1, y1]] = segment
+    const box: Box = [Math.min(x0, x1), Math.min(y0, y1), Math.max(x0, x1), Math.max(y0, y1)]
+    this.#segments.add(box, { owner, segment })
+  }
 
   #zones() {
     const { model, laneTop, laneBottom } = this.#layout
@@ -114,17 +129,17 @@ export class Labels {
       const size = layout.labelSize(id)
       const side = half(node)
       const wide = node.optional ? Math.max(side, HAT) : side
-      this.#solid.push([x - wide, y - (node.optional ? HAT_TOP : side), x + wide, y + side])
-      this.#solid.push(
+      this.#block([x - wide, y - (node.optional ? HAT_TOP : side), x + wide, y + side])
+      this.#block(
         layout.track.has(id)
           ? boxAt(x + side + GAP, y - NAME_UP, size)
           : boxAt(x + side, y + GAP, size),
       )
     }
     for (const line of layout.lines) {
-      for (const segment of segments(line.points)) this.#segments.push({ owner: line, segment })
+      for (const segment of segments(line.points)) this.#line(line, segment)
     }
-    for (const leg of layout.legs) this.#segments.push({ owner: null, segment: leg.points })
+    for (const leg of layout.legs) this.#line(null, leg.points)
     for (const id of model.placed) {
       const node = nodeOf(model, id)
       const [x, y] = layout.place(id)
@@ -142,7 +157,7 @@ export class Labels {
   }
 
   #edge(from: Point, to: Point) {
-    this.#segments.push({ owner: null, segment: [from, to] })
+    this.#line(null, [from, to])
   }
 
   #stages() {
@@ -168,7 +183,7 @@ export class Labels {
         ),
         this.#free,
       )
-      if (!box && !this.#force) return { columns: [], lane: '' }
+      if (!box && !this.#force) return { columns: [], lane: '', need: size[1] }
       this.#put({ kind: 'corridor', key: id, box: box ?? boxAt(x0 + 0.85, y + 0.5, size) })
     }
     return null
@@ -236,21 +251,22 @@ export class Labels {
   #lines(): Shortage | null {
     const { lines, col, size } = this.#layout
     const columns = new Set<number>()
+    let need = 0
     const labelled = lines.filter((line) => line.wire.label && !isBranch(line, this.#layout))
     for (const line of labelled.toSorted((a, b) => a.points.length - b.points.length)) {
       const { wire } = line
-      const gap =
-        this.#spot(line, size(sizeKey.line(wire.n))) ??
-        (this.#force ? middle(line, size(sizeKey.line(wire.n))) : null)
+      const own = size(sizeKey.line(wire.n))
+      const gap = this.#spot(line, own) ?? (this.#force ? middle(line, own) : null)
       if (!gap) {
         const ends = [wire.from, wire.to].filter((id) => col.has(id))
         columns.add(Math.max(...ends.map((id) => get(col, id))))
+        need = Math.max(need, own[0])
         continue
       }
       line.gap = gap
       this.#put({ kind: 'line', key: String(wire.n), box: gap.box })
     }
-    return columns.size > 0 ? { columns: [...columns], lane: null } : null
+    return columns.size > 0 ? { columns: [...columns], lane: null, need } : null
   }
 
   // Задержка и канал — вдоль линии. Не хватило места — шире становится просвет, а у наклонной линии — выше
@@ -272,8 +288,8 @@ export class Labels {
       if (!box && !this.#force) {
         const upper = rowIndex(model, from) < rowIndex(model, to) ? from : to
         return slant
-          ? { columns: [], lane: nodeOf(model, upper).lane }
-          : { columns: [get(col, to)], lane: null }
+          ? { columns: [], lane: nodeOf(model, upper).lane, need: own[1] }
+          : { columns: [get(col, to)], lane: null, need: own[0] }
       }
       const [x, y] = nth(line.points, 0)
       this.#put({ kind, key: String(n), box: box ?? boxAt(x + 0.35, y, own) })
@@ -298,14 +314,14 @@ export class Labels {
             if (best && far >= best.far) break
             const own = boxAt(x, y, size)
             const air: Box = [own[0] - 0.4, own[1] - SPACE.zoneUp, own[2] + 0.4, own[3] + 0.4]
-            if (this.#free(own) && !this.#solid.some((other) => overlaps(air, other))) {
+            if (this.#free(own) && !this.#solid.some(air, 0, (other) => overlaps(air, other))) {
               best = { far, box: own, width }
               break
             }
           }
         }
       }
-      if (!best && !this.#force) return { columns: [], lane }
+      if (!best && !this.#force) return { columns: [], lane, need: sizeOf(id, ZONE_WIDTHS[0])[1] }
       const width = best?.width ?? ZONE_WIDTHS[0]
       const own = sizeOf(id, width)
       this.#put({
@@ -335,7 +351,7 @@ export class Labels {
           if (this.#free(own)) best = { far, box: own }
         }
       }
-      if (!best && !this.#force) return { columns: [], lane }
+      if (!best && !this.#force) return { columns: [], lane, need: height }
       this.#put({ kind: 'unknown', key: id, box: best?.box ?? boxAt(...center, size) })
     }
     return null

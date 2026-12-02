@@ -448,6 +448,35 @@ describe('раскладка и замер', () => {
     expect(screen.getByText(/^Здесь появится карта процесса\./)).toBeInTheDocument()
   })
 
+  it('пока грузится шрифт — «Карта открывается»; карта раскладывается один раз, когда он загрузится', async () => {
+    let loaded: () => void = () => undefined
+    const ready = new Promise<void>((resolve) => {
+      loaded = resolve
+    })
+    Object.defineProperty(document, 'fonts', {
+      configurable: true,
+      value: { status: 'loading', ready },
+    })
+    onTestFinished(() => {
+      Reflect.deleteProperty(document, 'fonts')
+    })
+    const laid = vi.spyOn(Layout.prototype, 'result')
+    setup()
+
+    expect(screen.getByText('Карта открывается')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Карта' })).not.toBeInTheDocument()
+    expect(laid).not.toHaveBeenCalled()
+
+    await act(async () => {
+      loaded()
+      await ready
+    })
+
+    expect(screen.getByRole('region', { name: 'Карта' })).toBeInTheDocument()
+    expect(screen.queryByText('Карта открывается')).not.toBeInTheDocument()
+    expect(laid).toHaveBeenCalledTimes(1)
+  })
+
   it('линиям без места в сетке — запасной путь: сообщения нет, карта видна, журнал — в консоли', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     const ids = Array.from({ length: 12 }, (_, index) => String(index + 1))

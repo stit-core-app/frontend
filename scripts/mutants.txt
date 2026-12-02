@@ -2757,7 +2757,7 @@ src/widgets/xpm-canvas/lib/layout.ts
 ## K50 map-layout — линии, которой нет места в сетке, запасного пути нет: она пропадает
 @ unit
 src/widgets/xpm-canvas/lib/layout.ts
--     if (loose) return rough(model, col, depth, first, missed)
+-     if (loose) return rough(model, col, depth, first, failed, missed)
 +     if (loose) missed.push(...model.wires.splice(model.wires.indexOf(failed), 1))
 
 ## RX01 router — запасной путь, как и обычный, не идёт по чужой линии и не поворачивает на ней: линии без места нет пути
@@ -3639,6 +3639,42 @@ src/widgets/xpm-canvas/ui/lane-column.tsx
 src/widgets/xpm-canvas/lib/place.ts
 -     axes.get(column) ?? (count === 0 ? LEFT + step / 2 : (axes.get(count - 1) ?? LEFT) + step)
 +     axes.get(column) ?? (count === 0 ? LEFT + step / 2 : (axes.get(count - 1) ?? LEFT) + 9)
+
+## PF01 nearby — указатель записывает прямоугольник не во все его клетки: длинная подпись или линия «не видна» с края
+@ unit
+src/widgets/xpm-canvas/lib/nearby.ts
+-     for (let column = Math.floor(x0 / CELL); column <= Math.floor(x1 / CELL); column += 1) {
++     for (let column = Math.floor(x0 / CELL); column < Math.floor(x1 / CELL); column += 1) {
+
+## PF02 nearby — поле вокруг места не входит в поиск: соседа у края клетки указатель не видит
+@ unit
+src/widgets/xpm-canvas/lib/nearby.ts
+-     const right = Math.floor((x1 + pad) / CELL)
++     const right = Math.floor(x1 / CELL)
+
+## PF03 layout — предел раздвигания вдвое больше: подпись так и не встаёт, а карта растягивается зря
+@ unit
+src/widgets/xpm-canvas/lib/layout.ts
+- const roomy = (added: number, need: number) => added >= 2 * (need + 1)
++ const roomy = (added: number, need: number) => added >= 4 * (need + 1)
+
+## PF06 labels — каналу без места просвет раздвигается по его высоте, а не ширине: широкий канал так и не встаёт
+@ unit
+src/widgets/xpm-canvas/lib/labels.ts
+-           : { columns: [get(col, to)], lane: null, need: own[0] }
++           : { columns: [get(col, to)], lane: null, need: own[1] }
+
+## PF04 map-canvas — карта раскладывается до загрузки шрифта и потом ещё раз
+@ unit
+src/widgets/xpm-canvas/ui/map-canvas.tsx
+-     let ready = fonts?.status !== 'loading'
++     let ready = true
+
+## PF05 map-canvas — шрифт загрузился, а карта так и не раскладывается
+@ unit
+src/widgets/xpm-canvas/ui/map-canvas.tsx
+-       if (alive) update()
++       if (!alive) update()
 
 # --- Контракт бэкенда: проект по org, конверт data, пустой список null, вход парой cookie
 

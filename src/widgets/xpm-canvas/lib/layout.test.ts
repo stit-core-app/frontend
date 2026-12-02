@@ -906,3 +906,19 @@ describe('пара «туда и обратно» без места в сетк�
     expect(lineOf(layout, '3', '2').points).toEqual(beside(lineOf(layout, '2', '3').points))
   })
 })
+
+describe('раздвигание под подписи', () => {
+  it('подписи, которой раздвигание не помогает, просвет растёт на две её ширины и 2 d — дальше она встаёт как есть', () => {
+    // Две одинаковые линии с подписями: каждой подписи мешает чужая линия на том же месте, и шире от этого не станет.
+    const map = makeMap({
+      nodes: [point('1'), point('2')],
+      links: [flow('1', '2', { label: 'первая' }), flow('1', '2', { label: 'вторая' })],
+    })
+    const gap = (sizes: Record<string, Size>) => {
+      const layout = layOut(map, sizes)
+      return (placeOf(layout, '2')?.[0] ?? 0) - (placeOf(layout, '1')?.[0] ?? 0)
+    }
+
+    expect(gap({ line: [2, 0.75] }) - gap({ line: [1, 0.75] })).toBe(2)
+  })
+})

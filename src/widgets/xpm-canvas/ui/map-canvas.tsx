@@ -87,8 +87,13 @@ export function MapCanvas({
   useLayoutEffect(() => {
     const texts = need(layer.current)
     let last = ''
-    // Шрифт загрузился или текст стал крупнее — размеры другие, и карта раскладывается заново.
+    // Шрифт ещё грузится — размеры текстов не те: карту раскладывают один раз, когда он загрузится, а до того —
+    // «Карта открывается». Текст стал крупнее — размеры другие, и карта раскладывается заново.
+    const fonts: FontFaceSet | undefined = document.fonts
+    let ready = fonts?.status !== 'loading'
+    let alive = true
     const update = () => {
+      if (!ready) return
       const measured = measureTexts(texts)
       const print = JSON.stringify([...measured])
       if (print === last) return
@@ -96,9 +101,16 @@ export function MapCanvas({
       lay(map, measured)
     }
     update()
+    void fonts?.ready.then(() => {
+      ready = true
+      if (alive) update()
+    })
     const observer = new ResizeObserver(update)
     for (const text of texts.children) observer.observe(text)
-    return () => observer.disconnect()
+    return () => {
+      alive = false
+      observer.disconnect()
+    }
   }, [map])
 
   // Раскладка не удалась — «Повторить» раскладывает заново с теми же размерами.
@@ -200,6 +212,11 @@ export function MapCanvas({
             />
           )}
         </MapWindow>
+      )}
+      {laid === null && (
+        <p role="status" className="xpm-message">
+          {t('karta.holst.loading-initial.status')}
+        </p>
       )}
       {laid?.message && (
         <p role="status" className="xpm-message">

@@ -137,8 +137,9 @@ export class Router {
   }
 
   // Пути всех линий: сначала first, потом короткие в своём ряду и длинные. Ответ — линия, которой не нашлось
-  // пути, или null. fallback — последний прогон: линии без пути в сетке идут после остальных и поверх чужих линий.
-  run(first: readonly Wire[] = [], fallback = false): Wire | null {
+  // пути, или null. fallback — последний прогон: линии без пути в сетке идут после остальных и поверх чужих линий;
+  // hopeless — линия, которой пути в сетке, как уже известно, нет: обычным поиском её не ищут.
+  run(first: readonly Wire[] = [], fallback = false, hopeless: Wire | null = null): Wire | null {
     const used = new Map<string, Direction[]>()
     const begun = new Map<string, number>()
     const flows = this.#model.wires.filter((wire) => wire.kind === 'flow')
@@ -148,7 +149,7 @@ export class Router {
     flows.sort((a, b) => compare(get(rank, a), get(rank, b)))
     const later: Wire[] = []
     for (const wire of flows) {
-      const route = this.#route(wire, used, begun, false)
+      const route = wire === hopeless ? null : this.#route(wire, used, begun, false)
       if (route) this.#commit(route)
       else if (fallback) later.push(wire)
       else return wire
