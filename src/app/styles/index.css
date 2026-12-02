@@ -126,6 +126,8 @@
   --spacing-toc: var(--size-panel-toc);
   --spacing-menu-min: var(--size-overlay-menu-min);
   --spacing-popover: var(--size-overlay-popover);
+  /* Ширина поля формы — поповер и два контрола, как у Field ДС: своего размера у неё нет. */
+  --spacing-field: calc(var(--size-overlay-popover) + var(--size-control-md) * 2);
   --spacing-menu-max: var(--size-panel-detail);
   --spacing-tooltip-max: var(--size-overlay-tooltip-max);
   --spacing-toast: var(--size-overlay-toast);

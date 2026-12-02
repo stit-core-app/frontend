@@ -1,44 +1,9 @@
 import { useForm } from '@tanstack/react-form'
-import { useId } from 'react'
 import { t } from '@/shared/i18n'
+import { Field } from '@/shared/ui/field'
+import { TextInput } from '@/shared/ui/text-input'
 import { signInErrorText, useSignInMutation } from '../api/sign-in'
 import { type SignInInput, SignInSchema } from '../model/schema'
-
-interface TextFieldProps {
-  label: string
-  type: 'text' | 'password'
-  inputMode?: 'email'
-  autoComplete: 'username' | 'current-password'
-  value: string
-  error: string | undefined
-  onChange: (value: string) => void
-}
-
-function TextField({ label, value, error, onChange, ...input }: TextFieldProps) {
-  const id = useId()
-  const errorId = `${id}-error`
-  return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-caption">
-        {label}
-      </label>
-      <input
-        {...input}
-        id={id}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        aria-invalid={error !== undefined}
-        aria-describedby={error === undefined ? undefined : errorId}
-        className="h-control px-4 rounded-control border border-strong bg-control text-body text-primary hover:border-emphasis aria-invalid:border-2 aria-invalid:border-emphasis"
-      />
-      {error !== undefined && (
-        <span id={errorId} className="text-caption-strong">
-          {error}
-        </span>
-      )}
-    </div>
-  )
-}
 
 interface SignInFormProps {
   onSignedIn: () => void
@@ -68,28 +33,34 @@ export function SignInForm({ onSignedIn }: SignInFormProps) {
     >
       <form.Field name="email">
         {(field) => (
-          // Не type="email": его значение браузер правит сам — домен кириллицей станет punycode, и вход не найдёт адрес.
-          <TextField
-            label={t('app.vhod.email.label')}
-            type="text"
-            inputMode="email"
-            autoComplete="username"
-            value={field.state.value}
-            error={field.state.meta.errors[0]?.message}
-            onChange={field.handleChange}
-          />
+          <Field label={t('app.vhod.email.label')} error={field.state.meta.errors[0]?.message}>
+            {(control) => (
+              // Не type="email": его значение браузер правит сам — домен кириллицей станет punycode, и вход не найдёт адрес.
+              <TextInput
+                {...control}
+                type="text"
+                inputMode="email"
+                autoComplete="username"
+                value={field.state.value}
+                onChange={(event) => field.handleChange(event.target.value)}
+              />
+            )}
+          </Field>
         )}
       </form.Field>
       <form.Field name="password">
         {(field) => (
-          <TextField
-            label={t('app.vhod.password.label')}
-            type="password"
-            autoComplete="current-password"
-            value={field.state.value}
-            error={field.state.meta.errors[0]?.message}
-            onChange={field.handleChange}
-          />
+          <Field label={t('app.vhod.password.label')} error={field.state.meta.errors[0]?.message}>
+            {(control) => (
+              <TextInput
+                {...control}
+                type="password"
+                autoComplete="current-password"
+                value={field.state.value}
+                onChange={(event) => field.handleChange(event.target.value)}
+              />
+            )}
+          </Field>
         )}
       </form.Field>
 

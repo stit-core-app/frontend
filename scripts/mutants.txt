@@ -244,11 +244,35 @@ src/features/sign-in/ui/sign-in-form.tsx
 +         .mutateAsync({ ...SignInSchema.parse(value), ...value })
 +         .catch(() => null)
 
-## K09 form — текст ошибки не связан с полем: программа чтения его не называет
+## K09 field — текст ошибки не связан с полем: программа чтения его не называет
 @ unit
-src/features/sign-in/ui/sign-in-form.tsx
--         aria-describedby={error === undefined ? undefined : errorId}
-+         aria-describedby={error === undefined ? errorId : undefined}
+src/shared/ui/field/field.tsx
+-         'aria-describedby': invalid || hint !== undefined ? noteId : undefined,
++         'aria-describedby': hint !== undefined ? noteId : undefined,
+
+## KA15 field — подсказка не связана с полем: программа чтения её не называет
+@ unit
+src/shared/ui/field/field.tsx
+-         'aria-describedby': invalid || hint !== undefined ? noteId : undefined,
++         'aria-describedby': invalid ? noteId : undefined,
+
+## KA16 field — недоступное поле подписано, как доступное
+@ unit
+src/shared/ui/field/field.tsx
+-   const quiet = disabled ? 'text-disabled' : 'text-secondary'
++   const quiet = disabled ? 'text-secondary' : 'text-secondary'
+
+## KA17 text-input — ошибка строкой aria-invalid="true" остаётся без рамки по кругу
+@ unit
+src/shared/ui/text-input/text-input.tsx
+-     invalid === true || invalid === 'true'
++     invalid === true
+
+## KA18 text-input — недоступное поле с яркой линией и наведением, как доступное
+@ unit
+src/shared/ui/text-input/text-input.tsx
+-   const quiet = disabled || readOnly
++   const quiet = readOnly
 
 ## K10 route — охрана кабинета пропускает гостя
 @ unit
