@@ -36,6 +36,16 @@ describe('i18n', () => {
     )
   })
 
+  it('дополнение к реестру — в том же каталоге и в том же формате', () => {
+    expect(t('app.shell.leave-unsaved.title')).toBe('Уйти без правки?')
+    expect(t('app.shell.leave-unsaved.body', { state: 'writing' })).toBe(
+      'Правка ещё записывается. Если уйти сейчас, она пропадёт',
+    )
+    expect(t('app.shell.leave-unsaved.body', { state: 'failed' })).toBe(
+      'Правку не записали. Если уйти сейчас, она пропадёт',
+    )
+  })
+
   it('выбор ветки в начале фразы и подстановка в её середине', () => {
     expect(t('karta.holst.write-conflict.inline-message', { cause: 'files' })).toBe(
       'Карту перезагрузили из файлов, пока вы правили. Правка не пропала — обновите карту и повторите',

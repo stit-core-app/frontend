@@ -1,6 +1,7 @@
 import { i18n, type Messages } from '@lingui/core'
 import { z } from 'zod'
 import type ru from './locales/ru.json'
+import type { ahead } from './locales/ru-ahead'
 
 // Локаль одна — ru: колонки другого языка в реестре текстов нет.
 const SUPPORTED_LOCALES = ['ru'] as const
@@ -25,9 +26,15 @@ const CatalogSchema = z.record(
   ),
 )
 
-// Каталог подгружается лениво — в начальную загрузку он не входит.
+// Каталог подгружается лениво — в начальную загрузку он не входит. Реестр и дополнение к нему — одним каталогом.
 const catalogLoaders: Record<Locale, () => Promise<{ messages: Messages }>> = {
-  ru: async () => ({ messages: CatalogSchema.parse((await import('./locales/ru.json')).default) }),
+  ru: async () => {
+    const [registry, extra] = await Promise.all([
+      import('./locales/ru.json'),
+      import('./locales/ru-ahead'),
+    ])
+    return { messages: { ...CatalogSchema.parse(registry.default), ...extra.ahead } }
+  },
 }
 
 export async function activateLocale(locale: Locale): Promise<void> {
@@ -41,7 +48,7 @@ export async function initI18n(locale: Locale = DEFAULT_LOCALE): Promise<void> {
 }
 
 // Ключ реестра текстов strategy: строки, которой нет в реестре, проверка типов не пропустит.
-export type TextKey = keyof typeof ru
+export type TextKey = keyof typeof ru | keyof typeof ahead
 
 // Строка интерфейса по ключу реестра; values — подстановки и выбор ветки ICU (plural, select).
 export function t(key: TextKey, values?: Record<string, unknown>): string {
