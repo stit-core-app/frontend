@@ -187,6 +187,45 @@ describe('виды справа', () => {
     await expectNoA11yViolations(container)
   })
 
+  it('легенда: стандартные знаки карты группами — узлы, каналы, линии, зоны, свои; подсказка — как у знака', async () => {
+    const user = userEvent.setup()
+    const map: XpmMap = {
+      ...MAP,
+      nodes: [
+        { id: '1', type: 'point', lane: 'p', name: 'Выбор врача' },
+        { id: 'С1', type: 'event', lane: 'p', name: 'Запись создана', role: 'веха' },
+      ],
+      links: [{ from: '1', to: 'С1', type: 'ток' }],
+      zones: [{ id: 'z1', kind: 'серая зона', from: '1', to: '1' }],
+      legend: [{ sign: '₽', meaning: 'платная услуга вне полиса' }],
+    }
+    const { container } = render(<Screen map={map} channels={[MAIL]} />)
+    await user.click(tool('Легенда'))
+    const sheet = within(screen.getByRole('region', { name: 'Легенда' }))
+
+    expect(sheet.getAllByRole('definition').map((item) => item.textContent)).toEqual([
+      'ключевая точка',
+      'событие',
+      'канал точки',
+      'вход',
+      'выход',
+      'вход и выход',
+      'временная плашка',
+      'линия тока',
+      'серая зона',
+      'платная услуга вне полиса',
+    ])
+    const tip = (text: string) => sheet.getByText(text).getAttribute('title')
+    expect(tip('событие')).toBe(
+      'Событие — мгновенное изменение: старт, веха, управляющее событие, зарубка или внешний сигнал',
+    )
+    expect(tip('линия тока')).toBe('Сплошная линия тока — переход обеспечен, ничто не держит поток')
+    expect(tip('серая зона')).toBe(
+      'Серая зона — понимание мутное. Пока она есть, карта не закончена',
+    )
+    await expectNoA11yViolations(container)
+  })
+
   it('без каналов и своих знаков листа нет — только клавиши', async () => {
     const user = userEvent.setup()
     render(<Screen map={{ ...MAP, legend: [] }} />)

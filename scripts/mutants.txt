@@ -1663,6 +1663,48 @@ src/widgets/xpm-canvas/lib/view.ts
 -     if (target instanceof Element && !target.closest('button, [data-node], [data-line]')) {
 +     if (target instanceof Element && !target.closest('button, [data-node]')) {
 
+## LG01 widget — точка вне контроля стоит в легенде ещё и ключевой точкой
+@ unit
+src/widgets/xpm-side-views/lib/signs.ts
+-       ['sign-point', points.some((node) => node.control !== 'вне контроля')],
++       ['sign-point', points.length > 0],
+
+## LG02 widget — «передача хода» в легенде и у тока внутри одной дорожки
+@ unit
+src/widgets/xpm-side-views/lib/signs.ts
+-       ['line-handover', flows.some((link) => laneOf.get(link.from) !== laneOf.get(link.to))],
++       ['line-handover', flows.length > 0],
+
+## LG03 widget — ветки развилки в легенде — «параллельные ветки»
+@ unit
+src/widgets/xpm-side-views/lib/signs.ts
+-       ['line-parallel', nodes.some((node) => node.type !== 'trigger' && branches(node.id) > 1)],
++       ['line-parallel', nodes.some((node) => branches(node.id) > 1)],
+
+## LG04 widget — возврат считается веткой: у точки с возвратом — «параллельные ветки»
+@ unit
+src/widgets/xpm-side-views/lib/signs.ts
+-   const branches = (id: string) => flows.filter((link) => link.from === id && !link.back).length
++   const branches = (id: string) => flows.filter((link) => link.from === id).length
+
+## LG05 widget — взаимодействие с задержкой стоит в легенде ещё и простым взаимодействием
+@ unit
+src/widgets/xpm-side-views/lib/signs.ts
+-         touches.some((link) => link.direction !== 'направленное' && !link.delay),
++         touches.some((link) => link.direction !== 'направленное'),
+
+## LG06 widget — в легенде линии стоят на месте узлов, узлов нет
+@ unit
+src/widgets/xpm-side-views/ui/map-legend.tsx
+-           {nodes.length > 0 && <SignRows signs={nodes} />}
++           {lines.length > 0 && <SignRows signs={lines} />}
+
+## LG07 widget — подсказка строки легенды — её подпись, а не подсказка знака на карте
+@ unit
+src/widgets/xpm-side-views/ui/map-legend.tsx
+-             <dd title={t(tip)} className="m-0">
++             <dd title={t(label)} className="m-0">
+
 ## SV01 widget — клавиши строки реестра через пробел сливаются в одну kbd
 @ unit
 src/widgets/xpm-side-views/lib/keys.ts
@@ -1692,11 +1734,11 @@ src/widgets/xpm-side-views/ui/side-view-tools.tsx
 src/widgets/xpm-side-views/ui/map-side-views.tsx
 -     document.querySelector<HTMLElement>(`[role="toolbar"] [aria-controls="${VIEW_ID}"]`)?.focus()
 
-## SV06 widget — лист легенды без каналов и своих знаков стоит пустым
+## SV06 widget — лист легенды без знаков, каналов и своих знаков стоит пустым
 @ unit
 src/widgets/xpm-side-views/ui/map-legend.tsx
--       {(rows.length > 0 || own.length > 0) && (
-+       {(rows.length > 0 || own.length >= 0) && (
+-   const any = nodes.length + rows.length + lines.length + areas.length + own.length > 0
++   const any = nodes.length + rows.length + lines.length + areas.length + own.length >= 0
 
 ## SV09 widget — временная плашка стоит без плашки строки: не видно, что она в конце
 @ unit

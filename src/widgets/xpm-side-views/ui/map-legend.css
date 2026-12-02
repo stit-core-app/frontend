@@ -50,3 +50,59 @@
 .xpm-legend-chip[data-side] .xpm-legend-chip-icon {
   stroke: var(--map-ink);
 }
+
+/* Образцы знаков узлов, линий и зон — при d = 10 px в колонке 30 px; доли d — те же, что у знаков на карте. */
+.xpm-legend-sign {
+  display: block;
+  width: 30px;
+  height: 16px;
+  overflow: visible;
+}
+
+.xpm-legend-solid,
+.xpm-legend-arrow {
+  fill: var(--map-ink);
+}
+
+.xpm-legend-hollow {
+  fill: var(--map-paper);
+  stroke: var(--map-ink);
+  stroke-width: 0.12;
+}
+
+.xpm-legend-ring {
+  fill: none;
+  stroke: var(--map-ink);
+  stroke-width: 0.06;
+}
+
+.xpm-legend-line {
+  fill: none;
+  stroke: var(--map-ink);
+  stroke-width: 0.12;
+  stroke-linejoin: round;
+}
+
+.xpm-legend-dash {
+  stroke-dasharray: var(--map-ratio-dash) var(--map-ratio-dash-gap);
+}
+
+.xpm-legend-dots {
+  stroke-dasharray: 0 0.5;
+  stroke-linecap: round;
+}
+
+.xpm-legend-zone {
+  fill: var(--map-zone);
+}
+
+.xpm-legend-blank {
+  fill: var(--map-paper);
+  stroke: var(--map-note);
+  stroke-width: 0.12;
+  stroke-dasharray: 0.7 0.5;
+}
+
+.xpm-legend-corridor {
+  fill: var(--map-corridor);
+}

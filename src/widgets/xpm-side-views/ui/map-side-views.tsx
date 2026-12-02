@@ -2,6 +2,7 @@ import type { XpmMap } from '@/entities/xpm-map'
 import { t } from '@/shared/i18n'
 import { SidePanel } from '@/shared/ui/side-panel'
 import { type SideView, VIEW_ID, VIEWS } from '../config/views'
+import { mapSigns } from '../lib/signs'
 import { type LegendChannel, MapLegend } from './map-legend'
 import { MapSummary } from './map-summary'
 
@@ -58,7 +59,7 @@ export function MapSideViews({ view, map, channels, onClose }: MapSideViewsProps
       {view === 'summary' ? (
         <MapSummary passport={map.map} />
       ) : (
-        <MapLegend legend={map.legend} channels={channels} />
+        <MapLegend legend={map.legend} signs={mapSigns(map)} channels={channels} />
       )}
     </SidePanel>
   )
