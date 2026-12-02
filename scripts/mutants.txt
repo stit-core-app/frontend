@@ -4464,7 +4464,7 @@ src/widgets/xpm-canvas/ui/stage-band.tsx
 
 ## SB12 map — в плавном переходе полоса идёт за конечным масштабом: границы обгоняют карту
 @ unit
-src/widgets/xpm-canvas/ui/stage-band.tsx
+src/widgets/xpm-canvas/ui/follow-zoom.ts
 -     watch.observe(paper, { attributeFilter: ['style'] })
 +     watch.observe(paper, { attributeFilter: ['class'] })
 
@@ -4479,6 +4479,174 @@ src/widgets/xpm-canvas/ui/stage-band.tsx
 src/widgets/xpm-canvas/ui/stage-band.tsx
 -         return (names.current[index]?.scrollWidth ?? 0) <= room + 0.5
 +         return (names.current[index]?.scrollWidth ?? 0) <= room + 1000
+
+# --- Срез момента: связь знаков одного столбца, фон коридора, кольца и подписи у выбранного знака
+
+## SL01 entity — взаимодействие с задержкой — тоже «одновременно»
+@ unit
+src/entities/xpm-map/lib/slice.ts
+-     (link) => link.type === 'взаимодействие' && !link.delay?.time && pair(link),
++     (link) => link.type === 'взаимодействие' && pair(link),
+
+## SL02 entity — синхронное взаимодействие названо передачей, направленное — встречей
+@ unit
+src/entities/xpm-map/lib/slice.ts
+-     return now.direction === 'синхронное'
++     return now.direction !== 'синхронное'
+
+## SL03 entity — передача — против стрелки взаимодействия
+@ unit
+src/entities/xpm-map/lib/slice.ts
+-       : { how: 'pass', from: now.from, to: now.to }
++       : { how: 'pass', from: now.to, to: now.from }
+
+## SL04 entity — веха видна только с одной стороны: выбрана точка — связи «веха» нет
+@ unit
+src/entities/xpm-map/lib/slice.ts
+-   if (node(b)?.type === 'event' && node(b)?.attach === a) return { how: 'mark', of: a }
+
+## SL05 entity — обратный ток делает предшественником: ветки триггера — «параллельно»
+@ unit
+src/entities/xpm-map/lib/slice.ts
+-       .filter(({ type, back, to }) => type === 'ток' && !back && to === id)
++       .filter(({ type, back, to }) => type === 'ток' && back !== null && to === id)
+
+## SL06 entity — ветки триггера названы параллельными: выбор стал одновременностью
+@ unit
+src/entities/xpm-map/lib/slice.ts
+-   const fork = both.find((id) => node(id)?.type !== 'trigger')
++   const fork = both.find((id) => node(id)?.type !== 'event')
+
+## SL07 entity — фоновой точкой стал и обратный ток из события коридора
+@ unit
+src/entities/xpm-map/lib/slice.ts
+-         .filter((link) => link.type === 'ток' && !link.back && link.from === event)
++         .filter((link) => link.type === 'ток' && link.from === event)
+
+## SL08 entity — «Расписание» с большой буквы или с пробелами — уже не расписание
+@ unit
+src/entities/xpm-map/lib/slice.ts
+-     const timed = source?.source?.trim().toLowerCase() === 'расписание'
++     const timed = source?.source === 'расписание'
+
+## SL09 entity — конец коридора, которого нет на карте, называется в подписи
+@ unit
+src/entities/xpm-map/lib/slice.ts
+-       to: to !== undefined && node(to) ? to : null,
++       to: to ?? null,
+
+## SM01 map — в столбец среза попадает всё, что в полосе столбца: знак на 0,8 d — тоже «тот же момент»
+@ unit
+src/widgets/xpm-canvas/model/slice.ts
+-       ({ node, x }) => node.id !== id && !away.has(node.id) && Math.abs(x * UNIT - sel.x) <= NEAR,
++       ({ node, x }) => node.id !== id && !away.has(node.id) && Math.abs(x * UNIT - sel.x) <= COLUMN,
+
+## SM02 map — фоновые точки и события коридора — в кольцах столбца, как будто их время — столбец
+@ unit
+src/widgets/xpm-canvas/model/slice.ts
+-       ({ node, x }) => node.id !== id && !away.has(node.id) && Math.abs(x * UNIT - sel.x) <= NEAR,
++       ({ node, x }) => node.id !== id && away.size >= 0 && Math.abs(x * UNIT - sel.x) <= NEAR,
+
+## SM03 map — сильное и слабое кольцо перепутаны
+@ unit
+src/widgets/xpm-canvas/model/slice.ts
+-         kind: STRONG.has(link.how) ? 'strong' : 'weak',
++         kind: STRONG.has(link.how) ? 'weak' : 'strong',
+
+## SM04 map — фон коридора в срезе и там, где коридора нет
+@ unit
+src/widgets/xpm-canvas/model/slice.ts
+-       if (!span || sel.x < span.x0 * UNIT - NEAR || sel.x > span.x1 * UNIT + NEAR) return []
++       if (!span) return []
+
+## SM05 map — у кольца передачи — полная строка: подпись длиннее и закрывает карту
+@ unit
+src/widgets/xpm-canvas/model/slice.ts
+-         note: t('karta.karta-processa.slice-pass-brief.caption'),
++         note: t('karta.karta-processa.slice-pass.caption'),
+
+## SM06 map — этап среза — первый этап карты, а не тот, где знак
+@ unit
+src/widgets/xpm-canvas/model/slice.ts
+-   const stage = stages.list.filter(({ x }) => x - NEAR <= sel.x).at(-1)
++   const stage = stages.list.filter(({ x }) => x - NEAR <= sel.x).at(0)
+
+## SM07 map — окно коридора без полей: край окна режет знаки у его концов
+@ unit
+src/widgets/xpm-canvas/model/slice.ts
+-     const [x0, x1] = [span.x0 * UNIT - COLUMN, span.x1 * UNIT + COLUMN]
++     const [x0, x1] = [span.x0 * UNIT, span.x1 * UNIT]
+
+## SM08 map — знак вне окна своего коридора — без слов окна: рядом с ним их не видно
+@ unit
+src/widgets/xpm-canvas/model/slice.ts
+-       rings: [{ ...sel, note: outside ? tag : '' }],
++       rings: [{ ...sel, note: outside ? '' : '' }],
+
+## SN01 map — подпись сначала слева: справа сверху место было
+@ unit
+src/widgets/xpm-canvas/model/slice.ts
+-     const spot = [up(1), up(-1), lift(up(1)), lift(up(-1)), down(1), down(-1)].find(
++     const spot = [up(-1), up(1), lift(up(1)), lift(up(-1)), down(1), down(-1)].find(
+
+## SN02 map — подпись закрывает текст листа
+@ unit
+src/widgets/xpm-canvas/model/slice.ts
+-         candidate !== null && seen(candidate) && blocks(candidate).length === 0,
++         candidate !== null && seen(candidate) && blocks(candidate).length >= 0,
+
+## SN03 map — подпись поднимается над помехой как угодно далеко от знака
+@ unit
+src/widgets/xpm-canvas/model/slice.ts
+-         if (screen(from, w, h)[1] - screen(spot, w, h)[1] > LIFT * at.zoom) return null
++         if (screen(from, w, h)[1] - screen(spot, w, h)[1] > 10 * LIFT * at.zoom) return null
+
+## SN04 map — подпись уходит за правый край видимой части окна
+@ unit
+src/widgets/xpm-canvas/model/slice.ts
+-       return left >= view.left - 0.5 && right <= view.right + 0.5
++       return left >= view.left - 0.5 && right <= Infinity
+
+## SN05 map — подписи закрывают друг друга
+@ unit
+src/widgets/xpm-canvas/model/slice.ts
+-     taken.push(screen(spot, w, h))
+
+## SU01 map — мелко, а подписи у колец всё равно стоят: их не прочитать
+@ unit
+src/widgets/xpm-canvas/ui/slice-layer.tsx
+-       if (shown < NOTES_FROM) {
++       if (shown < 0) {
+
+## SU02 map — окно коридора не отличить от столбца знака
+@ unit
+src/widgets/xpm-canvas/ui/slice-layer.tsx
+-         data-window={slice.window || undefined}
++         data-window={undefined}
+
+## SU03 map — подпись закрывает текст листа: его рамки не меряются
+@ unit
+src/widgets/xpm-canvas/ui/slice-layer.tsx
+-     for (const rect of range.getClientRects()) if (rect.width > 0.5) boxes.push(local(rect))
++     for (const rect of range.getClientRects()) if (rect.width > 1e9) boxes.push(local(rect))
+
+## SU04 map — полной строки нет в подсказке при наведении
+@ unit
+src/widgets/xpm-canvas/ui/slice-layer.tsx
+-               data-tip={full || undefined}
++               data-tip={undefined}
+
+## SU05 map — чтецу — краткая строка, без имён узлов
+@ unit
+src/widgets/xpm-canvas/ui/slice-layer.tsx
+-               <span className="sr-only">{full || note}</span>
++               <span className="sr-only">{note || full}</span>
+
+## SB15 map — в полосе отмечен не этап среза, а все остальные
+@ unit
+src/widgets/xpm-canvas/ui/stage-band.tsx
+-             data-slice={id === marked || undefined}
++             data-slice={id !== marked || undefined}
 
 ## TT13 tooltip — у раскрытой кнопки подсказка закрывает то, что она открыла
 @ unit

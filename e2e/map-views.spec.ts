@@ -110,6 +110,36 @@ test('полоса этапов: подписи этапов читаются �
   await expect(layer).toHaveAttribute('data-on', 'true')
 })
 
+test('срез момента: у выбранного знака столбец полосой, знаки столбца — в кольце с подписью связи, этап — в полосе', async ({
+  page,
+}) => {
+  const map = page.getByRole('region', { name: 'Запись к врачу' })
+  // Окно шире: знак и подписи у его колец — левее панели элемента, она откроется справа.
+  await page.setViewportSize({ width: 1680, height: 720 })
+  const sign = map.getByRole('button', { name: /^Дозвон в клинику, 3/ })
+  await sign.click()
+  const slice = page.locator('.xpm-slice')
+  const kinds = () =>
+    slice
+      .locator('.xpm-slice-ring')
+      .evaluateAll((rings) => rings.map((ring) => ring.getAttribute('data-kind')))
+  // Дозвон — встреча с администратором: тот же момент, сплошное кольцо и подпись у него.
+  await expect.poll(kinds).toContain('strong')
+  expect((await kinds()).filter((kind) => kind === 'sel')).toHaveLength(1)
+  // у кольца — краткая строка; та же строка у чтеца — вне экрана
+  await expect(
+    slice.locator('.xpm-slice-note[data-placed]').filter({ hasText: 'одновременно — встреча' }),
+  ).toBeVisible()
+  await expect(page.locator('.xpm-stage-cut[data-slice] .xpm-stage-cut-name')).toHaveAttribute(
+    'data-name',
+    'Запись',
+  )
+  await expectAccessible(page, 'карта со срезом момента')
+
+  await sign.click()
+  await expect(slice).toHaveCount(0)
+})
+
 test('легенда справа: плашка канала и свои знаки на листе, клавиши; Esc закрывает, фокус — на иконке', async ({
   page,
 }) => {

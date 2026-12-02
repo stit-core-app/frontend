@@ -22,7 +22,8 @@ function band(
     zoom = 1,
     cover = 0,
     marks = MARKS,
-  }: { zoom?: number; cover?: number; marks?: StageMarks } = {},
+    marked,
+  }: { zoom?: number; cover?: number; marks?: StageMarks; marked?: string } = {},
 ) {
   const frame = document.createElement('section')
   const sheet = document.createElement('div')
@@ -41,6 +42,7 @@ function band(
       cover={cover}
       width={800}
       height={480}
+      marked={marked}
     />,
   )
   return {
@@ -117,6 +119,16 @@ describe('полоса этапов', () => {
       [true, true],
       [false, false],
     ])
+  })
+
+  it('этап среза момента отмечен в полосе — его отрезок, и только он', () => {
+    const { html } = band([1560, 1100], { marked: 'b' })
+
+    expect(
+      html()
+        .match(/class="xpm-stage-cut"[^>]*/g)
+        ?.map((cut) => cut.includes('data-slice')),
+    ).toEqual([false, true])
   })
 
   it('без этапов полосы нет', () => {

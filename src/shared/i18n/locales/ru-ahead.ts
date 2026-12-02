@@ -50,4 +50,19 @@ export const ahead = {
   'karta.holst.read-only-folder.inline-message': [
     'Файлы проекта закрыты для записи: правки ждут в кабинете. Чтобы кабинет записал их, разрешите ему запись в файлы',
   ],
+  'karta.karta-processa.slice-pass.caption': [
+    'одновременно — передача: «',
+    ['from'],
+    '» → «',
+    ['to'],
+    '»',
+  ],
+  'karta.karta-processa.slice-mark.caption': ['одновременно — веха по итогу «', ['of'], '»'],
+  'karta.karta-processa.slice-flow.caption': [
+    'тот же столбец — по порядку: «',
+    ['from'],
+    '» → «',
+    ['to'],
+    '»',
+  ],
 } satisfies Messages

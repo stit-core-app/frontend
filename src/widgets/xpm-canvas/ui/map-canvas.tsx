@@ -14,6 +14,7 @@ import { LayoutStore } from '../lib/layout-store'
 import { measureTexts } from '../lib/measure'
 import { buildModel, type Model } from '../lib/model'
 import type { MapSelection, Select } from '../model/selection'
+import { momentSlice } from '../model/slice'
 import { stageMarks } from '../model/stages'
 import { LaneColumn } from './lane-column'
 import { useMapAdding } from './map-adding'
@@ -228,6 +229,16 @@ export function MapCanvas({
           }
           mode={add.mode ?? mode}
           stages={stageMarks(laid.layout, laid.model.stages)}
+          slice={
+            selected?.kind === 'node' && !(add.mode ?? mode)
+              ? momentSlice(
+                  map,
+                  laid.layout,
+                  stageMarks(laid.layout, laid.model.stages),
+                  selected.id,
+                )
+              : null
+          }
           onClear={() => onSelect(null)}
           onLine={(id) => onSelect({ kind: 'link', id })}
         >

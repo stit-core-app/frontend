@@ -1,0 +1,106 @@
+/* Срез момента — слой окна карты над листом, рядом с полосой этапов: на картинку и в PDF не попадает. */
+
+.xpm-slice {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* столбец выбранного знака — янтарной полосой во всю высоту карты; окно коридора — с краями штрихом */
+.xpm-slice-column {
+  position: absolute;
+  box-sizing: border-box;
+  border-right: 1px solid color-mix(in srgb, var(--color-counter-bg) 50%, transparent);
+  border-left: 1px solid color-mix(in srgb, var(--color-counter-bg) 50%, transparent);
+  background: color-mix(in srgb, var(--color-counter-bg) 10%, transparent);
+}
+
+.xpm-slice-column[data-window] {
+  border-right-style: dashed;
+  border-left-style: dashed;
+  background: color-mix(in srgb, var(--color-counter-bg) 6%, transparent);
+}
+
+/* ярлык окна коридора держится у верха окна карты, под полосой этапов, когда она видна */
+.xpm-slice-tag {
+  position: sticky;
+  top: 6px;
+  left: 8px;
+  display: block;
+  width: max-content;
+  max-width: 480px;
+  margin-left: 8px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--map-paper) 90%, transparent);
+  color: var(--color-counter-bg);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.xpm-stages[data-on] ~ .xpm-slice .xpm-slice-tag {
+  top: 30px;
+}
+
+.xpm-slice-ring {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid var(--color-counter-bg);
+  border-radius: 50%;
+}
+
+.xpm-slice-ring[data-kind="sel"] {
+  border-width: 3px;
+}
+
+.xpm-slice-ring[data-kind="weak"] {
+  border-style: dashed;
+  border-color: var(--map-ink);
+}
+
+.xpm-slice-ring[data-kind="bg"] {
+  border-style: dashed;
+}
+
+/* подпись связи — у кольца, янтарём; не тот же момент — тушью */
+.xpm-slice-note {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+  max-width: 480px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--map-paper) 90%, transparent);
+  color: var(--color-counter-bg);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 18px;
+  white-space: nowrap;
+  visibility: hidden;
+}
+
+.xpm-slice-note[data-kind="weak"] {
+  color: var(--map-ink);
+}
+
+.xpm-slice-note[data-placed] {
+  visibility: visible;
+  /* полная строка — в подсказке при наведении */
+  pointer-events: auto;
+}
+
+/* строку для чтеца не прячет и подпись, которой не нашлось места */
+.xpm-slice-note > .sr-only {
+  visibility: visible;
+}
+
+@media print {
+  .xpm-slice {
+    display: none;
+  }
+}

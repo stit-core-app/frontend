@@ -1,6 +1,7 @@
 import { type RefObject, useLayoutEffect, useRef, useState } from 'react'
 import { FIELD_X, FIELD_Y } from '../lib/zoom'
 import { bandCuts, type StageMarks, stageBand } from '../model/stages'
+import { followZoom } from './follow-zoom'
 import './stage-band.css'
 
 // Поле имени в отрезке: слева и справа.
@@ -30,11 +31,22 @@ interface StageBandProps {
   // Размер листа в px на 100 %: слой — во всё содержимое окна, в нём полоса держится у верха при любой прокрутке.
   width: number
   height: number
+  // Этап среза момента: его отрезок в полосе отмечен.
+  marked?: string | null | undefined
 }
 
 // Полоса этапов: прилипает к верху окна карты, у этапов — границы во всю высоту карты. Имя этапа прилипает к левому
 // краю окна и стоит только целиком. Видна, когда подпись этапа на карте не прочитать; чтецу этапы называет сама карта.
-export function StageBand({ marks, zoom, frame, sheet, cover, width, height }: StageBandProps) {
+export function StageBand({
+  marks,
+  zoom,
+  frame,
+  sheet,
+  cover,
+  width,
+  height,
+  marked,
+}: StageBandProps) {
   const layer = useRef<HTMLDivElement>(null)
   const names = useRef<(HTMLElement | null)[]>([])
   const [seen, setSeen] = useState<Seen>({ on: false, show: [], fit: [] })
@@ -62,22 +74,18 @@ export function StageBand({ marks, zoom, frame, sheet, cover, width, height }: S
       const next = { on: band.on, show: band.show, fit }
       setSeen((old) => (same(old, next) ? old : next))
     }
-    // Масштаб на листе — тот, что на экране: полоса и границы идут с картой и в плавном переходе.
-    const place = () => {
-      const now = Number(paper.style.getPropertyValue('--map-z'))
-      shown = now > 0 ? now : zoom
-      own.style.setProperty('--band-z', String(shown))
+    // полоса и границы идут с картой и в плавном переходе
+    const stop = followZoom(paper, zoom, (value) => {
+      shown = value
+      own.style.setProperty('--band-z', String(value))
       look()
-    }
-    place()
+    })
     const off = new AbortController()
     node.addEventListener('scroll', look, { passive: true, signal: off.signal })
     window.addEventListener('resize', look, { signal: off.signal })
-    const watch = new MutationObserver(place)
-    watch.observe(paper, { attributeFilter: ['style'] })
     return () => {
       off.abort()
-      watch.disconnect()
+      stop()
     }
   }, [marks, zoom, cover, frame, sheet])
 
@@ -106,6 +114,7 @@ export function StageBand({ marks, zoom, frame, sheet, cover, width, height }: S
             className="xpm-stage-cut"
             data-show={seen.show[index] || undefined}
             data-fit={seen.fit[index] || undefined}
+            data-slice={id === marked || undefined}
             style={{ left: scaled(x0, FIELD_X), width: scaled(x1 - x0) }}
           >
             <span

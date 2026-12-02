@@ -1,11 +1,12 @@
 /* Полоса этапов — слой окна карты над листом: на картинку и в PDF не попадает. Слой — во всё содержимое окна: в нём
  * полоса держится у верха при любой прокрутке, а имя этапа — у левого края окна. */
 
+/* над срезом момента: столбец среза не тонирует полосу, а её отметка этапа среза видна */
 .xpm-stages {
   position: absolute;
   top: 0;
   left: 0;
-  z-index: 1;
+  z-index: 2;
   pointer-events: none;
 }
 
@@ -63,6 +64,15 @@
   text-transform: uppercase;
   white-space: nowrap;
   vertical-align: top;
+}
+
+/* этап среза момента — отрезок с янтарной чертой снизу, имя — янтарём */
+.xpm-stage-cut[data-slice] {
+  box-shadow: inset 0 -2px 0 var(--color-counter-bg);
+}
+
+.xpm-stage-cut[data-slice] .xpm-stage-cut-name {
+  color: var(--color-counter-bg);
 }
 
 /* имя — не текстом страницы: этап на ней уже назван подписью на карте, поиск по странице находит её одну */
