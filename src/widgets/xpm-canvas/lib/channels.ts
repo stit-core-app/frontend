@@ -39,7 +39,8 @@ export const CHANNEL_ICONS = {
 export type ChannelIcon = keyof typeof CHANNEL_ICONS
 
 // Правила по словам «id имя» строчными, первое совпадение решает: «встреч» раньше «звон». У канала общего типа — его слово
-// и значок, у остальных (слова нет) — только значок, а слово — первое слово имени.
+// и значок, у остальных (слова нет) — только значок, а слово — первое слово имени. «Лично» — целым словом: «безличный»
+// и «личность» каналом встречи не становятся.
 const RULES: readonly (readonly [RegExp, string | null, ChannelIcon])[] = [
   [/whatsapp/, 'WhatsApp', 'whatsapp'],
   [/telegram/, 'Telegram', 'telegram'],
@@ -48,6 +49,7 @@ const RULES: readonly (readonly [RegExp, string | null, ChannelIcon])[] = [
   [/вконтакт|(^|[^a-z])vk([^a-z]|$)/, 'ВКонтакте', 'social'],
   [/авито/, 'Авито', 'ads'],
   [/встреч/, 'Встреча', 'meet'],
+  [/(^|[^а-яё])лично([^а-яё]|$)/, null, 'meet'],
   [/звон|телефон|phone|call/, 'Телефон', 'phone'],
   [/подпис/, 'Подпись', 'sign'],
   [/бумаж/, 'Бумаги', 'paper'],

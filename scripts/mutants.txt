@@ -2618,6 +2618,18 @@ src/widgets/xpm-canvas/lib/channels.ts
 -   icon !== undefined && Object.hasOwn(CHANNEL_ICONS, icon)
 +   icon !== undefined || Object.hasOwn(CHANNEL_ICONS, icon ?? '')
 
+## KK11 map-channels — «лично» внутри слова тоже канал встречи: «Безличное уведомление» со значком встречи
+@ unit
+src/widgets/xpm-canvas/lib/channels.ts
+-   [/(^|[^а-яё])лично([^а-яё]|$)/, null, 'meet'],
++   [/лично/, null, 'meet'],
+
+## KK12 map-channels — канал «Лично» подписан «Встреча», а не своим именем
+@ unit
+src/widgets/xpm-canvas/lib/channels.ts
+-   [/(^|[^а-яё])лично([^а-яё]|$)/, null, 'meet'],
++   [/(^|[^а-яё])лично([^а-яё]|$)/, 'Встреча', 'meet'],
+
 ## KK05 map-channels — не узнанный канал получает значок чата, а не «другое»
 @ unit
 src/widgets/xpm-canvas/lib/channels.ts
