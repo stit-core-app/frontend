@@ -4,6 +4,7 @@ import { half, labelMargin, UNIT } from '../lib/geometry'
 import { firstSign, signStep } from '../lib/keys'
 import type { MapText } from '../lib/labels'
 import type { MapLayout } from '../lib/layout'
+import { type ChannelMarks, channelMarks } from '../lib/marks'
 import { type Model, nodeOf } from '../lib/model'
 import { lineId, type MapSelection, type Select } from '../model/selection'
 import { MapLines } from './map-lines'
@@ -44,6 +45,7 @@ export function MapSheet({ model, layout, selected, onSelect }: MapSheetProps) {
     setKeyboard(visible ? { kind: 'node', id } : null)
   }
   const chosen = selected?.kind === 'node' ? selected.id : null
+  const marks = channelMarks(model, chosen)
   const shown = new Set(layout.nodes.map(({ node }) => node.id))
   const stop = [chosen, focused].find((id) => id !== null && shown.has(id)) ?? firstSign(layout)
 
@@ -96,6 +98,7 @@ export function MapSheet({ model, layout, selected, onSelect }: MapSheetProps) {
           pressed={chosen === place.node.id}
           stop={stop === place.node.id}
           lit={ends.has(place.node.id)}
+          marks={marks.get(place.node.id)}
           onSelect={onSelect}
           onFocus={focus}
           onBlur={() => setKeyboard(null)}
@@ -122,6 +125,7 @@ function NodeView({
   pressed,
   stop,
   lit,
+  marks,
   onSelect,
   onFocus,
   onBlur,
@@ -135,6 +139,8 @@ function NodeView({
   stop: boolean
   // Знак — конец линии под указателем или сам подсвечен с клавиатуры: рамка наведения.
   lit: boolean
+  // Каналы, которые горят у знака при выборе точки.
+  marks: ChannelMarks | undefined
   onSelect: Select
   // visible — фокус с клавиатуры: он подсвечивает пути знака, как наведение.
   onFocus: (id: string, visible: boolean) => void
@@ -155,7 +161,7 @@ function NodeView({
         type="button"
         className="xpm-sign"
         aria-label={`${node.name}, ${node.id}`}
-        aria-description={channelsDescription(node, model)}
+        aria-description={channelsDescription(node, model, marks)}
         aria-pressed={pressed}
         tabIndex={stop ? 0 : -1}
         style={{ width: size, height: size }}
@@ -169,7 +175,7 @@ function NodeView({
         <Sign node={node} />
       </button>
       <div style={labelMargin(node, strip !== null)}>
-        <NodeLabel node={node} model={model} strip={strip} />
+        <NodeLabel node={node} model={model} strip={strip} marks={marks} />
       </div>
     </div>
   )

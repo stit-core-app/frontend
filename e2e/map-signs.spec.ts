@@ -149,3 +149,28 @@ test('пути при наведении: у линии — контур и ра
   await page.mouse.move(0, 0)
   await expect(contours).toHaveCount(0)
 })
+
+// Места дорожек и узлов на листе: по ним видно, что раскладка не сдвинулась.
+const places = (page: Page) =>
+  page
+    .locator('.xpm-stage')
+    .locator('.xpm-band, [data-node]')
+    .evaluateAll((parts) => parts.map((part) => part.getAttribute('style')))
+
+test('выбор точки зажигает каналы: у неё — вход, у соседа — выход временной плашкой; карта не прыгает', async ({
+  page,
+}) => {
+  await atFullSize(page)
+  const point = page.getByRole('button', { name: /, 16$/ })
+  const chips = (node: string) => page.locator(`[data-node="${node}"] .xpm-chip`)
+  const before = await places(page)
+
+  await point.click()
+  await expect(chips('16').and(page.locator('[data-side="in"]'))).toHaveText('Почта')
+  await expect(chips('13.1').and(page.locator('[data-side="out"][data-extra]'))).toHaveText('Почта')
+  await expect(point).toHaveAttribute('aria-description', 'Каналы: Почта. Вход по каналам: Почта')
+  expect(await places(page)).toEqual(before)
+
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.xpm-chip[data-side]')).toHaveCount(0)
+})

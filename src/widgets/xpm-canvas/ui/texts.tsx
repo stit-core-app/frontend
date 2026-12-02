@@ -1,9 +1,10 @@
 import type { XpmNode } from '@/entities/xpm-map'
+import { type TextKey, t } from '@/shared/i18n'
 import { keyed } from '@/shared/lib'
 import { type BlockItem, type BlockSection, blockSections, signalSource } from '../lib/block'
 import { CHANNEL_ICONS, type Channel, channelChip, channelsOf, channelTitle } from '../lib/channels'
+import { type ChannelMarks, spareChannels } from '../lib/marks'
 import { type Model, nodeOf, type Wire } from '../lib/model'
-import { say } from '../lib/words'
 import { Icon } from './icon'
 import './map-channels.css'
 
@@ -19,10 +20,16 @@ export function NodeLabel({
   node,
   model,
   strip,
+  marks,
+  spare = false,
 }: {
   node: XpmNode
   model: Model
   strip: number | null
+  // Каналы, которые горят при выборе точки.
+  marks?: ChannelMarks | undefined
+  // Для замера: с местом под временные плашки, чтобы при выборе точки карта не прыгала.
+  spare?: boolean
 }) {
   const maxWidth = strip ?? WIDTH
   const notes = [node.note ?? '', signalSource(node)].filter(Boolean)
@@ -30,7 +37,7 @@ export function NodeLabel({
   return (
     <div className="xpm-label">
       {hasAnswers(node) ? <Question node={node} /> : <Name node={node} line={strip !== null} />}
-      <ChannelRow channels={channelsOf(node.channels, model.channelInfo)} />
+      <ChannelRow chips={chipsOf(node, model, marks, spare)} />
       {keyed(notes, String).map(({ key, item }) => (
         <div key={key} className="xpm-dim" style={{ maxWidth }}>
           {item}
@@ -49,40 +56,111 @@ export function NodeLabel({
 
 export const hasAnswers = (node: XpmNode) => node.type === 'trigger' && node.table !== undefined
 
+// Плашка канала: side — горит ли она при выборе и чем, входом, выходом или обоими; extra — временная, канала нет
+// среди каналов точки.
+interface Chip {
+  channel: Channel
+  side: Side
+  extra: boolean
+}
+
+type Side = '' | 'in' | 'out' | 'both'
+
+// Значки «Вход», «Выход» и оба — у горящей плашки вместо значка канала.
+const SIDE_ICONS = {
+  in: 'M14 12l-10 0M14 12l-4 4M14 12l-4 -4M20 4l0 16',
+  out: 'M20 12l-10 0M20 12l-4 4M20 12l-4 -4M4 4l0 16',
+  both: 'M2 12h6M5 9l3 3l-3 3M10 5v14M14 5v14M14 12h7M18 9l3 3l-3 3',
+} as const
+
+const sideOf = (id: string, marks: ChannelMarks | undefined): Side => {
+  if (!marks) return ''
+  if (marks.in.has(id)) return marks.out.has(id) ? 'both' : 'in'
+  return marks.out.has(id) ? 'out' : ''
+}
+
+// Плашки узла: свои каналы, а горящие каналы, которых среди своих нет, — временными в конце строки. В замере
+// временные стоят всегда: место под них держится заранее.
+function chipsOf(
+  node: XpmNode,
+  model: Model,
+  marks: ChannelMarks | undefined,
+  spare: boolean,
+): Chip[] {
+  const own = channelsOf(node.channels, model.channelInfo)
+  const ids = new Set(own.map(({ id }) => id))
+  const lit = spare ? spareChannels(node) : [...(marks?.in ?? []), ...(marks?.out ?? [])]
+  const extra = channelsOf(
+    [...new Set(lit)].filter((id) => !ids.has(id)),
+    model.channelInfo,
+  )
+  return [
+    ...own.map((channel) => ({ channel, side: sideOf(channel.id, marks), extra: false })),
+    ...extra.map((channel) => ({ channel, side: sideOf(channel.id, marks), extra: true })),
+  ]
+}
+
 // Каналы узла — строкой плашек под именем, с переносом рядами. Чтецу их называет описание знака, поэтому строка скрыта.
-function ChannelRow({ channels }: { channels: readonly Channel[] }) {
-  if (channels.length === 0) return null
+function ChannelRow({ chips }: { chips: readonly Chip[] }) {
+  if (chips.length === 0) return null
   return (
     <div className="xpm-chips" aria-hidden="true">
-      {keyed(channels, ({ id }) => id).map(({ key, item }) => (
-        <ChannelChip key={key} channel={item} />
+      {keyed(chips, ({ channel }) => channel.id).map(({ key, item }) => (
+        <ChannelChip key={key} chip={item} />
       ))}
     </div>
   )
 }
 
-function ChannelChip({ channel }: { channel: Channel }) {
+// Подсказка плашки: горящей — по стороне, у канала и входа, и выхода — обе.
+const TIPS: Record<Side, readonly TextKey[]> = {
+  '': ['karta.karta-processa.node-channel.tooltip'],
+  in: ['karta.karta-processa.node-channel-in.tooltip'],
+  out: ['karta.karta-processa.node-channel-out.tooltip'],
+  both: [
+    'karta.karta-processa.node-channel-in.tooltip',
+    'karta.karta-processa.node-channel-out.tooltip',
+  ],
+}
+
+function ChannelChip({ chip: { channel, side, extra } }: { chip: Chip }) {
   const { word, icon } = channelChip(channel)
+  const title = { channel: channelTitle(channel) }
   return (
     <span
       className="xpm-chip"
-      title={say('karta.karta-processa.node-channel.tooltip', { channel: channelTitle(channel) })}
+      data-side={side || undefined}
+      data-extra={extra || undefined}
+      title={TIPS[side].map((key) => t(key, title)).join('. ')}
     >
       <svg className="xpm-chip-icon" viewBox="0 0 24 24" aria-hidden="true">
-        <path d={CHANNEL_ICONS[icon]} />
+        <path d={side ? SIDE_ICONS[side] : CHANNEL_ICONS[icon]} />
       </svg>
       {word}
     </span>
   )
 }
 
-// Описание знака для чтеца: каналы полными именами; без каналов — описания нет.
-export function channelsDescription(node: XpmNode, model: Model): string | undefined {
-  const channels = channelsOf(node.channels, model.channelInfo)
-  if (channels.length === 0) return undefined
-  return say('karta.karta-processa.node-channels.aria', {
-    channels: channels.map(({ name }) => name).join(', '),
-  })
+// Описание знака для чтеца: свои каналы полными именами, а при выборе — ещё каналы входа и выхода, которые горят.
+// Без каналов описания нет.
+export function channelsDescription(
+  node: XpmNode,
+  model: Model,
+  marks?: ChannelMarks,
+): string | undefined {
+  const chips = chipsOf(node, model, marks, false)
+  const names = (list: readonly Chip[]) => list.map(({ channel }) => channel.name).join(', ')
+  const own = chips.filter(({ extra }) => !extra)
+  const ins = chips.filter(({ side }) => side === 'in' || side === 'both')
+  const outs = chips.filter(({ side }) => side === 'out' || side === 'both')
+  const parts = [
+    own.length > 0 ? t('karta.karta-processa.node-channels.aria', { channels: names(own) }) : '',
+    ins.length > 0 ? t('karta.karta-processa.node-channels-in.aria', { channels: names(ins) }) : '',
+    outs.length > 0
+      ? t('karta.karta-processa.node-channels-out.aria', { channels: names(outs) })
+      : '',
+  ].filter(Boolean)
+  return parts.length > 0 ? parts.join('. ') : undefined
 }
 
 function Name({ node, line = false }: { node: XpmNode; line?: boolean }) {

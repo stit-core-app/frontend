@@ -226,3 +226,72 @@ describe('подписи линий и зон', () => {
     expect(draw(<ZoneText zone={blank} width={256} />).text).toBe('Белое пятно')
   })
 })
+
+describe('подсветка каналов в подписи', () => {
+  const built = model({
+    nodes: [
+      point('1', 'a', {
+        name: 'Запись',
+        channels: ['mail'],
+        out: [{ text: 'заявка', channel: 'tg' }],
+      }),
+    ],
+    channels: [
+      { id: 'mail', name: 'Почта', note: 'письмо' },
+      { id: 'tg', name: 'Чат в Telegram' },
+    ],
+  })
+  const chip = (word: string) => screen.getByText(word, { selector: '.xpm-chip' })
+  // Слова плашек по порядку строки.
+  const row = () =>
+    screen.getAllByText(/./, { selector: '.xpm-chip' }).map(({ textContent }) => textContent)
+
+  it('горящая плашка — значок входа, выхода или обоих и подсказка по стороне; не свой канал — временная в конце', () => {
+    render(
+      <NodeLabel
+        node={nodeOf(built, '1')}
+        model={built}
+        strip={null}
+        marks={{ in: new Set(['mail']), out: new Set(['mail', 'tg']) }}
+      />,
+    )
+
+    expect(row()).toEqual(['Почта', 'Telegram'])
+    expect(chip('Почта')).toHaveAttribute('data-side', 'both')
+    expect(chip('Почта')).not.toHaveAttribute('data-extra')
+    expect(chip('Почта')).toHaveAttribute(
+      'title',
+      'Вход по каналу: Почта — письмо. Выход по каналу: Почта — письмо',
+    )
+    expect(chip('Почта')).toContainHTML('d="M2 12h6M5 9l3 3l-3 3')
+    expect(chip('Telegram')).toHaveAttribute('data-side', 'out')
+    expect(chip('Telegram')).toHaveAttribute('data-extra', 'true')
+    expect(chip('Telegram')).toHaveAttribute('title', 'Выход по каналу: Чат в Telegram')
+    expect(chip('Telegram')).toContainHTML('d="M20 12l-10 0')
+  })
+
+  it('горит только вход — значок входа и подсказка входа', () => {
+    render(
+      <NodeLabel
+        node={nodeOf(built, '1')}
+        model={built}
+        strip={null}
+        marks={{ in: new Set(['mail']), out: new Set() }}
+      />,
+    )
+
+    expect(chip('Почта')).toHaveAttribute('data-side', 'in')
+    expect(chip('Почта')).toHaveAttribute('title', 'Вход по каналу: Почта — письмо')
+    expect(chip('Почта')).toContainHTML('d="M14 12l-10 0')
+  })
+
+  it('без выбора не свой канал выхода плашки не получает, а в замере место под неё есть', () => {
+    const node = nodeOf(built, '1')
+    const { rerender } = render(<NodeLabel node={node} model={built} strip={null} />)
+    expect(row()).toEqual(['Почта'])
+
+    rerender(<NodeLabel node={node} model={built} strip={null} spare />)
+    expect(row()).toEqual(['Почта', 'Telegram'])
+    expect(chip('Telegram')).not.toHaveAttribute('data-side')
+  })
+})

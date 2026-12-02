@@ -1132,26 +1132,20 @@ src/widgets/xpm-canvas/lib/block.ts
 ## KK08 component — описание знака не называет каналы точки
 @ unit
 src/widgets/xpm-canvas/ui/map-sheet.tsx
--         aria-description={channelsDescription(node, model)}
-+         aria-description={channelsDescription(node, model) && undefined}
+-         aria-description={channelsDescription(node, model, marks)}
++         aria-description={channelsDescription(node, model, marks) && undefined}
 
 ## KK09 component — подсказка плашки без пояснения канала
 @ unit
 src/widgets/xpm-canvas/ui/texts.tsx
--       title={say('karta.karta-processa.node-channel.tooltip', { channel: channelTitle(channel) })}
-+       title={say('karta.karta-processa.node-channel.tooltip', { channel: channelTitle({ ...channel, note: '' }) })}
+-   const title = { channel: channelTitle(channel) }
++   const title = { channel: channelTitle({ ...channel, note: '' }) }
 
 ## KK10 component — строка плашек видна чтецу вслед за описанием знака: каналы звучат дважды
 @ unit
 src/widgets/xpm-canvas/ui/texts.tsx
 -     <div className="xpm-chips" aria-hidden="true">
 +     <div className="xpm-chips">
-
-## KK11 map-words — подстановка не ставит значение: в подсказке «Канал: {channel}»
-@ unit
-src/widgets/xpm-canvas/lib/words.ts
--   return REGISTRY[key].replace(/\{(\w+)\}/g, (whole, name: string) => values[name] ?? whole)
-+   return REGISTRY[key].replace(/\{(\w+)\}/g, (whole, name: string) => (name ? whole : values[name]) ?? whole)
 
 ## KV01 component — повторное нажатие на выбранный знак не снимает выбор
 @ unit
@@ -1261,6 +1255,70 @@ src/widgets/xpm-canvas/ui/map-sheet.tsx
 src/widgets/xpm-canvas/ui/map-sheet.tsx
 -     setKeyboard(visible ? { kind: 'node', id } : null)
 +     setKeyboard(visible ? null : null)
+
+## KM01 map-marks — у соседа горит весь его выход, а не канал передачи
+@ unit
+src/widgets/xpm-canvas/lib/marks.ts
+-   return common.size > 0 ? common : both(both(new Set([...a.out, ...b.in]), a.own), b.own)
++   return common.size > 0 ? a.out : both(both(new Set([...a.out, ...b.in]), a.own), b.own)
+
+## KM02 map-marks — без общего канала выхода и входа передача не ищется среди каналов обеих точек
+@ unit
+src/widgets/xpm-canvas/lib/marks.ts
+-   return common.size > 0 ? common : both(both(new Set([...a.out, ...b.in]), a.own), b.own)
++   return common.size > 0 ? common : both(both(new Set([...a.out, ...b.in]), a.own), new Set())
+
+## KM03 map-marks — каналы горят и при выборе триггера или события
+@ unit
+src/widgets/xpm-canvas/lib/marks.ts
+-     return node?.type === 'point' ? node : undefined
++     return node
+
+## KM04 map-marks — под временные плашки места нет: при выборе точки карта прыгает
+@ unit
+src/widgets/xpm-canvas/lib/marks.ts
+-     (id) => !own.has(id),
++     (id) => own.has(id),
+
+## KM05 map-marks — сосед без канала передачи остаётся в подсветке пустым
+@ unit
+src/widgets/xpm-canvas/lib/marks.ts
+-   for (const [id, { in: ins, out }] of marks) if (ins.size + out.size === 0) marks.delete(id)
+
+## KM06 map-marks — место под временные плашки держат и триггеры с событиями
+@ unit
+src/widgets/xpm-canvas/lib/marks.ts
+-   if (node.type !== 'point') return []
+
+## KM07 component — горящая плашка со значком канала, а не входа или выхода
+@ unit
+src/widgets/xpm-canvas/ui/texts.tsx
+-         <path d={side ? SIDE_ICONS[side] : CHANNEL_ICONS[icon]} />
++         <path d={side && !side ? SIDE_ICONS[side] : CHANNEL_ICONS[icon]} />
+
+## KM08 component — канал и входа, и выхода горит одним входом
+@ unit
+src/widgets/xpm-canvas/ui/texts.tsx
+-   if (marks.in.has(id)) return marks.out.has(id) ? 'both' : 'in'
++   if (marks.in.has(id)) return 'in'
+
+## KM09 component — описание знака молчит о каналах выхода
+@ unit
+src/widgets/xpm-canvas/ui/texts.tsx
+-     outs.length > 0
++     outs.length < 0
+
+## KM10 component — замер без места под временные плашки: при выборе точки карта прыгает
+@ unit
+src/widgets/xpm-canvas/ui/measure-layer.tsx
+-           <NodeLabel node={node} model={model} strip={null} spare />
++           <NodeLabel node={node} model={model} strip={null} />
+
+## KM11 component — выбор точки каналы не зажигает
+@ unit
+src/widgets/xpm-canvas/ui/map-sheet.tsx
+-   const marks = channelMarks(model, chosen)
++   const marks = channelMarks(model, null)
 
 ## K59 map-zoom — колесо с Ctrl меняет масштаб в обратную сторону
 @ unit

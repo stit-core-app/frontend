@@ -227,3 +227,41 @@ describe('пути при наведении', () => {
     expect(marks(container)).toEqual({ hover: 1, selected: 0, ends: ['1'] })
   })
 })
+
+describe('подсветка каналов при выборе точки', () => {
+  // 1 → 2: выход 1 и вход 2 — по почте; у 1 почта не своя.
+  const LIT = makeMap({
+    lanes: [lane('a', { name: 'Пациент' })],
+    nodes: [
+      point('1', 'a', { out: [{ text: 'письмо', channel: 'mail' }] }),
+      point('2', 'a', { channels: ['mail'], in: [{ text: 'письмо', channel: 'mail' }] }),
+    ],
+    links: [flow('1', '2')],
+    channels: [{ id: 'mail', name: 'Почта' }],
+  })
+  const lit = () => sheet().queryAllByText('Почта', { selector: '.xpm-chip[data-side]' })
+
+  it('выбор точки зажигает её вход и выход и передачу у соседа; описание знака называет их; снятие гасит', async () => {
+    const { user } = setup(LIT)
+    expect(sign(/, 1$/)).not.toHaveAttribute('aria-description')
+
+    await user.click(sign(/, 2$/))
+    expect(lit()).toHaveLength(2)
+    expect(sign(/, 2$/)).toHaveAttribute(
+      'aria-description',
+      'Каналы: Почта. Вход по каналам: Почта',
+    )
+    expect(sign(/, 1$/)).toHaveAttribute('aria-description', 'Выход по каналам: Почта')
+
+    await user.click(sign(/, 2$/))
+    expect(lit()).toHaveLength(0)
+  })
+
+  it('наведение каналы не зажигает; место под временную плашку держит замер', async () => {
+    const { user } = setup(LIT)
+
+    await user.hover(sign(/, 2$/))
+    expect(lit()).toHaveLength(0)
+    expect(screen.getAllByText('Почта', { selector: '.xpm-measure .xpm-chip' })).toHaveLength(2)
+  })
+})

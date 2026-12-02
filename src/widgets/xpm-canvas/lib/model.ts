@@ -50,6 +50,8 @@ export interface Model {
   channels: Map<string, string>
   // Каналы целиком: у плашки под именем точки ещё пояснение, слово и значок.
   channelInfo: Map<string, Channel>
+  // Линии карты как есть: по ним соседи передают каналы.
+  links: { from: string; to: string }[]
 }
 
 const PLAIN = {
@@ -160,6 +162,7 @@ export function buildModel(map: XpmMap): Model {
     stages: (map.stages ?? []).filter((stage) => nodes.has(stage.from)),
     channels,
     channelInfo: new Map((map.channels ?? []).map((channel) => [channel.id, channel])),
+    links,
   }
 }
 

@@ -20,13 +20,13 @@ export function MeasureLayer({ model, ref }: { model: Model; ref: Ref<HTMLDivEle
     <div ref={ref} className="xpm-measure" aria-hidden="true" inert>
       {nodes.map((node) => (
         <Measured key={node.id} size={sizeKey.label(node.id)}>
-          <NodeLabel node={node} model={model} strip={null} />
+          <NodeLabel node={node} model={model} strip={null} spare />
         </Measured>
       ))}
       {model.strip.flatMap((id) =>
         STRIP_WIDTHS.map((width) => (
           <Measured key={`${id} ${width}`} size={sizeKey.strip(id, width)}>
-            <NodeLabel node={nodeOf(model, id)} model={model} strip={width} />
+            <NodeLabel node={nodeOf(model, id)} model={model} strip={width} spare />
           </Measured>
         )),
       )}
