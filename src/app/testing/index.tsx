@@ -1,6 +1,7 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router'
 import { render } from '@testing-library/react'
+import { routerDefaults } from '@/app/router/defaults'
 import { routeTree } from '@/app/router/routeTree.gen'
 import { createTestQueryClient, db, HttpResponse, http, server } from '@/shared/lib/testing'
 
@@ -9,6 +10,7 @@ import { createTestQueryClient, db, HttpResponse, http, server } from '@/shared/
 export function renderApp(path: string) {
   const queryClient = createTestQueryClient()
   const router = createRouter({
+    ...routerDefaults,
     routeTree,
     context: { queryClient },
     history: createMemoryHistory({ initialEntries: [path] }),

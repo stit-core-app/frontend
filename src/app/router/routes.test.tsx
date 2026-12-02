@@ -162,6 +162,28 @@ describe('экраны кабинета', () => {
     },
   )
 
+  it('карты в пути дольше секунды — заголовок и заготовка со словом статуса; пришли — экран', async () => {
+    const reply = Promise.withResolvers<void>()
+    server.use(http.get('/api/projects/:id/maps', () => reply.promise.then(() => undefined)))
+    const { container } = renderApp('/projects/klinika')
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Карты проекта' }, { timeout: 3000 }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Карты открываются')
+    await expectNoA11yViolations(container)
+
+    reply.resolve()
+    expect(
+      await screen.findByRole(
+        'heading',
+        { level: 1, name: 'Карты проекта «Клиника»' },
+        { timeout: 3000 },
+      ),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Карты открываются')).not.toBeInTheDocument()
+  })
+
   it('сбой сервиса — сказано, что делать; «Повторить» загружает экран', async () => {
     const user = userEvent.setup()
     let broken = true

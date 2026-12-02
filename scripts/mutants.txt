@@ -969,6 +969,18 @@ src/shared/ui/empty-state/empty-state.tsx
 -       {action !== undefined && <div className="mt-2">{action}</div>}
 +       {action === undefined && <div className="mt-2">{action}</div>}
 
+## KA22 widget — экран ожидания берёт слова корня, а не открываемого экрана: пока данные в пути, лист пуст
+@ unit
+src/widgets/app-shell/ui/service-screens.tsx
+-   const loading = useMatches({ select: (matches) => matches.at(-1)?.staticData.loading })
++   const loading = useMatches({ select: (matches) => matches.at(0)?.staticData.loading })
+
+## KA23 widget — заголовок листа на время загрузки — словом статуса
+@ unit
+src/widgets/app-shell/ui/service-screens.tsx
+-       <h1 className={title}>{t(loading.title)}</h1>
++       <h1 className={title}>{t(loading.status)}</h1>
+
 ## IS01 widget — островок под указателем уезжает из-под него, когда открылась узкая панель
 @ unit
 src/widgets/xpm-canvas/lib/island.ts

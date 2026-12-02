@@ -1,11 +1,24 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { type ErrorComponentProps, Link, useRouter } from '@tanstack/react-router'
+import { type ErrorComponentProps, Link, useMatches, useRouter } from '@tanstack/react-router'
 import { sessionQueryKey } from '@/entities/session'
 import { ApiError } from '@/shared/api'
 import { t } from '@/shared/i18n'
+import { Skeleton } from '@/shared/ui/skeleton'
 
 const title = 'm-0 text-title-lg'
 const text = 'mt-3 mb-6 text-secondary'
+
+// Ждёт данных родитель, а слова — у открываемого экрана: заготовку объявляет последний маршрут адреса.
+export function PendingScreen() {
+  const loading = useMatches({ select: (matches) => matches.at(-1)?.staticData.loading })
+  if (loading === undefined) return null
+  return (
+    <div className="flex flex-col gap-4">
+      <h1 className={title}>{t(loading.title)}</h1>
+      <Skeleton label={t(loading.status)} />
+    </div>
+  )
+}
 
 export function NotFoundScreen() {
   return (

@@ -1,8 +1,10 @@
 import { createRouter } from '@tanstack/react-router'
 import { queryClient } from '@/app/providers'
+import { routerDefaults } from './defaults'
 import { routeTree } from './routeTree.gen'
 
 export const router = createRouter({
+  ...routerDefaults,
   routeTree,
   context: { queryClient },
   defaultPreload: 'intent',
