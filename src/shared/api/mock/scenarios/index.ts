@@ -102,7 +102,8 @@ function resetDb(db: DB) {
   setSessionCookies(null)
 }
 
-// В node-тестах (msw/node) document нет — cookie актуальна только в браузере.
+// В node-тестах (msw/node) document нет — cookie актуальна только в браузере. Стирает срок в прошлом: с Max-Age=0
+// happy-dom держит пустую cookie до конца миллисекунды, и чтение сразу за сменой сценария её видит.
 function setSessionCookies(session: { access: string; refresh: string } | null) {
   if (typeof document === 'undefined') return
   for (const [name, value] of [
@@ -111,7 +112,7 @@ function setSessionCookies(session: { access: string; refresh: string } | null) 
   ] as const) {
     document.cookie =
       value === undefined
-        ? `${name}=; Path=/; Max-Age=0`
+        ? `${name}=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT`
         : `${name}=${value}; Path=/; SameSite=Strict`
   }
 }

@@ -15,6 +15,14 @@ describe('MapCardSchema', () => {
     expect(MapCardSchema.parse({ ...card, status })).toMatchObject({ status })
   })
 
+  it('ссылка — проект, где живёт карта; у своей карты ссылки нет', () => {
+    const link = { project: 'id-stit-core', org: 'stit-core' }
+    expect(MapCardSchema.parse({ ...card, default: true, link })).toMatchObject({
+      link: { org: 'stit-core' },
+    })
+    expect(MapCardSchema.parse({ ...card, default: false })).not.toHaveProperty('link')
+  })
+
   it('последней правки и числа неразобранных нет — правок нет', () => {
     const { pending_count: _, ...bare } = card
     expect(MapCardSchema.parse(bare)).toMatchObject({ pending_count: 0 })
@@ -30,6 +38,7 @@ describe('MapCardSchema', () => {
     ['пустое имя', { name: '' }],
     ['версия дробью', { version: 1.5 }],
     ['неразобранных меньше нуля', { pending_count: -1 }],
+    ['ссылка без проекта', { link: { org: '' } }],
   ])('отвергает: %s', (_, patch) => {
     expect(MapCardSchema.safeParse({ ...card, ...patch }).success).toBe(false)
   })

@@ -16,7 +16,6 @@ const newMap = (name: string, status: string) => ({
   nodes: [],
 })
 
-// Модальность в перечне — из паспорта карты, как у бэкенда: правка паспорта меняет и перечень.
 const PassportSchema = z.looseObject({ map: z.looseObject({ modality: z.string() }) })
 
 export type MapRow = ReturnType<DB['map']['getAll']>[number]
@@ -37,6 +36,7 @@ function summaryOf(db: DB, map: MapRow) {
     name: map.name,
     ref: `xpm:map:${map.map}`,
     status: map.status,
+    default: map.default,
     version: map.version,
     folder: map.readOnly
       ? {
@@ -50,6 +50,28 @@ function summaryOf(db: DB, map: MapRow) {
         }
       : { access: 'editable', sync: 'ok', ...loaded },
   }
+}
+
+// Карточка перечня: модальность — из паспорта карты, как у бэкенда: правка паспорта меняет и перечень.
+function cardOf(db: DB, map: MapRow) {
+  return {
+    ...summaryOf(db, map),
+    modality: PassportSchema.parse(contentOf(db, map)).map.modality,
+    ...(map.lastChangeAt !== null &&
+      map.lastChangeBy !== null && {
+        last_change: { at: map.lastChangeAt, by: map.lastChangeBy },
+      }),
+    pending_count: map.pending,
+  }
+}
+
+// У проекта заказчика первой идёт ссылка на карту по умолчанию встроенного проекта; её нет — ссылки нет.
+function linksOf(db: DB, project: { origin: string }) {
+  if (project.origin === 'builtin') return []
+  const guide = db.map.findFirst({ where: { default: { equals: true } } })
+  const home = db.project.findFirst({ where: { id: { equals: guide?.projectId ?? '' } } })
+  if (!guide || !home) return []
+  return [{ ...cardOf(db, guide), link: { project: home.id, org: home.org } }]
 }
 
 export const mapOf = (db: DB, project: string, map: string) =>
@@ -67,15 +89,7 @@ export function mapHandlers(db: DB) {
       })
       return HttpResponse.json(
         page(
-          maps.map((map) => ({
-            ...summaryOf(db, map),
-            modality: PassportSchema.parse(contentOf(db, map)).map.modality,
-            ...(map.lastChangeAt !== null &&
-              map.lastChangeBy !== null && {
-                last_change: { at: map.lastChangeAt, by: map.lastChangeBy },
-              }),
-            pending_count: map.pending,
-          })),
+          [...linksOf(db, project), ...maps.map((map) => cardOf(db, map))],
           new URL(request.url),
         ),
       )

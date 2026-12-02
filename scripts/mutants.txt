@@ -196,7 +196,7 @@ src/shared/api/mock/scenarios/index.ts
 ## SC05 mock — overflow-many не больше наполненного: карт «Клиники» столько же
 @ unit
 src/shared/api/mock/seeds/factories.ts
--   for (let index = 1; index <= 147; index += 1) {
+-   for (let index = 1; index <= 146; index += 1) {
 +   for (let index = 1; index <= 0; index += 1) {
 
 ## SC06 mock — not-found не убирает карту: «Запись к врачу» открывается
@@ -1927,11 +1927,11 @@ src/pages/_cabinet.projects.$project.index.tsx
 -   return MONTHS.format(new Date(Date.UTC(Number(day[1]), Number(day[2]) - 1, Number(day[3]))))
 +   return MONTHS.format(new Date(Date.UTC(Number(day[1]), Number(day[2]), Number(day[3]))))
 
-## KA71 route — карт в проекте нет, а на экране пустая сетка без слов
+## KA71 route — своих карт в проекте нет, а на экране нет слов, откуда они появятся
 @ unit
 src/pages/_cabinet.projects.$project.index.tsx
--       {maps.length === 0 ? (
-+       {maps.length < 0 ? (
+-       {maps.length === 0 && (
++       {maps.length < 0 && (
 
 ## KA72 route — карточка ведёт не на свою карту
 @ unit
@@ -1953,8 +1953,8 @@ src/pages/_cabinet.projects.$project.index.tsx
 ## KA75 route — поиск карт различает регистр: «ЗАП» не находит «Запись к врачу»
 @ unit
 src/pages/_cabinet.projects.$project.index.tsx
--   const found = maps.filter((map) => map.name.toLocaleLowerCase('ru').includes(needle))
-+   const found = maps.filter((map) => map.name.includes(needle))
+-   const found = cards.filter(({ map }) => map.name.toLocaleLowerCase('ru').includes(needle))
++   const found = cards.filter(({ map }) => map.name.includes(needle))
 
 ## KA76 route — «Сбросить поиск» не сбрасывает: на экране снова пусто
 @ unit
@@ -1985,11 +1985,11 @@ src/entities/project/model/schema.ts
 -     .transform(({ data, total }) => ({ data, total: total ?? data.length }))
 +     .transform(({ data, total }) => ({ data, total: Math.min(total ?? data.length, data.length) }))
 
-## KA81 query — встроенные проекты страницы считаются во «всего» проектов заказчиков
+## KA81 query — «всего» проектов без встроенного, а на странице он есть: «Показано 100 из 119»
 @ unit
 src/entities/project/api/queries.ts
--         total: total - (data.length - connected.length),
-+         total: total - (data.length - data.length),
+-         total,
++         total: total - data.filter(({ origin }) => origin === 'builtin').length,
 
 ## KA82 query — проект в архиве не помечен: его карты открыты на запись
 @ unit
@@ -2012,8 +2012,8 @@ src/pages/_cabinet.index.tsx
 ## KA85 route — «Показано … из …» стоит и под полным списком карт
 @ unit
 src/pages/_cabinet.projects.$project.index.tsx
--           {mapsTotal > maps.length && (
-+           {mapsTotal >= maps.length && (
+-           {mapsTotal > cards.length && (
++           {mapsTotal >= cards.length && (
 
 ## KA86 widget — сеанс кончился, а экран говорит, что не открыл карты: «Повторить» не поможет
 @ unit
@@ -2083,6 +2083,114 @@ src/pages/_cabinet.projects.$project.index.tsx
 src/pages/_cabinet.projects.$project.index.tsx
 -   'как будет': 'tobe',
 +   'как будет': 'hybrid',
+
+## KA97 query — ссылка стоит среди своих карт проекта: меню и маршрут карты ищут её не в том проекте
+@ unit
+src/entities/project/api/queries.ts
+-           maps: maps.data.filter((card) => card.link === undefined).map(toProjectMap),
++           maps: maps.data.map(toProjectMap),
+
+## KA98 query — ссылка открывается в проекте списка, а не там, где живёт карта
+@ unit
+src/entities/project/api/queries.ts
+-             card.link === undefined ? [] : [{ ...toProjectMap(card), org: card.link.org }],
++             card.link === undefined ? [] : [{ ...toProjectMap(card), org: slug }],
+
+## KA99 query — ссылка на «Как работать» пропала из перечня проекта
+@ unit
+src/entities/project/api/queries.ts
+-             card.link === undefined ? [] : [{ ...toProjectMap(card), org: card.link.org }],
++             card.link === undefined ? [] : [],
+
+## KA100 route — «показано» без ссылки, а «всего» со ссылкой: «Показано 99 из 150»
+@ unit
+src/pages/_cabinet.projects.$project.index.tsx
+-                 shown: cards.length,
++                 shown: maps.length,
+
+## KA101 route — встроенный проект в списке под именем из API, а не «Учебный проект»
+@ unit
+src/pages/_cabinet.index.tsx
+-                   {builtin ? t('proekty.proekty-zakazchikov.builtin-project.label') : name}
++                   {builtin ? name : name}
+
+## KA102 query — встроенный проект не отличить от проекта заказчика
+@ unit
+src/entities/project/api/queries.ts
+-           builtin: origin === 'builtin',
++           builtin: false,
+
+## KA103 route — пустота — по всем проектам: при одном учебном нет слов о проектах заказчиков
+@ unit
+src/pages/_cabinet.index.tsx
+-   const customers = projects.filter(({ builtin }) => !builtin)
++   const customers = projects
+
+## KA104 route — своих карт нет, а ссылка есть — слов, откуда появятся свои, нет
+@ unit
+src/pages/_cabinet.projects.$project.index.tsx
+-       {maps.length === 0 && (
++       {cards.length === 0 && (
+
+## KA105 route — ссылка есть, своих карт нет — карточки ссылки на экране нет
+@ unit
+src/pages/_cabinet.projects.$project.index.tsx
+-       {cards.length > 0 && (
++       {maps.length > 0 && (
+
+## KA106 mock — у проекта заказчика нет ссылки на «Как работать», а у встроенного — ссылка на себя
+@ unit
+src/shared/api/mock/handlers/maps.ts
+-   if (project.origin === 'builtin') return []
++   if (project.origin !== 'builtin') return []
+
+## KA107 mock — ссылка не говорит, где живёт карта: её не отличить от своей
+@ unit
+src/shared/api/mock/handlers/maps.ts
+-   return [{ ...cardOf(db, guide), link: { project: home.id, org: home.org } }]
++   return [{ ...cardOf(db, guide) }]
+
+## KA108 mock — карта по умолчанию — каждая карта
+@ unit
+src/shared/api/mock/handlers/maps.ts
+-     default: map.default,
++     default: true,
+
+## KA109 mock — ссылка ведёт не на карту по умолчанию
+@ unit
+src/shared/api/mock/handlers/maps.ts
+-   const guide = db.map.findFirst({ where: { default: { equals: true } } })
++   const guide = db.map.findFirst({ where: { default: { equals: false } } })
+
+## KA110 mock — проекты в порядке заведения: встроенный не первым
+@ unit
+src/shared/api/mock/handlers/projects.ts
+-           projects.toSorted(byOrder).map((project) => ({
++           projects.map((project) => ({
+
+## KA111 mock — встроенный проект не закреплён первым: уходит в конец списка
+@ unit
+src/shared/api/mock/handlers/projects.ts
+-   Number(b.origin === 'builtin') - Number(a.origin === 'builtin') ||
++   Number(a.origin === 'builtin') - Number(b.origin === 'builtin') ||
+
+## KA112 mock — проекты заказчиков не по имени
+@ unit
+src/shared/api/mock/handlers/projects.ts
+-   a.name.localeCompare(b.name, 'ru') ||
++   b.name.localeCompare(a.name, 'ru') ||
+
+## KA113 mock — при равных именах порядок не по org
+@ unit
+src/shared/api/mock/handlers/projects.ts
+-   a.org.localeCompare(b.org)
++   b.org.localeCompare(a.org)
+
+## KA114 mock — карта «Как работать» не отмечена картой по умолчанию: ссылки нет
+@ unit
+src/shared/api/mock/seeds/factories.ts
+-         default: true,
++         default: false,
 
 ## IS01 widget — островок под указателем уезжает из-под него, когда открылась узкая панель
 @ unit
@@ -3269,17 +3377,17 @@ src/shared/api/mock/handlers/projects.ts
 -           : db.project.findMany({ where: { org: { equals: org } } })
 +           : db.project.findMany({ where: { org: { notEquals: org } } })
 
-## KA24 query — встроенный учебный проект стоит в списке заказчиков
+## KA24 query — встроенный учебный проект выпал из списка проектов
 @ unit
 src/entities/project/api/queries.ts
--       const connected = data.filter(({ origin }) => origin === 'connected')
-+       const connected = data.filter(({ origin }) => origin === 'connected' || origin === 'builtin')
+-         projects: data.map(({ id, org, name, origin, state }) => ({
++         projects: data.slice(1).map(({ id, org, name, origin, state }) => ({
 
-## KA25 query — проекты не по имени: заказчика ищут глазами по всему списку
+## KA25 query — кабинет сортирует проекты сам: встроенный уходит с первой строки
 @ unit
 src/entities/project/api/queries.ts
--         .sort((a, b) => a.name.localeCompare(b.name, 'ru')),
-+         .sort((a, b) => b.name.localeCompare(a.name, 'ru')),
+-         projects: data.map(({ id, org, name, origin, state }) => ({
++         projects: data.toSorted((a, b) => a.name.localeCompare(b.name, 'ru')).map(({ id, org, name, origin, state }) => ({
 
 ## KA26 query — проект в работе помечен архивным, архивный — в работе
 @ unit
@@ -3287,17 +3395,17 @@ src/entities/project/api/queries.ts
 -           archived: state === 'archived',
 +           archived: state !== 'archived',
 
-## KA27 route — без проектов на экране не первый вход: пути в базу знаний нет
+## KA27 route — проектов заказчиков нет, а на экране не первый вход: пути в базу знаний нет
 @ unit
 src/pages/_cabinet.index.tsx
--       {projects.length === 0 ? (
-+       {projects.length < 0 ? (
+-       {customers.length === 0 ? (
++       {customers.length < 0 ? (
 
-## KA28 route — все проекты в архиве, а на экране пустой список без слов
+## KA28 route — все проекты заказчиков в архиве, а на экране об этом ни слова
 @ unit
 src/pages/_cabinet.index.tsx
--       ) : active.length === 0 ? (
-+       ) : active.length < 0 ? (
+-       ) : customers.every(({ archived }) => archived) ? (
++       ) : customers.every(({ archived }) => !archived) ? (
 
 # --- Уведомления: место над островком, не больше двух, 6 с, «Отменить» до закрытия
 

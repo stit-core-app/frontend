@@ -34,6 +34,8 @@ export const db = factory({
     name: String,
     status: String,
     readOnly: Boolean,
+    // Карта по умолчанию — «Как работать со stit-core» встроенного проекта: у проектов заказчиков она первой ссылкой.
+    default: Boolean,
     position: Number,
     version: Number,
     pending: Number,

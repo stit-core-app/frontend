@@ -31,6 +31,8 @@ export const MapCardSchema = z.object({
   folder: z.object({ access: z.enum(['editable', 'read-only']) }),
   last_change: z.object({ at: z.string(), by: z.string() }).optional(),
   pending_count: z.number().int().min(0).default(0),
+  // Ссылка — карта встроенного проекта: org — проект, где она живёт и где её открывают. У своей карты поля нет.
+  link: z.object({ org: z.string().min(1) }).optional(),
 })
 
 export const ProjectListSchema = list(ProjectViewSchema)
@@ -45,10 +47,12 @@ export const MapCardListSchema = list(MapCardSchema)
 
 export type MapCard = z.infer<typeof MapCardSchema>
 
+// Строка списка проектов: встроенный учебный проект кабинета закреплён первым, его имя в кабинете — строка интерфейса.
 export interface ProjectSummary {
   id: string
   slug: string
   name: string
+  builtin: boolean
   archived: boolean
 }
 
@@ -65,17 +69,24 @@ export interface ProjectMap {
   lastChange: MapCard['last_change']
 }
 
-// Проект с картами: в архиве его только читают; mapsTotal — сколько карт всего, когда пришла лишь страница.
+// Ссылка в перечне проекта — карта встроенного проекта: org — адрес проекта, где её открывают.
+export interface LinkedMap extends ProjectMap {
+  org: string
+}
+
+// Проект с картами: в архиве его только читают. Ссылки — первыми в перечне, за ними свои карты; mapsTotal — сколько
+// карточек всего, со ссылками, когда пришла лишь страница.
 export interface Project {
   id: string
   slug: string
   name: string
   archived: boolean
+  links: LinkedMap[]
   maps: ProjectMap[]
   mapsTotal: number
 }
 
-// Проекты заказчиков страницей списка: total — сколько их всего.
+// Проекты страницей списка: total — сколько их всего, со встроенным.
 export interface ProjectSummaries {
   projects: ProjectSummary[]
   total: number

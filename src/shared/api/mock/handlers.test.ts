@@ -124,14 +124,37 @@ describe('проекты', () => {
     })
   })
 
+  it('порядок — как у бэкенда: встроенный первым, за ним по имени, при равных — по org', async () => {
+    for (const [org, name] of [
+      ['zavod-b', 'Завод'],
+      ['apteka', 'Аптека'],
+      ['zavod-a', 'Завод'],
+    ] as const) {
+      db.project.create({ id: `id-${org}`, org, name, origin: 'connected', state: 'active' })
+    }
+
+    expect(await (await call('GET', '/projects')).json()).toMatchObject({
+      data: ['stit-core', 'apteka', 'zavod-a', 'zavod-b', 'klinika'].map((org) => ({ org })),
+    })
+  })
+
   it('GET /projects/:id/maps — карты проекта по порядку, доступ, версия и правки', async () => {
     db.map.update({ where: { map: { equals: 'zapis-k-vrachu' } }, data: { position: -1 } })
 
     const clinic: unknown = await (await call('GET', `/projects/${idOf('klinika')}/maps`)).json()
 
-    expect(clinic).toMatchObject({ page: 1, size: 20, total: 3 })
+    // Первой — ссылка на карту по умолчанию встроенного проекта: поля — с его карты, «всего» считает и её.
+    expect(clinic).toMatchObject({ page: 1, size: 20, total: 4 })
     expect(clinic).toMatchObject({
       data: [
+        {
+          map: 'kak-rabotat',
+          name: 'Как работать со stit-core',
+          status: 'stable',
+          default: true,
+          link: { project: idOf('stit-core'), org: 'stit-core' },
+          folder: { access: 'read-only', read_only_reason: 'встроенный проект кабинета' },
+        },
         {
           map: 'zapis-k-vrachu',
           name: 'Запись к врачу',
@@ -146,18 +169,22 @@ describe('проекты', () => {
           },
           last_change: { at: '2026-11-30 18:40', by: 'агент' },
           pending_count: 2,
+          default: false,
         },
-        { map: 'dozvon-v-kliniku', pending_count: 0 },
-        { map: 'zabor-biomateriala', status: 'stable' },
+        { map: 'dozvon-v-kliniku', pending_count: 0, default: false },
+        { map: 'zabor-biomateriala', status: 'stable', default: false },
       ],
     })
-    expect(clinic).not.toHaveProperty(['data', 1, 'last_change'])
+    expect(clinic).not.toHaveProperty(['data', 1, 'link'])
+    expect(clinic).not.toHaveProperty(['data', 2, 'last_change'])
 
     const builtin: unknown = await (await call('GET', `/projects/${idOf('stit-core')}/maps`)).json()
     expect(builtin).toMatchObject({
+      total: 1,
       data: [
         {
           map: 'kak-rabotat',
+          default: true,
           folder: {
             access: 'read-only',
             read_only_reason: 'встроенный проект кабинета',
@@ -167,6 +194,24 @@ describe('проекты', () => {
       ],
     })
     expect(builtin).not.toHaveProperty(['data', 0, 'folder', 'loaded'])
+    expect(builtin).not.toHaveProperty(['data', 0, 'link'])
+  })
+
+  it('ссылку открывают через проект, где живёт карта: через проект заказчика её нет', async () => {
+    const guide = `/projects/${idOf('stit-core')}/maps/kak-rabotat`
+
+    expect(await (await call('GET', guide)).json()).toMatchObject({ data: { default: true } })
+    expect(await (await call('GET', guide)).json()).not.toHaveProperty(['data', 'link'])
+    expect((await call('GET', `/projects/${idOf('klinika')}/maps/kak-rabotat`)).status).toBe(404)
+  })
+
+  it('карты по умолчанию нет — нет и ссылки', async () => {
+    db.map.update({ where: { map: { equals: 'kak-rabotat' } }, data: { default: false } })
+
+    expect(await (await call('GET', `/projects/${idOf('klinika')}/maps`)).json()).toMatchObject({
+      total: 3,
+      data: [{ map: 'dozvon-v-kliniku' }, { map: 'zabor-biomateriala' }, { map: 'zapis-k-vrachu' }],
+    })
   })
 
   it('модальность в перечне — из паспорта карты: правка паспорта видна и в перечне', async () => {
@@ -178,6 +223,7 @@ describe('проекты', () => {
 
     expect(await (await call('GET', `/projects/${idOf('klinika')}/maps`)).json()).toMatchObject({
       data: [
+        { map: 'kak-rabotat', modality: 'как есть' },
         { map: 'dozvon-v-kliniku', modality: 'гибрид' },
         { map: 'zabor-biomateriala', modality: 'как есть' },
         { map: 'zapis-k-vrachu', modality: 'как есть' },
@@ -305,7 +351,7 @@ describe('сценарии', () => {
   it('not-found — проект есть, карты «Запись к врачу» по адресу нет', async () => {
     setScenario('not-found')
 
-    expect(await json(`/projects/${idOf('klinika')}/maps`)).toMatchObject({ total: 2 })
+    expect(await json(`/projects/${idOf('klinika')}/maps`)).toMatchObject({ total: 3 })
     expect((await call('GET', clinicMap())).status).toBe(404)
   })
 
@@ -314,8 +360,8 @@ describe('сценарии', () => {
 
     expect(await json('/projects')).toMatchObject({
       data: [
-        { org: 'klinika', state: 'archived' },
         { org: 'stit-core', state: 'active' },
+        { org: 'klinika', state: 'archived' },
       ],
     })
   })

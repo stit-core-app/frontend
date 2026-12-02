@@ -24,24 +24,19 @@ export const Route = createFileRoute('/_cabinet/')({
   component: ProjectsPage,
 })
 
+// Список — как его отдал бэкенд: встроенный учебный проект первым, за ним проекты заказчиков. Пустота — о проектах
+// заказчиков: учебный проект есть всегда, а подключает проекты агент.
 function ProjectsPage() {
   const { projects, total } = Route.useLoaderData()
   const active = projects.filter(({ archived }) => !archived)
+  const customers = projects.filter(({ builtin }) => !builtin)
 
   return (
     <>
       <h1 className="m-0 text-title-lg">{t('proekty.proekty-zakazchikov.title.title')}</h1>
-      {projects.length === 0 ? (
-        <EmptyState
-          action={<TextLink to="/learning">{t('proekty.vse-proekty.to-learning.link')}</TextLink>}
-        >
-          {t('proekty.vse-proekty.empty-first-run.empty')}
-        </EmptyState>
-      ) : active.length === 0 ? (
-        <EmptyState>{t('proekty.vse-proekty.no-active.empty')}</EmptyState>
-      ) : (
+      {active.length > 0 && (
         <ul className="flex flex-col gap-1 max-w-text-max mt-6 mb-0 p-0 list-none">
-          {active.map(({ id, slug, name }) => (
+          {active.map(({ id, slug, name, builtin }) => (
             <li key={id}>
               <Link
                 to="/projects/$project"
@@ -51,13 +46,24 @@ function ProjectsPage() {
                   INSIDE,
                 )}
               >
-                <span className="text-body-strong">{name}</span>
+                <span className="text-body-strong">
+                  {builtin ? t('proekty.proekty-zakazchikov.builtin-project.label') : name}
+                </span>
                 <span className="text-caption text-secondary">{slug}</span>
               </Link>
             </li>
           ))}
         </ul>
       )}
+      {customers.length === 0 ? (
+        <EmptyState
+          action={<TextLink to="/learning">{t('proekty.vse-proekty.to-learning.link')}</TextLink>}
+        >
+          {t('proekty.vse-proekty.empty-first-run.empty')}
+        </EmptyState>
+      ) : customers.every(({ archived }) => archived) ? (
+        <EmptyState>{t('proekty.vse-proekty.no-active.empty')}</EmptyState>
+      ) : null}
       {total > projects.length && (
         <p className="mt-4 mb-0 text-caption text-secondary">
           {t('proekty.vse-proekty.overflow-many.status', { shown: projects.length, total })}

@@ -33,12 +33,16 @@ export function projectQueryOptions(slug: string) {
             },
           ),
         )
+        // Ссылку от своей карты отличает только link: адрес у них может совпасть.
         return {
           id: project.id,
           slug: project.org,
           name: project.name,
           archived: project.state === 'archived',
-          maps: maps.data.map(toProjectMap),
+          links: maps.data.flatMap((card) =>
+            card.link === undefined ? [] : [{ ...toProjectMap(card), org: card.link.org }],
+          ),
+          maps: maps.data.filter((card) => card.link === undefined).map(toProjectMap),
           mapsTotal: maps.total,
         }
       } catch (error) {
@@ -51,8 +55,7 @@ export function projectQueryOptions(slug: string) {
   })
 }
 
-// Проекты заказчиков по имени: встроенный учебный проект открывают из базы знаний, а не из этого списка. Встроенные
-// со страницы не входят и во «всего».
+// Проекты в порядке бэкенда: встроенный учебный первым, за ним проекты заказчиков по имени; своей сортировки нет.
 export function projectsQueryOptions() {
   return queryOptions({
     queryKey: ['projects'],
@@ -60,17 +63,15 @@ export function projectsQueryOptions() {
       const { data, total } = ProjectSummaryListSchema.parse(
         await apiClient.get(`/projects?size=${PAGE_SIZE}`, { signal }),
       )
-      const connected = data.filter(({ origin }) => origin === 'connected')
       return {
-        projects: connected
-          .map(({ id, org, name, state }) => ({
-            id,
-            slug: org,
-            name,
-            archived: state === 'archived',
-          }))
-          .sort((a, b) => a.name.localeCompare(b.name, 'ru')),
-        total: total - (data.length - connected.length),
+        projects: data.map(({ id, org, name, origin, state }) => ({
+          id,
+          slug: org,
+          name,
+          builtin: origin === 'builtin',
+          archived: state === 'archived',
+        })),
+        total,
       }
     },
     staleTime: 60_000,

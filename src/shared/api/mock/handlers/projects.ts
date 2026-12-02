@@ -8,6 +8,14 @@ export function page<T>(items: T[], url: URL) {
   return { data: items.slice(0, size), page: 1, size, total: items.length }
 }
 
+type ProjectRow = ReturnType<DB['project']['getAll']>[number]
+
+// Порядок — как у бэкенда: встроенный учебный проект первым, за ним проекты по имени, при равных — по org.
+const byOrder = (a: ProjectRow, b: ProjectRow) =>
+  Number(b.origin === 'builtin') - Number(a.origin === 'builtin') ||
+  a.name.localeCompare(b.name, 'ru') ||
+  a.org.localeCompare(b.org)
+
 export function projectHandlers(db: DB) {
   return [
     // Проект по org — адрес проекта в кабинете, одинаковый на любом устройстве.
@@ -21,7 +29,7 @@ export function projectHandlers(db: DB) {
           : db.project.findMany({ where: { org: { equals: org } } })
       return HttpResponse.json(
         page(
-          projects.map((project) => ({
+          projects.toSorted(byOrder).map((project) => ({
             id: project.id,
             org: project.org,
             name: project.name,

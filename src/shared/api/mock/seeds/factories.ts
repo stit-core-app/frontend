@@ -32,7 +32,7 @@ export const CLINIC_ID = '00000000-0000-4000-8000-000000000001'
 
 const SEEDED_AT = '2026-11-29T10:00:00Z'
 
-// Проекты и карты — как в макете: учебная «Клиника» и встроенный «stit-core» с картой только для чтения.
+// Проекты и карты — как в макете: учебная «Клиника» и встроенный «stit-core» с картой по умолчанию только для чтения.
 const PROJECTS = [
   {
     id: CLINIC_ID,
@@ -64,6 +64,7 @@ const PROJECTS = [
         name: 'Как работать со stit-core',
         status: 'stable',
         readOnly: true,
+        default: true,
       },
     ],
   },
@@ -77,6 +78,7 @@ function makeMap(db: DB, project: { id: string; origin: string }, position: numb
     projectId: project.id,
     position,
     readOnly: false,
+    default: false,
     version: 1,
     pending: 0,
     lastChangeAt: null,
@@ -94,9 +96,10 @@ export function seedProjects(db: DB) {
   }
 }
 
-// Объём кратно больше наполненного и больше страницы списка в сотню: 120 проектов, 150 карт «Клиники».
+// Объём кратно больше наполненного и больше страницы списка в сотню: 120 проектов, 150 карточек «Клиники» — ссылка
+// на «Как работать» и 149 своих карт.
 export function seedOverflow(db: DB) {
-  for (let index = 1; index <= 147; index += 1) {
+  for (let index = 1; index <= 146; index += 1) {
     const map = { map: `karta-${index}`, name: `Карта ${index}`, status: 'draft' }
     makeMap(db, { id: CLINIC_ID, origin: 'connected' }, 2 + index, map)
   }

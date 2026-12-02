@@ -23,14 +23,24 @@ const newMap = {
   lastChange: undefined,
 }
 
+// Карта по умолчанию встроенного проекта — у проекта заказчика первой ссылкой.
+const guide = {
+  ...newMap,
+  slug: 'kak-rabotat',
+  name: 'Как работать со stit-core',
+  status: 'stable',
+  readOnly: true,
+}
+
 describe('projectQueryOptions', () => {
-  it('проект по org и его карты по порядку, с версией и правками', async () => {
+  it('проект по org: первой — ссылка на «Как работать», за ней свои карты, версии и правки', async () => {
     await expect(load('klinika')).resolves.toEqual({
       id: idOf('klinika'),
       slug: 'klinika',
       name: 'Клиника',
       archived: false,
-      mapsTotal: 3,
+      mapsTotal: 4,
+      links: [{ ...guide, org: 'stit-core' }],
       maps: [
         { ...newMap, slug: 'dozvon-v-kliniku', name: 'Дозвон в клинику' },
         { ...newMap, slug: 'zabor-biomateriala', name: 'Забор биоматериала', status: 'stable' },
@@ -44,8 +54,38 @@ describe('projectQueryOptions', () => {
         },
       ],
     })
-    await expect(load('stit-core')).resolves.toMatchObject({
-      maps: [{ slug: 'kak-rabotat', readOnly: true }],
+    await expect(load('stit-core')).resolves.toMatchObject({ links: [], maps: [guide] })
+  })
+
+  it('ссылку от своей карты отличает только link: адрес у них может совпасть', async () => {
+    const LISTED = {
+      map: 'kak-rabotat',
+      name: 'Как работать со stit-core',
+      ref: 'xpm:map:kak-rabotat',
+      status: 'stable',
+      modality: 'как есть',
+      version: 1,
+      folder: { access: 'read-only', sync: 'ok' },
+      pending_count: 0,
+    }
+    server.use(
+      http.get('/api/projects/:id/maps', () =>
+        HttpResponse.json({
+          data: [
+            { ...LISTED, default: true, link: { project: 'id-stit-core', org: 'stit-core' } },
+            { ...LISTED, name: 'Своя', status: 'draft', folder: { access: 'editable' } },
+          ],
+          page: 1,
+          size: 100,
+          total: 2,
+        }),
+      ),
+    )
+
+    await expect(load('klinika')).resolves.toMatchObject({
+      links: [{ ...guide, org: 'stit-core' }],
+      maps: [{ ...newMap, slug: 'kak-rabotat', name: 'Своя' }],
+      mapsTotal: 2,
     })
   })
 
@@ -69,11 +109,13 @@ describe('projectQueryOptions', () => {
 
   it('проект в архиве помечен; карт больше страницы — всего из ответа', async () => {
     setScenario('archived-deleted')
-    await expect(load('klinika')).resolves.toMatchObject({ archived: true, mapsTotal: 3 })
+    await expect(load('klinika')).resolves.toMatchObject({ archived: true, mapsTotal: 4 })
 
+    // Страница режется по общему списку: ссылка — её первая строка, «всего» считает и её.
     setScenario('overflow-many')
     const project = await load('klinika')
-    expect(project?.maps).toHaveLength(100)
+    expect(project?.links).toHaveLength(1)
+    expect(project?.maps).toHaveLength(99)
     expect(project?.mapsTotal).toBe(150)
   })
 
@@ -131,14 +173,23 @@ describe('projectsQueryOptions', () => {
       HttpResponse.json({ data, page: 1, size: 100, total: data?.length ?? 0 }),
     )
 
-  it('проекты заказчиков — без встроенного учебного проекта', async () => {
+  it('встроенный учебный проект — первым и помечен, за ним проекты заказчиков', async () => {
     await expect(loadAll()).resolves.toEqual({
-      projects: [{ id: idOf('klinika'), slug: 'klinika', name: 'Клиника', archived: false }],
-      total: 1,
+      projects: [
+        {
+          id: idOf('stit-core'),
+          slug: 'stit-core',
+          name: 'stit-core',
+          builtin: true,
+          archived: false,
+        },
+        { id: idOf('klinika'), slug: 'klinika', name: 'Клиника', builtin: false, archived: false },
+      ],
+      total: 2,
     })
   })
 
-  it('страница меньше списка: всего — из ответа, без встроенных со страницы', async () => {
+  it('страница меньше списка: всего — из ответа, как есть, со встроенным', async () => {
     server.use(
       http.get('/api/projects', () =>
         HttpResponse.json({
@@ -153,10 +204,13 @@ describe('projectsQueryOptions', () => {
       ),
     )
 
-    await expect(loadAll()).resolves.toMatchObject({ projects: [{ slug: 'zavod' }], total: 249 })
+    await expect(loadAll()).resolves.toMatchObject({
+      projects: [{ slug: 'zavod' }, { slug: 'stit-core', builtin: true }],
+      total: 250,
+    })
   })
 
-  it('по имени, по-русски; архивный помечен', async () => {
+  it('в порядке ответа, без своей сортировки; архивный помечен', async () => {
     server.use(
       answer([
         view('zavod', 'Завод', 'connected', 'active'),
@@ -168,11 +222,24 @@ describe('projectsQueryOptions', () => {
 
     await expect(loadAll()).resolves.toEqual({
       projects: [
-        { id: 'id-apteka', slug: 'apteka', name: 'Аптека', archived: true },
-        { id: 'id-bulochnaya', slug: 'bulochnaya', name: 'Булочная', archived: false },
-        { id: 'id-zavod', slug: 'zavod', name: 'Завод', archived: false },
+        { id: 'id-zavod', slug: 'zavod', name: 'Завод', builtin: false, archived: false },
+        {
+          id: 'id-stit-core',
+          slug: 'stit-core',
+          name: 'stit-core',
+          builtin: true,
+          archived: false,
+        },
+        { id: 'id-apteka', slug: 'apteka', name: 'Аптека', builtin: false, archived: true },
+        {
+          id: 'id-bulochnaya',
+          slug: 'bulochnaya',
+          name: 'Булочная',
+          builtin: false,
+          archived: false,
+        },
       ],
-      total: 3,
+      total: 4,
     })
   })
 
