@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { isInaccessible, render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { need } from '../lib/access'
 import { buildModel, nodeOf } from '../lib/model'
@@ -24,9 +24,16 @@ function draw(ui: ReactNode) {
 
 // Подпись первого узла карты.
 function label(node: Record<string, unknown>, strip: number | null = null) {
-  const built = model({ nodes: [node], channels: [{ id: 'mail', name: 'Почта' }] })
+  const built = model({
+    nodes: [node],
+    channels: [
+      { id: 'mail', name: 'Почта', note: 'Письмо с результатом' },
+      { id: 'tg', name: 'Чат в Telegram' },
+      { id: 'lab', name: 'Лабораторная-информационная система' },
+    ],
+  })
   const id = need(built.ids[0])
-  return render(<NodeLabel node={nodeOf(built, id)} channels={built.channels} strip={strip} />)
+  return render(<NodeLabel node={nodeOf(built, id)} model={built} strip={strip} />)
 }
 
 describe('подпись узла', () => {
@@ -45,6 +52,30 @@ describe('подпись узла', () => {
 
     expect(screen.getByText('Звонок')).toHaveClass('xpm-name-line')
     expect(screen.getByText('С 8 до 20')).toHaveStyle({ maxWidth: '448px' })
+  })
+
+  it('каналы — плашками сразу под именем, до уточнения: слово, значок и подсказка с пояснением', () => {
+    const { container } = label(
+      point('1', 'a', { name: 'Запись', note: 'днём', channels: ['mail', 'tg', 'lab', 'нет'] }),
+    )
+    const words = ['Почта', 'Telegram', 'Лабораторная-ин…', 'нет']
+    const chips = words.map((word) => screen.getByText(word, { selector: '.xpm-chip' }))
+
+    expect(container.textContent).toBe(`Запись,\u00a01${words.join('')}днём`)
+    expect(chips.map((chip) => chip.getAttribute('title'))).toEqual([
+      'Канал: Почта — Письмо с результатом',
+      'Канал: Чат в Telegram',
+      'Канал: Лабораторная-информационная система',
+      'Канал: нет',
+    ])
+    expect(chips.every(isInaccessible)).toBe(true)
+    expect(chips[0]).toContainHTML('d="M3 7a2 2 0 0 1 2 -2h14')
+  })
+
+  it('без каналов строки плашек нет', () => {
+    const { container } = label(point('1', 'a', { name: 'Запись' }))
+
+    expect(container.innerHTML).not.toContain('xpm-chip')
   })
 
   it('у узла дорожки имя переносится по строкам', () => {

@@ -6,7 +6,15 @@ import { type Model, nodeOf } from '../lib/model'
 import type { MapSelection, Select } from '../model/selection'
 import { MapLines } from './map-lines'
 import { Sign } from './sign'
-import { ChannelText, DelayText, JointMark, LineText, NodeLabel, ZoneText } from './texts'
+import {
+  ChannelText,
+  channelsDescription,
+  DelayText,
+  JointMark,
+  LineText,
+  NodeLabel,
+  ZoneText,
+} from './texts'
 import './map-marks.css'
 
 interface MapSheetProps {
@@ -76,6 +84,7 @@ function NodeView({
         type="button"
         className="xpm-sign"
         aria-label={`${node.name}, ${node.id}`}
+        aria-description={channelsDescription(node, model)}
         aria-pressed={pressed}
         style={{ width: size, height: size }}
         onClick={() => onSelect({ kind: 'node', id: node.id })}
@@ -83,7 +92,7 @@ function NodeView({
         <Sign node={node} />
       </button>
       <div style={labelMargin(node, strip !== null)}>
-        <NodeLabel node={node} channels={model.channels} strip={strip} />
+        <NodeLabel node={node} model={model} strip={strip} />
       </div>
     </div>
   )

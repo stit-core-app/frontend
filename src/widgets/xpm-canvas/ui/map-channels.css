@@ -1,0 +1,41 @@
+/* Каналы узла (MapChannel): строка плашек под именем. Размеры — доли единицы карты на 100 %. Рамка — 1 px экрана при
+ * любом масштабе, поэтому она тенью внутрь: размер плашки, по которому разложена карта, от масштаба не меняется. */
+
+.xpm-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--map-ratio-channel-gap) * var(--map-unit));
+  width: max-content;
+  max-width: calc(7.5 * var(--map-unit));
+  margin-top: calc(var(--map-ratio-channel-top) * var(--map-unit));
+  font-size: calc(var(--map-ratio-label-block) * var(--map-unit));
+  font-weight: var(--map-weight-text);
+  line-height: calc(var(--map-ratio-channel-height) * var(--map-unit) - 2px);
+}
+
+.xpm-chip {
+  display: inline-flex;
+  gap: calc(var(--map-ratio-channel-icon-gap) * var(--map-unit));
+  align-items: center;
+  height: calc(var(--map-ratio-channel-height) * var(--map-unit));
+  box-sizing: border-box;
+  /* поля — с местом под рамку в 1 px */
+  padding: 0 calc(var(--map-ratio-channel-pad-end) * var(--map-unit) + 1px) 0
+    calc(var(--map-ratio-channel-pad-start) * var(--map-unit) + 1px);
+  border-radius: calc(var(--map-ratio-channel-radius) * var(--map-unit));
+  background: var(--map-paper);
+  box-shadow: inset 0 0 0 calc(1px / var(--map-z, 1)) var(--map-rule);
+  color: var(--map-ink);
+  white-space: nowrap;
+}
+
+.xpm-chip-icon {
+  flex: none;
+  width: calc(var(--map-ratio-label-block) * var(--map-unit));
+  height: calc(var(--map-ratio-label-block) * var(--map-unit));
+  fill: none;
+  stroke: var(--map-note);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

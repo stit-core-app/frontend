@@ -34,7 +34,7 @@ const LISTS = [
   ['Идеи', 'ideas'],
 ] as const
 
-// Разделы блока под знаком по порядку нотации; пустых разделов нет.
+// Разделы блока под знаком по порядку нотации; пустых разделов нет. Каналы узла — плашками под именем, не разделом.
 export function blockSections(
   node: XpmNode,
   channels: ReadonlyMap<string, string>,
@@ -56,7 +56,6 @@ export function blockSections(
   const sections: BlockSection[] = [
     list('Когда бывает', node.condition ? [node.condition] : []),
     list('Вне контроля', node.control_reason ? [node.control_reason] : []),
-    list('Каналы', node.channels?.map(name)),
     list('Вход', node.in),
     list('Действия', node.actions),
     { title: 'Таблица решений', table: node.type === 'trigger' ? [] : decisionTable(node) },

@@ -12,7 +12,7 @@ function nodeOf(node: ReturnType<typeof point>): XpmNode {
 
 const plain = { channel: '', tag: '', thing: false }
 
-it('разделы идут по порядку нотации, пустых нет', () => {
+it('разделы идут по порядку нотации, пустых нет; каналы узла — не разделом блока', () => {
   const node = nodeOf(
     point('1', 'a', {
       optional: true,
@@ -37,7 +37,6 @@ it('разделы идут по порядку нотации, пустых н�
   expect(blockSections(node, CHANNELS).map((section) => section.title)).toEqual([
     'Когда бывает',
     'Вне контроля',
-    'Каналы',
     'Вход',
     'Действия',
     'Таблица решений',
@@ -67,13 +66,6 @@ it('пункт: канал — именем, вещь и пометка сред
   )
 
   expect(blockSections(node, CHANNELS)).toEqual([
-    {
-      title: 'Каналы',
-      items: [
-        { ...plain, text: 'Сайт' },
-        { ...plain, text: 'sms' },
-      ],
-    },
     {
       title: 'Вход',
       items: [

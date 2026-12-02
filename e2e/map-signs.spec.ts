@@ -62,3 +62,23 @@ test('знак: выбор — рамка 2 px вокруг знака с под
   await expect(focused).toHaveCount(1)
   expect(await marksOf(focused)).toMatchObject({ ring: '2px rgb(226, 222, 213)', ringAt: '-10px' })
 })
+
+test('каналы точки — плашками под именем: слово и значок, высота 0,72 d; раздела «Каналы» в блоке нет', async ({
+  page,
+}) => {
+  await atFullSize(page)
+  const sign = page.getByRole('button', { name: /, 6$/ })
+  await expect(sign).toHaveAttribute('aria-description', 'Каналы: Сайт, СМС')
+
+  const node = sign.locator('xpath=..')
+  const chips = node.locator('.xpm-chip')
+  await expect(chips).toHaveText(['Сайт', 'СМС'])
+  const name = await node.locator('.xpm-name').boundingBox()
+  const chip = await chips.first().boundingBox()
+  if (!name || !chip) throw new Error('плашки нет на экране')
+  expect(chip.height).toBeCloseTo(23.04, 1)
+  expect(chip.y - (name.y + name.height)).toBeCloseTo(4.8, 0)
+  await expect(page.locator('.xpm-stage .xpm-section-title', { hasText: /^Каналы$/ })).toHaveCount(
+    0,
+  )
+})

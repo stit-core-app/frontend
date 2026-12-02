@@ -1,5 +1,6 @@
 import type { XpmMap, XpmNode } from '@/entities/xpm-map'
 import { get } from './access'
+import type { Channel } from './channels'
 
 export type Direction = 'R' | 'L' | 'U' | 'D'
 type Corridor = NonNullable<XpmMap['corridors']>[number]
@@ -47,6 +48,8 @@ export interface Model {
   zones: Zone[]
   stages: Stage[]
   channels: Map<string, string>
+  // Каналы целиком: у плашки под именем точки ещё пояснение, слово и значок.
+  channelInfo: Map<string, Channel>
 }
 
 const PLAIN = {
@@ -156,6 +159,7 @@ export function buildModel(map: XpmMap): Model {
     ),
     stages: (map.stages ?? []).filter((stage) => nodes.has(stage.from)),
     channels,
+    channelInfo: new Map((map.channels ?? []).map((channel) => [channel.id, channel])),
   }
 }
 

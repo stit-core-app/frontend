@@ -882,6 +882,73 @@ src/widgets/xpm-canvas/lib/block.ts
 -     { title: 'Таблица решений', table: node.type === 'trigger' ? [] : decisionTable(node) },
 +     { title: 'Таблица решений', table: decisionTable(node) },
 
+## KK01 map-channels — правило канала решает последним совпадением: «Встреча или созвон» — телефон
+@ unit
+src/widgets/xpm-canvas/lib/channels.ts
+-   const rule = RULES.find(([pattern]) => pattern.test(text))
++   const rule = RULES.filter(([pattern]) => pattern.test(text)).at(-1)
+
+## KK02 map-channels — длинное слово плашки не обрезается и раздвигает строку каналов
+@ unit
+src/widgets/xpm-canvas/lib/channels.ts
+-   const cut = first.length > WORD ? `${first.slice(0, WORD - 1)}…` : first
++   const cut = first.length > WORD + 1 ? `${first.slice(0, WORD - 1)}…` : first
+
+## KK03 map-channels — слово канала из файла уступает правилу
+@ unit
+src/widgets/xpm-canvas/lib/channels.ts
+-     word: short || rule?.[1] || cut,
++     word: rule?.[1] || short || cut,
+
+## KK04 map-channels — значок из файла, которого нет в наборе, оставляет плашку без рисунка
+@ unit
+src/widgets/xpm-canvas/lib/channels.ts
+-   icon !== undefined && Object.hasOwn(CHANNEL_ICONS, icon)
++   icon !== undefined || Object.hasOwn(CHANNEL_ICONS, icon ?? '')
+
+## KK05 map-channels — не узнанный канал получает значок чата, а не «другое»
+@ unit
+src/widgets/xpm-canvas/lib/channels.ts
+-     icon: isIcon(icon) ? icon : (rule?.[2] ?? 'other'),
++     icon: isIcon(icon) ? icon : (rule?.[2] ?? 'chat'),
+
+## KK06 map-channels — канала нет среди каналов карты — его плашка пропадает
+@ unit
+src/widgets/xpm-canvas/lib/channels.ts
+-   return (ids ?? []).map((id) => known.get(id) ?? { id, name: id })
++   return (ids ?? []).flatMap((id) => known.get(id) ?? [])
+
+## KK07 map-block — каналы узла снова разделом блока под ним
+@ unit
+src/widgets/xpm-canvas/lib/block.ts
+-     list('Вне контроля', node.control_reason ? [node.control_reason] : []),
++     list('Вне контроля', node.control_reason ? [node.control_reason] : []),
++     list('Каналы', node.channels?.map(name)),
+
+## KK08 component — описание знака не называет каналы точки
+@ unit
+src/widgets/xpm-canvas/ui/map-sheet.tsx
+-         aria-description={channelsDescription(node, model)}
++         aria-description={channelsDescription(node, model) && undefined}
+
+## KK09 component — подсказка плашки без пояснения канала
+@ unit
+src/widgets/xpm-canvas/ui/texts.tsx
+-       title={say('karta.karta-processa.node-channel.tooltip', { channel: channelTitle(channel) })}
++       title={say('karta.karta-processa.node-channel.tooltip', { channel: channelTitle({ ...channel, note: '' }) })}
+
+## KK10 component — строка плашек видна чтецу вслед за описанием знака: каналы звучат дважды
+@ unit
+src/widgets/xpm-canvas/ui/texts.tsx
+-     <div className="xpm-chips" aria-hidden="true">
++     <div className="xpm-chips">
+
+## KK11 map-words — подстановка не ставит значение: в подсказке «Канал: {channel}»
+@ unit
+src/widgets/xpm-canvas/lib/words.ts
+-   return REGISTRY[key].replace(/\{(\w+)\}/g, (whole, name: string) => values[name] ?? whole)
++   return REGISTRY[key].replace(/\{(\w+)\}/g, (whole, name: string) => (name ? whole : values[name]) ?? whole)
+
 ## K59 map-zoom — колесо с Ctrl меняет масштаб в обратную сторону
 @ unit
 src/widgets/xpm-canvas/lib/zoom.ts

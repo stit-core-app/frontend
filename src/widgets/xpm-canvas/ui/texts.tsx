@@ -1,8 +1,11 @@
 import type { XpmNode } from '@/entities/xpm-map'
 import { keyed } from '@/shared/lib'
 import { type BlockItem, type BlockSection, blockSections, signalSource } from '../lib/block'
+import { CHANNEL_ICONS, type Channel, channelChip, channelsOf, channelTitle } from '../lib/channels'
 import { type Model, nodeOf, type Wire } from '../lib/model'
+import { say } from '../lib/words'
 import { Icon } from './icon'
+import './map-channels.css'
 
 type Channels = Model['channels']
 type Zone = Model['zones'][number]
@@ -10,23 +13,24 @@ type Zone = Model['zones'][number]
 // Ширина подписи узла в px; у события в ряду вех её выбирает раскладка.
 const WIDTH = 256
 
-// Подпись узла: имя с номером, уточнение, источник сигнала и разделы блока. У триггера с таблицей решений имя
-// стоит рядом с ней. strip — ширина подписи события в ряду вех: имя там одной строкой.
+// Подпись узла: имя с номером, плашки каналов, уточнение, источник сигнала и разделы блока. У триггера с таблицей
+// решений имя стоит рядом с ней. strip — ширина подписи события в ряду вех: имя там одной строкой.
 export function NodeLabel({
   node,
-  channels,
+  model,
   strip,
 }: {
   node: XpmNode
-  channels: Channels
+  model: Model
   strip: number | null
 }) {
   const maxWidth = strip ?? WIDTH
   const notes = [node.note ?? '', signalSource(node)].filter(Boolean)
-  const sections = blockSections(node, channels)
+  const sections = blockSections(node, model.channels)
   return (
     <div className="xpm-label">
       {hasAnswers(node) ? <Question node={node} /> : <Name node={node} line={strip !== null} />}
+      <ChannelRow channels={channelsOf(node.channels, model.channelInfo)} />
       {keyed(notes, String).map(({ key, item }) => (
         <div key={key} className="xpm-dim" style={{ maxWidth }}>
           {item}
@@ -44,6 +48,42 @@ export function NodeLabel({
 }
 
 export const hasAnswers = (node: XpmNode) => node.type === 'trigger' && node.table !== undefined
+
+// Каналы узла — строкой плашек под именем, с переносом рядами. Чтецу их называет описание знака, поэтому строка скрыта.
+function ChannelRow({ channels }: { channels: readonly Channel[] }) {
+  if (channels.length === 0) return null
+  return (
+    <div className="xpm-chips" aria-hidden="true">
+      {keyed(channels, ({ id }) => id).map(({ key, item }) => (
+        <ChannelChip key={key} channel={item} />
+      ))}
+    </div>
+  )
+}
+
+function ChannelChip({ channel }: { channel: Channel }) {
+  const { word, icon } = channelChip(channel)
+  return (
+    <span
+      className="xpm-chip"
+      title={say('karta.karta-processa.node-channel.tooltip', { channel: channelTitle(channel) })}
+    >
+      <svg className="xpm-chip-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d={CHANNEL_ICONS[icon]} />
+      </svg>
+      {word}
+    </span>
+  )
+}
+
+// Описание знака для чтеца: каналы полными именами; без каналов — описания нет.
+export function channelsDescription(node: XpmNode, model: Model): string | undefined {
+  const channels = channelsOf(node.channels, model.channelInfo)
+  if (channels.length === 0) return undefined
+  return say('karta.karta-processa.node-channels.aria', {
+    channels: channels.map(({ name }) => name).join(', '),
+  })
+}
 
 function Name({ node, line = false }: { node: XpmNode; line?: boolean }) {
   return (
