@@ -1,4 +1,5 @@
 import { HttpResponse, http } from 'msw'
+import { z } from 'zod'
 import type { DB } from '../db'
 import clinicMap from '../seeds/clinic-map.json' with { type: 'json' }
 import { page } from './projects'
@@ -14,6 +15,9 @@ const newMap = (name: string, status: string) => ({
   lanes: [{ id: 'uchastnik', name: 'Участник', kind: 'актор' }],
   nodes: [],
 })
+
+// Модальность в перечне — из паспорта карты, как у бэкенда: правка паспорта меняет и перечень.
+const PassportSchema = z.looseObject({ map: z.looseObject({ modality: z.string() }) })
 
 export type MapRow = ReturnType<DB['map']['getAll']>[number]
 
@@ -61,6 +65,7 @@ export function mapHandlers(db: DB) {
         page(
           maps.map((map) => ({
             ...summaryOf(map),
+            modality: PassportSchema.parse(contentOf(db, map)).map.modality,
             ...(map.lastChangeAt !== null &&
               map.lastChangeBy !== null && {
                 last_change: { at: map.lastChangeAt, by: map.lastChangeBy },

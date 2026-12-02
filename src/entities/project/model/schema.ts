@@ -16,12 +16,13 @@ export const ProjectViewSchema = z.object({
   name: z.string().min(1),
 })
 
-// Карта в перечне проекта (listMaps): папка, имя, статус слоя, версия, доступ к папке, последняя правка и сколько
-// правок ждут разбора.
+// Карта в перечне проекта (listMaps): папка, имя, статус слоя, модальность из паспорта, версия, доступ к папке,
+// последняя правка и сколько правок ждут разбора.
 export const MapCardSchema = z.object({
   map: z.string().min(1),
   name: z.string().min(1),
   status: z.enum(['draft', 'stable']),
+  modality: z.enum(['как есть', 'как будет', 'гибрид']),
   version: z.number().int().min(0),
   folder: z.object({ access: z.enum(['editable', 'read-only']) }),
   last_change: z.object({ at: z.string(), by: z.string() }).optional(),
@@ -54,6 +55,7 @@ export interface ProjectMap {
   slug: string
   name: string
   status: MapCard['status']
+  modality: MapCard['modality']
   readOnly: boolean
   version: number
   pending: number
@@ -72,6 +74,7 @@ export function toProjectMap(card: MapCard): ProjectMap {
     slug: card.map,
     name: card.name,
     status: card.status,
+    modality: card.modality,
     readOnly: card.folder.access === 'read-only',
     version: card.version,
     pending: card.pending_count,

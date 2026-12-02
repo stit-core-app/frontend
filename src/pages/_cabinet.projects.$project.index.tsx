@@ -126,7 +126,7 @@ function MapCard({ project, map }: { project: string; map: ProjectMap }) {
       <div className="flex flex-1 flex-col items-start gap-2 pt-4 px-5 pb-5">
         <div className="flex flex-col gap-1">
           <span className="text-body">
-            <MapStatus status={map.status} readOnly={map.readOnly} />
+            <MapStatus status={map.status} readOnly={map.readOnly} />, {map.modality}
           </span>
           {map.lastChange && (
             <span className="text-caption text-secondary">

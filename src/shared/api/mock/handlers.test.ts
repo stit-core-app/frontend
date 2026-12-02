@@ -136,6 +136,7 @@ describe('проекты', () => {
           name: 'Запись к врачу',
           ref: 'xpm:map:zapis-k-vrachu',
           status: 'draft',
+          modality: 'как есть',
           version: 7,
           folder: {
             access: 'editable',
@@ -165,6 +166,22 @@ describe('проекты', () => {
       ],
     })
     expect(builtin).not.toHaveProperty(['data', 0, 'folder', 'loaded'])
+  })
+
+  it('модальность в перечне — из паспорта карты: правка паспорта видна и в перечне', async () => {
+    const passport = { name: 'Дозвон в клинику', modality: 'гибрид', status: 'draft' }
+    db.map.update({
+      where: { map: { equals: 'dozvon-v-kliniku' } },
+      data: { content: JSON.stringify({ xpm: 4, map: passport, lanes: [], nodes: [] }) },
+    })
+
+    expect(await (await call('GET', `/projects/${idOf('klinika')}/maps`)).json()).toMatchObject({
+      data: [
+        { map: 'dozvon-v-kliniku', modality: 'гибрид' },
+        { map: 'zabor-biomateriala', modality: 'как есть' },
+        { map: 'zapis-k-vrachu', modality: 'как есть' },
+      ],
+    })
   })
 
   it('нет такого проекта — 404; гостю и с cookie завершённого входа — 401', async () => {

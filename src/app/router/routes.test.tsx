@@ -262,7 +262,7 @@ describe('экраны кабинета', () => {
     expect(await screen.findByRole('link', { name: 'Клиника klinika' })).toBeInTheDocument()
   })
 
-  it('карты проекта: карточка ведёт на карту, в ней статус, последняя правка и неразобранные правки', async () => {
+  it('карты проекта: карточка ведёт на карту, в ней статус и модальность, последняя правка и неразобранные правки', async () => {
     const { container } = renderApp('/projects/klinika')
     await screen.findByRole('heading', { level: 1, name: 'Карты проекта «Клиника»' })
     const card = (name: string) => within(screen.getByRole('article', { name }))
@@ -273,8 +273,8 @@ describe('экраны кабинета', () => {
     expect(
       card('Дозвон в клинику').getByRole('link', { name: 'Дозвон в клинику' }),
     ).toHaveAttribute('href', '/projects/klinika/maps/dozvon-v-kliniku')
-    expect(card('Дозвон в клинику').getByText('черновик')).toBeInTheDocument()
-    expect(card('Забор биоматериала').getByText('устойчивая')).toBeInTheDocument()
+    expect(card('Дозвон в клинику').getByText('черновик, как есть')).toBeInTheDocument()
+    expect(card('Забор биоматериала').getByText('устойчивая, как есть')).toBeInTheDocument()
     expect(card('Запись к врачу').getByText('Последняя правка: 30 ноября')).toBeInTheDocument()
     expect(
       card('Запись к врачу').getByRole('link', { name: 'Неразобранные правки: 2' }),

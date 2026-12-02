@@ -13,7 +13,14 @@ setupMockApi('authenticated')
 const load = (slug: string) => createTestQueryClient().fetchQuery(projectQueryOptions(slug))
 const idOf = (org: string) => db.project.findFirst({ where: { org: { equals: org } } })?.id
 
-const newMap = { status: 'draft', readOnly: false, version: 1, pending: 0, lastChange: undefined }
+const newMap = {
+  status: 'draft',
+  modality: 'как есть',
+  readOnly: false,
+  version: 1,
+  pending: 0,
+  lastChange: undefined,
+}
 
 describe('projectQueryOptions', () => {
   it('проект по org и его карты по порядку, с версией и правками', async () => {

@@ -4,6 +4,7 @@ const card = {
   map: 'zapis',
   name: 'Запись к врачу',
   status: 'draft',
+  modality: 'как будет',
   version: 3,
   folder: { access: 'editable', sync: 'ok' },
   pending_count: 2,
@@ -22,6 +23,8 @@ describe('MapCardSchema', () => {
 
   it.each([
     ['статус не из схемы слоя', { status: 'readonly' }],
+    ['модальность не из схемы слоя', { modality: 'как было' }],
+    ['без модальности', { modality: undefined }],
     ['доступ не из списка бэкенда', { folder: { access: 'write' } }],
     ['пустая папка', { map: '' }],
     ['пустое имя', { name: '' }],
@@ -51,7 +54,7 @@ describe('списки', () => {
 })
 
 describe('toProjectMap', () => {
-  it('папка — адрес карты, доступ «только чтение» — флаг, правки — число и последняя', () => {
+  it('папка — адрес карты, модальность — из паспорта, доступ «только чтение» — флаг, правки — число и последняя', () => {
     const parsed = MapCardSchema.parse({
       ...card,
       folder: { access: 'read-only', sync: 'ok' },
@@ -62,6 +65,7 @@ describe('toProjectMap', () => {
       slug: 'zapis',
       name: 'Запись к врачу',
       status: 'draft',
+      modality: 'как будет',
       readOnly: true,
       version: 3,
       pending: 2,

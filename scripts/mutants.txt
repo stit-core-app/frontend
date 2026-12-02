@@ -1863,6 +1863,18 @@ src/pages/_cabinet.projects.$project.index.tsx
 src/pages/_cabinet.projects.$project.index.tsx
 -                     search.current?.focus()
 
+## KA78 entity — карточка не берёт модальность карты: любая карта — «как есть»
+@ unit
+src/entities/project/model/schema.ts
+-     modality: card.modality,
++     modality: 'как есть',
+
+## KA79 mock — модальность перечня не из паспорта: правка паспорта перечень не меняет
+@ unit
+src/shared/api/mock/handlers/maps.ts
+-             modality: PassportSchema.parse(contentOf(db, map)).map.modality,
++             modality: PassportSchema.parse(newMap(map.name, map.status)).map.modality,
+
 ## IS01 widget — островок под указателем уезжает из-под него, когда открылась узкая панель
 @ unit
 src/widgets/xpm-canvas/lib/island.ts
