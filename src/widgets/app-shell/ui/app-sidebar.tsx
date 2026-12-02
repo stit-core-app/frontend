@@ -2,6 +2,7 @@ import { createLink, linkOptions, useNavigate } from '@tanstack/react-router'
 import type { ComponentProps, ReactNode } from 'react'
 import { useLogoutMutation } from '@/entities/session'
 import { cn, useMenu } from '@/shared/lib'
+import { IconButton } from '@/shared/ui/icon-button'
 import { menuRow } from '@/shared/ui/menu'
 import { floating } from '@/shared/ui/popover'
 import { type Place, placeOf } from '../lib/place'
@@ -138,17 +139,17 @@ export function AppSidebar({ section, project, map }: AppSidebarProps) {
       aria-label="Разделы"
       className={cn('relative z-nav flex flex-col gap-2 px-1 py-2', wide ? 'w-sidebar' : 'w-rail')}
     >
-      <button
-        type="button"
-        aria-label={toggleLabel}
-        title={toggleLabel}
-        aria-expanded={wide}
-        aria-controls="app-sections"
-        onClick={toggleNav}
-        className="flex flex-none items-center justify-center size-control ml-1 rounded-control cursor-pointer hover:bg-control-hover active:bg-control-active"
-      >
-        <PanelIcon wide={wide} />
-      </button>
+      <div className="ml-1">
+        <IconButton
+          label={toggleLabel}
+          title={toggleLabel}
+          aria-expanded={wide}
+          aria-controls="app-sections"
+          onClick={toggleNav}
+        >
+          <PanelIcon wide={wide} />
+        </IconButton>
+      </div>
       <ul id="app-sections" className="flex flex-col gap-1 m-0 p-0 list-none">
         <li>
           <NavLink

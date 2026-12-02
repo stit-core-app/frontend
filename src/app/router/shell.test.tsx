@@ -95,8 +95,13 @@ describe('шапка', () => {
 
   it('карта: имя и статус, в списке — карты проекта; выбор открывает карту и закрывает список', async () => {
     const { user, router, container } = open(MAP)
+    // Первый в файле экран карты грузит ленивый модуль холста: под нагрузкой дольше секунды ожидания по умолчанию.
     await user.click(
-      await screen.findByRole('button', { name: named('Карта: Запись к врачу, черновик') }),
+      await screen.findByRole(
+        'button',
+        { name: named('Карта: Запись к врачу, черновик') },
+        { timeout: 5000 },
+      ),
     )
 
     const maps = within(screen.getByRole('navigation', { name: 'Клиника' }))

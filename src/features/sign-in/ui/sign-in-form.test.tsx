@@ -105,15 +105,18 @@ describe('SignInForm', () => {
     expect(password).toHaveAttribute('type', 'password')
   })
 
-  it('пока запрос в пути, кнопка заблокирована и подписана «Вход…»', async () => {
+  it('пока запрос в пути, кнопка ждёт: нажать нельзя, фокус на ней, рядом — «Вход…» в живой области', async () => {
     const { signIn, submit, onSignedIn } = await setup()
     const reply = Promise.withResolvers<void>()
     server.use(http.post('/api/auth/login', () => reply.promise.then(() => undefined)))
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
 
     await signIn('me@example.com', 'password123')
 
-    await waitFor(() => expect(submit).toBeDisabled())
-    expect(submit).toHaveTextContent('Вход…')
+    await waitFor(() => expect(submit).toHaveAttribute('aria-disabled', 'true'))
+    expect(submit).toHaveFocus()
+    expect(submit).toHaveAccessibleName('Войти')
+    expect(screen.getByRole('status')).toHaveTextContent('Вход…')
     reply.resolve()
     await waitFor(() => expect(onSignedIn).toHaveBeenCalledOnce())
   })

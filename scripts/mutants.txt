@@ -1334,8 +1334,8 @@ src/shared/ui/button/button.tsx
 ## KA61 shared-ui — недоступная кнопка жмётся
 @ unit
 src/shared/ui/button/button.tsx
--     <button {...props} type={type} disabled={disabled} className={buttonClass(variant, disabled)} />
-+     <button {...props} type={type} disabled={false} className={buttonClass(variant, disabled)} />
+-       disabled={disabled}
++       disabled={false}
 
 ## KA62 shared-ui — кнопка-иконка без type отправляет форму, в которой стоит
 @ unit
@@ -1354,6 +1354,30 @@ src/shared/ui/icon-button/icon-button.tsx
 src/shared/ui/icon-button/icon-button.tsx
 -       aria-disabled={disabled || undefined}
 +       aria-disabled={undefined}
+
+## KA65 shared-ui — кнопка в загрузке жмётся: форма уходит второй раз
+@ unit
+src/shared/ui/button/button.tsx
+-       onClick={loading ? (event) => event.preventDefault() : onClick}
++       onClick={onClick}
+
+## KA66 shared-ui — кнопка в загрузке не названа недоступной: чтец зовёт её нажать
+@ unit
+src/shared/ui/button/button.tsx
+-       aria-disabled={loading || undefined}
++       aria-disabled={undefined}
+
+## KA67 form — пока вход в пути, кнопку «Войти» можно нажать снова
+@ unit
+src/features/sign-in/ui/sign-in-form.tsx
+-         <Button variant="primary" type="submit" loading={signIn.isPending}>
++         <Button variant="primary" type="submit" loading={false}>
+
+## KA68 form — слово «Вход…» не появляется рядом с кнопкой: ожидание не слышно
+@ unit
+src/features/sign-in/ui/sign-in-form.tsx
+-           {signIn.isPending ? t('app.vhod.submitting.status') : null}
++           {null}
 
 ## IS01 widget — островок под указателем уезжает из-под него, когда открылась узкая панель
 @ unit

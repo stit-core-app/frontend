@@ -55,6 +55,9 @@
   --border-color-sheet: var(--color-border-sheet);
   /* Дуга индикатора процесса — цветом иконки: кольцо Spinner ДС рисуется рамкой. */
   --border-color-icon: var(--color-icon-default);
+  /* Кольцо загрузки на главной кнопке: по краю — цвет нажатия, дуга — цвет подписи. */
+  --border-color-accent-active: var(--color-accent-solid-active);
+  --border-color-on-accent: var(--color-text-on-accent);
   /* Кольцо пункта, на котором стоит фокус списка, а не документа: сам пункт фокуса не получает. */
   --outline-color-focus: var(--color-focus-ring);
 

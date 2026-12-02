@@ -3,6 +3,7 @@ import { projectsQueryOptions } from '@/entities/project'
 import { t } from '@/shared/i18n'
 import { cn } from '@/shared/lib'
 import { EmptyState } from '@/shared/ui/empty-state'
+import { TextLink } from '@/shared/ui/link'
 
 // Фокус строки — кольцом внутрь: соседние строки стоят в 4 px и кольцо снаружи легло бы на них.
 const INSIDE =
@@ -28,11 +29,7 @@ function ProjectsPage() {
       <h1 className="m-0 text-title-lg">{t('proekty.proekty-zakazchikov.title.title')}</h1>
       {projects.length === 0 ? (
         <EmptyState
-          action={
-            <Link to="/learning" className="text-primary underline underline-offset-3">
-              {t('proekty.vse-proekty.to-learning.link')}
-            </Link>
-          }
+          action={<TextLink to="/learning">{t('proekty.vse-proekty.to-learning.link')}</TextLink>}
         >
           {t('proekty.vse-proekty.empty-first-run.empty')}
         </EmptyState>

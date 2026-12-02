@@ -1,5 +1,6 @@
 import { useForm } from '@tanstack/react-form'
 import { t } from '@/shared/i18n'
+import { Button } from '@/shared/ui/button'
 import { Field } from '@/shared/ui/field'
 import { TextInput } from '@/shared/ui/text-input'
 import { signInErrorText, useSignInMutation } from '../api/sign-in'
@@ -70,13 +71,14 @@ export function SignInForm({ onSignedIn }: SignInFormProps) {
         </p>
       )}
 
-      <button
-        type="submit"
-        disabled={signIn.isPending}
-        className="h-control px-4 rounded-control bg-accent text-body-strong text-on-accent cursor-pointer hover:bg-accent-hover active:bg-accent-active disabled:cursor-default disabled:opacity-60"
-      >
-        {signIn.isPending ? t('app.vhod.submitting.status') : t('app.vhod.submit.action')}
-      </button>
+      <div className="flex items-center gap-3">
+        <Button variant="primary" type="submit" loading={signIn.isPending}>
+          {t('app.vhod.submit.action')}
+        </Button>
+        <p role="status" className="m-0 text-body text-secondary">
+          {signIn.isPending ? t('app.vhod.submitting.status') : null}
+        </p>
+      </div>
     </form>
   )
 }

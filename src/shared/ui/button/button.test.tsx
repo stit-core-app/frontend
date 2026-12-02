@@ -64,4 +64,33 @@ describe('Button', () => {
       expect(onClick).not.toHaveBeenCalled()
     },
   )
+
+  it('загрузка: нажать нельзя, но кнопка в фокусе и с прежним именем', async () => {
+    const user = userEvent.setup()
+    const onSubmit = vi.fn()
+    const onClick = vi.fn()
+    render(
+      <form
+        aria-label="Вход"
+        onSubmit={(event) => {
+          event.preventDefault()
+          onSubmit()
+        }}
+      >
+        <Button variant="primary" type="submit" loading onClick={onClick}>
+          Войти
+        </Button>
+      </form>,
+    )
+
+    const button = screen.getByRole('button', { name: 'Войти' })
+    expect(button).toHaveAttribute('aria-disabled', 'true')
+    expect(button).toBeEnabled()
+    await user.tab()
+    expect(button).toHaveFocus()
+    await user.keyboard('{Enter}')
+    expect(onSubmit).not.toHaveBeenCalled()
+    expect(onClick).not.toHaveBeenCalled()
+    expect(button).toHaveFocus()
+  })
 })

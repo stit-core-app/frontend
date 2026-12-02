@@ -1,8 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { type ErrorComponentProps, Link, useMatches, useRouter } from '@tanstack/react-router'
+import { type ErrorComponentProps, useMatches, useRouter } from '@tanstack/react-router'
 import { sessionQueryKey } from '@/entities/session'
 import { ApiError } from '@/shared/api'
 import { t } from '@/shared/i18n'
+import { Button } from '@/shared/ui/button'
+import { TextLink } from '@/shared/ui/link'
 import { Skeleton } from '@/shared/ui/skeleton'
 
 const title = 'm-0 text-title-lg'
@@ -25,9 +27,7 @@ export function NotFoundScreen() {
     <>
       <h1 className={title}>{t('app.ne-najdeno.title.title')}</h1>
       <p className={text}>{t('app.ne-najdeno.body.body')}</p>
-      <Link to="/" className="text-primary underline underline-offset-3">
-        {t('app.ne-najdeno.to-projects.link')}
-      </Link>
+      <TextLink to="/">{t('app.ne-najdeno.to-projects.link')}</TextLink>
     </>
   )
 }
@@ -53,15 +53,11 @@ export function ServiceErrorScreen({ error }: ErrorComponentProps) {
       <p className={text}>
         {signedOut ? t('app.seans-zakonchilsya.body.body') : t('app.servis-ne-otvechaet.body.body')}
       </p>
-      <button
-        type="button"
-        onClick={() => void reload()}
-        className="h-control px-4 rounded-control border border-strong text-primary cursor-pointer hover:bg-control-hover active:bg-control-active"
-      >
+      <Button variant="primary" onClick={() => void reload()}>
         {signedOut
           ? t('app.seans-zakonchilsya.login.action')
           : t('app.servis-ne-otvechaet.retry.action')}
-      </button>
+      </Button>
     </div>
   )
 }
