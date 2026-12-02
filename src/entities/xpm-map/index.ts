@@ -1,4 +1,6 @@
+export { useMapChange } from './api/change'
 export { xpmMapQueryKey, xpmMapQueryOptions } from './api/queries'
+export { applyChange, elementRef, nextNodeId } from './lib/apply-change'
 export {
   type BlockBarrier,
   type BlockGroup,

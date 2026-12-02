@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
+import { useSaveStatus, writtenTime } from '@/entities/change'
 import { MapStatus, type Project, type ProjectMap } from '@/entities/project'
-import { useSaveStatus, writtenTime } from '@/entities/save-status'
+import { t } from '@/shared/i18n'
 import { cn, useMenu } from '@/shared/lib'
 import { CheckIcon, ChevronIcon } from './icons'
 import { menuRow, menuSheet } from './menu-classes'
@@ -151,7 +152,7 @@ function SaveStatus() {
   if (status.kind === 'failed') {
     return (
       <span role="alert" className="font-semibold">
-        Правка не записана
+        {t('karta.holst.not-written.status')}
       </span>
     )
   }
@@ -163,10 +164,10 @@ function SaveStatus() {
             aria-hidden="true"
             className="size-4 rounded-full border-2 border-subtle border-t-emphasis motion-safe:animate-spin"
           />
-          Правка записывается
+          {t('karta.holst.writing.status')}
         </>
       ) : (
-        `Записано в ${writtenTime(status.at)}`
+        t('karta.holst.written.status', { time: writtenTime(status.at) })
       )}
     </span>
   )

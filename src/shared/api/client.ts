@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import { runtimeConfig } from '@/shared/config'
 
 // Общий HTTP-клиент поверх fetch. Cookie-auth: credentials 'include' гонит httpOnly-cookie сессии; CSRF-токен из
@@ -6,12 +7,24 @@ import { runtimeConfig } from '@/shared/config'
 
 export class ApiError extends Error {
   readonly status: number
+  // Код отказа из тела ответа: по нему видно, какой из отказов одного статуса пришёл, — 409 бывает и у устаревшего
+  // вида, и у занятого элемента.
+  readonly code: string | undefined
 
-  constructor(status: number, url: string) {
+  constructor(status: number, url: string, code?: string) {
     super(`API ${status}: ${url}`)
     this.name = 'ApiError'
     this.status = status
+    this.code = code
   }
+}
+
+const ProblemSchema = z.object({ code: z.string() })
+
+// Тела нет или оно не JSON — кода нет.
+async function problemCode(response: Response): Promise<string | undefined> {
+  const body: unknown = await response.json().catch(() => undefined)
+  return ProblemSchema.safeParse(body).data?.code
 }
 
 interface RequestOptions {
@@ -70,7 +83,7 @@ async function request(
     response = await send()
   }
 
-  if (!response.ok) throw new ApiError(response.status, url)
+  if (!response.ok) throw new ApiError(response.status, url, await problemCode(response))
   if (response.status === 204) return undefined
   return response.json()
 }

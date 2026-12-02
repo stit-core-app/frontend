@@ -87,6 +87,25 @@ describe('apiClient', () => {
     },
   )
 
+  it('код отказа — из поля code тела ошибки; тела нет или оно не JSON — кода нет', async () => {
+    const fail = (body: () => Response) => {
+      server.use(http.post('/api/v1/items', body))
+      return apiClient.post('/v1/items').catch((e: unknown) => e)
+    }
+
+    expect(
+      await fail(() => HttpResponse.json({ status: 409, code: 'STALE_VERSION' }, { status: 409 })),
+    ).toMatchObject({ status: 409, code: 'STALE_VERSION' })
+    expect(await fail(() => HttpResponse.json({ message: 'no' }, { status: 422 }))).toMatchObject({
+      status: 422,
+      code: undefined,
+    })
+    expect(await fail(() => new HttpResponse('сбой', { status: 500 }))).toMatchObject({
+      status: 500,
+      code: undefined,
+    })
+  })
+
   it('204 — undefined, тело не разбирается', async () => {
     server.use(http.delete('/api/v1/items/1', () => new HttpResponse(null, { status: 204 })))
 

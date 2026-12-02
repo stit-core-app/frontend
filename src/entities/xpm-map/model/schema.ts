@@ -258,3 +258,6 @@ export type XpmMapResponse = z.infer<typeof XpmMapResponseSchema>['data']
 export type XpmNode = XpmMap['nodes'][number]
 export type XpmLane = XpmMap['lanes'][number]
 export type XpmLink = NonNullable<XpmMap['links']>[number]
+
+// Части карты по отдельности: правка ложится на карту до ответа сервера по той же схеме, что и вся карта.
+export { LaneSchema as XpmLaneSchema, LinkSchema as XpmLinkSchema, NodeSchema as XpmNodeSchema }

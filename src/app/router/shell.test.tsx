@@ -1,7 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderApp, setupSmallMap } from '@/app/testing'
-import { type SaveStatus, useSaveStatus } from '@/entities/save-status'
+import { type SaveStatus, useSaveStatus } from '@/entities/change'
 import {
   db,
   expectNoA11yViolations,
@@ -155,7 +155,7 @@ describe('шапка', () => {
     set({ kind: 'written', at: new Date(2026, 0, 2, 9, 5) })
     expect(header.getByRole('status')).toHaveTextContent('Записано в 09:05')
 
-    set({ kind: 'failed' })
+    set({ kind: 'failed', failure: 'failed' })
     expect(header.getByRole('alert')).toHaveTextContent('Правка не записана')
     expect(header.queryByRole('status')).not.toBeInTheDocument()
 

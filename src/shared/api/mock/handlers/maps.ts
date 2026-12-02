@@ -15,7 +15,14 @@ const newMap = (name: string, status: string) => ({
   nodes: [],
 })
 
-type MapRow = ReturnType<DB['map']['getAll']>[number]
+export type MapRow = ReturnType<DB['map']['getAll']>[number]
+
+// Содержание карты: после правок — записанное, до них — из семян.
+export function contentOf(db: DB, map: MapRow): unknown {
+  if (map.content) return JSON.parse(map.content)
+  const project = db.project.findFirst({ where: { id: { equals: map.projectId } } })
+  return CONTENT.get(`${project?.org}/${map.map}`) ?? newMap(map.name, map.status)
+}
 
 // Встроенные карты кабинета открыты только на чтение; папку проекта заказчика загрузил агент.
 function summaryOf(map: MapRow) {
@@ -31,10 +38,10 @@ function summaryOf(map: MapRow) {
   }
 }
 
-export function mapHandlers(db: DB) {
-  const mapOf = (project: string, map: string) =>
-    db.map.findFirst({ where: { projectId: { equals: project }, map: { equals: map } } })
+export const mapOf = (db: DB, project: string, map: string) =>
+  db.map.findFirst({ where: { projectId: { equals: project }, map: { equals: map } } })
 
+export function mapHandlers(db: DB) {
   return [
     http.get('/api/projects/:id/maps', ({ params, request, cookies }) => {
       if (!signedIn(db, cookies)) return unauthorized()
@@ -61,14 +68,13 @@ export function mapHandlers(db: DB) {
 
     http.get('/api/projects/:id/maps/:map', ({ params, cookies }) => {
       if (!signedIn(db, cookies)) return unauthorized()
-      const map = mapOf(String(params.id), String(params.map))
+      const map = mapOf(db, String(params.id), String(params.map))
       if (!map) return notFound()
-      const project = db.project.findFirst({ where: { id: { equals: map.projectId } } })
       return HttpResponse.json({
         data: {
           ...summaryOf(map),
           source: '',
-          content: CONTENT.get(`${project?.org}/${map.map}`) ?? newMap(map.name, map.status),
+          content: contentOf(db, map),
           order: { stages: [], channels: [], nodes: [], zones: [], corridors: [] },
           pending: Array.from({ length: map.pending }, (_, index) => ({
             n: index + 1,

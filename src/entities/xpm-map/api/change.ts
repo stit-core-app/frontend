@@ -1,0 +1,17 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { useRecordChange } from '@/entities/change/@x/xpm-map'
+import { applyChange } from '../lib/apply-change'
+import type { XpmMapResponse } from '../model/schema'
+import { mapPath, xpmMapQueryKey } from './queries'
+
+// Запись правок открытой карты: правка сразу на карте, на сервер — с версией, которую видел кабинет.
+export function useMapChange(project: string, map: string) {
+  const client = useQueryClient()
+  return useRecordChange<XpmMapResponse>({
+    queryKey: xpmMapQueryKey(project, map),
+    path: () => mapPath(client, project, map),
+    versionOf: (data) => data.version,
+    withVersion: (data, version) => ({ ...data, version }),
+    apply: (data, draft) => ({ ...data, content: applyChange(data.content, draft) }),
+  })
+}

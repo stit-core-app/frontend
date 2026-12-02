@@ -37,6 +37,8 @@ export const db = factory({
     pending: Number,
     lastChangeAt: nullable(String),
     lastChangeBy: nullable(String),
+    // Файл слоя в JSON после правок; пусто — карта ещё не правилась, её содержание — из семян.
+    content: String,
   },
 })
 

@@ -39,3 +39,5 @@ const problem = (status: number, title: string, code: string) =>
 
 export const unauthorized = (code = 'UNAUTHORIZED') => problem(401, 'Unauthorized', code)
 export const notFound = () => problem(404, 'Not Found', 'NOT_FOUND')
+export const conflict = (code: string) => problem(409, 'Conflict', code)
+export const unprocessable = (code: string) => problem(422, 'Unprocessable Entity', code)

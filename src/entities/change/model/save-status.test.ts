@@ -1,4 +1,4 @@
-import { useSaveStatus, writtenTime } from './store'
+import { useSaveStatus, writtenTime } from './save-status'
 
 describe('useSaveStatus', () => {
   it('до первой правки записи нет; состояние меняет setStatus', () => {
