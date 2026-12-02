@@ -2,7 +2,7 @@ import { type Size, UNIT } from './geometry'
 
 // У подписей узлов и зон ширина — по самой длинной строке: блок с переносами всегда во всю свою ширину, а место
 // справа от коротких строк нужно линиям.
-const TIGHT = /^(?:label|strip|zone)/
+const TIGHT = /^(?:label|strip|brief|zone)/
 
 // Размеры текстов скрытого слоя в d по ключам sizeKey.
 export function measureTexts(layer: Element): Map<string, Size> {

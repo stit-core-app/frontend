@@ -12,6 +12,7 @@ interface MapWindowProps {
   height: number
   edit?: ReactNode
   tools?: readonly IslandTool[] | undefined
+  details?: ReactNode
   mode?: IslandMode | null | undefined
   onClear: () => void
   onLine: (id: string) => void
@@ -26,6 +27,7 @@ export function MapWindow({
   height,
   edit,
   tools,
+  details,
   mode,
   onClear,
   onLine,
@@ -87,6 +89,7 @@ export function MapWindow({
         cover={cover}
         edit={edit}
         info={tools}
+        details={details}
         mode={mode}
         onWhole={() => need(view.current).whole()}
       />

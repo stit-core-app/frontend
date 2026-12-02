@@ -12,6 +12,7 @@ function layer() {
   const root = document.createElement('div')
   root.innerHTML = `
     <div data-size="label:1">Имя<span class="tag">есть</span></div>
+    <div data-size="brief:1">Имя<span class="tag">есть</span></div>
     <div data-size="zone-256:z1">Серая зона</div>
     <div data-size="line:0">ждёт<span>ответа</span></div>
     <p>не текст карты</p>
@@ -26,9 +27,10 @@ function layer() {
   return root
 }
 
-it('у подписей узлов и зон ширина — по самой длинной строке или пометке, у остальных — по коробке', () => {
+it('у подписей узлов обоих видов и зон ширина — по самой длинной строке или пометке, у остальных — по коробке', () => {
   expect([...measureTexts(layer())]).toEqual([
     ['label:1', [5, 2]],
+    ['brief:1', [5, 2]],
     ['zone-256:z1', [3, 2]],
     ['line:0', [8, 2]],
   ])

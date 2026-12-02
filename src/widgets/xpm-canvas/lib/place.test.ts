@@ -29,6 +29,16 @@ const name = (cell: Cell | null) => (cell ? `${cell.lane}${cell.column}` : 'не
 const cell = (id: string) => need(CELLS.find((item) => name(item) === id))
 
 describe('свободные места', () => {
+  it('без подробностей место правее последнего столбца — на ровном шаге общего вида', () => {
+    const overview = layoutMap(MAP, (key) => sizeOf(key), 'overview')
+    const extra = need(freeCells(buildModel(MAP), overview).find((item) => name(item) === 'a4'))
+    const last = need(overview.nodes.find(({ node }) => node.id === '4'))
+
+    expect(overview.step).toBeLessThan(LAYOUT.step)
+    expect(extra.x - last.x).toBe(overview.step)
+    expect(cell('a4').x - sign('4').x).toBe(LAYOUT.step)
+  })
+
   it('столбцы без узла в первом ряду дорожки и ещё один правее последнего столбца карты', () => {
     expect(CELLS.map(name)).toEqual([
       'a3',

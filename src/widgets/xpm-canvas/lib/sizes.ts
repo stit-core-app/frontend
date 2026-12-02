@@ -8,16 +8,22 @@ export const sizeKey = {
   label: (id: string) => `label:${id}`,
   // то же у события в ряду вех: блок шире
   strip: (id: string, width: number) => `strip-${width}:${id}`,
+  // подпись без подробностей: имя и плашки каналов
+  brief: (id: string) => `brief:${id}`,
   // имя триггера с таблицей решений справа
   question: (id: string) => `question:${id}`,
   joint: (id: string) => `joint:${id}`,
   line: (n: number) => `line:${n}`,
   channel: (n: number) => `channel:${n}`,
   delay: (n: number) => `delay:${n}`,
+  // задержка без подробностей: только время
+  wait: (n: number) => `wait:${n}`,
   stage: (id: string) => `stage:${id}`,
   row: (lane: string, row: string) => `row:${lane}/${row}`,
   corridor: (id: string) => `corridor:${id}`,
   zone: (id: string, width: number) => `zone-${width}:${id}`,
+  // подпись зоны без подробностей: только имя
+  zoneName: (id: string) => `zone-name:${id}`,
   unknown: 'unknown',
 } as const
 

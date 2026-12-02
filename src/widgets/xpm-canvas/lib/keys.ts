@@ -1,3 +1,4 @@
+import { escapesBefore } from '@/shared/lib'
 import type { MapLayout } from './layout'
 
 type Place = MapLayout['nodes'][number]
@@ -46,4 +47,23 @@ export function signStep(layout: MapLayout, from: string, key: string): string |
     next = target.toSorted((a, b) => far(a)[0] - far(b)[0] || far(a)[1] - far(b)[1])[0]
   }
   return next ? next.node.id : null
+}
+
+const FIELDS = new Set(['INPUT', 'TEXTAREA', 'SELECT'])
+
+// Ctrl+Q и Alt+Q — «Подробности», как кнопка на островке. Клавиша — по месту, в любой раскладке; Alt+Q — для Firefox на
+// Linux, где Ctrl+Q закрывает браузер. В поле ввода, в открытом меню и в режиме правки клавиша не наша.
+export function isDetailsKey(event: KeyboardEvent, scope: Element): boolean {
+  const { target } = event
+  if (event.code !== 'KeyQ' || event.shiftKey || event.metaKey || event.ctrlKey === event.altKey) {
+    return false
+  }
+  if (event.defaultPrevented || !(target instanceof Element)) return false
+  if (target instanceof HTMLElement && (FIELDS.has(target.tagName) || target.isContentEditable)) {
+    return false
+  }
+  const menu = [...scope.querySelectorAll('[role]')].some(
+    (element) => element.getAttribute('role') === 'menu',
+  )
+  return !menu && !escapesBefore('field')
 }

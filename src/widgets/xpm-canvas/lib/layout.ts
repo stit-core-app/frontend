@@ -20,7 +20,7 @@ import { jointMarks, Labels, type MapText, type Shortage } from './labels'
 import { buildModel, type Model, nodeOf, rowIndex, type Wire } from './model'
 import { type Route, Router } from './router'
 import { type SizeOf, STRIP_WIDTHS, sizeKey } from './sizes'
-import { LEFT, SPACE, STEP } from './space'
+import { LEFT, SPACE, STEP, STEP_BRIEF } from './space'
 
 // Место под ряд или дорожку, в которых ничего не стоит.
 const EMPTY_UP = 0.5
@@ -29,6 +29,9 @@ const EMPTY_DOWN = 2
 const ATTEMPTS = 80
 // Сколько линий без пути пробуют провести раньше других.
 const RETRIES = 8
+
+// Вид карты: с подробностями — под точкой уточнение и блок, без них — общий вид: имя и плашки каналов.
+export type Level = 'details' | 'overview'
 
 // Что занимает участок ряда: от x0 до x1, на сколько вверх и вниз от его линии.
 interface Profile {
@@ -80,6 +83,9 @@ export interface LaidZone {
 }
 
 export interface MapLayout {
+  level: Level
+  // Шаг столбцов вида: с подробностями — обычный, без них — ровный по самому широкому столбцу.
+  step: number
   width: number
   height: number
   lanes: { id: string; top: number; bottom: number }[]
@@ -98,14 +104,16 @@ const touches = (a: { x0: number; x1: number }, x0: number, x1: number) =>
   a.x0 < x1 + 0.5 && x0 < a.x1 + 0.5
 
 // Раскладка карты: столбцы по току, линии поиском пути, ряды «по силуэту» блоков, подписи без наложений. Не
-// встала подпись — просвет или дорожка становится шире, и раскладка считается снова.
-export function layoutMap(map: XpmMap, size: SizeOf): MapLayout {
+// встала подпись — просвет или дорожка становится шире, и раскладка считается снова. Без подробностей — та же
+// раскладка по подписям общего вида: столбцы те же, шаг ровный, без уточнений, блоков, имён рядов и заметок
+// коридоров.
+export function layoutMap(map: XpmMap, size: SizeOf, level: Level = 'details'): MapLayout {
   const model = buildModel(map)
-  if (model.placed.length === 0) return emptyLayout(model)
-  return new Layout(model, size).result()
+  if (model.placed.length === 0) return emptyLayout(model, level)
+  return new Layout(model, size, level).result()
 }
 
-function emptyLayout(model: Model): MapLayout {
+function emptyLayout(model: Model, level: Level): MapLayout {
   const height = EMPTY_UP + EMPTY_DOWN + 2 * SPACE.lane
   const lanes = model.lanes.map((lane, index) => ({
     id: lane.id,
@@ -113,6 +121,8 @@ function emptyLayout(model: Model): MapLayout {
     bottom: SPACE.strip + (index + 1) * height,
   }))
   return {
+    level,
+    step: STEP,
     width: LEFT + 4 * STEP,
     height: nth(lanes, -1).bottom,
     lanes,
@@ -129,6 +139,8 @@ function emptyLayout(model: Model): MapLayout {
 export class Layout {
   readonly model: Model
   readonly size: SizeOf
+  // Без подробностей: подписи — имя и плашки, шаг столбцов ровный.
+  readonly brief: boolean
   readonly col: ReadonlyMap<string, number>
   readonly #count: number
   readonly #router: Router
@@ -164,10 +176,13 @@ export class Layout {
   #overY = new Map<string, number>()
   #underY = new Map<string, number>()
   #hanging: Run[][] = []
+  // Шаг столбцов этого вида: с подробностями — обычный, без них — ровный по самому широкому столбцу.
+  #step = STEP
 
-  constructor(model: Model, size: SizeOf) {
+  constructor(model: Model, size: SizeOf, level: Level = 'details') {
     this.model = model
     this.size = size
+    this.brief = level === 'overview'
     this.col = layoutColumns(model)
     this.#count = Math.max(...this.col.values()) + 1
     const depth = model.rows.map((_, row) =>
@@ -179,6 +194,8 @@ export class Layout {
 
   result(): MapLayout {
     return {
+      level: this.brief ? 'overview' : 'details',
+      step: this.#step,
       width: this.width,
       height: this.height,
       lanes: this.model.lanes.map(({ id }) => ({
@@ -212,10 +229,22 @@ export class Layout {
     return [nth(this.#axes, get(this.col, id)), nth(this.#rowY, rowIndex(this.model, id))]
   }
 
-  // Размер подписи узла вместе с блоком.
+  // Размер подписи узла вместе с блоком; без подробностей — имя и плашки.
   labelSize(id: string): Size {
     const wide = this.#wide.get(id)
-    return this.size(wide === undefined ? sizeKey.label(id) : sizeKey.strip(id, wide))
+    return this.#stripSize(id, wide)
+  }
+
+  // Без подробностей подпись канала не нужна, если канал уже назван в подписи линии: «Курьер» и «курьер раз в день».
+  quiet({ channel, label }: Wire): boolean {
+    const name = (this.model.channels.get(channel) ?? channel).toLowerCase()
+    return this.brief && name !== '' && label.toLowerCase().includes(name)
+  }
+
+  // Подпись события в ряду вех шириной width; у узла дорожки ширины нет. Без подробностей ширина ничего не меняет.
+  #stripSize(id: string, width: number | undefined): Size {
+    if (this.brief) return this.size(sizeKey.brief(id))
+    return this.size(width === undefined ? sizeKey.label(id) : sizeKey.strip(id, width))
   }
 
   // Узлы ряда слева направо.
@@ -294,17 +323,13 @@ export class Layout {
       borders.end.add(b + 1)
     }
     const turn = Math.max(SPACE.turn, ARROW + GAP + CORNER)
-    this.#gutters = new Map()
-    this.#borders = new Map()
-    this.#axes = []
-    this.#right = []
-    let left = LEFT
-    for (let c = 0; c < this.#count; c += 1) {
+    // Ось столбца, который начинается в start: перед знаками — края зон и дорожки линий просвета.
+    const column = (c: number, start: number): number => {
       const here = this.#inColumn(c)
       const wide = Math.max(...here.map(half))
       const edges = (['end', 'start'] as const).filter((side) => borders[side].has(c))
       const [before, after] = this.#room(c, edges.length > 0)
-      let x = left + before
+      let x = start + before
       for (const side of edges) {
         x += SPACE.zone
         this.#borders.set(`${side}${c}`, x)
@@ -324,13 +349,41 @@ export class Layout {
         // стрелка границы слева
         if (node.edge === 'начало') axis = Math.max(axis, side + half(node) + 2.25)
       }
-      this.#axes.push(axis)
-      left = Math.max(
-        axis + STEP - 0.5,
-        ...here.map((node) => axis + half(node) + this.labelSize(node.id)[0] + SPACE.block),
-      )
-      if (here.some((node) => node.edge === 'продолжение')) left = Math.max(left, axis + 2.75)
-      this.#right.push(left)
+      return axis
+    }
+    // Столбцы слева направо; step — ось не ближе step к оси слева: остаток просвета — сразу за её подписями.
+    const spread = (step: number | null): number => {
+      this.#gutters = new Map()
+      this.#borders = new Map()
+      this.#axes = []
+      this.#right = []
+      let left = LEFT
+      for (let c = 0; c < this.#count; c += 1) {
+        const here = this.#inColumn(c)
+        let axis = column(c, left)
+        const before = this.#axes.at(-1)
+        if (step !== null && before !== undefined && axis < before + step) {
+          axis = column(c, left + before + step - axis)
+        }
+        this.#axes.push(axis)
+        left = Math.max(
+          axis + (this.brief ? STEP_BRIEF : STEP) - 0.5,
+          ...here.map((node) => axis + half(node) + this.labelSize(node.id)[0] + SPACE.block),
+        )
+        if (here.some((node) => node.edge === 'продолжение')) left = Math.max(left, axis + 2.75)
+        this.#right.push(left)
+      }
+      return left
+    }
+    let left = spread(null)
+    this.#step = STEP
+    if (this.brief) {
+      // Без подробностей шаг ровный — по самому широкому столбцу; шире — только за таблицей решений.
+      const steps = this.#axes
+        .slice(1)
+        .flatMap((axis, c) => (this.#inColumn(c).some(answers) ? [] : [axis - nth(this.#axes, c)]))
+      this.#step = Math.max(STEP_BRIEF, ...steps)
+      left = spread(this.#step)
     }
     for (const [index, k] of (gutters.get(this.#count) ?? []).entries()) {
       left += index === 0 ? SPACE.zone : SPACE.track
@@ -430,7 +483,7 @@ export class Layout {
         profile.push({ x0: LEFT, x1: LEFT, up: EMPTY_UP, down: EMPTY_DOWN })
         return
       }
-      if (!row.name) return
+      if (!row.name || this.brief) return
       // имя ряда — над первой точкой
       const [width, height] = size(sizeKey.row(row.lane, row.id))
       const axis = nth(this.#axes, get(this.col, first))
@@ -442,7 +495,7 @@ export class Layout {
       })
     })
     for (const wire of model.wires) {
-      if (wire.kind !== 'touch' || !wire.channel) continue
+      if (wire.kind !== 'touch' || !wire.channel || this.quiet(wire)) continue
       // канал взаимодействия — справа от линии, над нижней точкой
       const low = rowIndex(model, wire.to) > rowIndex(model, wire.from) ? wire.to : wire.from
       const [width, height] = size(sizeKey.channel(wire.n))
@@ -640,7 +693,7 @@ export class Layout {
     for (const { id, note, first, x0, x1, track } of this.corridors) {
       const list = nth(fill, track)
       list.push({ x0, x1, up: 0.25, down: 0.25 })
-      if (!note) continue
+      if (!note || this.brief) continue
       // заметка встанет под полосой за подписью её первого события
       const width = size(sizeKey.corridor(id))[0] + this.labelSize(first)[0]
       list.push({ x0, x1: x0 + width + 4, up: 0.25, down: 1.3 })
@@ -675,7 +728,7 @@ export class Layout {
       const next = [...this.#stripX.values()].filter((other) => other > x + 0.1)
       const right = Math.min(Number.POSITIVE_INFINITY, ...next) - 1
       const fits = STRIP_WIDTHS.find(
-        (width) => x + 0.6 + GAP + this.size(sizeKey.strip(id, width))[0] < right,
+        (width) => x + 0.6 + GAP + this.#stripSize(id, width)[0] < right,
       )
       this.#wide.set(id, fits ?? nth(STRIP_WIDTHS, -1))
     }
@@ -761,6 +814,9 @@ export class Layout {
 
 // Строка таблицы триггера: на сколько ниже линии ряда.
 const tableRowDown = (index: number) => 1.5 + index
+
+// Триггер с таблицей решений: его подпись шире других, и шаг за его столбцом — тоже.
+const answers = (node: XpmNode) => node.type === 'trigger' && node.table !== undefined
 
 function* pairs<T>(list: readonly T[]): Generator<readonly [T, T]> {
   for (const [index, item] of list.slice(1).entries()) yield [nth(list, index), item]

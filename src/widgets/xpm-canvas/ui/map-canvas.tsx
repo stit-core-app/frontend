@@ -1,15 +1,17 @@
-import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import type { XpmMap } from '@/entities/xpm-map'
 import type { NewNode } from '@/features/xpm-add-element'
+import { t } from '@/shared/i18n'
 import { need } from '../lib/access'
 import { type Size, UNIT } from '../lib/geometry'
-import { layoutMap, type MapLayout } from '../lib/layout'
+import { isDetailsKey } from '../lib/keys'
+import { type Level, layoutMap, type MapLayout } from '../lib/layout'
 import { measureTexts } from '../lib/measure'
 import { buildModel, type Model } from '../lib/model'
 import type { MapSelection, Select } from '../model/selection'
 import { LaneColumn } from './lane-column'
 import { useMapAdding } from './map-adding'
-import type { IslandMode, IslandTool } from './map-island'
+import { type IslandMode, IslandToggle, type IslandTool } from './map-island'
 import type { SignNotice } from './map-notice'
 import { MapPlate } from './map-plate'
 import { MapSheet } from './map-sheet'
@@ -37,6 +39,14 @@ interface MapCanvasProps {
 // Табличка — под дорожками, на полшага ниже.
 const PLATE_GAP = UNIT / 2
 
+const DETAILS = (
+  <>
+    <path d="M4 15h16" />
+    <path d="M4 5a1 1 0 0 1 1 -1h14a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-14a1 1 0 0 1 -1 -1z" />
+    <path d="M4 20h12" />
+  </>
+)
+
 // Холст карты: тексты меряет браузер, по их размерам строится раскладка. Что выбрано, решает страница.
 export function MapCanvas({
   name,
@@ -52,6 +62,9 @@ export function MapCanvas({
 }: MapCanvasProps) {
   const root = useRef<HTMLDivElement>(null)
   const layer = useRef<HTMLDivElement>(null)
+  // Размеры текстов обоих видов: по ним смена вида раскладывает карту сразу, без нового замера.
+  const sizes = useRef<ReadonlyMap<string, Size> | null>(null)
+  const [level, setLevel] = useState<Level>('details')
   const [laid, setLaid] = useState<Laid | null>(null)
   const add = useMapAdding({
     map,
@@ -64,17 +77,21 @@ export function MapCanvas({
     sheet: root,
   })
   const [plate, setPlate] = useState<readonly [number, number]>([0, 0])
+  const lay = useEffectEvent((source: XpmMap, measured: ReadonlyMap<string, Size>) => {
+    sizes.current = measured
+    setLaid(layOut(source, measured, level))
+  })
 
   useLayoutEffect(() => {
     const texts = need(layer.current)
     let last = ''
     // Шрифт загрузился или текст стал крупнее — размеры другие, и карта раскладывается заново.
     const update = () => {
-      const sizes = measureTexts(texts)
-      const print = JSON.stringify([...sizes])
+      const measured = measureTexts(texts)
+      const print = JSON.stringify([...measured])
       if (print === last) return
       last = print
-      setLaid(layOut(map, sizes))
+      lay(map, measured)
     }
     update()
     const observer = new ResizeObserver(update)
@@ -82,6 +99,40 @@ export function MapCanvas({
     return () => observer.disconnect()
   }, [map])
 
+  const flip = () => {
+    const next = level === 'details' ? 'overview' : 'details'
+    setLevel(next)
+    if (sizes.current) setLaid(layOut(map, sizes.current, next))
+  }
+
+  // Клавиши «Подробностей» слушает весь холст: и окно карты, и островок.
+  const onKey = useEffectEvent((event: KeyboardEvent) => {
+    if (!isDetailsKey(event, need(root.current))) return
+    event.preventDefault()
+    if (!event.repeat) flip()
+  })
+  useEffect(() => {
+    const off = new AbortController()
+    need(root.current).addEventListener('keydown', (event) => onKey(event), { signal: off.signal })
+    return () => off.abort()
+  }, [])
+
+  // Смена вида — сразу: на её кадр переезд знаков и линий выключен, и стили с новыми местами считаются без него.
+  // Правка карты в том же виде переезжает плавно.
+  const shown = laid?.layout?.level ?? null
+  const last = useRef<Level | null>(null)
+  useLayoutEffect(() => {
+    const was = last.current
+    last.current = shown
+    if (was === null || shown === null || was === shown) return
+    const sheet = need(root.current)
+    sheet.dataset.instant = ''
+    sheet.getBoundingClientRect()
+    delete sheet.dataset.instant
+  }, [shown])
+
+  // Табличка паспорта — только с подробностями.
+  const passport = shown === 'details' ? onPassport : undefined
   const top = (laid?.layout?.height ?? 0) * UNIT + PLATE_GAP
   return (
     <div ref={root} className="xpm-map">
@@ -89,8 +140,8 @@ export function MapCanvas({
       {laid?.layout && (
         <MapWindow
           name={name}
-          width={Math.max(laid.layout.width * UNIT, onPassport ? plate[0] : 0)}
-          height={onPassport ? top + plate[1] : laid.layout.height * UNIT}
+          width={Math.max(laid.layout.width * UNIT, passport ? plate[0] : 0)}
+          height={passport ? top + plate[1] : laid.layout.height * UNIT}
           edit={
             add.menu ? (
               <>
@@ -102,6 +153,16 @@ export function MapCanvas({
             )
           }
           tools={tools}
+          details={
+            <IslandToggle
+              label={t('karta.dvizhenie-po-karte.details-switch.label')}
+              hint={t('karta.dvizhenie-po-karte.details-switch.tooltip')}
+              keys="Control+Q Alt+Q"
+              icon={DETAILS}
+              pressed={level === 'details'}
+              onToggle={flip}
+            />
+          }
           mode={add.mode ?? mode}
           onClear={() => onSelect(null)}
           onLine={(id) => onSelect({ kind: 'link', id })}
@@ -117,13 +178,14 @@ export function MapCanvas({
             places={laid.layout.lanes}
             selected={selected}
             onSelect={onSelect}
+            brief={laid.layout.level === 'overview'}
           />
           {add.layers}
-          {onPassport && (
+          {passport && (
             <MapPlate
               passport={map.map}
               top={top}
-              onOpen={onPassport}
+              onOpen={passport}
               onSize={(width, height) =>
                 setPlate((old) => (old[0] === width && old[1] === height ? old : [width, height]))
               }
@@ -150,10 +212,10 @@ interface Laid {
 const EMPTY =
   'Здесь появится карта процесса. Расскажите о процессе агенту или добавьте первую дорожку'
 
-function layOut(map: XpmMap, sizes: ReadonlyMap<string, Size>): Laid {
+function layOut(map: XpmMap, sizes: ReadonlyMap<string, Size>, level: Level): Laid {
   const model = buildModel(map)
   try {
-    const layout = layoutMap(map, (key) => sizes.get(key) ?? [0, 0])
+    const layout = layoutMap(map, (key) => sizes.get(key) ?? [0, 0], level)
     const missed = layout.missed.map(({ from, to }) => `${from} → ${to}`).join(', ')
     if (map.nodes.length === 0) return { model, layout, message: EMPTY }
     return { model, layout, message: missed && `Этим линиям на карте нет места: ${missed}` }

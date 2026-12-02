@@ -42,6 +42,8 @@ interface MapIslandProps {
   // остановка Tab.
   edit?: ReactNode
   info?: readonly IslandTool[] | undefined
+  // Кнопка «Подробности» — в группе «Движение по карте» перед «Вся карта»; data-tool и tabIndex −1, как у группы правки.
+  details?: ReactNode
   mode?: IslandMode | null | undefined
   onWhole: () => void
 }
@@ -63,8 +65,16 @@ const WHOLE = (
 )
 
 // Островок — лист с кнопками карты над полотном. Одна остановка Tab, по кнопкам ведут стрелки, Home и End. Кнопок
-// масштаба нет: масштаб — колесом и клавишами «+», «−», «0»; на островке — «Вся карта».
-export function MapIsland({ zoom, cover, edit, info = [], mode = null, onWhole }: MapIslandProps) {
+// масштаба нет: масштаб — колесом и клавишами «+», «−», «0»; на островке — «Подробности» и «Вся карта».
+export function MapIsland({
+  zoom,
+  cover,
+  edit,
+  info = [],
+  details,
+  mode = null,
+  onWhole,
+}: MapIslandProps) {
   const dock = useRef<HTMLDivElement>(null)
   const bar = useRef<HTMLDivElement>(null)
   // Кнопка, на которой фокус был последним: на неё вернёт Tab.
@@ -176,6 +186,7 @@ export function MapIsland({ zoom, cover, edit, info = [], mode = null, onWhole }
           </>
         )}
         <fieldset className="flex items-center gap-1 min-w-0">
+          {details}
           <Tool
             label={t('karta.dvizhenie-po-karte.whole-map.action')}
             icon={WHOLE}
@@ -198,6 +209,9 @@ function settle(sheet: HTMLElement, last: Element | null) {
   for (const button of buttons) button.setAttribute('tabindex', button === stop ? '0' : '-1')
 }
 
+const TOOL =
+  'relative inline-flex flex-none items-center justify-center size-control p-0 border-0 rounded-control bg-transparent text-icon cursor-pointer hover:bg-control-hover active:bg-control-active active:transition-none'
+
 function Tool({ label, icon, count = 0, expanded, controls, onClick }: Omit<IslandTool, 'key'>) {
   return (
     <button
@@ -208,26 +222,62 @@ function Tool({ label, icon, count = 0, expanded, controls, onClick }: Omit<Isla
       aria-controls={controls}
       data-tip={label}
       onClick={onClick}
-      className={cn(
-        'relative inline-flex flex-none items-center justify-center size-control p-0 border-0 rounded-control bg-transparent text-icon cursor-pointer hover:bg-control-hover active:bg-control-active active:transition-none',
-        expanded && ON,
-        INSIDE,
-      )}
+      className={cn(TOOL, expanded && ON, INSIDE)}
     >
-      <svg
-        width="16"
-        height="16"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        {icon}
-      </svg>
+      <ToolIcon icon={icon} />
       <Counter count={count} corner />
     </button>
+  )
+}
+
+// Кнопка-признак островка: нажата — признак включён. Подсказка — имя и пояснение; клавиши — и чтецу.
+export function IslandToggle({
+  label,
+  hint,
+  keys,
+  icon,
+  pressed,
+  onToggle,
+}: {
+  label: string
+  hint: string
+  keys: string
+  icon: ReactNode
+  pressed: boolean
+  onToggle: () => void
+}) {
+  return (
+    <button
+      type="button"
+      data-tool=""
+      tabIndex={-1}
+      aria-label={label}
+      aria-description={hint}
+      aria-keyshortcuts={keys}
+      aria-pressed={pressed}
+      data-tip={`${label}. ${hint}`}
+      onClick={onToggle}
+      className={cn(TOOL, pressed && ON, INSIDE)}
+    >
+      <ToolIcon icon={icon} />
+    </button>
+  )
+}
+
+function ToolIcon({ icon }: { icon: ReactNode }) {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {icon}
+    </svg>
   )
 }

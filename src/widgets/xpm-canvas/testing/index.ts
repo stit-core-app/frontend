@@ -50,11 +50,13 @@ export function makeMap(parts: Extra): XpmMap {
 
 const SIZES: Record<string, Size> = {
   label: [6, 1.5],
+  brief: [4, 1.25],
   question: [12, 4],
   joint: [3, 0.6],
   line: [3, 0.75],
   channel: [2, 0.75],
   delay: [4, 1.5],
+  wait: [2, 0.75],
   stage: [6, 1.375],
   row: [2, 0.5],
   corridor: [5, 0.75],
@@ -89,9 +91,10 @@ export function overlaps(layout: MapLayout): string[] {
 }
 
 // Браузер теста текст не раскладывает: размеры текстов замера — те же, что у тестов раскладки, подпись узла —
-// по одной строке.
-export function stubTextSizes(sizes: Record<string, Size> = {}) {
+// по одной строке. seen — у кого спросили размер: тест видит, каким был элемент в этот миг.
+export function stubTextSizes(sizes: Record<string, Size> = {}, seen?: (element: Element) => void) {
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    seen?.(this)
     const key = this instanceof HTMLElement ? this.dataset.size : undefined
     const [width, height] = key === undefined ? [0, 0] : sizeOf(key, sizes)
     return new DOMRect(0, 0, width * UNIT, height * UNIT)

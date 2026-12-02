@@ -2529,7 +2529,7 @@ src/widgets/xpm-canvas/ui/map-plate.tsx
 ## PL02 widget — лист не растёт на табличку: «Вся карта» её обрезает
 @ unit
 src/widgets/xpm-canvas/ui/map-canvas.tsx
--           height={onPassport ? top + plate[1] : laid.layout.height * UNIT}
+-           height={passport ? top + plate[1] : laid.layout.height * UNIT}
 +           height={laid.layout.height * UNIT}
 
 ## PL03 widget — табличка лежит на дорожках, а не под ними
@@ -2541,7 +2541,7 @@ src/widgets/xpm-canvas/ui/map-canvas.tsx
 ## PL04 widget — табличка шире карты выходит за лист
 @ unit
 src/widgets/xpm-canvas/ui/map-canvas.tsx
--           width={Math.max(laid.layout.width * UNIT, onPassport ? plate[0] : 0)}
+-           width={Math.max(laid.layout.width * UNIT, passport ? plate[0] : 0)}
 +           width={laid.layout.width * UNIT}
 
 ## PL05 widget — парная карта на табличке стоит не после модальности
@@ -3344,6 +3344,229 @@ src/widgets/app-shell/ui/app-sidebar.tsx
 @ unit
 src/pages/_cabinet.learning.tsx
 -   staticData: { section: 'help' },
+
+# --- Общий вид без подробностей: подписи, ровный шаг, клавиши и кнопка «Подробности»
+
+## KO01 layout — без подробностей подпись узла меряется с уточнением и блоком: шаг и дорожки как с подробностями
+@ unit
+src/widgets/xpm-canvas/lib/layout.ts
+-     if (this.brief) return this.size(sizeKey.brief(id))
++     if (this.brief && id === '') return this.size(sizeKey.brief(id))
+
+## KO02 layout — шаг без подробностей не ровный: столбец встаёт сразу за подписями соседа
+@ unit
+src/widgets/xpm-canvas/lib/layout.ts
+-         if (step !== null && before !== undefined && axis < before + step) {
++         if (step !== null && before !== undefined && axis < before) {
+
+## KO03 layout — за триггером с таблицей решений шаг не шире других: таблица раздвигает всю карту
+@ unit
+src/widgets/xpm-canvas/lib/layout.ts
+- const answers = (node: XpmNode) => node.type === 'trigger' && node.table !== undefined
++ const answers = (node: XpmNode) => node.type === 'event' && node.table !== undefined
+
+## KO04 layout — подпись канала, названного в подписи линии, без подробностей остаётся
+@ unit
+src/widgets/xpm-canvas/lib/layout.ts
+-     return this.brief && name !== '' && label.toLowerCase().includes(name)
++     return this.brief && name === '' && label.toLowerCase().includes(name)
+
+## KO05 layout — подпись канала, названного в подписи линии, пропадает и с подробностями
+@ unit
+src/widgets/xpm-canvas/lib/layout.ts
+-     return this.brief && name !== '' && label.toLowerCase().includes(name)
++     return name !== '' && label.toLowerCase().includes(name)
+
+## KO06 layout — без подробностей ряд вех держит место под заметку коридора
+@ unit
+src/widgets/xpm-canvas/lib/layout.ts
+-       if (!note || this.brief) continue
++       if (!note) continue
+
+## KO07 labels — без подробностей имена рядов видны
+@ unit
+src/widgets/xpm-canvas/lib/labels.ts
+-       if (!row.name || first === undefined || layout.brief) continue
++       if (!row.name || first === undefined) continue
+
+## KO08 labels — без подробностей заметки коридоров видны
+@ unit
+src/widgets/xpm-canvas/lib/labels.ts
+-       if (!note || layout.brief) continue
++       if (!note) continue
+
+## KO09 labels — без подробностей задержка меряется с причиной
+@ unit
+src/widgets/xpm-canvas/lib/labels.ts
+-       const own = size(kind === 'delay' && layout.brief ? sizeKey.wait(n) : sizeKey[kind](n))
++       const own = size(kind === 'delay' && !layout.brief ? sizeKey.wait(n) : sizeKey[kind](n))
+
+## KO10 labels — без подробностей зона меряется с пояснением
+@ unit
+src/widgets/xpm-canvas/lib/labels.ts
+-       layout.size(layout.brief ? sizeKey.zoneName(id) : sizeKey.zone(id, width))
++       layout.size(layout.brief && id === '' ? sizeKey.zoneName(id) : sizeKey.zone(id, width))
+
+## KO11 texts — без подробностей у точки номер остаётся
+@ unit
+src/widgets/xpm-canvas/ui/texts.tsx
+-         <Name node={node} line={strip !== null} number={!brief || node.type !== 'point'} />
++         <Name node={node} line={strip !== null} number />
+
+## KO12 texts — без подробностей у события и триггера номера нет
+@ unit
+src/widgets/xpm-canvas/ui/texts.tsx
+-         <Name node={node} line={strip !== null} number={!brief || node.type !== 'point'} />
++         <Name node={node} line={strip !== null} number={!brief} />
+
+## KO13 texts — без подробностей уточнение остаётся под именем
+@ unit
+src/widgets/xpm-canvas/ui/texts.tsx
+-   const notes = brief ? [] : [node.note ?? '', signalSource(node)].filter(Boolean)
++   const notes = [node.note ?? '', signalSource(node)].filter(Boolean)
+
+## KO14 texts — без подробностей блок остаётся под точкой
+@ unit
+src/widgets/xpm-canvas/ui/texts.tsx
+-   const sections = brief ? [] : blockSections(node, model.channels)
++   const sections = blockSections(node, model.channels)
+
+## KO15 texts — без подробностей у задержки и причина
+@ unit
+src/widgets/xpm-canvas/ui/texts.tsx
+-       {wire.delay?.reason && !brief && <div className="xpm-dim">{wire.delay.reason}</div>}
++       {wire.delay?.reason && (!brief || wire.delay.time !== '') && <div className="xpm-dim">{wire.delay.reason}</div>}
+
+## KO16 texts — без подробностей у зоны и пояснение
+@ unit
+src/widgets/xpm-canvas/ui/texts.tsx
+-       {zone.note && !brief && <span>{zone.note}</span>}
++       {zone.note && (!brief || zone.id !== '') && <span>{zone.note}</span>}
+
+## KO17 measure — подпись общего вида меряется по коробке, а не по тексту: шаг шире нужного
+@ unit
+src/widgets/xpm-canvas/lib/measure.ts
+- const TIGHT = /^(?:label|strip|brief|zone)/
++ const TIGHT = /^(?:label|strip|zone)/
+
+## KO18 measure-layer — подписи общего вида меряются с уточнением и блоком
+@ unit
+src/widgets/xpm-canvas/ui/measure-layer.tsx
+-           <NodeLabel node={node} model={model} strip={null} spare brief />
++           <NodeLabel node={node} model={model} strip={null} spare brief={false} />
+
+## KO19 keys — Ctrl и Alt вместе — тоже «Подробности»
+@ unit
+src/widgets/xpm-canvas/lib/keys.ts
+-   if (event.code !== 'KeyQ' || event.shiftKey || event.metaKey || event.ctrlKey === event.altKey) {
++   if (event.code !== 'KeyQ' || event.shiftKey || event.metaKey || !(event.ctrlKey || event.altKey)) {
+
+## KO20 keys — клавиша по букве, а не по месту: в русской раскладке Ctrl+Q не работает
+@ unit
+src/widgets/xpm-canvas/lib/keys.ts
+-   if (event.code !== 'KeyQ' || event.shiftKey || event.metaKey || event.ctrlKey === event.altKey) {
++   if (event.key !== 'q' || event.shiftKey || event.metaKey || event.ctrlKey === event.altKey) {
+
+## KO21 keys — с Shift клавиша тоже меняет вид
+@ unit
+src/widgets/xpm-canvas/lib/keys.ts
+-   if (event.code !== 'KeyQ' || event.shiftKey || event.metaKey || event.ctrlKey === event.altKey) {
++   if (event.code !== 'KeyQ' || event.metaKey || event.ctrlKey === event.altKey) {
+
+## KO22 keys — в поле ввода клавиша меняет вид
+@ unit
+src/widgets/xpm-canvas/lib/keys.ts
+-   if (target instanceof HTMLElement && (FIELDS.has(target.tagName) || target.isContentEditable)) {
++   if (target instanceof HTMLElement && (FIELDS.has(target.id) || target.isContentEditable)) {
+
+## KO23 keys — при открытом меню клавиша меняет вид
+@ unit
+src/widgets/xpm-canvas/lib/keys.ts
+-     (element) => element.getAttribute('role') === 'menu',
++     (element) => element.getAttribute('role') === 'menubar',
+
+## KO24 keys — в режиме правки клавиша меняет вид
+@ unit
+src/widgets/xpm-canvas/lib/keys.ts
+-   return !menu && !escapesBefore('field')
++   return !menu && !escapesBefore('mode')
+
+## KO25 keys — клавиша, которую уже забрал другой обработчик, тоже меняет вид
+@ unit
+src/widgets/xpm-canvas/lib/keys.ts
+-   if (event.defaultPrevented || !(target instanceof Element)) return false
++   if (!(target instanceof Element)) return false
+
+## KO26 map-canvas — повтор клавиши меняет вид снова и снова
+@ unit
+src/widgets/xpm-canvas/ui/map-canvas.tsx
+-     if (!event.repeat) flip()
++     flip()
+
+## KO27 map-canvas — Ctrl+Q уходит браузеру: он закрывает окно
+@ unit
+src/widgets/xpm-canvas/ui/map-canvas.tsx
+-     event.preventDefault()
+-     if (!event.repeat) flip()
++     if (!event.repeat) flip()
+
+## KO28 map-canvas — смена вида раскладывает карту по прежнему виду: на кнопке общий вид, на карте — подробности
+@ unit
+src/widgets/xpm-canvas/ui/map-canvas.tsx
+-     if (sizes.current) setLaid(layOut(map, sizes.current, next))
++     if (sizes.current) setLaid(layOut(map, sizes.current, level))
+
+## KO29 map-canvas — новая карта раскладывается с подробностями, хотя выбран общий вид
+@ unit
+src/widgets/xpm-canvas/ui/map-canvas.tsx
+-     setLaid(layOut(source, measured, level))
++     setLaid(layOut(source, measured, 'details'))
+
+## KO30 map-canvas — смена вида переезжает, как правка, а не встаёт сразу
+@ unit
+src/widgets/xpm-canvas/ui/map-canvas.tsx
+-     sheet.dataset.instant = ''
++     sheet.dataset.still = ''
+
+## KO31 map-canvas — табличка паспорта видна и без подробностей
+@ unit
+src/widgets/xpm-canvas/ui/map-canvas.tsx
+-   const passport = shown === 'details' ? onPassport : undefined
++   const passport = onPassport
+
+## KO32 map-island — «Подробности» встают после «Вся карта»
+@ unit
+src/widgets/xpm-canvas/ui/map-island.tsx
+-           {details}
+-           <Tool
+-             label={t('karta.dvizhenie-po-karte.whole-map.action')}
+-             icon={WHOLE}
+-             onClick={onWhole}
+-           />
++           <Tool
++             label={t('karta.dvizhenie-po-karte.whole-map.action')}
++             icon={WHOLE}
++             onClick={onWhole}
++           />
++           {details}
+
+## KO33 map-island — подсказка «Подробностей» без пояснения, что они прячут
+@ unit
+src/widgets/xpm-canvas/ui/map-island.tsx
+-       data-tip={`${label}. ${hint}`}
++       data-tip={label}
+
+## KO35 lane-column — без подробностей у дорожки остаётся пометка «внешний»
+@ unit
+src/widgets/xpm-canvas/ui/lane-column.tsx
+-             {external && !brief && <span className="xpm-external">внешний</span>}
++             {external && (!brief || id !== '') && <span className="xpm-external">внешний</span>}
+
+## KO36 place — без подробностей место правее последнего столбца — на обычном шаге, мимо ровной сетки
+@ unit
+src/widgets/xpm-canvas/lib/place.ts
+-     axes.get(column) ?? (count === 0 ? LEFT + step / 2 : (axes.get(count - 1) ?? LEFT) + step)
++     axes.get(column) ?? (count === 0 ? LEFT + step / 2 : (axes.get(count - 1) ?? LEFT) + 9)
 
 # --- Контракт бэкенда: проект по org, конверт data, пустой список null, вход парой cookie
 

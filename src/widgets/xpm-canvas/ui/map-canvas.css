@@ -194,6 +194,12 @@
   white-space: nowrap;
 }
 
+/* Без подробностей имя и плашки — колонкой 4,8 d (MapChannel): шаг столбцов меньше и ровный. */
+.xpm-brief > .xpm-name:not(.xpm-name-line),
+.xpm-brief > .xpm-chips {
+  max-width: calc(4.8 * var(--map-unit));
+}
+
 .xpm-dim {
   color: var(--map-note);
 }
@@ -516,6 +522,12 @@
     y var(--motion-transition-mapView),
     width var(--motion-transition-mapView),
     height var(--motion-transition-mapView);
+}
+
+/* Смена вида — сразу: на её кадр переезд выключен. */
+.xpm-map[data-instant] :is(.xpm-band, .xpm-lane, .xpm-node, .xpm-text, .xpm-plate),
+.xpm-map[data-instant] :is(.xpm-lines, .xpm-paths, .xpm-hits) :is(path, rect) {
+  transition: none;
 }
 
 /* Табличка паспорта — кнопка: к её переезду добавлены цвета наведения, как у всех кнопок. */

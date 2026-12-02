@@ -154,11 +154,11 @@ export class Labels {
     }
   }
 
-  // Заметка коридора — сразу под полосой, а занято — строкой ниже, в пределах ряда вех.
+  // Заметка коридора — сразу под полосой, а занято — строкой ниже, в пределах ряда вех. Без подробностей заметок нет.
   #corridors(): Shortage | null {
     const layout = this.#layout
     for (const { id, note, x0, x1, track } of layout.corridors) {
-      if (!note) continue
+      if (!note || layout.brief) continue
       const size = layout.size(sizeKey.corridor(id))
       const y = nth(layout.trackY, track)
       const end = Math.max(x1, x0 + size[0] + 3)
@@ -189,12 +189,12 @@ export class Labels {
     }
   }
 
-  // Имя ряда — над его первой точкой.
+  // Имя ряда — над его первой точкой; без подробностей имён рядов нет.
   #rows() {
     const layout = this.#layout
     for (const [index, row] of layout.model.rows.entries()) {
       const first = layout.inRow(index)[0]
-      if (!row.name || first === undefined) continue
+      if (!row.name || first === undefined || layout.brief) continue
       const key = `${row.lane}/${row.id}`
       const size = layout.size(sizeKey.row(row.lane, row.id))
       const [width] = size
@@ -254,18 +254,20 @@ export class Labels {
   }
 
   // Задержка и канал — вдоль линии. Не хватило места — шире становится просвет, а у наклонной линии — выше
-  // дорожка её верхнего конца: полого идущая линия сама занимает место подписи.
+  // дорожка её верхнего конца: полого идущая линия сама занимает место подписи. Без подробностей у задержки — только
+  // время, а канала, названного в подписи линии, нет.
   #beside(): Shortage | null {
-    const { lines, col, size, model } = this.#layout
+    const layout = this.#layout
+    const { lines, col, size, model } = layout
     const delayed = lines.filter(({ wire }) => wire.delay)
-    const channelled = lines.filter(({ wire }) => wire.channel)
+    const channelled = lines.filter(({ wire }) => wire.channel && !layout.quiet(wire))
     const texts = [
       ...delayed.map((line) => ({ line, kind: 'delay' as const })),
       ...channelled.map((line) => ({ line, kind: 'channel' as const })),
     ]
     for (const { line, kind } of texts) {
       const { n, from, to, slant } = line.wire
-      const own = size(sizeKey[kind](n))
+      const own = size(kind === 'delay' && layout.brief ? sizeKey.wait(n) : sizeKey[kind](n))
       const box = this.#along(line, own)
       if (!box && !this.#force) {
         const upper = rowIndex(model, from) < rowIndex(model, to) ? from : to
@@ -279,13 +281,17 @@ export class Labels {
     return null
   }
 
-  // Подпись зоны — ближе к её левому верхнему углу; широкая — только если так она встаёт выше.
+  // Подпись зоны — ближе к её левому верхнему углу; широкая — только если так она встаёт выше. Без подробностей —
+  // только имя зоны.
   #zoneTexts(): Shortage | null {
-    for (const { id, lane, box } of this.#layout.zones) {
+    const layout = this.#layout
+    const sizeOf = (id: string, width: number) =>
+      layout.size(layout.brief ? sizeKey.zoneName(id) : sizeKey.zone(id, width))
+    for (const { id, lane, box } of layout.zones) {
       const [left, top, right, bottom] = box
       let best: { far: number; box: Box; width: number } | null = null
-      for (const width of ZONE_WIDTHS) {
-        const size = this.#layout.size(sizeKey.zone(id, width))
+      for (const width of layout.brief ? ZONE_WIDTHS.slice(0, 1) : ZONE_WIDTHS) {
+        const size = sizeOf(id, width)
         for (const y of steps(top + GAP, bottom - GAP - size[1], 0.25)) {
           for (const x of steps(left + GAP, right - GAP - size[0], 0.25)) {
             const far = y - top + 0.5 * (x - left)
@@ -301,7 +307,7 @@ export class Labels {
       }
       if (!best && !this.#force) return { columns: [], lane }
       const width = best?.width ?? ZONE_WIDTHS[0]
-      const own = this.#layout.size(sizeKey.zone(id, width))
+      const own = sizeOf(id, width)
       this.#put({
         kind: 'zone',
         key: id,

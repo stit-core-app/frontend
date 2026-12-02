@@ -170,6 +170,35 @@ describe('подпись узла', () => {
   })
 })
 
+describe('подпись без подробностей', () => {
+  function brief(node: Record<string, unknown>, strip: number | null = null) {
+    const built = model({ nodes: [node], channels: [{ id: 'mail', name: 'Почта' }] })
+    const id = need(built.ids[0])
+    return render(<NodeLabel node={nodeOf(built, id)} model={built} strip={strip} brief />)
+  }
+
+  it('у точки — имя без номера и плашки каналов; уточнения и блока нет', () => {
+    const { container } = brief(
+      point('1', 'a', { name: 'Запись', note: 'днём', channels: ['mail'], in: ['Паспорт'] }),
+    )
+
+    expect(container.textContent).toBe('ЗаписьПочта')
+    expect(container.innerHTML).toContain('class="xpm-label xpm-brief"')
+    expect(container.innerHTML).not.toContain('xpm-block')
+  })
+
+  it('у события и триггера номер остаётся; у события в ряду вех имя — одной строкой', () => {
+    const view = brief(event('С1', 'a', { name: 'Звонок', note: 'С 8 до 20' }), 256)
+    expect(view.container.textContent).toBe('Звонок,\u00a0С1')
+    expect(screen.getByText('Звонок')).toHaveClass('xpm-name-line')
+    view.unmount()
+
+    expect(brief(trigger('Т1', 'a', { name: 'Есть ли запись?' })).container.textContent).toBe(
+      'Есть ли запись?,\u00a0Т1',
+    )
+  })
+})
+
 describe('вопрос триггера', () => {
   const table = { columns: ['Что', 'Кто'], rows: [{ cells: ['Анализы', 'Врач'], to: '1' }] }
 
@@ -241,12 +270,13 @@ describe('подписи линий и зон', () => {
     expect(screen.getByText('нет')).toBeInTheDocument()
   })
 
-  it('у задержки причина стоит под временем, если она есть', () => {
+  it('у задержки причина стоит под временем, если она есть; без подробностей — только время', () => {
     expect(draw(<DelayText wire={wire(1)} />).html).toBe(
       '<div class="xpm-delay"><div>сутки</div></div>',
     )
     expect(draw(<DelayText wire={wire(2)} />).text).toBe('часОчередь')
     expect(screen.getByText('Очередь')).toHaveClass('xpm-dim')
+    expect(draw(<DelayText wire={wire(2)} brief />).text).toBe('час')
   })
 
   it('зона названа по виду; заметка — если есть', () => {
@@ -258,6 +288,7 @@ describe('подписи линий и зон', () => {
     expect(text).toBe('Серая зонаНе знаем, кто звонит')
     expect(html).toContain('max-width: 384px')
     expect(draw(<ZoneText zone={blank} width={256} />).text).toBe('Белое пятно')
+    expect(draw(<ZoneText zone={gray} width={256} brief />).text).toBe('Серая зона')
   })
 })
 

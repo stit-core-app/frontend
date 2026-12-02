@@ -27,10 +27,9 @@ async function drag(page: Page, sign: Locator, dx: number, dy: number) {
   await page.mouse.up()
 }
 
-test('карта: настоящие размеры текстов — строки, знаки и линии не лежат друг на друге', async ({
-  page,
-}) => {
-  const problems = await page.evaluate(() => {
+// Что на карте лежит друг на друге: строки текста, знаки и линии.
+const problemsOf = (page: Page) =>
+  page.evaluate(() => {
     const range = document.createRange()
     // Строки текста и знак каждого узла и каждой подписи карты.
     const owners = [...document.querySelectorAll('.xpm-node, .xpm-text')].map((owner) => {
@@ -75,8 +74,27 @@ test('карта: настоящие размеры текстов — стро�
     return [...texts, ...lines]
   })
 
-  expect(problems).toEqual([])
+test('карта: настоящие размеры текстов — строки, знаки и линии не лежат друг на друге', async ({
+  page,
+}) => {
+  expect(await problemsOf(page)).toEqual([])
   await expect(page.getByText('Этим линиям на карте нет места')).toHaveCount(0)
+})
+
+test('карта без подробностей: «Подробности» и Alt+Q меняют вид; строки, знаки и линии не лежат друг на друге', async ({
+  page,
+}) => {
+  const details = page.getByRole('button', { name: 'Подробности' })
+  await expect(details).toHaveAttribute('aria-pressed', 'true')
+  await details.click()
+  await expect(details).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.locator('.xpm-stage .xpm-block')).toHaveCount(0)
+  expect(await problemsOf(page)).toEqual([])
+  await expect(page.getByText('Этим линиям на карте нет места')).toHaveCount(0)
+
+  await page.keyboard.press('Alt+KeyQ')
+  await expect(details).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.xpm-stage .xpm-block').first()).toBeVisible()
 })
 
 test('карта: масштаб колесом и клавишами, на островке — «Вся карта»', async ({ page }) => {
@@ -192,7 +210,9 @@ test('карта: дорожка в адресе, пустое место сни
   await page.goto(`${CLINIC}/elements/${encodeURIComponent('trigger-Т1')}`)
   const trigger = page.getByRole('button', { name: /, Т1$/ })
   await expect(trigger).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.getByRole('button', { pressed: true })).toHaveCount(1)
+  // На карте выбран один знак; «Подробности» островка — кнопка вида, не выбор.
+  const map = page.getByRole('region', { name: 'Запись к врачу' })
+  await expect(map.getByRole('button', { pressed: true })).toHaveCount(1)
   await expect(panel.getByRole('heading', { name: 'Запишусь на сайте?' })).toBeVisible()
 })
 

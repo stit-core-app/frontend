@@ -1,4 +1,5 @@
 import type { ReactNode, Ref } from 'react'
+import { nth } from '../lib/access'
 import { type Model, nodeOf } from '../lib/model'
 import { STRIP_WIDTHS, sizeKey, ZONE_WIDTHS } from '../lib/sizes'
 import {
@@ -12,7 +13,8 @@ import {
   ZoneText,
 } from './texts'
 
-// Все тексты карты на 100 %, скрыто: по их размерам строится раскладка, а рисует лист те же компоненты.
+// Все тексты карты на 100 %, скрыто, в обоих видах: по их размерам строится раскладка, а рисует лист те же
+// компоненты. Смена вида не ждёт замера.
 export function MeasureLayer({ model, ref }: { model: Model; ref: Ref<HTMLDivElement> }) {
   const { channels, wires } = model
   const nodes = model.placed.map((id) => nodeOf(model, id))
@@ -21,6 +23,22 @@ export function MeasureLayer({ model, ref }: { model: Model; ref: Ref<HTMLDivEle
       {nodes.map((node) => (
         <Measured key={node.id} size={sizeKey.label(node.id)}>
           <NodeLabel node={node} model={model} strip={null} spare />
+        </Measured>
+      ))}
+      {nodes.map((node) => (
+        <Measured key={node.id} size={sizeKey.brief(node.id)}>
+          <NodeLabel node={node} model={model} strip={null} spare brief />
+        </Measured>
+      ))}
+      {model.strip.map((id) => (
+        <Measured key={id} size={sizeKey.brief(id)}>
+          <NodeLabel
+            node={nodeOf(model, id)}
+            model={model}
+            strip={nth(STRIP_WIDTHS, -1)}
+            spare
+            brief
+          />
         </Measured>
       ))}
       {model.strip.flatMap((id) =>
@@ -58,11 +76,14 @@ export function MeasureLayer({ model, ref }: { model: Model; ref: Ref<HTMLDivEle
         ))}
       {wires
         .filter(({ delay }) => delay)
-        .map((wire) => (
-          <Measured key={wire.n} size={sizeKey.delay(wire.n)}>
+        .flatMap((wire) => [
+          <Measured key={`${wire.n}`} size={sizeKey.delay(wire.n)}>
             <DelayText wire={wire} />
-          </Measured>
-        ))}
+          </Measured>,
+          <Measured key={`${wire.n} brief`} size={sizeKey.wait(wire.n)}>
+            <DelayText wire={wire} brief />
+          </Measured>,
+        ])}
       {model.stages.map(({ id, name }) => (
         <Measured key={id} size={sizeKey.stage(id)}>
           <span className="xpm-stage-name">{name}</span>
@@ -85,6 +106,11 @@ export function MeasureLayer({ model, ref }: { model: Model; ref: Ref<HTMLDivEle
           </Measured>
         )),
       )}
+      {model.zones.map((zone) => (
+        <Measured key={zone.id} size={sizeKey.zoneName(zone.id)}>
+          <ZoneText zone={zone} width={nth(ZONE_WIDTHS, 0)} brief />
+        </Measured>
+      ))}
       <Measured size={sizeKey.unknown}>
         <span className="xpm-unknown">?</span>
       </Measured>

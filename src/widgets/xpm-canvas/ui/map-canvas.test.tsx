@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import type { XpmMap } from '@/entities/xpm-map'
@@ -239,6 +239,97 @@ describe('масштаб', () => {
 
     await user.click(tool('Вся карта'))
     expect(scale()).toHaveTextContent('10 %')
+  })
+})
+
+describe('подробности', () => {
+  const NOTED = makeMap({
+    lanes: [
+      lane('a', { name: 'Пациент', rows: [{ id: 'r1', name: 'САЙТ' }] }),
+      lane('b', { name: 'Регистратура', external: true }),
+    ],
+    nodes: [
+      point('1', 'a', { name: 'Запись', note: 'с телефона' }),
+      point('2', 'b', { name: 'Приём' }),
+      event('С1', 'a', { role: 'веха', attach: '1' }),
+      event('С2', 'b', { name: 'Отмена' }),
+    ],
+    links: [flow('1', '2', { label: 'потом' }), flow('С2', '2')],
+    corridors: [{ id: 'k1', from: 'С1', event: 'С2', note: 'Ждёт визита' }],
+  })
+  const details = () => screen.getByRole('button', { name: 'Подробности' })
+
+  it('по умолчанию нажаты; отжали — общий вид: у точки имя без номера, без уточнения, имён рядов и заметок коридоров, подписи линий остаются', async () => {
+    const { user, container } = setup(NOTED)
+
+    expect(details()).toHaveAttribute('aria-pressed', 'true')
+    expect(details()).toHaveAttribute('aria-keyshortcuts', 'Control+Q Alt+Q')
+    expect(sheet().getByText('Запись')).toBeInTheDocument()
+    expect(sheet().getByText(', 1')).toBeInTheDocument()
+    expect(sheet().getByText('с телефона')).toBeInTheDocument()
+    expect(sheet().getByText('САЙТ')).toBeInTheDocument()
+    expect(sheet().getByText('Ждёт визита')).toBeInTheDocument()
+    expect(sheet().getByText('внешний')).toBeInTheDocument()
+
+    await user.click(details())
+    expect(details()).toHaveAttribute('aria-pressed', 'false')
+    expect(sheet().getByText('Запись')).toBeInTheDocument()
+    expect(sheet().queryByText(', 1')).not.toBeInTheDocument()
+    expect(sheet().queryByText('с телефона')).not.toBeInTheDocument()
+    expect(sheet().getByText(', С2')).toBeInTheDocument()
+    expect(sheet().queryByText('САЙТ')).not.toBeInTheDocument()
+    expect(sheet().queryByText('Ждёт визита')).not.toBeInTheDocument()
+    expect(sheet().queryByText('внешний')).not.toBeInTheDocument()
+    expect(sheet().getByText('потом')).toBeInTheDocument()
+    await expectNoA11yViolations(container)
+
+    await user.click(details())
+    expect(sheet().getByText(', 1')).toBeInTheDocument()
+    expect(sheet().getByText('с телефона')).toBeInTheDocument()
+  })
+
+  it('Ctrl+Q и Alt+Q меняют вид со знака и с островка; повтор клавиши вид не меняет, а клавиша браузеру не уходит', async () => {
+    const { user } = setup(NOTED)
+    const sign = () => sheet().getByRole('button', { name: 'Запись, 1' })
+
+    sign().focus()
+    await user.keyboard('{Control>}q{/Control}')
+    expect(details()).toHaveAttribute('aria-pressed', 'false')
+    expect(sign()).toHaveFocus()
+
+    details().focus()
+    await user.keyboard('{Alt>}q{/Alt}')
+    expect(details()).toHaveAttribute('aria-pressed', 'true')
+    expect(fireEvent.keyDown(details(), { code: 'KeyQ', ctrlKey: true, repeat: true })).toBe(false)
+    expect(details()).toHaveAttribute('aria-pressed', 'true')
+    await user.keyboard('{Control>}{Shift>}q{/Shift}{/Control}')
+    expect(details()).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('табличка паспорта — только с подробностями', async () => {
+    const user = userEvent.setup()
+    render(<Harness map={NOTED} onPassport={vi.fn()} />)
+    expect(sheet().getByRole('button', { name: 'Описание карты' })).toBeInTheDocument()
+
+    await user.click(details())
+    expect(sheet().queryByRole('button', { name: 'Описание карты' })).not.toBeInTheDocument()
+  })
+
+  it('смена вида — сразу: на её кадр переезд выключен; новая карта в том же виде переезжает, как прежде', async () => {
+    const { user, container, show } = setup(NOTED)
+    const instant: boolean[] = []
+    stubTextSizes({}, (element) => {
+      if (element.classList.contains('xpm-map')) instant.push(element.hasAttribute('data-instant'))
+    })
+
+    await user.click(details())
+    expect(instant.filter(Boolean)).toHaveLength(1)
+    expect(container.innerHTML).not.toContain('data-instant')
+
+    show(makeMap({ ...NOTED, nodes: [...NOTED.nodes, point('3', 'b')] }))
+    expect(screen.getByRole('button', { name: 'Точка 3, 3' })).toBeInTheDocument()
+    expect(sheet().queryByText(', 1')).not.toBeInTheDocument()
+    expect(instant.filter(Boolean)).toHaveLength(1)
   })
 })
 

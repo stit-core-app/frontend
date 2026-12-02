@@ -44,6 +44,9 @@ function setup(map = MAP) {
 
 const sheet = () => within(screen.getByRole('region', { name: 'Карта' }))
 const sign = (name: RegExp) => sheet().getByRole('button', { name })
+// Плашки в замере: подписи с подробностями и без них.
+const DETAILED = '.xpm-measure .xpm-label:not(.xpm-brief) .xpm-chip'
+const BRIEF = '.xpm-measure .xpm-brief .xpm-chip'
 
 beforeEach(() => stubTextSizes())
 
@@ -60,11 +63,12 @@ describe('каналы под именем точки', () => {
     await expectNoA11yViolations(container)
   })
 
-  it('плашки — на листе и в замере: раскладка знает их место', () => {
+  it('плашки — на листе и в замере обоих видов: раскладка знает их место', () => {
     setup()
 
     expect(sheet().getAllByText('Почта', { selector: '.xpm-chip' })).toHaveLength(1)
-    expect(screen.getAllByText('Почта', { selector: '.xpm-chip' })).toHaveLength(2)
+    expect(screen.getAllByText('Почта', { selector: DETAILED })).toHaveLength(1)
+    expect(screen.getAllByText('Почта', { selector: BRIEF })).toHaveLength(1)
   })
 })
 
@@ -272,6 +276,7 @@ describe('подсветка каналов при выборе точки', () 
 
     await user.hover(sign(/, 2$/))
     expect(lit()).toHaveLength(0)
-    expect(screen.getAllByText('Почта', { selector: '.xpm-measure .xpm-chip' })).toHaveLength(2)
+    expect(screen.getAllByText('Почта', { selector: DETAILED })).toHaveLength(2)
+    expect(screen.getAllByText('Почта', { selector: BRIEF })).toHaveLength(2)
   })
 })

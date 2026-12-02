@@ -87,7 +87,7 @@ export function MapSheet({ model, layout, selected, onSelect }: MapSheetProps) {
             onPointerEnter={line ? (event) => point(event, { kind: 'line', id: line }) : undefined}
             onPointerLeave={line ? (event) => point(event, null) : undefined}
           >
-            <TextContent text={text} model={model} />
+            <TextContent text={text} model={model} brief={layout.level === 'overview'} />
           </div>
         )
       })}
@@ -100,6 +100,7 @@ export function MapSheet({ model, layout, selected, onSelect }: MapSheetProps) {
           stop={stop === place.node.id}
           lit={ends.has(place.node.id)}
           marks={marks.get(place.node.id)}
+          brief={layout.level === 'overview'}
           onSelect={onSelect}
           onFocus={focus}
           onBlur={() => setKeyboard(null)}
@@ -127,6 +128,7 @@ function NodeView({
   stop,
   lit,
   marks,
+  brief,
   onSelect,
   onFocus,
   onBlur,
@@ -142,6 +144,7 @@ function NodeView({
   lit: boolean
   // Каналы, которые горят у знака при выборе точки.
   marks: ChannelMarks | undefined
+  brief: boolean
   onSelect: Select
   // visible — фокус с клавиатуры: он подсвечивает пути знака, как наведение.
   onFocus: (id: string, visible: boolean) => void
@@ -176,13 +179,13 @@ function NodeView({
         <Sign node={node} />
       </button>
       <div style={labelMargin(node, strip !== null)}>
-        <NodeLabel node={node} model={model} strip={strip} marks={marks} />
+        <NodeLabel node={node} model={model} strip={strip} marks={marks} brief={brief} />
       </div>
     </div>
   )
 }
 
-function TextContent({ text, model }: { text: MapText; model: Model }) {
+function TextContent({ text, model, brief }: { text: MapText; model: Model; brief: boolean }) {
   const { kind, key, width = 0 } = text
   const { channels } = model
   switch (kind) {
@@ -199,13 +202,13 @@ function TextContent({ text, model }: { text: MapText; model: Model }) {
     case 'joint':
       return <JointMark node={nodeOf(model, key)} model={model} />
     case 'zone':
-      return <ZoneText zone={find(model.zones, key)} width={width} />
+      return <ZoneText zone={find(model.zones, key)} width={width} brief={brief} />
     case 'unknown':
       return <span className="xpm-unknown">?</span>
     case 'channel':
       return <ChannelText wire={nth(model.wires, Number(key))} channels={channels} />
     case 'delay':
-      return <DelayText wire={nth(model.wires, Number(key))} />
+      return <DelayText wire={nth(model.wires, Number(key))} brief={brief} />
     default:
       return <LineText wire={nth(model.wires, Number(key))} model={model} />
   }

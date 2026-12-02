@@ -2,7 +2,7 @@ import type { XpmMap, XpmNode } from '@/entities/xpm-map'
 import { layoutColumns } from './columns'
 import type { MapLayout } from './layout'
 import { buildModel, type Model, rowIndex } from './model'
-import { LEFT, STEP } from './space'
+import { LEFT } from './space'
 
 // Место нового узла на листе: дорожка и столбец раскладки; x и y — середина знака, в d.
 export interface Cell {
@@ -12,7 +12,8 @@ export interface Cell {
   y: number
 }
 
-// Свободные места: столбцы, где в первом ряду дорожки нет узла, и ещё один правее последнего столбца карты.
+// Свободные места: столбцы, где в первом ряду дорожки нет узла, и ещё один правее последнего столбца карты — на шаг
+// столбцов вида.
 // Узел без ряда встаёт в первый ряд своей дорожки. Столбец, который взаимодействие пересекает по пути между
 // дорожками выше и ниже, не место: узел на пути линии раскладка отодвинет правее, а не туда, куда его поставили.
 export function freeCells(model: Model, layout: MapLayout): Cell[] {
@@ -29,8 +30,9 @@ export function freeCells(model: Model, layout: MapLayout): Cell[] {
     lines.set(node.lane, y)
   }
   const count = axes.size
+  const { step } = layout
   const axis = (column: number) =>
-    axes.get(column) ?? (count === 0 ? LEFT + STEP / 2 : (axes.get(count - 1) ?? LEFT) + STEP)
+    axes.get(column) ?? (count === 0 ? LEFT + step / 2 : (axes.get(count - 1) ?? LEFT) + step)
   return layout.lanes.flatMap((lane) =>
     Array.from({ length: count + 1 }, (_, column) => column)
       .filter((column) => !taken.has(`${lane.id}:${column}`))

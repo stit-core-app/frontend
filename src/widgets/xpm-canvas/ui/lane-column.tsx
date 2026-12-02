@@ -11,10 +11,12 @@ interface LaneColumnProps {
   places: MapLayout['lanes']
   selected: MapSelection | null
   onSelect: Select
+  // Без подробностей у дорожки только имя: пометки «внешний» нет.
+  brief?: boolean
 }
 
 // Имена дорожек слева на карте.
-export function LaneColumn({ lanes, places, selected, onSelect }: LaneColumnProps) {
+export function LaneColumn({ lanes, places, selected, onSelect, brief = false }: LaneColumnProps) {
   return (
     <ul aria-label="Дорожки">
       {lanes.map(({ id, name, form, external }, index) => {
@@ -39,7 +41,7 @@ export function LaneColumn({ lanes, places, selected, onSelect }: LaneColumnProp
               <Icon form={form} size={16} />
               {name}
             </button>
-            {external && <span className="xpm-external">внешний</span>}
+            {external && !brief && <span className="xpm-external">внешний</span>}
           </li>
         )
       })}

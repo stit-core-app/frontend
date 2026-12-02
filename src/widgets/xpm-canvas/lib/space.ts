@@ -26,3 +26,5 @@ export const SPACE = {
 export const LEFT = 6
 // Обычный шаг столбца.
 export const STEP = 9
+// Без подробностей шаг ровный на всю карту и не меньше 6 d: имя и плашки — колонкой 4,8 d.
+export const STEP_BRIEF = 6

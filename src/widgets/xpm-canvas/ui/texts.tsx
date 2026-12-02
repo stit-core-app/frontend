@@ -23,13 +23,15 @@ type Zone = Model['zones'][number]
 const WIDTH = 256
 
 // Подпись узла: имя с номером, плашки каналов, уточнение, источник сигнала и разделы блока. У триггера с таблицей
-// решений имя стоит рядом с ней. strip — ширина подписи события в ряду вех: имя там одной строкой.
+// решений имя стоит рядом с ней. strip — ширина подписи события в ряду вех: имя там одной строкой. brief — без
+// подробностей: имя и плашки колонкой 4,8 d, у точки без номера; у события и триггера номер остаётся.
 export function NodeLabel({
   node,
   model,
   strip,
   marks,
   spare = false,
+  brief = false,
 }: {
   node: XpmNode
   model: Model
@@ -38,17 +40,22 @@ export function NodeLabel({
   marks?: ChannelMarks | undefined
   // Для замера: с местом под временные плашки, чтобы при выборе точки карта не прыгала.
   spare?: boolean
+  brief?: boolean
 }) {
   const maxWidth = strip ?? WIDTH
-  const notes = [node.note ?? '', signalSource(node)].filter(Boolean)
-  const sections = blockSections(node, model.channels)
+  const notes = brief ? [] : [node.note ?? '', signalSource(node)].filter(Boolean)
+  const sections = brief ? [] : blockSections(node, model.channels)
   const plates = {
     known: model.channelInfo,
     words: channelWords(model.channelInfo.values(), channelsOf(node.channels, model.channelInfo)),
   }
   return (
-    <div className="xpm-label">
-      {hasAnswers(node) ? <Question node={node} /> : <Name node={node} line={strip !== null} />}
+    <div className={brief ? 'xpm-label xpm-brief' : 'xpm-label'}>
+      {hasAnswers(node) ? (
+        <Question node={node} />
+      ) : (
+        <Name node={node} line={strip !== null} number={!brief || node.type !== 'point'} />
+      )}
       <ChannelRow chips={chipsOf(node, model, marks, spare)} />
       {keyed(notes, String).map(({ key, item }) => (
         <div key={key} className="xpm-dim" style={{ maxWidth }}>
@@ -168,11 +175,19 @@ export function channelsDescription(
   return parts.length > 0 ? parts.join('. ') : undefined
 }
 
-function Name({ node, line = false }: { node: XpmNode; line?: boolean }) {
+function Name({
+  node,
+  line = false,
+  number = true,
+}: {
+  node: XpmNode
+  line?: boolean
+  number?: boolean
+}) {
   return (
     <div className={line ? 'xpm-name xpm-name-line' : 'xpm-name'}>
       {node.name}
-      <span className="xpm-id">,&nbsp;{node.id}</span>
+      {number && <span className="xpm-id">,&nbsp;{node.id}</span>}
     </div>
   )
 }
@@ -330,13 +345,22 @@ export function JointMark({ node, model }: { node: XpmNode; model: Model }) {
   )
 }
 
-export function ZoneText({ zone, width }: { zone: Zone; width: number }) {
+// Подпись зоны: имя и пояснение; без подробностей — только имя.
+export function ZoneText({
+  zone,
+  width,
+  brief = false,
+}: {
+  zone: Zone
+  width: number
+  brief?: boolean
+}) {
   return (
     <div className="xpm-zone-text" style={{ maxWidth: width }}>
       <span className="xpm-zone-title">
         {zone.kind === 'серая зона' ? 'Серая зона' : 'Белое пятно'}
       </span>
-      {zone.note && <span>{zone.note}</span>}
+      {zone.note && !brief && <span>{zone.note}</span>}
     </div>
   )
 }
@@ -347,11 +371,12 @@ export function LineText({ wire, model }: { wire: Wire; model: Model }) {
   return <span className={branch ? 'xpm-branch' : 'xpm-line-text'}>{wire.label}</span>
 }
 
-export function DelayText({ wire }: { wire: Wire }) {
+// Задержка на линии: время и причина; без подробностей — только время.
+export function DelayText({ wire, brief = false }: { wire: Wire; brief?: boolean }) {
   return (
     <div className="xpm-delay">
       <div>{wire.delay?.time}</div>
-      {wire.delay?.reason && <div className="xpm-dim">{wire.delay.reason}</div>}
+      {wire.delay?.reason && !brief && <div className="xpm-dim">{wire.delay.reason}</div>}
     </div>
   )
 }

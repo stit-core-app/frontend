@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { expectNoA11yViolations } from '@/shared/lib/testing'
 import { useToastFloor } from '@/shared/ui/toast'
-import { type IslandMode, type IslandTool, MapIsland } from './map-island'
+import { type IslandMode, IslandToggle, type IslandTool, MapIsland } from './map-island'
 
 const noop = () => undefined
 
@@ -37,6 +37,40 @@ const legend: IslandTool = {
 const tools = () => screen.getByRole('toolbar', { name: 'Инструменты карты' })
 
 describe('островок', () => {
+  it('«Подробности» — кнопка-признак в движении по карте, перед «Вся карта»: нажатость, подсказка и клавиши', async () => {
+    const user = userEvent.setup()
+    const onToggle = vi.fn()
+    const details = (
+      <IslandToggle
+        label="Подробности"
+        hint="Описания под знаками"
+        keys="Control+Q Alt+Q"
+        icon={<path d="M4 15h16" />}
+        pressed
+        onToggle={onToggle}
+      />
+    )
+    const { container } = render(
+      <MapIsland zoom={0.75} cover={0} details={details} onWhole={noop} />,
+    )
+    const [toggle, whole, ...rest] = within(tools()).getAllByRole('button')
+
+    expect(rest).toEqual([])
+    expect(toggle).toHaveAccessibleName('Подробности')
+    expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    expect(toggle).toHaveAttribute('aria-description', 'Описания под знаками')
+    expect(toggle).toHaveAttribute('aria-keyshortcuts', 'Control+Q Alt+Q')
+    expect(toggle).toHaveAttribute('data-tip', 'Подробности. Описания под знаками')
+    expect(whole).toHaveAccessibleName('Вся карта')
+    await user.tab()
+    expect(toggle).toHaveFocus()
+    await user.keyboard('{ArrowRight}')
+    expect(whole).toHaveFocus()
+    await user.click(toggle as HTMLElement)
+    expect(onToggle).toHaveBeenCalledOnce()
+    await expectNoA11yViolations(container)
+  })
+
   it('движение по карте — одна «Вся карта»: масштаб колесом и клавишами, его число — для чтеца', async () => {
     const user = userEvent.setup()
     const onWhole = vi.fn()
