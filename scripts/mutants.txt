@@ -828,6 +828,24 @@ src/shared/ui/accordion/accordion.tsx
 -         inert={!expanded}
 +         inert={false}
 
+## KA19 shared-ui — слово индикатора процесса не объявляется: чтец не знает, что идёт
+@ unit
+src/shared/ui/spinner/spinner.tsx
+-     <span role="status" className="inline-flex items-center gap-2 text-caption text-secondary">
++     <span role="note" className="inline-flex items-center gap-2 text-caption text-secondary">
+
+## KA20 shared-ui — заготовка всегда в три строки: экран прыгает, когда приходит содержимое
+@ unit
+src/shared/ui/skeleton/skeleton.tsx
+-         {LINES.slice(0, lines).map((line, at) => (
++         {LINES.slice(0, 3).map((line, at) => (
+
+## KA21 shared-ui — действие пустой области не показано: из пустого состояния некуда идти
+@ unit
+src/shared/ui/empty-state/empty-state.tsx
+-       {action !== undefined && <div className="mt-2">{action}</div>}
++       {action === undefined && <div className="mt-2">{action}</div>}
+
 ## IS01 widget — островок под указателем уезжает из-под него, когда открылась узкая панель
 @ unit
 src/widgets/xpm-canvas/lib/island.ts

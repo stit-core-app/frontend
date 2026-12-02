@@ -49,6 +49,8 @@
   --border-color-emphasis: var(--color-border-emphasis);
   --border-color-strong-hover: var(--color-border-strong-hover);
   --border-color-sheet: var(--color-border-sheet);
+  /* Дуга индикатора процесса — цветом иконки: кольцо Spinner ДС рисуется рамкой. */
+  --border-color-icon: var(--color-icon-default);
 
   /* Роль текста — одна утилита: кегль, интерлиньяж, насыщенность и трекинг. */
   --text-caption: var(--type-caption-size);
