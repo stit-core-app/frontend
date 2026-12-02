@@ -13,4 +13,15 @@ export const ahead = {
   'app.shell.alert-error.label': ['Ошибка'],
   'app.shell.alert-info.label': ['К сведению'],
   'app.shell.reason-server-error.label': ['сервис ответил ошибкой'],
+  'proekty.karty-proekta.status.tooltip': [
+    [
+      'status',
+      'select',
+      {
+        stable: ['Карту только читают и комментируют'],
+        readonly: ['Карта-пример, её только читают'],
+        other: ['Карта собирает поправки, её уточняют'],
+      },
+    ],
+  ],
 } satisfies Messages

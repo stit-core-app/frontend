@@ -15,6 +15,18 @@ setupSmallMap()
 
 const MAP = '/projects/klinika/maps/zapis-k-vrachu'
 
+// Карта в ответе listMaps: черновик «как есть», открыт на запись, без правок.
+const LISTED = {
+  map: 'x',
+  name: 'X',
+  ref: 'xpm:map:x',
+  status: 'draft',
+  modality: 'как есть',
+  version: 1,
+  folder: { access: 'editable', sync: 'ok' },
+  pending_count: 0,
+}
+
 async function signIn() {
   const user = userEvent.setup()
   await user.type(await screen.findByLabelText('Почта'), 'me@example.com')
@@ -358,8 +370,12 @@ describe('экраны кабинета', () => {
     expect(
       card('Дозвон в клинику').getByRole('link', { name: 'Дозвон в клинику' }),
     ).toHaveAttribute('href', '/projects/klinika/maps/dozvon-v-kliniku')
-    expect(card('Дозвон в клинику').getByText('черновик, как есть')).toBeInTheDocument()
-    expect(card('Забор биоматериала').getByText('устойчивая, как есть')).toBeInTheDocument()
+    expect(screen.getByRole('article', { name: 'Дозвон в клинику' })).toHaveTextContent(
+      'черновик, как есть',
+    )
+    expect(screen.getByRole('article', { name: 'Забор биоматериала' })).toHaveTextContent(
+      'устойчивая, как есть',
+    )
     expect(card('Запись к врачу').getByText('Последняя правка: 30 ноября')).toBeInTheDocument()
     expect(
       card('Запись к врачу').getByRole('link', { name: 'Неразобранные правки: 2' }),
@@ -371,6 +387,59 @@ describe('экраны кабинета', () => {
     expect(screen.queryByText(/^Показано/)).not.toBeInTheDocument()
     expect(screen.queryByText(/^Проект в архиве/)).not.toBeInTheDocument()
     await expectNoA11yViolations(container)
+  })
+
+  it.each([
+    ['Дозвон в клинику', 'черновик', 'Карта собирает поправки, её уточняют'],
+    ['Забор биоматериала', 'устойчивая', 'Карту только читают и комментируют'],
+    ['Дозвон в клинику', 'как есть', 'Реальное положение дел и опыт'],
+  ])('подсказка в карточке «%s» у «%s» — что это значит', async (name, word, tip) => {
+    const user = userEvent.setup()
+    renderApp('/projects/klinika')
+
+    const card = await screen.findByRole('article', { name })
+    await user.hover(within(card).getByText(word))
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(tip)
+  })
+
+  it('подсказки модальности «как будет» и «гибрид»; у встроенной карты — «карта-пример»', async () => {
+    const user = userEvent.setup()
+    server.use(
+      http.get('/api/projects/:id/maps', () =>
+        HttpResponse.json({
+          data: [
+            { ...LISTED, map: 'a', name: 'Будущее', modality: 'как будет' },
+            { ...LISTED, map: 'b', name: 'Смесь', modality: 'гибрид' },
+            {
+              ...LISTED,
+              map: 'c',
+              name: 'Пример',
+              folder: {
+                access: 'read-only',
+                read_only_reason: 'встроенный проект кабинета',
+                sync: 'ok',
+              },
+            },
+          ],
+          page: 1,
+          size: 100,
+          total: 3,
+        }),
+      ),
+    )
+    renderApp('/projects/klinika')
+    await screen.findByRole('heading', { level: 1, name: 'Карты проекта «Клиника»' })
+
+    for (const [name, word, tip] of [
+      ['Будущее', 'как будет', 'Целевая конфигурация процесса'],
+      ['Смесь', 'гибрид', 'Из «как есть» собирают «как будет»'],
+      ['Пример', 'только чтение', 'Карта-пример, её только читают'],
+    ] as const) {
+      const target = within(screen.getByRole('article', { name })).getByText(word)
+      await user.hover(target)
+      expect(await screen.findByRole('tooltip')).toHaveTextContent(tip)
+      await user.unhover(target)
+    }
   })
 
   it('проект в архиве — над картами «К сведению» и путь к списку проектов', async () => {

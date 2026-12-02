@@ -2072,6 +2072,18 @@ src/pages/_cabinet.projects.$project.index.tsx
 -       {archived && (
 +       {!archived && (
 
+## KA95 route — у встроенной карты подсказка черновика, а не «Карта-пример, её только читают»
+@ unit
+src/pages/_cabinet.projects.$project.index.tsx
+-                 status: map.readOnly ? 'readonly' : map.status,
++                 status: map.status,
+
+## KA96 route — подсказки модальности перепутаны: у «как будет» — подсказка гибрида
+@ unit
+src/pages/_cabinet.projects.$project.index.tsx
+-   'как будет': 'tobe',
++   'как будет': 'hybrid',
+
 ## IS01 widget — островок под указателем уезжает из-под него, когда открылась узкая панель
 @ unit
 src/widgets/xpm-canvas/lib/island.ts

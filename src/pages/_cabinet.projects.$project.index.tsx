@@ -40,6 +40,16 @@ const STRETCHED =
 
 const MONTHS = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' })
 
+// Ветка подсказки модальности в реестре: «как есть» — other.
+const MODALITY_TIP: Record<ProjectMap['modality'], string> = {
+  'как есть': 'other',
+  'как будет': 'tobe',
+  гибрид: 'hybrid',
+}
+
+// Подсказки статуса и модальности — над растянутой ссылкой карточки: иначе наведение достаётся ссылке.
+const TIP = 'relative z-raised'
+
 // Время правки приходит строкой, как в файле правок; карточке нужен только день — без сдвига часовым поясом.
 function changeDay(at: string): string {
   const day = /^(\d{4})-(\d{2})-(\d{2})/.exec(at)
@@ -149,7 +159,23 @@ function MapCard({ project, map }: { project: string; map: ProjectMap }) {
       <div className="flex flex-1 flex-col items-start gap-2 pt-4 px-5 pb-5">
         <div className="flex flex-col gap-1">
           <span className="text-body">
-            <MapStatus status={map.status} readOnly={map.readOnly} />, {map.modality}
+            <span
+              className={TIP}
+              data-tip={t('proekty.karty-proekta.status.tooltip', {
+                status: map.readOnly ? 'readonly' : map.status,
+              })}
+            >
+              <MapStatus status={map.status} readOnly={map.readOnly} />
+            </span>
+            ,{' '}
+            <span
+              className={TIP}
+              data-tip={t('proekty.karty-proekta.modality.tooltip', {
+                modality: MODALITY_TIP[map.modality],
+              })}
+            >
+              {map.modality}
+            </span>
           </span>
           {map.lastChange && (
             <span className="text-caption text-secondary">
