@@ -1179,6 +1179,35 @@ src/widgets/xpm-canvas/lib/keys.ts
 -   return [...lanes, strip].find((row) => row.length > 0)?.[0]?.node.id ?? null
 +   return [strip, ...lanes].find((row) => row.length > 0)?.[0]?.node.id ?? null
 
+## KL01 component — нажатие по линии доходит до окна карты, и оно снимает только что сделанный выбор
+@ unit
+src/widgets/xpm-canvas/ui/map-paths.tsx
+-   event.stopPropagation()
+
+## KL02 map-paths — длинная линия лежит над короткой: где линии идут одним путём, короткую не нажать
+@ unit
+src/widgets/xpm-canvas/ui/map-paths.tsx
+-   const lines = layout.lines.toSorted((a, b) => lengthOf(b) - lengthOf(a))
++   const lines = layout.lines.toSorted((a, b) => lengthOf(a) - lengthOf(b))
+
+## KL03 component — задержка нажимается, как подпись линии
+@ unit
+src/widgets/xpm-canvas/ui/map-sheet.tsx
+- const LINE_TEXTS = new Set<MapText['kind']>(['line', 'branch', 'channel'])
++ const LINE_TEXTS = new Set<MapText['kind']>(['line', 'branch', 'channel', 'delay'])
+
+## KL04 component — контур стоит не у выбранной линии, а у всех остальных
+@ unit
+src/widgets/xpm-canvas/ui/map-paths.tsx
+-   const lines = layout.lines.filter(({ wire }) => lineId(wire) === chosen)
++   const lines = layout.lines.filter(({ wire }) => lineId(wire) !== chosen)
+
+## KL05 route — выбранная линия попадает в адрес как дорожка
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-   if (kind === 'link') return `link-${id}`
++   if (kind === 'link') return `lane-${id}`
+
 ## K59 map-zoom — колесо с Ctrl меняет масштаб в обратную сторону
 @ unit
 src/widgets/xpm-canvas/lib/zoom.ts
@@ -1396,8 +1425,8 @@ src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
 ## K94 route — прямая ссылка на дорожку выбирает узел с тем же id
 @ unit
 src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
--   if (kind === 'lane') return { kind, id }
-+   if (kind === 'lane') return { kind: 'node', id }
+-   if (kind === 'lane' || kind === 'link') return { kind, id }
++   if (kind === 'lane' || kind === 'link') return { kind: 'node', id }
 
 ## K95 route — вид в адресе не сверяется с узлом: у точки открывается адрес события
 @ unit
@@ -1408,8 +1437,8 @@ src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
 ## K96 route — id с дефисом в адресе обрезается: такой узел по ссылке не выбрать
 @ unit
 src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
--   const [, kind, id] = /^(lane|point|trigger|event)-(.+)$/.exec(element) ?? []
-+   const [, kind, id] = /^(lane|point|trigger|event)-([^-]+)$/.exec(element) ?? []
+-   const [, kind, id] = /^(lane|point|trigger|event|link)-(.+)$/.exec(element) ?? []
++   const [, kind, id] = /^(lane|point|trigger|event|link)-([^-]+)$/.exec(element) ?? []
 
 ## K97 router — по «Назад» роутер возвращает окну карты прежнюю прокрутку: карта прыгает
 @ unit

@@ -4,7 +4,7 @@ import { useState } from 'react'
 import type { XpmMap } from '@/entities/xpm-map'
 import { expectNoA11yViolations } from '@/shared/lib/testing'
 import type { MapSelection } from '../model/selection'
-import { event, flow, lane, makeMap, point, stubTextSizes } from '../testing'
+import { event, flow, lane, makeMap, point, stubTextSizes, touch } from '../testing'
 import { MapCanvas } from './map-canvas'
 
 const MAP = makeMap({
@@ -136,5 +136,36 @@ describe('выбор знака и клавиши', () => {
 
     await user.keyboard('{Shift>}{ArrowRight}{/Shift}')
     expect(sign(/, 1$/)).toHaveFocus()
+  })
+})
+
+describe('выбор линии', () => {
+  // 1 → 2 — короткая, 1 → 3 идёт дальше, на другую дорожку; у линии 2 → 3 подпись.
+  const LINES = makeMap({
+    lanes: [lane('a', { name: 'Пациент' }), lane('b', { name: 'Клиника' })],
+    nodes: [point('1', 'a'), point('2', 'a'), point('3', 'b')],
+    links: [
+      flow('1', '2'),
+      flow('1', '3'),
+      touch('2', '3', { label: 'звонок', delay: { time: 'сутки' } }),
+    ],
+  })
+
+  it('подпись линии выбирает линию, и окно карты этот выбор не снимает; задержка не нажимается', async () => {
+    const { user, selection } = setup(LINES)
+
+    await user.click(sheet().getByText('звонок'))
+    expect(selection()).toHaveTextContent('link 2>3')
+    await user.click(sheet().getByText('сутки'))
+    expect(selection()).toHaveTextContent('нет')
+  })
+
+  it('полосы нажатия — у каждой линии, длинная лежит под короткой', () => {
+    const { container } = setup(LINES)
+    const { innerHTML: html } = container
+    const at = (id: string) => html.search(new RegExp(`data-line="${id.replace('>', '(>|&gt;)')}"`))
+
+    expect(at('1>3')).toBeGreaterThan(-1)
+    expect(at('1>3')).toBeLessThan(at('1>2'))
   })
 })

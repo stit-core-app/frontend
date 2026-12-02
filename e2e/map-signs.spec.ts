@@ -105,3 +105,22 @@ test('знаки с клавиатуры: одна остановка Tab, ст�
   await page.keyboard.press('Tab')
   await expect(page.locator('.xpm-sign:focus')).toHaveCount(0)
 })
+
+test('линия: полоса нажатия и подпись выбирают линию, адрес — её концы, у выбранной — контур выбора', async ({
+  page,
+}) => {
+  await atFullSize(page)
+  // У прямой линии рамка пути нулевой высоты, и Playwright считает полосу невидимой: нажатие — силой, в середину
+  // линии; что полоса нажимается, проверяет адрес.
+  const strip = (line: string) => page.locator('.xpm-hits').locator(`[data-line="${line}"]`)
+  const label = (line: string) => page.locator(`.xpm-text[data-line="${line}"]`)
+  await strip('1>Т1').click({ force: true })
+  await expect(page).toHaveURL(/\/elements\/link-1%3E%D0%A21$/)
+  await expect(page.locator('.xpm-paths .xpm-path-selected')).toHaveCount(1)
+
+  await label('Т1>2').filter({ hasText: /^Да$/ }).click()
+  await expect(page).toHaveURL(/\/elements\/link-%D0%A21%3E2$/)
+  await page.keyboard.press('Escape')
+  await expect(page).toHaveURL(CLINIC)
+  await expect(page.locator('.xpm-paths .xpm-path')).toHaveCount(0)
+})

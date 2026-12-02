@@ -1,0 +1,83 @@
+/* Полосы нажатия линий и контуры путей (MapMarks). Единица слоёв — d; толщины в пикселях экрана делятся на масштаб. */
+
+.xpm-hits,
+.xpm-paths {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* полоса нажатия — не уже 24 px на экране и не тоньше 0,7 d */
+.xpm-hits path {
+  fill: none;
+  stroke: transparent;
+  stroke-width: max(0.7px, calc(24px / (32 * var(--map-z, 1))));
+  stroke-linejoin: round;
+  cursor: pointer;
+  pointer-events: stroke;
+}
+
+.xpm-text[data-line] {
+  cursor: pointer;
+}
+
+/* Прямоугольник узла шире знака с подписью: мимо них нажатие уходит к линиям под узлом. */
+.xpm-node {
+  pointer-events: none;
+}
+
+.xpm-node > * {
+  pointer-events: auto;
+}
+
+/* Контур: вдоль линии толщиной 0,12 d — зазор 2 px и край, у наведения 1 px, у выбора 2 px. Середину вырезает маска:
+ * в ней белое видно, чёрное — нет. */
+.xpm-path {
+  --path-px: calc(1px / (32 * var(--map-z, 1)));
+  --path-gap: calc(var(--space-3xs) * 2);
+}
+
+.xpm-path-hover {
+  --path-edge: var(--border-width-default);
+  color: var(--map-note);
+}
+
+.xpm-path-selected {
+  --path-edge: var(--border-width-strong);
+  color: var(--border-color-emphasis);
+}
+
+.xpm-path-cut,
+.xpm-path-edge {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.xpm-path-cut {
+  stroke: black;
+  stroke-width: calc(0.12px + var(--path-gap) / (32 * var(--map-z, 1)));
+}
+
+.xpm-path-edge {
+  stroke: currentcolor;
+  stroke-width: calc(0.12px + (var(--path-gap) + 2 * var(--path-edge)) / (32 * var(--map-z, 1)));
+}
+
+.xpm-path-tip.xpm-path-cut {
+  fill: black;
+  stroke-width: calc(var(--path-gap) / (32 * var(--map-z, 1)));
+}
+
+.xpm-path-tip.xpm-path-edge {
+  fill: currentcolor;
+  stroke-width: calc((var(--path-gap) + 2 * var(--path-edge)) / (32 * var(--map-z, 1)));
+}
+
+/* концы линии под указателем — рамкой наведения */
+.xpm-node[data-put] {
+  outline: calc(var(--border-width-default) / var(--map-z, 1)) solid var(--map-note);
+  outline-offset: calc(var(--space-2xs) / var(--map-z, 1));
+}

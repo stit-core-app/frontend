@@ -5,8 +5,9 @@ import { firstSign, signStep } from '../lib/keys'
 import type { MapText } from '../lib/labels'
 import type { MapLayout } from '../lib/layout'
 import { type Model, nodeOf } from '../lib/model'
-import type { MapSelection, Select } from '../model/selection'
+import { lineId, type MapSelection, type Select } from '../model/selection'
 import { MapLines } from './map-lines'
+import { MapHits, MapPaths, pickLine } from './map-paths'
 import { Sign } from './sign'
 import {
   ChannelText,
@@ -57,15 +58,22 @@ export function MapSheet({ model, layout, selected, onSelect }: MapSheetProps) {
         />
       ))}
       <MapLines layout={layout} />
-      {layout.texts.map((text) => (
-        <div
-          key={`${text.kind} ${text.key}`}
-          className="xpm-text"
-          style={{ left: text.box[0] * UNIT, top: text.box[1] * UNIT }}
-        >
-          <TextContent text={text} model={model} />
-        </div>
-      ))}
+      <MapPaths layout={layout} selected={selected} />
+      <MapHits layout={layout} onSelect={onSelect} />
+      {layout.texts.map((text) => {
+        const line = lineOf(text, model)
+        return (
+          <div
+            key={`${text.kind} ${text.key}`}
+            className="xpm-text"
+            data-line={line}
+            style={{ left: text.box[0] * UNIT, top: text.box[1] * UNIT }}
+            onClickCapture={line ? (event) => pickLine(event, onSelect) : undefined}
+          >
+            <TextContent text={text} model={model} />
+          </div>
+        )
+      })}
       {layout.nodes.map((place) => (
         <NodeView
           key={place.node.id}
@@ -81,6 +89,12 @@ export function MapSheet({ model, layout, selected, onSelect }: MapSheetProps) {
     </>
   )
 }
+
+// Подпись линии нажимается, как сама линия; задержка — нет.
+const LINE_TEXTS = new Set<MapText['kind']>(['line', 'branch', 'channel'])
+
+const lineOf = ({ kind, key }: MapText, model: Model) =>
+  LINE_TEXTS.has(kind) ? lineId(nth(model.wires, Number(key))) : undefined
 
 // Шесть тонов дорожек по кругу.
 export const laneTone = (index: number) => `var(--map-lane-${(index % 6) + 1})`
