@@ -18,7 +18,7 @@ export const clampZoom = (z: number) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z)
 
 export const zoomPercent = (z: number) => Math.round(z * 100)
 
-// Следующая ступень «Приблизить» или «Отдалить»: ближайшая к текущему масштабу в нужную сторону.
+// Следующая ступень крупнее или мельче — клавиши «+» и «−»: ближайшая к текущему масштабу в нужную сторону.
 export function zoomStep(z: number, direction: 1 | -1): number {
   const next =
     direction > 0

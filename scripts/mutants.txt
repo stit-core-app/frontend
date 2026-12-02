@@ -999,11 +999,31 @@ src/widgets/xpm-canvas/lib/view.ts
 -     return { width: Math.max(clientWidth - this.#cover, 0), height: clientHeight }
 +     return { width: clientWidth, height: clientHeight }
 
-## IS06 widget — у самого мелкого масштаба «Отдалить» не говорит, почему не сработает
+## IS06 widget — группы правки карты на островке нет, а пустая встаёт, когда страница её не дала
 @ unit
 src/widgets/xpm-canvas/ui/map-island.tsx
--         zoom <= ZOOM_MIN ? t('karta.dvizhenie-po-karte.zoom-out-limit.tooltip', { scale }) : '',
-+         zoom < ZOOM_MIN ? t('karta.dvizhenie-po-karte.zoom-out-limit.tooltip', { scale }) : '',
+-         {edit && (
++         {!edit && (
+
+## IS09 widget — остановка Tab не помнит кнопку: после смены масштаба Tab ведёт на первую, а не туда, где был фокус
+@ unit
+src/widgets/xpm-canvas/ui/map-island.tsx
+-         last.current = target
++         last.current = null
+
+## IS10 widget — до первого фокуса Tab ведёт на последнюю кнопку островка, а не на первую
+@ unit
+src/widgets/xpm-canvas/ui/map-island.tsx
+-   const stop = buttons.find((button) => button === last) ?? buttons[0]
++   const stop = buttons.find((button) => button === last) ?? buttons.at(-1)
+
+## IS11 widget — стрелки не ходят по кнопкам группы правки: их рисует страница
+@ unit
+src/widgets/xpm-canvas/ui/map-island.tsx
+-         const buttons = [...sheet.querySelectorAll<HTMLElement>('[data-tool]')]
+-         const at = event.target instanceof HTMLElement ? buttons.indexOf(event.target) : -1
++         const buttons = [...sheet.querySelectorAll<HTMLElement>('[data-tool][aria-label]')]
++         const at = event.target instanceof HTMLElement ? buttons.indexOf(event.target) : -1
 
 ## IS07 widget — переход вида идёт не по кривой ДС
 @ unit
@@ -1670,12 +1690,6 @@ src/widgets/xpm-canvas/ui/map-sheet.tsx
 src/widgets/xpm-canvas/ui/map-sheet.tsx
 -   const chosen = selected?.kind === 'node' ? selected.id : null
 +   const chosen = selected ? selected.id : null
-
-## K78 component — у самого крупного масштаба «Приблизить» выглядит доступной
-@ unit
-src/widgets/xpm-canvas/ui/map-island.tsx
--       limit: zoom >= ZOOM_MAX ? t('karta.dvizhenie-po-karte.zoom-in-limit.tooltip', { scale }) : '',
-+       limit: zoom > ZOOM_MAX ? t('karta.dvizhenie-po-karte.zoom-in-limit.tooltip', { scale }) : '',
 
 ## K79 component — взаимодействие рисуется сплошной линией тока, а ток — точками
 @ unit

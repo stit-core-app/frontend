@@ -10,6 +10,7 @@ interface MapWindowProps {
   // Размер карты в пикселях на 100 %.
   width: number
   height: number
+  edit?: ReactNode
   tools?: readonly IslandTool[] | undefined
   mode?: IslandMode | null | undefined
   onClear: () => void
@@ -18,7 +19,16 @@ interface MapWindowProps {
 
 // Окно карты: прокрутка, перетаскивание, масштаб и островок. Обработчики указателя, колеса и клавиш вешает
 // MapView: колесо с Ctrl отменяет масштаб страницы, а пассивный обработчик React этого не может.
-export function MapWindow({ name, width, height, tools, mode, onClear, children }: MapWindowProps) {
+export function MapWindow({
+  name,
+  width,
+  height,
+  edit,
+  tools,
+  mode,
+  onClear,
+  children,
+}: MapWindowProps) {
   const root = useRef<HTMLDivElement>(null)
   const frame = useRef<HTMLElement>(null)
   const sizer = useRef<HTMLDivElement>(null)
@@ -72,9 +82,9 @@ export function MapWindow({ name, width, height, tools, mode, onClear, children 
       <MapIsland
         zoom={zoom}
         cover={cover}
+        edit={edit}
         info={tools}
         mode={mode}
-        onStep={(direction) => need(view.current).step(direction)}
         onWhole={() => need(view.current).whole()}
       />
     </div>

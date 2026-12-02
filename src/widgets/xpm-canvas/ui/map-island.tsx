@@ -1,9 +1,9 @@
 import {
-  type KeyboardEvent,
   type ReactNode,
   useEffect,
   useEffectEvent,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react'
@@ -12,7 +12,7 @@ import { cn } from '@/shared/lib'
 import { Counter } from '@/shared/ui/badge'
 import { need } from '../lib/access'
 import { type Held, islandCover, roveTo } from '../lib/island'
-import { ZOOM_MAX, ZOOM_MIN, zoomPercent } from '../lib/zoom'
+import { zoomPercent } from '../lib/zoom'
 
 // Кнопка сведений карты, которую даёт страница: каждая открывает свой вид панели справа.
 export interface IslandTool {
@@ -37,9 +37,11 @@ interface MapIslandProps {
   zoom: number
   // Сколько пикселей справа закрывает панель: островок стоит посередине того, что левее.
   cover: number
+  // Группа «Правка карты» — первой. Её кнопки с data-tool и tabIndex −1: по ним ведут те же стрелки и та же
+  // остановка Tab.
+  edit?: ReactNode
   info?: readonly IslandTool[] | undefined
   mode?: IslandMode | null | undefined
-  onStep: (direction: 1 | -1) => void
   onWhole: () => void
 }
 
@@ -50,97 +52,65 @@ const INSIDE =
   'focus-visible:outline-[length:calc(var(--border-width-focus)+var(--border-width-default))] focus-visible:outline-offset-[calc(0px-var(--border-width-focus)-var(--border-width-default))]'
 const ON =
   'bg-control-active shadow-[inset_0_0_0_var(--border-width-default)_var(--color-border-emphasis)]'
+const WHOLE = (
+  <>
+    <path d="M4 8v-2a2 2 0 0 1 2 -2h2" />
+    <path d="M4 16v2a2 2 0 0 0 2 2h2" />
+    <path d="M16 4h2a2 2 0 0 1 2 2v2" />
+    <path d="M16 20h2a2 2 0 0 0 2 -2v-2" />
+  </>
+)
 
-// Островок — лист с кнопками карты над полотном. Одна остановка Tab, по кнопкам ведут стрелки, Home и End.
-export function MapIsland({
-  zoom,
-  cover,
-  info = [],
-  mode = null,
-  onStep,
-  onWhole,
-}: MapIslandProps) {
+// Островок — лист с кнопками карты над полотном. Одна остановка Tab, по кнопкам ведут стрелки, Home и End. Кнопок
+// масштаба нет: масштаб — колесом и клавишами «+», «−», «0»; на островке — «Вся карта».
+export function MapIsland({ zoom, cover, edit, info = [], mode = null, onWhole }: MapIslandProps) {
   const dock = useRef<HTMLDivElement>(null)
   const bar = useRef<HTMLDivElement>(null)
+  // Кнопка, на которой фокус был последним: на неё вернёт Tab.
+  const last = useRef<Element | null>(null)
   const [held, setHeld] = useState<Held | null>(null)
-  const [current, setCurrent] = useState(0)
   const modeId = useId()
   const shown = islandCover(cover, held)
   const place = { translate: `${-shown / 2}px 0` }
   const scale = zoomPercent(zoom)
-
-  const tools: ToolProps[] = [
-    ...info.map(({ key, label, icon, count = 0, expanded, controls, onClick }) => ({
-      id: key,
-      label,
-      icon,
-      count,
-      expanded,
-      controls,
-      onClick,
-    })),
-    {
-      id: 'zoom-out',
-      label: t('karta.dvizhenie-po-karte.zoom-out.tooltip'),
-      limit:
-        zoom <= ZOOM_MIN ? t('karta.dvizhenie-po-karte.zoom-out-limit.tooltip', { scale }) : '',
-      icon: <path d="M5 12h14" />,
-      onClick: () => onStep(-1),
-    },
-    {
-      id: 'zoom-in',
-      label: t('karta.dvizhenie-po-karte.zoom-in.tooltip'),
-      limit: zoom >= ZOOM_MAX ? t('karta.dvizhenie-po-karte.zoom-in-limit.tooltip', { scale }) : '',
-      icon: <path d="M12 5v14M5 12h14" />,
-      onClick: () => onStep(1),
-    },
-    {
-      id: 'whole',
-      label: t('karta.dvizhenie-po-karte.whole-map.action'),
-      icon: (
-        <>
-          <path d="M4 8v-2a2 2 0 0 1 2 -2h2" />
-          <path d="M4 16v2a2 2 0 0 0 2 2h2" />
-          <path d="M16 4h2a2 2 0 0 1 2 2v2" />
-          <path d="M16 20h2a2 2 0 0 0 2 -2v-2" />
-        </>
-      ),
-      onClick: onWhole,
-    },
-  ]
-  const active = Math.min(current, tools.length - 1)
-  const rove = (event: KeyboardEvent<HTMLButtonElement>) => {
-    const next = roveTo(event.key, active, tools.length)
-    if (next === null) return
-    event.preventDefault()
-    need(bar.current).querySelectorAll<HTMLButtonElement>('[data-tool]')[next]?.focus()
-  }
-  const tool = (props: ToolProps, index: number) => (
-    <Tool
-      key={props.id}
-      {...props}
-      stop={index === active}
-      onFocus={() => setCurrent(index)}
-      onKeyDown={rove}
-    />
-  )
 
   const hold = useEffectEvent(() => {
     const right = need(dock.current).getBoundingClientRect().right
     setHeld({ cover: shown, room: right - need(bar.current).getBoundingClientRect().right })
   })
 
-  // Наведение слушает сам островок: у листа без своей роли нет обработчиков React.
+  // Остановку Tab ставит DOM, а не состояние: кнопки группы правки рисует страница.
+  useLayoutEffect(() => settle(need(bar.current), last.current))
+
+  // Наведение, фокус и стрелки слушает сам островок — и на кнопках группы правки.
   useEffect(() => {
     const sheet = need(bar.current)
-    const enter = () => hold()
-    const leave = () => setHeld(null)
-    sheet.addEventListener('pointerenter', enter)
-    sheet.addEventListener('pointerleave', leave)
-    return () => {
-      sheet.removeEventListener('pointerenter', enter)
-      sheet.removeEventListener('pointerleave', leave)
-    }
+    const off = new AbortController()
+    const { signal } = off
+    sheet.addEventListener('pointerenter', () => hold(), { signal })
+    sheet.addEventListener('pointerleave', () => setHeld(null), { signal })
+    sheet.addEventListener(
+      'focusin',
+      ({ target }) => {
+        if (!(target instanceof Element && target.matches('[data-tool]'))) return
+        last.current = target
+        settle(sheet, target)
+      },
+      { signal },
+    )
+    sheet.addEventListener(
+      'keydown',
+      (event) => {
+        const buttons = [...sheet.querySelectorAll<HTMLElement>('[data-tool]')]
+        const at = event.target instanceof HTMLElement ? buttons.indexOf(event.target) : -1
+        const next = at < 0 ? null : roveTo(event.key, at, buttons.length)
+        if (next === null) return
+        event.preventDefault()
+        buttons[next]?.focus()
+      },
+      { signal },
+    )
+    return () => off.abort()
   }, [])
 
   return (
@@ -179,16 +149,28 @@ export function MapIsland({
         style={place}
         className={cn(SHIFT, SHEET, 'flex items-center p-1 whitespace-nowrap')}
       >
+        {edit && (
+          <>
+            <fieldset className="flex items-center gap-0.5 min-w-0">{edit}</fieldset>
+            <span aria-hidden="true" className="self-stretch w-px m-1 bg-divider" />
+          </>
+        )}
         {info.length > 0 && (
           <>
             <fieldset className="flex items-center gap-0.5 min-w-0">
-              {tools.slice(0, info.length).map(tool)}
+              {info.map(({ key, ...tool }) => (
+                <Tool key={key} {...tool} />
+              ))}
             </fieldset>
             <span aria-hidden="true" className="self-stretch w-px m-1 bg-divider" />
           </>
         )}
         <fieldset className="flex items-center gap-1 min-w-0">
-          {tools.slice(info.length).map((props, index) => tool(props, index + info.length))}
+          <Tool
+            label={t('karta.dvizhenie-po-karte.whole-map.action')}
+            icon={WHOLE}
+            onClick={onWhole}
+          />
           <span role="status" className="sr-only">
             {t('karta.dvizhenie-po-karte.scale.status', { scale })}
           </span>
@@ -198,49 +180,26 @@ export function MapIsland({
   )
 }
 
-interface ToolProps {
-  id: string
-  label: string
-  // Почему кнопка сейчас не сработает: она остаётся на месте и в фокусе, причина — в подсказке.
-  limit?: string
-  icon: ReactNode
-  count?: number
-  expanded?: boolean | undefined
-  controls?: string | undefined
-  onClick: () => void
+// Одна остановка Tab на островок: tabindex 0 — у кнопки, где фокус был последним, а до первого фокуса — у первой.
+function settle(sheet: HTMLElement, last: Element | null) {
+  const buttons = [...sheet.querySelectorAll<HTMLElement>('[data-tool]')]
+  const stop = buttons.find((button) => button === last) ?? buttons[0]
+  // Атрибутом: свойство tabIndex = −1 в happy-dom снимает атрибут, и Tab в тесте берёт кнопку.
+  for (const button of buttons) button.setAttribute('tabindex', button === stop ? '0' : '-1')
 }
 
-function Tool({
-  label,
-  limit = '',
-  icon,
-  count = 0,
-  expanded,
-  controls,
-  onClick,
-  stop,
-  onFocus,
-  onKeyDown,
-}: ToolProps & {
-  stop: boolean
-  onFocus: () => void
-  onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void
-}) {
+function Tool({ label, icon, count = 0, expanded, controls, onClick }: Omit<IslandTool, 'key'>) {
   return (
     <button
       type="button"
       data-tool=""
-      tabIndex={stop ? 0 : -1}
       aria-label={label}
-      aria-disabled={limit !== ''}
       aria-expanded={expanded}
       aria-controls={controls}
-      title={limit || label}
-      onClick={limit ? undefined : onClick}
-      onFocus={onFocus}
-      onKeyDown={onKeyDown}
+      title={label}
+      onClick={onClick}
       className={cn(
-        'relative inline-flex flex-none items-center justify-center size-control p-0 border-0 rounded-control bg-transparent text-icon cursor-pointer not-aria-disabled:hover:bg-control-hover active:bg-control-active active:transition-none aria-disabled:text-disabled aria-disabled:cursor-default',
+        'relative inline-flex flex-none items-center justify-center size-control p-0 border-0 rounded-control bg-transparent text-icon cursor-pointer hover:bg-control-hover active:bg-control-active active:transition-none',
         expanded && ON,
         INSIDE,
       )}

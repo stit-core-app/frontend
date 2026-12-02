@@ -298,7 +298,8 @@ describe('выбор на карте и адрес', () => {
   it('холст один и тот же: масштаб не сбивают выбор, его снятие и «Назад»', async () => {
     const { user, canvas, sign, selected, back } = await open(CLINIC)
     const point = sign(POINT)
-    await user.click(screen.getByRole('button', { name: 'Приблизить' }))
+    await user.click(canvas)
+    await user.keyboard('+')
     expect(scale()).toHaveTextContent('100 %')
 
     const same = () => {
@@ -327,7 +328,8 @@ describe('выбор на карте и адрес', () => {
     }
     await go('/projects/klinika/maps/zabor-biomateriala', 'Забор биоматериала')
     const canvas = await go(CLINIC, 'Запись к врачу')
-    await user.click(screen.getByRole('button', { name: 'Приблизить' }))
+    await user.click(canvas)
+    await user.keyboard('+')
     expect(scale()).toHaveTextContent('100 %')
 
     const other = await go('/projects/klinika/maps/zabor-biomateriala', 'Забор биоматериала')

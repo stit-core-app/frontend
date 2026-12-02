@@ -79,13 +79,15 @@ test('карта: настоящие размеры текстов — стро�
   await expect(page.getByText('Этим линиям на карте нет места')).toHaveCount(0)
 })
 
-test('карта: масштаб кнопками, колесом и клавишами', async ({ page }) => {
+test('карта: масштаб колесом и клавишами, на островке — «Вся карта»', async ({ page }) => {
   const sign = page.getByRole('button', { name: /, 1$/ }).first()
   const scale = page.getByRole('toolbar', { name: 'Инструменты карты' }).getByRole('status')
   await expect(scale).toHaveText('75 %')
+  await expect(page.getByRole('button', { name: 'Приблизить' })).toHaveCount(0)
   const start = await boxOf(sign)
 
-  await page.getByRole('button', { name: 'Приблизить' }).click()
+  await page.getByRole('region', { name: 'Запись к врачу' }).focus()
+  await page.keyboard.press('+')
   await expect(scale).toHaveText('100 %')
   await expect.poll(async () => (await boxOf(sign)).width).toBeCloseTo((start.width * 4) / 3, 1)
 
@@ -117,7 +119,7 @@ test('карта: масштаб кнопками, колесом и клави�
   await page.keyboard.press('0')
   await expect.poll(whole).toBe(true)
 
-  await page.getByRole('button', { name: 'Приблизить' }).click()
+  await page.keyboard.press('+')
   await expect.poll(whole).toBe(false)
   await page.getByRole('button', { name: 'Вся карта' }).click()
   await expect.poll(whole).toBe(true)
@@ -204,7 +206,7 @@ test('карта: «Назад» и «Вперёд» меняют выбор, а
   await expect(page).toHaveURL(`${CLINIC}/elements/point-1`)
 
   const small = await boxOf(sign)
-  await page.getByRole('button', { name: 'Приблизить' }).click()
+  await page.keyboard.press('+')
   await expect(scale).toHaveText('100 %')
   await expect.poll(async () => (await boxOf(sign)).width).toBeCloseTo((small.width * 4) / 3, 1)
   await drag(page, sign, 90, 50)

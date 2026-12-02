@@ -175,37 +175,27 @@ describe('масштаб', () => {
     within(screen.getByRole('toolbar', { name: 'Инструменты карты' })).getByRole('status')
   const tool = (name: string) => screen.getByRole('button', { name })
 
-  it('кнопки меняют его по ступеням и показывают', async () => {
+  it('кнопок масштаба нет: «+» и «−» меняют его по ступеням, островок показывает число', async () => {
     reduced()
     const { user } = setup()
     expect(scale()).toHaveTextContent('75 %')
+    expect(screen.queryByRole('button', { name: 'Приблизить' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Отдалить' })).not.toBeInTheDocument()
 
-    await user.click(tool('Приблизить'))
+    await user.click(screen.getByRole('region', { name: 'Карта' }))
+    await user.keyboard('+')
     expect(scale()).toHaveTextContent('100 %')
-    await user.click(tool('Отдалить'))
-    await user.click(tool('Отдалить'))
+    await user.keyboard('--')
     expect(scale()).toHaveTextContent('50 %')
   })
 
-  it('у предела кнопка не срабатывает и говорит почему', async () => {
+  it('«Вся карта» на островке: окно теста без размера — самый мелкий масштаб', async () => {
     reduced()
     const { user } = setup()
-    const closer = tool('Приблизить')
-    const further = tool('Отдалить')
-    expect(closer).toHaveAttribute('title', 'Приблизить')
+    expect(tool('Вся карта')).toHaveAttribute('title', 'Вся карта')
 
-    for (let turn = 0; turn < 3; turn += 1) await user.click(closer)
-    expect(scale()).toHaveTextContent('200 %')
-    expect(closer).toHaveAttribute('aria-disabled', 'true')
-    expect(closer).toHaveAttribute('title', 'Это самый крупный масштаб — 200 %')
-    expect(further).toHaveAttribute('aria-disabled', 'false')
-
-    // окно теста — без размера, поэтому «Вся карта» уходит на самый мелкий масштаб
     await user.click(tool('Вся карта'))
     expect(scale()).toHaveTextContent('10 %')
-    expect(further).toHaveAttribute('aria-disabled', 'true')
-    expect(further).toHaveAttribute('title', 'Это самый мелкий масштаб — 10 %')
-    expect(closer).toHaveAttribute('aria-disabled', 'false')
   })
 })
 

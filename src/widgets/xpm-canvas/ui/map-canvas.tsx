@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
 import type { XpmMap } from '@/entities/xpm-map'
 import { need } from '../lib/access'
 import { type Size, UNIT } from '../lib/geometry'
@@ -18,13 +18,14 @@ interface MapCanvasProps {
   map: XpmMap
   selected: MapSelection | null
   onSelect: Select
-  // Кнопки сведений на островке и строка режима — от страницы: виды панели справа и правка карты.
+  // Островок от страницы: группа правки карты, кнопки сведений — виды панели справа — и строка режима.
+  edit?: ReactNode
   tools?: readonly IslandTool[] | undefined
   mode?: IslandMode | null | undefined
 }
 
 // Холст карты: тексты меряет браузер, по их размерам строится раскладка. Что выбрано, решает страница.
-export function MapCanvas({ name, map, selected, onSelect, tools, mode }: MapCanvasProps) {
+export function MapCanvas({ name, map, selected, onSelect, edit, tools, mode }: MapCanvasProps) {
   const layer = useRef<HTMLDivElement>(null)
   const [laid, setLaid] = useState<Laid | null>(null)
 
@@ -53,6 +54,7 @@ export function MapCanvas({ name, map, selected, onSelect, tools, mode }: MapCan
           name={name}
           width={laid.layout.width * UNIT}
           height={laid.layout.height * UNIT}
+          edit={edit}
           tools={tools}
           mode={mode}
           onClear={() => onSelect(null)}

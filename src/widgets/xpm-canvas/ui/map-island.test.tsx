@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { ReactNode } from 'react'
 import { expectNoA11yViolations } from '@/shared/lib/testing'
 import { type IslandMode, type IslandTool, MapIsland } from './map-island'
 
@@ -8,58 +9,93 @@ const noop = () => undefined
 interface Props {
   zoom?: number
   cover?: number
+  edit?: ReactNode
   info?: IslandTool[]
   mode?: IslandMode | null
-  onStep?: (direction: 1 | -1) => void
   onWhole?: () => void
 }
 
 function island({
   zoom = 0.75,
   cover = 0,
+  edit,
   info = [],
   mode = null,
-  onStep = noop,
   onWhole = noop,
 }: Props = {}) {
-  return <MapIsland {...{ zoom, cover, info, mode, onStep, onWhole }} />
+  return <MapIsland {...{ zoom, cover, edit, info, mode, onWhole }} />
+}
+
+const legend: IslandTool = {
+  key: 'legend',
+  label: 'Легенда',
+  icon: <path d="M13 5h8" />,
+  onClick: noop,
 }
 
 const tools = () => screen.getByRole('toolbar', { name: 'Инструменты карты' })
 
 describe('островок', () => {
-  it('движение по карте: «Отдалить», «Приблизить», «Вся карта»; масштаб — для чтеца', async () => {
+  it('движение по карте — одна «Вся карта»: масштаб колесом и клавишами, его число — для чтеца', async () => {
     const user = userEvent.setup()
-    const steps: number[] = []
     const onWhole = vi.fn()
-    const { container } = render(island({ onStep: (direction) => steps.push(direction), onWhole }))
+    const { container } = render(island({ onWhole }))
 
-    await user.click(screen.getByRole('button', { name: 'Приблизить' }))
-    await user.click(screen.getByRole('button', { name: 'Отдалить' }))
-    await user.click(screen.getByRole('button', { name: 'Вся карта' }))
-    expect(steps).toEqual([1, -1])
+    const [whole, ...rest] = within(tools()).getAllByRole('button')
+    expect(rest).toEqual([])
+    expect(whole).toHaveAccessibleName('Вся карта')
+    expect(whole).toHaveAttribute('title', 'Вся карта')
+    await user.click(whole as HTMLElement)
     expect(onWhole).toHaveBeenCalledOnce()
     expect(within(tools()).getByRole('status')).toHaveTextContent('75 %')
-    expect(screen.getByRole('button', { name: 'Отдалить' })).toHaveAttribute('title', 'Отдалить')
     await expectNoA11yViolations(container)
   })
 
-  it('у предела кнопка остаётся в фокусе и говорит почему, но не срабатывает', async () => {
+  it('группа правки — первой, за ней сведения и движение; стрелки и Tab ведут и по её кнопкам', async () => {
     const user = userEvent.setup()
-    const onStep = vi.fn()
-    const { rerender } = render(island({ zoom: 2, onStep }))
-    const closer = screen.getByRole('button', { name: 'Приблизить' })
+    const added = vi.fn()
+    const edit = (
+      <>
+        <button type="button" data-tool="" tabIndex={-1} onClick={added}>
+          Добавить
+        </button>
+        <button type="button" data-tool="" tabIndex={-1}>
+          Соединить
+        </button>
+      </>
+    )
+    const { container } = render(
+      <>
+        <button type="button">До</button>
+        {island({ edit, info: [legend] })}
+        <button type="button">После</button>
+      </>,
+    )
 
-    await user.click(closer)
-    expect(onStep).not.toHaveBeenCalled()
-    expect(closer).toHaveAttribute('aria-disabled', 'true')
-    expect(closer).toHaveAttribute('title', 'Это самый крупный масштаб — 200 %')
+    const names = (group: HTMLElement) =>
+      within(group)
+        .getAllByRole('button')
+        .map((button) => button.getAttribute('aria-label') ?? button.textContent)
+    expect(within(tools()).getAllByRole('group').map(names)).toEqual([
+      ['Добавить', 'Соединить'],
+      ['Легенда'],
+      ['Вся карта'],
+    ])
 
-    rerender(island({ zoom: 0.1, onStep }))
-    const further = screen.getByRole('button', { name: 'Отдалить' })
-    expect(further).toHaveAttribute('aria-disabled', 'true')
-    expect(further).toHaveAttribute('title', 'Это самый мелкий масштаб — 10 %')
-    expect(closer).toHaveAttribute('aria-disabled', 'false')
+    await user.click(screen.getByRole('button', { name: 'До' }))
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'Добавить' })).toHaveFocus()
+    await user.keyboard('{ArrowRight}{ArrowRight}')
+    expect(screen.getByRole('button', { name: 'Легенда' })).toHaveFocus()
+    await user.keyboard('{ArrowLeft}')
+    expect(screen.getByRole('button', { name: 'Соединить' })).toHaveFocus()
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'После' })).toHaveFocus()
+    await user.tab({ shift: true })
+    expect(screen.getByRole('button', { name: 'Соединить' })).toHaveFocus()
+    await user.keyboard('{Home}{Enter}')
+    expect(added).toHaveBeenCalledOnce()
+    await expectNoA11yViolations(container)
   })
 
   it('сведения карты — кнопки страницы: раскрытие, число в углу, своя группа', async () => {
@@ -107,41 +143,40 @@ describe('островок', () => {
 
   it('одна остановка Tab, по кнопкам ведут стрелки, Home и End', async () => {
     const user = userEvent.setup()
-    const info: IslandTool[] = [
-      { key: 'legend', label: 'Легенда', icon: <path d="M13 5h8" />, onClick: noop },
-    ]
-    render(
+    const page = (zoom: number) => (
       <>
         <button type="button">До</button>
-        {island({ info })}
+        {island({ zoom, info: [legend] })}
         <button type="button">После</button>
-      </>,
+      </>
     )
+    const { rerender } = render(page(0.75))
+    const focused = () => document.activeElement?.getAttribute('aria-label')
 
     await user.click(screen.getByRole('button', { name: 'До' }))
     await user.tab()
-    expect(screen.getByRole('button', { name: 'Легенда' })).toHaveFocus()
+    expect(focused()).toBe('Легенда')
     await user.tab()
     expect(screen.getByRole('button', { name: 'После' })).toHaveFocus()
 
     await user.tab({ shift: true })
+    expect(focused()).toBe('Легенда')
     await user.keyboard('{ArrowRight}')
-    expect(screen.getByRole('button', { name: 'Отдалить' })).toHaveFocus()
-    await user.keyboard('{End}')
-    expect(screen.getByRole('button', { name: 'Вся карта' })).toHaveFocus()
+    expect(focused()).toBe('Вся карта')
     await user.keyboard('{ArrowRight}')
-    expect(screen.getByRole('button', { name: 'Легенда' })).toHaveFocus()
+    expect(focused()).toBe('Легенда')
     await user.keyboard('{ArrowLeft}')
-    expect(screen.getByRole('button', { name: 'Вся карта' })).toHaveFocus()
+    expect(focused()).toBe('Вся карта')
     await user.keyboard('{Home}')
-    expect(screen.getByRole('button', { name: 'Легенда' })).toHaveFocus()
-    await user.keyboard('{ArrowLeft}')
-    await user.keyboard('a')
-    expect(screen.getByRole('button', { name: 'Вся карта' })).toHaveFocus()
+    expect(focused()).toBe('Легенда')
+    await user.keyboard('{End}a')
+    expect(focused()).toBe('Вся карта')
 
-    await user.tab({ shift: true })
+    // Масштаб сменился, пока фокус вне островка: Tab вернёт туда, где фокус был.
     await user.tab()
-    expect(screen.getByRole('button', { name: 'Вся карта' })).toHaveFocus()
+    rerender(page(1))
+    await user.tab({ shift: true })
+    expect(focused()).toBe('Вся карта')
   })
 
   it('строка режима над островком: что сделать дальше и «Отмена»', async () => {
