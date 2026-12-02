@@ -31,8 +31,10 @@ src/shared/api/client.ts
 ## A03 api-client — cookie сессии не уходит с запросом
 @ unit
 src/shared/api/client.ts
--     credentials: 'include',
-+     credentials: 'omit',
+-       credentials: 'include',
+-       body: options.body !== undefined ? JSON.stringify(options.body) : null,
++       credentials: 'omit',
++       body: options.body !== undefined ? JSON.stringify(options.body) : null,
 
 ## A04 api-client — CSRF-токен уходит не тем заголовком: бэкенд отвергает каждую мутацию
 @ unit
@@ -49,8 +51,37 @@ src/shared/api/client.ts
 ## A06 api-client — тело запроса уходит в обёртке { body: … }, а не как есть
 @ unit
 src/shared/api/client.ts
--     body: options.body !== undefined ? JSON.stringify(options.body) : null,
-+     body: options.body !== undefined ? JSON.stringify({ body: options.body }) : null,
+-       body: options.body !== undefined ? JSON.stringify(options.body) : null,
++       body: options.body !== undefined ? JSON.stringify({ body: options.body }) : null,
+
+## A07 api-client — истёкший доступ не обновляется: человек выходит из кабинета каждые несколько минут
+@ unit
+src/shared/api/client.ts
+-   if (response.status === 401 && !AUTH_PATH.test(path) && (await refreshSession())) {
++   if (response.status === 403 && !AUTH_PATH.test(path) && (await refreshSession())) {
+
+## A08 api-client — 401 входа обновляет вход: неверная пара уходит в лишний запрос обновления
+@ unit
+src/shared/api/client.ts
+- const AUTH_PATH = /^\/auth\//
++ const AUTH_PATH = /^\/auth\/refresh/
+
+## A09 api-client — каждый 401 обновляет вход сам: второе обновление приходит со сменённым токеном
+@ unit
+src/shared/api/client.ts
+-   refreshing ??= fetch(`${runtimeConfig.API_BASE_URL}/auth/refresh`, {
++   refreshing = fetch(`${runtimeConfig.API_BASE_URL}/auth/refresh`, {
+
+## A10 api-client — обновление не забывается: следующий истёкший доступ берёт старый ответ, а не новый
+@ unit
+src/shared/api/client.ts
+-       refreshing = null
+
+## A11 api-client — нет связи при обновлении считается обновлением: запрос уходит второй раз впустую
+@ unit
+src/shared/api/client.ts
+-       () => false,
++       () => true,
 
 # --- Запросы и мутации TanStack Query: ключи, пути, инвалидация, перевод ошибок
 
@@ -107,11 +138,11 @@ src/shared/i18n/locales/en.ts
 
 # --- Mock-обработчики и сценарии MSW, app-shell и хук сессии, init и провайдеры, наблюдаемость, компоненты
 
-## H03 mock — сценарий authenticated не ставит cookie сессии: «уже вошёл» оказывается гостем
+## H03 mock — сценарий authenticated не ставит cookie входа: «уже вошёл» оказывается гостем
 @ unit
 src/shared/api/mock/scenarios/index.ts
--   setSessionCookie(BOOTSTRAP_SESSION_ID)
-+   setSessionCookie(null)
+-   setSessionCookies(session)
++   setSessionCookies(null)
 
 ## H04 mock — режим ошибок перевёрнут: обычные сценарии отвечают 500, сценарий error — данными
 @ unit
@@ -157,11 +188,11 @@ src/entities/project/api/queries.ts
 -         if (error instanceof ApiError && error.status === 404) return null
 +         if (error instanceof ApiError && error.status === 410) return null
 
-## K02 query — адрес проекта уходит в путь как есть: «a/b» попадает на чужую ручку
+## K02 query — org проекта уходит в адрес как есть: «a/b&size=1» меняет запрос
 @ unit
 src/entities/project/api/queries.ts
--         return ProjectSchema.parse(await apiClient.get(`/v1/projects/${encodeURIComponent(slug)}`))
-+         return ProjectSchema.parse(await apiClient.get(`/v1/projects/${slug}`))
+-           await apiClient.get(`/projects?org=${encodeURIComponent(slug)}&size=100`, { signal }),
++           await apiClient.get(`/projects?org=${slug}&size=100`, { signal }),
 
 ## K03 component — MapStatus: у закрытой карты «только чтение» не видно
 @ unit
@@ -186,7 +217,7 @@ src/features/sign-in/api/sign-in.ts
 @ unit
 src/features/sign-in/api/sign-in.ts
 -       qc.setQueryData(sessionQueryKey, session)
-+       qc.setQueryData([...sessionQueryKey, session.userId], session)
++       qc.setQueryData([...sessionQueryKey, session.id], session)
 
 ## K07 form — отказ сервера считается входом: форма уводит гостя в кабинет
 @ unit
@@ -349,17 +380,17 @@ src/shared/ui/side-panel/side-panel.tsx
 -           {children}
 +           {open && children}
 
-## K33 mock — GET /projects/:project отдаёт карты чужих проектов
+## K33 mock — GET /projects/:id/maps отдаёт карты чужих проектов
 @ unit
-src/shared/api/mock/handlers/projects.ts
--         where: { projectSlug: { equals: project.slug } },
-+         where: { projectSlug: { notEquals: project.slug } },
+src/shared/api/mock/handlers/maps.ts
+-         where: { projectId: { equals: project.id } },
++         where: { projectId: { notEquals: project.id } },
 
-## K34 mock — проект отдаётся гостю
+## K34 mock — проекты отдаются гостю
 @ unit
 src/shared/api/mock/handlers/projects.ts
--       if (!session) return new HttpResponse(null, { status: 401 })
-+       if (session === undefined) return new HttpResponse(null, { status: 401 })
+-       if (!signedIn(db, cookies)) return unauthorized()
++       if (signedIn(db, cookies) === undefined) return unauthorized()
 
 ## K35 mock — пустая почта входит первым попавшимся пользователем
 @ unit
@@ -779,8 +810,8 @@ src/entities/xpm-map/model/schema.ts
 ## K41 query — имена из адреса страницы не кодируются: «../» ведёт запрос на чужой путь API
 @ unit
 src/entities/xpm-map/api/queries.ts
--           `/v1/projects/${encodeURIComponent(project)}/maps/${encodeURIComponent(map)}`,
-+           `/v1/projects/${project}/maps/${map}`,
+-       const path = `/projects/${encodeURIComponent(found?.id ?? project)}/maps/${encodeURIComponent(map)}`
++       const path = `/projects/${encodeURIComponent(found?.id ?? project)}/maps/${map}`
 
 ## K42 map-model — линия к узлу, которого на карте нет, попадает в раскладку и роняет холст
 @ unit
@@ -1107,11 +1138,13 @@ src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
 -   if (data) return <OpenedMap key={`${project}/${map}`} content={data.content} />
 +   if (data && !error) return <OpenedMap key={`${project}/${map}`} content={data.content} />
 
-## K85 mock — карта отдаётся по чужой сессии: завершённая пускает, как действующая
+## K85 mock — карта отдаётся без входа: завершённый вход пускает, как действующий
 @ unit
 src/shared/api/mock/handlers/maps.ts
--       if (!session) return new HttpResponse(null, { status: 401 })
-+       if (session === undefined) return new HttpResponse(null, { status: 401 })
+-       if (!signedIn(db, cookies)) return unauthorized()
+-       const map = mapOf(String(params.id), String(params.map))
++       if (signedIn(db, cookies) === undefined) return unauthorized()
++       const map = mapOf(String(params.id), String(params.map))
 
 ## K86 map-view — кнопку мыши отпустили за окном: карта липнет к вернувшемуся указателю
 @ unit
@@ -1207,3 +1240,35 @@ src/widgets/app-shell/ui/app-sidebar.tsx
 @ unit
 src/pages/_cabinet.learning.tsx
 -   staticData: { section: 'help' },
+
+# --- Контракт бэкенда: проект по org, конверт data, пустой список null, вход парой cookie
+
+## KA01 query — проект берётся первым в ответе, а не по org: бэкенд без отбора открывает чужой проект
+@ unit
+src/entities/project/api/queries.ts
+-         const project = projects.find(({ org }) => org === slug)
++         const project = projects[0]
+
+## KA02 schema — доступ «только чтение» перевёрнут: встроенную карту предлагают править
+@ unit
+src/entities/project/model/schema.ts
+-     readOnly: card.folder.access === 'read-only',
++     readOnly: card.folder.access === 'editable',
+
+## KA03 query — карту спрашивают, когда проекта нет: в путь API уходит org вместо id
+@ unit
+src/entities/xpm-map/api/queries.ts
+-       if (!found) throw new ApiError(404, path)
+
+## KA04 mock — обновление не закрывает прежнюю пару: старый доступ входит и после обновления
+@ unit
+src/shared/api/mock/handlers/auth.ts
+-       db.session.delete({ where: { access: { equals: session.access } } })
+-       const next = makeSession(db, session.userId)
++       const next = makeSession(db, session.userId)
+
+## KA05 mock — отбор по org перевёрнут: по адресу кабинета приходят чужие проекты
+@ unit
+src/shared/api/mock/handlers/projects.ts
+-           : db.project.findMany({ where: { org: { equals: org } } })
++           : db.project.findMany({ where: { org: { notEquals: org } } })

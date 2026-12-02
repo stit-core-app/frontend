@@ -70,7 +70,11 @@ describe('apiClient', () => {
   it.each([400, 401, 403, 404, 409, 422, 500, 503])(
     'ответ %i — ApiError с кодом и адресом',
     async (status) => {
-      server.use(http.get('/api/v1/ping', () => HttpResponse.json({ message: 'no' }, { status })))
+      server.use(
+        http.get('/api/v1/ping', () => HttpResponse.json({ message: 'no' }, { status })),
+        // 401 клиент сначала пробует снять обновлением входа — оно не выходит.
+        http.post('/api/auth/refresh', () => new HttpResponse(null, { status: 401 })),
+      )
 
       const error = await apiClient.get('/v1/ping').catch((e: unknown) => e)
 
@@ -97,5 +101,109 @@ describe('apiClient', () => {
     await expect(apiClient.get('/v1/ping', { signal: controller.signal })).rejects.toMatchObject({
       name: 'AbortError',
     })
+  })
+})
+
+describe('истёкший доступ', () => {
+  // Ручка, которая пускает только после обновления входа; refresh отвечает кодом refreshStatus.
+  function expiring(refreshStatus: number) {
+    const seen = { refreshes: 0, calls: 0 }
+    let fresh = false
+    server.use(
+      http.post('/api/auth/refresh', () => {
+        seen.refreshes += 1
+        fresh = refreshStatus === 204
+        return new HttpResponse(null, { status: refreshStatus })
+      }),
+      http.get('/api/maps', () => {
+        seen.calls += 1
+        return fresh ? HttpResponse.json({ ok: true }) : new HttpResponse(null, { status: 401 })
+      }),
+    )
+    return seen
+  }
+
+  it('401 — клиент обновляет вход и повторяет запрос один раз', async () => {
+    const seen = expiring(204)
+
+    await expect(apiClient.get('/maps')).resolves.toEqual({ ok: true })
+
+    expect(seen).toEqual({ refreshes: 1, calls: 2 })
+  })
+
+  it('обновить вход не вышло — ошибка с исходным 401, без второго запроса', async () => {
+    const seen = expiring(401)
+
+    await expect(apiClient.get('/maps')).rejects.toMatchObject({ status: 401 })
+
+    expect(seen).toEqual({ refreshes: 1, calls: 1 })
+  })
+
+  it('нет связи при обновлении — ошибка с исходным 401, без второго запроса', async () => {
+    let calls = 0
+    server.use(
+      http.post('/api/auth/refresh', () => HttpResponse.error()),
+      http.get('/api/maps', () => {
+        calls += 1
+        return new HttpResponse(null, { status: 401 })
+      }),
+    )
+
+    await expect(apiClient.get('/maps')).rejects.toMatchObject({ status: 401 })
+    expect(calls).toBe(1)
+  })
+
+  it('запросы, получившие 401 разом, ждут одного обновления', async () => {
+    const seen = expiring(204)
+
+    await Promise.all([apiClient.get('/maps'), apiClient.get('/maps'), apiClient.get('/maps')])
+
+    expect(seen).toEqual({ refreshes: 1, calls: 6 })
+  })
+
+  it('следующий 401 после обновления — снова одно обновление', async () => {
+    const seen = expiring(204)
+    await apiClient.get('/maps')
+    server.use(http.get('/api/maps', () => new HttpResponse(null, { status: 401 }), { once: true }))
+
+    await expect(apiClient.get('/maps')).resolves.toEqual({ ok: true })
+
+    expect(seen.refreshes).toBe(2)
+  })
+
+  it.each(['/auth/login', '/auth/refresh', '/auth/logout'])(
+    '401 ручки входа %s — ответ, а не повод обновлять вход',
+    async (path) => {
+      let refreshes = 0
+      server.use(
+        http.post(`/api${path}`, () => {
+          if (path === '/auth/refresh') refreshes += 1
+          return new HttpResponse(null, { status: 401 })
+        }),
+        http.post('/api/auth/refresh', () => {
+          refreshes += 1
+          return new HttpResponse(null, { status: 204 })
+        }),
+      )
+
+      await expect(apiClient.post(path)).rejects.toMatchObject({ status: 401 })
+
+      expect(refreshes).toBe(path === '/auth/refresh' ? 1 : 0)
+    },
+  )
+
+  it.each([403, 500])('ответ %i — без обновления входа', async (status) => {
+    const seen = { refreshes: 0 }
+    server.use(
+      http.post('/api/auth/refresh', () => {
+        seen.refreshes += 1
+        return new HttpResponse(null, { status: 204 })
+      }),
+      http.get('/api/maps', () => new HttpResponse(null, { status })),
+    )
+
+    await expect(apiClient.get('/maps')).rejects.toMatchObject({ status })
+
+    expect(seen.refreshes).toBe(0)
   })
 })

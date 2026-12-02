@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { renderApp, setupSmallMap } from '@/app/testing'
+import { mapResponse, renderApp, setupSmallMap } from '@/app/testing'
 import {
   db,
   expectNoA11yViolations,
@@ -14,7 +14,7 @@ import {
 setupMockApi('authenticated')
 
 const CLINIC = '/projects/klinika/maps/zapis-k-vrachu'
-const API = '/api/v1/projects/:project/maps/:map'
+const API = '/api/projects/:id/maps/:map'
 
 const heading = (name: string) => screen.findByRole('heading', { level: 1, name })
 
@@ -63,7 +63,7 @@ describe('страница карты', () => {
   })
 
   it('имя карты — из списка карт проекта, как в шапке, а не из её содержимого', async () => {
-    db.map.update({ where: { slug: { equals: 'zapis-k-vrachu' } }, data: { name: 'Путь к врачу' } })
+    db.map.update({ where: { map: { equals: 'zapis-k-vrachu' } }, data: { name: 'Путь к врачу' } })
 
     renderApp(CLINIC)
 
@@ -85,7 +85,8 @@ describe('страница карты', () => {
     expect(
       await screen.findByRole('region', { name: 'Как работать со stit-core' }),
     ).toBeInTheDocument()
-    expect(asked).toEqual(['/api/v1/projects/stit-core/maps/kak-rabotat'])
+    const stitCore = db.project.findFirst({ where: { org: { equals: 'stit-core' } } })
+    expect(asked).toEqual([`/api/projects/${stitCore?.id}/maps/kak-rabotat`])
   })
 
   it('пока карта грузится, говорит об этом', async () => {
@@ -128,10 +129,7 @@ describe('страница карты', () => {
 
   it.each([
     ['сервер ответил кодом 500', () => new HttpResponse(null, { status: 500 })],
-    [
-      'данные карты не подходят под её схему',
-      () => HttpResponse.json({ project: 'klinika', slug: 'zapis-k-vrachu', content: { xpm: 3 } }),
-    ],
+    ['данные карты не подходят под её схему', () => HttpResponse.json(mapResponse({ xpm: 3 }))],
     ['нет связи с сервером', () => HttpResponse.error()],
   ])('не открылась: %s — причина и «Повторить»', async (reason, respond) => {
     const user = userEvent.setup()
@@ -340,7 +338,7 @@ describe('выбор на карте и адрес', () => {
   it('повторное нажатие и снятие без выбора адрес не трогают: ни записи в истории, ни запроса', async () => {
     let asked = 0
     server.use(
-      http.get('/api/v1/projects/:project', () => {
+      http.get('/api/projects', () => {
         asked += 1
       }),
     )

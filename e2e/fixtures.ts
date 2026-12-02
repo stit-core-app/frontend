@@ -5,7 +5,12 @@ import { test as base, expect } from '@playwright/test'
 import { getResponse, type RequestHandler } from 'msw'
 import { db } from '../src/shared/api/mock/db'
 import { buildHandlers } from '../src/shared/api/mock/handlers'
-import { loadScenario, type Scenario } from '../src/shared/api/mock/scenarios'
+import {
+  ACCESS_COOKIE,
+  loadScenario,
+  REFRESH_COOKIE,
+  type Scenario,
+} from '../src/shared/api/mock/scenarios'
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -134,11 +139,12 @@ export const test = base.extend<{ server: Server; api: MockApi }, { dist: string
     await provide({
       scenario: async (name) => {
         server.scenario(name)
-        // Имя cookie — то, что читают обработчики mock-слоя (handlers/auth.ts).
+        // Пара cookie входа — как у бэкенда; их читают обработчики mock-слоя.
         await context.addCookies(
-          db.session
-            .getAll()
-            .map((session) => ({ name: 'app_session', value: session.id, url: server.origin })),
+          db.session.getAll().flatMap((session) => [
+            { name: ACCESS_COOKIE, value: session.access, url: server.origin },
+            { name: REFRESH_COOKIE, value: session.refresh, url: server.origin },
+          ]),
         )
       },
     })

@@ -32,8 +32,8 @@ describe('startMockWorker', () => {
     await startMockWorker()
 
     expect([db.user.count(), db.session.count()]).toEqual([1, 1])
-    // Worker отвечает ручками mock-слоя на данных сценария: сессия вошедшего — из базы.
-    expect(await workerStatus('/api/v1/session')).toBe(200)
+    // Worker отвечает ручками mock-слоя на данных сценария: учётная запись вошедшего — из базы.
+    expect(await workerStatus('/api/users/me')).toBe(200)
     expect(worker.start).toHaveBeenCalledWith({
       onUnhandledRequest: 'bypass',
       serviceWorker: { url: '/mockServiceWorker.js' },
@@ -43,9 +43,9 @@ describe('startMockWorker', () => {
 
   it('со снимком берёт данные из него, а не из сценария, и каждые 2 секунды сохраняет базу', async () => {
     await startMockWorker()
-    db.map.deleteMany({ where: { projectSlug: { equals: 'stit-core' } } })
+    db.map.deleteMany({ where: { map: { equals: 'kak-rabotat' } } })
     vi.advanceTimersByTime(2000)
-    expect(JSON.parse(localStorage.getItem('app.mock.db.v1') ?? '{}')).toHaveProperty(
+    expect(JSON.parse(localStorage.getItem('app.mock.db.v2') ?? '{}')).toHaveProperty(
       'maps.length',
       3,
     )
@@ -66,8 +66,8 @@ describe('startMockWorker', () => {
 
     await startMockWorker()
 
-    expect(await workerStatus('/api/v1/session')).toBe(500)
-    expect(await workerStatus('/api/v1/projects/klinika')).toBe(500)
+    expect(await workerStatus('/api/users/me')).toBe(500)
+    expect(await workerStatus('/api/projects')).toBe(500)
   })
 
   it('с MOCK_DEVTOOLS показывает панель; выбор сценария пересеивает базу и перезагружает страницу', async () => {
@@ -94,7 +94,7 @@ describe('startMockWorker', () => {
     expect(reload).toHaveBeenCalledTimes(1)
 
     panel?.querySelector('button')?.click()
-    expect(localStorage.getItem('app.mock.db.v1')).toBeNull()
+    expect(localStorage.getItem('app.mock.db.v2')).toBeNull()
     expect(reload).toHaveBeenCalledTimes(2)
     reload.mockRestore()
   })
@@ -116,6 +116,6 @@ describe('switchScenario', () => {
     switchScenario('empty')
 
     expect(db.user.count()).toBe(0)
-    expect(JSON.parse(localStorage.getItem('app.mock.db.v1') ?? '{}')).toMatchObject({ users: [] })
+    expect(JSON.parse(localStorage.getItem('app.mock.db.v2') ?? '{}')).toMatchObject({ users: [] })
   })
 })

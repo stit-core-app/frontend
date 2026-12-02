@@ -1,15 +1,32 @@
 import { queryOptions } from '@tanstack/react-query'
 import { ApiError, apiClient } from '@/shared/api'
-import { type Project, ProjectSchema } from '../model/schema'
+import { MapCardListSchema, type Project, ProjectListSchema, toProjectMap } from '../model/schema'
 
+// Проект по адресу кабинета — org: бэкенд отбирает его по org, у остальных ручек — id этой базы. Карты — одной
+// страницей: больше сотни карт у проекта не бывает.
 export function projectQueryOptions(slug: string) {
   return queryOptions({
     queryKey: ['project', slug],
-    queryFn: async (): Promise<Project | null> => {
+    queryFn: async ({ signal }): Promise<Project | null> => {
       try {
-        return ProjectSchema.parse(await apiClient.get(`/v1/projects/${encodeURIComponent(slug)}`))
+        const projects = ProjectListSchema.parse(
+          await apiClient.get(`/projects?org=${encodeURIComponent(slug)}&size=100`, { signal }),
+        ).data
+        const project = projects.find(({ org }) => org === slug)
+        if (!project) return null
+        const maps = MapCardListSchema.parse(
+          await apiClient.get(`/projects/${encodeURIComponent(project.id)}/maps?size=100`, {
+            signal,
+          }),
+        ).data
+        return {
+          id: project.id,
+          slug: project.org,
+          name: project.name,
+          maps: maps.map(toProjectMap),
+        }
       } catch (error) {
-        // Нет такого проекта — ответ, а не сбой: повторять запрос незачем.
+        // Проект пропал между запросами — ответ, а не сбой: повторять запрос незачем.
         if (error instanceof ApiError && error.status === 404) return null
         throw error
       }

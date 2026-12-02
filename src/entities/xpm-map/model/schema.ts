@@ -217,15 +217,44 @@ export const XpmMapSchema = z.object({
   legend: z.array(z.object({ sign: Text, meaning: Text })).optional(),
 })
 
-// Ответ API карты: где лежит и содержимое по схеме слоя.
+// Пустой список бэкенд отдаёт как null.
+const list = <T extends z.ZodType>(item: T) =>
+  z
+    .array(item)
+    .nullable()
+    .transform((items) => items ?? [])
+
+// Правка, которая ждёт разбора: номер в журнале карты, кто и когда, элементы, которых она касается.
+const PendingSchema = z.object({
+  n: z.number().int().min(1),
+  action: z.string(),
+  by: z.string(),
+  at: z.string(),
+  state: z.enum(['допущение', 'столкновение']),
+  refs: list(z.string()),
+})
+
+// Ответ API карты (getMap, в конверте data): папка карты, файл слоя в JSON — content, версия карты, правки, которые
+// ждут разбора, занятые элементы и доступ к папке.
 export const XpmMapResponseSchema = z.object({
-  project: Slug,
-  slug: Slug,
-  content: XpmMapSchema,
+  data: z.object({
+    map: Slug,
+    name: Text,
+    status: z.enum(['draft', 'stable']),
+    version: z.number().int().min(0),
+    content: XpmMapSchema,
+    pending: list(PendingSchema),
+    locked: list(z.string()),
+    folder: z.object({
+      access: z.enum(['editable', 'read-only']),
+      read_only_reason: z.string().optional(),
+      sync: z.enum(['ok', 'behind', 'changed', 'missing']),
+    }),
+  }),
 })
 
 export type XpmMap = z.infer<typeof XpmMapSchema>
-export type XpmMapResponse = z.infer<typeof XpmMapResponseSchema>
+export type XpmMapResponse = z.infer<typeof XpmMapResponseSchema>['data']
 export type XpmNode = XpmMap['nodes'][number]
 export type XpmLane = XpmMap['lanes'][number]
 export type XpmLink = NonNullable<XpmMap['links']>[number]

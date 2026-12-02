@@ -1,6 +1,6 @@
 import type { DB } from './db'
 
-const KEY = 'app.mock.db.v1'
+const KEY = 'app.mock.db.v2'
 
 interface Snapshot {
   users: ReturnType<DB['user']['getAll']>

@@ -1,6 +1,6 @@
 import { type XpmMap, XpmMapResponseSchema } from '@/entities/xpm-map'
 import { apiClient } from '@/shared/api'
-import { setupMockApi } from '@/shared/lib/testing'
+import { db, setupMockApi } from '@/shared/lib/testing'
 import { overlaps, sizeOf } from '../testing'
 import { type Box, GAP, half, hits, near, type Size, segments } from './geometry'
 import { layoutMap } from './layout'
@@ -11,8 +11,9 @@ setupMockApi('authenticated')
 let clinic: ReturnType<typeof layOutClinic> | undefined
 
 async function clinicMap(): Promise<XpmMap> {
-  const response = await apiClient.get('/v1/projects/klinika/maps/zapis-k-vrachu')
-  return XpmMapResponseSchema.parse(response).content
+  const clinic = db.project.findFirst({ where: { org: { equals: 'klinika' } } })
+  const response = await apiClient.get(`/projects/${clinic?.id}/maps/zapis-k-vrachu`)
+  return XpmMapResponseSchema.parse(response).data.content
 }
 
 // Блоки разной высоты: у каждого узла своя, от 1,5 до 9,5 d.

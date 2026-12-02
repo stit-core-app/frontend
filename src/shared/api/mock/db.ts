@@ -1,8 +1,7 @@
-import { factory, primaryKey } from '@mswjs/data'
+import { factory, nullable, primaryKey } from '@mswjs/data'
 
-// In-memory ORM-зеркало сущностей FSD-карты strategy: поля — как у схем сущностей
-// (контракт API бэкенда, без него — источник сущности). user/session — учётная запись и вход,
-// project/map — проекты заказчиков и их карты для оболочки кабинета.
+// In-memory ORM-зеркало бэкенда: поля — как у его ответов (openapi.json бэкенда), без лишнего для кабинета.
+// user/session — учётная запись и вход, project/map — проекты заказчиков и их карты.
 export const db = factory({
   user: {
     id: primaryKey(String),
@@ -11,24 +10,33 @@ export const db = factory({
     name: String,
     createdAt: String,
   },
+  // Вход — пара cookie, как у бэкенда: короткий доступ и долгое обновление; обновление меняет обе.
   session: {
-    id: primaryKey(String),
+    access: primaryKey(String),
+    refresh: String,
     userId: String,
-    email: String,
     createdAt: String,
   },
+  // Адрес проекта в кабинете — org: одинаковый на любом устройстве; id — у этой базы.
   project: {
-    slug: primaryKey(String),
+    id: primaryKey(String),
+    org: String,
     name: String,
+    origin: String,
+    createdAt: String,
   },
   map: {
     id: primaryKey(String),
-    projectSlug: String,
-    slug: String,
+    projectId: String,
+    map: String,
     name: String,
     status: String,
     readOnly: Boolean,
     position: Number,
+    version: Number,
+    pending: Number,
+    lastChangeAt: nullable(String),
+    lastChangeBy: nullable(String),
   },
 })
 

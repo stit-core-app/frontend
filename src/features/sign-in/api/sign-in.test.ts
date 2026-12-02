@@ -10,7 +10,7 @@ describe('signInErrorText', () => {
     [429, 'Слишком много попыток. Подождите и попробуйте ещё раз'],
     [500, UNAVAILABLE],
   ])('ответ %i — «%s»', (status, text) => {
-    expect(signInErrorText(new ApiError(status, '/api/v1/auth/login'))).toBe(text)
+    expect(signInErrorText(new ApiError(status, '/api/auth/login'))).toBe(text)
   })
 
   it('нет связи — сервис не отвечает, без текста ошибки браузера', () => {

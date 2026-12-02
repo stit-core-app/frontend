@@ -2,7 +2,7 @@ import { db } from './db'
 import { clearSnapshot, loadSnapshot, saveSnapshot } from './persist'
 import { loadScenario } from './scenarios'
 
-const KEY = 'app.mock.db.v1'
+const KEY = 'app.mock.db.v2'
 
 beforeEach(() => {
   localStorage.clear()

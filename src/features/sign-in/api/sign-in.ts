@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { SessionSchema, sessionQueryKey } from '@/entities/session'
+import { SessionResponseSchema, sessionQueryKey } from '@/entities/session'
 import { ApiError, apiClient } from '@/shared/api'
 import type { SignInInput } from '../model/schema'
 
@@ -20,7 +20,7 @@ export function useSignInMutation() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: async (input: SignInInput) =>
-      SessionSchema.parse(await apiClient.post('/v1/auth/login', { body: input })),
+      SessionResponseSchema.parse(await apiClient.post('/auth/login', { body: input })).data,
     onSuccess: (session) => {
       qc.setQueryData(sessionQueryKey, session)
     },

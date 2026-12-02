@@ -1,8 +1,7 @@
 import { runtimeConfig } from '@/shared/config'
 
-// Общий HTTP-клиент поверх fetch. Cookie-auth: credentials 'include' гонит
-// httpOnly-cookie сессии; CSRF-токен из cookie дублируется заголовком на
-// мутирующих методах. Контракт API типизируется рукописными zod-схемами в
+// Общий HTTP-клиент поверх fetch. Cookie-auth: credentials 'include' гонит httpOnly-cookie сессии; CSRF-токен из
+// cookie дублируется заголовком на мутирующих методах. Контракт API типизируется рукописными zod-схемами в
 // entities/*/model — клиент возвращает unknown, ответ парсит вызывающая сторона.
 
 export class ApiError extends Error {
@@ -22,6 +21,28 @@ interface RequestOptions {
 
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 
+// Ручки входа отвечают 401 по делу: неверная пара, вход уже закрыт. Их ответ не повод обновлять вход.
+const AUTH_PATH = /^\/auth\//
+
+// Обновление одно на все запросы, получившие 401 разом: второе пришло бы с уже сменённым refresh-токеном, и бэкенд
+// закрыл бы вход.
+let refreshing: Promise<boolean> | null = null
+
+function refreshSession(): Promise<boolean> {
+  refreshing ??= fetch(`${runtimeConfig.API_BASE_URL}/auth/refresh`, {
+    method: 'POST',
+    credentials: 'include',
+  })
+    .then(
+      (response) => response.ok,
+      () => false,
+    )
+    .finally(() => {
+      refreshing = null
+    })
+  return refreshing
+}
+
 async function request(
   method: string,
   path: string,
@@ -34,21 +55,27 @@ async function request(
     const csrf = readCookie('csrf_token')
     if (csrf) headers.set('X-CSRF-Token', csrf)
   }
+  const send = () =>
+    fetch(url, {
+      method,
+      headers,
+      credentials: 'include',
+      body: options.body !== undefined ? JSON.stringify(options.body) : null,
+      signal: options.signal ?? null,
+    })
 
-  const response = await fetch(url, {
-    method,
-    headers,
-    credentials: 'include',
-    body: options.body !== undefined ? JSON.stringify(options.body) : null,
-    signal: options.signal ?? null,
-  })
+  let response = await send()
+  // Доступ живёт недолго, вход — долго: истёкший доступ клиент обновляет сам и повторяет запрос один раз.
+  if (response.status === 401 && !AUTH_PATH.test(path) && (await refreshSession())) {
+    response = await send()
+  }
 
   if (!response.ok) throw new ApiError(response.status, url)
   if (response.status === 204) return undefined
   return response.json()
 }
 
-// Пути передаются относительно API_BASE_URL (дефолт /api): get('/v1/todos').
+// Пути передаются относительно API_BASE_URL (дефолт /api): get('/projects').
 export const apiClient = {
   get: (path: string, options?: RequestOptions) => request('GET', path, options),
   post: (path: string, options?: RequestOptions) => request('POST', path, options),

@@ -54,11 +54,11 @@ describe('SignInForm', () => {
 
   it('сбой сервера и ответ не по контракту — «сервис не отвечает», а не вход', async () => {
     const { signIn, onSignedIn, user, submit } = await setup()
-    server.use(http.post('/api/v1/auth/login', () => HttpResponse.json(null, { status: 500 })))
+    server.use(http.post('/api/auth/login', () => HttpResponse.json(null, { status: 500 })))
     await signIn('me@example.com', 'password123')
     expect(await screen.findByRole('alert')).toHaveTextContent('Сервис кабинета не отвечает')
 
-    server.use(http.post('/api/v1/auth/login', () => HttpResponse.json({ userId: 1 })))
+    server.use(http.post('/api/auth/login', () => HttpResponse.json({ userId: 1 })))
     await user.click(submit)
     await waitFor(() => expect(submit).toBeEnabled())
     expect(screen.getByRole('alert')).toHaveTextContent('Сервис кабинета не отвечает')
@@ -69,7 +69,7 @@ describe('SignInForm', () => {
     const { user, email, password, submit } = await setup()
     let requests = 0
     server.use(
-      http.post('/api/v1/auth/login', () => {
+      http.post('/api/auth/login', () => {
         requests += 1
       }),
     )
@@ -106,7 +106,7 @@ describe('SignInForm', () => {
   it('пока запрос в пути, кнопка заблокирована и подписана «Входим…»', async () => {
     const { signIn, submit, onSignedIn } = await setup()
     const reply = Promise.withResolvers<void>()
-    server.use(http.post('/api/v1/auth/login', () => reply.promise.then(() => undefined)))
+    server.use(http.post('/api/auth/login', () => reply.promise.then(() => undefined)))
 
     await signIn('me@example.com', 'password123')
 

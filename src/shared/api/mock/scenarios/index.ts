@@ -1,9 +1,11 @@
 import type { DB } from '../db'
-import { makeUser, seedProjects } from '../seeds/factories'
+import { makeSession, makeUser, seedProjects } from '../seeds/factories'
 
 export type Scenario = 'empty' | 'populated' | 'authenticated' | 'error'
 
-const BOOTSTRAP_SESSION_ID = 'session-bootstrap'
+// Имена cookie — как у бэкенда; их читают обработчики mock-слоя и сервер дыма.
+export const ACCESS_COOKIE = 'access_token'
+export const REFRESH_COOKIE = 'refresh_token'
 
 export function loadScenario(db: DB, scenario: Scenario): void {
   resetDb(db)
@@ -26,7 +28,7 @@ function resetDb(db: DB) {
   db.session.deleteMany({ where: {} })
   db.project.deleteMany({ where: {} })
   db.map.deleteMany({ where: {} })
-  setSessionCookie(null)
+  setSessionCookies(null)
 }
 
 // Вход один: почта me@example.com, пароль password123.
@@ -41,21 +43,22 @@ function seedPopulated(db: DB) {
 
 function seedAuthenticated(db: DB) {
   const me = makeMe(db)
-  db.session.create({
-    id: BOOTSTRAP_SESSION_ID,
-    userId: me.id,
-    email: me.email,
-    createdAt: new Date().toISOString(),
-  })
+  const session = makeSession(db, me.id, 'bootstrap')
   seedProjects(db)
-  // Хендлеры ищут сессию по cookie — «уже залогинен» требует и cookie в браузере.
-  setSessionCookie(BOOTSTRAP_SESSION_ID)
+  // Хендлеры ищут вход по cookie — «уже вошёл» требует и cookie в браузере.
+  setSessionCookies(session)
 }
 
 // В node-тестах (msw/node) document нет — cookie актуальна только в браузере.
-function setSessionCookie(sessionId: string | null) {
+function setSessionCookies(session: { access: string; refresh: string } | null) {
   if (typeof document === 'undefined') return
-  document.cookie = sessionId
-    ? `app_session=${sessionId}; Path=/; SameSite=Lax`
-    : 'app_session=; Path=/; Max-Age=0'
+  for (const [name, value] of [
+    [ACCESS_COOKIE, session?.access],
+    [REFRESH_COOKIE, session?.refresh],
+  ] as const) {
+    document.cookie =
+      value === undefined
+        ? `${name}=; Path=/; Max-Age=0`
+        : `${name}=${value}; Path=/; SameSite=Strict`
+  }
 }

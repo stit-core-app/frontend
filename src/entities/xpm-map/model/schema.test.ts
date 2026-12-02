@@ -116,11 +116,70 @@ describe('XpmMapSchema', () => {
 })
 
 describe('XpmMapResponseSchema', () => {
-  it('адрес карты — два slug, содержимое — карта', () => {
-    const response = { project: 'klinika', slug: 'zapis-k-vrachu', content: card() }
+  const view = (more: Extra = {}) => ({
+    data: {
+      map: 'zapis-k-vrachu',
+      name: 'Запись к врачу',
+      ref: 'xpm:map:zapis-k-vrachu',
+      status: 'draft',
+      version: 7,
+      folder: { access: 'editable', sync: 'ok' },
+      source: 'xpm: 4',
+      content: card(),
+      pending: [
+        {
+          n: 1,
+          action: 'изменить',
+          by: 'агент',
+          at: '2026-11-30 18:40',
+          state: 'допущение',
+          refs: null,
+        },
+      ],
+      locked: null,
+      ...more,
+    },
+  })
 
-    expect(XpmMapResponseSchema.parse(response)).toEqual(response)
-    expect(XpmMapResponseSchema.safeParse({ ...response, slug: '../etc' }).success).toBe(false)
-    expect(XpmMapResponseSchema.safeParse({ ...response, content: {} }).success).toBe(false)
+  it('карта в конверте data: папка, версия, доступ, правки и файл слоя в JSON', () => {
+    expect(XpmMapResponseSchema.parse(view())).toEqual({
+      data: {
+        map: 'zapis-k-vrachu',
+        name: 'Запись к врачу',
+        status: 'draft',
+        version: 7,
+        folder: { access: 'editable', sync: 'ok' },
+        content: card(),
+        pending: [
+          {
+            n: 1,
+            action: 'изменить',
+            by: 'агент',
+            at: '2026-11-30 18:40',
+            state: 'допущение',
+            refs: [],
+          },
+        ],
+        locked: [],
+      },
+    })
+  })
+
+  it.each([
+    ['папка не slug', { map: '../etc' }],
+    ['содержимое не карта', { content: {} }],
+    ['версия дробью', { version: 1.5 }],
+    ['доступ не из списка бэкенда', { folder: { access: 'write', sync: 'ok' } }],
+    ['папка не сверена', { folder: { access: 'editable' } }],
+    [
+      'правка без номера',
+      { pending: [{ action: 'изменить', by: 'агент', at: '', state: 'допущение' }] },
+    ],
+    [
+      'состояние правки не из журнала',
+      { pending: [{ n: 1, action: 'a', by: 'b', at: '', state: 'принято' }] },
+    ],
+  ])('отвергает: %s', (_, more) => {
+    expect(XpmMapResponseSchema.safeParse(view(more)).success).toBe(false)
   })
 })

@@ -1,6 +1,8 @@
 import { HttpResponse, http } from 'msw'
 import type { DB } from '../db'
 import clinicMap from '../seeds/clinic-map.json' with { type: 'json' }
+import { page } from './projects'
+import { notFound, signedIn, unauthorized } from './session'
 
 // Содержание — у «Записи к врачу»: пример скилла xpm-deep-dive один в один, map.yaml в JSON. Остальные карты
 // проектов — новые: дорожка без узлов.
@@ -13,25 +15,71 @@ const newMap = (name: string, status: string) => ({
   nodes: [],
 })
 
-export function mapHandlers(db: DB) {
-  return [
-    http.get('/api/v1/projects/:project/maps/:map', ({ params, cookies }) => {
-      const sessionId = cookies.app_session
-      if (!sessionId) return new HttpResponse(null, { status: 401 })
-      const session = db.session.findFirst({ where: { id: { equals: sessionId } } })
-      if (!session) return new HttpResponse(null, { status: 401 })
+type MapRow = ReturnType<DB['map']['getAll']>[number]
 
-      const map = db.map.findFirst({
-        where: {
-          projectSlug: { equals: String(params.project) },
-          slug: { equals: String(params.map) },
-        },
+// Встроенные карты кабинета открыты только на чтение; папку проекта заказчика загрузил агент.
+function summaryOf(map: MapRow) {
+  return {
+    map: map.map,
+    name: map.name,
+    ref: `xpm:map:${map.map}`,
+    status: map.status,
+    version: map.version,
+    folder: map.readOnly
+      ? { access: 'read-only', read_only_reason: 'встроенный проект кабинета', sync: 'ok' }
+      : { access: 'editable', sync: 'ok', loaded: { at: '2026-11-29T10:00:00Z', by: 'агент' } },
+  }
+}
+
+export function mapHandlers(db: DB) {
+  const mapOf = (project: string, map: string) =>
+    db.map.findFirst({ where: { projectId: { equals: project }, map: { equals: map } } })
+
+  return [
+    http.get('/api/projects/:id/maps', ({ params, request, cookies }) => {
+      if (!signedIn(db, cookies)) return unauthorized()
+      const project = db.project.findFirst({ where: { id: { equals: String(params.id) } } })
+      if (!project) return notFound()
+      const maps = db.map.findMany({
+        where: { projectId: { equals: project.id } },
+        orderBy: { position: 'asc' },
       })
-      if (!map) return new HttpResponse(null, { status: 404 })
+      return HttpResponse.json(
+        page(
+          maps.map((map) => ({
+            ...summaryOf(map),
+            ...(map.lastChangeAt !== null &&
+              map.lastChangeBy !== null && {
+                last_change: { at: map.lastChangeAt, by: map.lastChangeBy },
+              }),
+            pending_count: map.pending,
+          })),
+          new URL(request.url),
+        ),
+      )
+    }),
+
+    http.get('/api/projects/:id/maps/:map', ({ params, cookies }) => {
+      if (!signedIn(db, cookies)) return unauthorized()
+      const map = mapOf(String(params.id), String(params.map))
+      if (!map) return notFound()
+      const project = db.project.findFirst({ where: { id: { equals: map.projectId } } })
       return HttpResponse.json({
-        project: map.projectSlug,
-        slug: map.slug,
-        content: CONTENT.get(`${map.projectSlug}/${map.slug}`) ?? newMap(map.name, map.status),
+        data: {
+          ...summaryOf(map),
+          source: '',
+          content: CONTENT.get(`${project?.org}/${map.map}`) ?? newMap(map.name, map.status),
+          order: { stages: [], channels: [], nodes: [], zones: [], corridors: [] },
+          pending: Array.from({ length: map.pending }, (_, index) => ({
+            n: index + 1,
+            action: 'изменить',
+            by: map.lastChangeBy ?? 'агент',
+            at: map.lastChangeAt ?? '',
+            state: 'допущение',
+            refs: [],
+          })),
+          locked: [],
+        },
       })
     }),
   ]

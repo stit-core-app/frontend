@@ -233,7 +233,7 @@ describe('выход', () => {
 
   it('не прошёл — сказано в меню, человек остаётся на экране', async () => {
     const { user, router } = open('/learning')
-    server.use(http.post('/api/v1/auth/logout', () => HttpResponse.json(null, { status: 500 })))
+    server.use(http.post('/api/auth/logout', () => HttpResponse.json(null, { status: 500 })))
 
     await user.click(await screen.findByRole('button', { name: 'Профиль' }))
     await user.click(screen.getByRole('menuitem', { name: 'Выйти' }))

@@ -1,36 +1,72 @@
-import { ProjectMapSchema, ProjectSchema } from './schema'
+import { MapCardListSchema, MapCardSchema, ProjectListSchema, toProjectMap } from './schema'
 
-const map = { slug: 'zapis', name: 'Запись к врачу', status: 'draft', readOnly: false }
+const card = {
+  map: 'zapis',
+  name: 'Запись к врачу',
+  status: 'draft',
+  version: 3,
+  folder: { access: 'editable', sync: 'ok' },
+  pending_count: 2,
+}
 
-describe('ProjectMapSchema', () => {
+describe('MapCardSchema', () => {
   it.each(['draft', 'stable'])('принимает статус %s', (status) => {
-    expect(ProjectMapSchema.parse({ ...map, status })).toEqual({ ...map, status })
+    expect(MapCardSchema.parse({ ...card, status })).toMatchObject({ status })
+  })
+
+  it('последней правки и числа неразобранных нет — правок нет', () => {
+    const { pending_count: _, ...bare } = card
+    expect(MapCardSchema.parse(bare)).toMatchObject({ pending_count: 0 })
+    expect(MapCardSchema.parse(bare)).not.toHaveProperty('last_change')
   })
 
   it.each([
     ['статус не из схемы слоя', { status: 'readonly' }],
-    ['доступ не указан', { readOnly: undefined }],
-    ['пустой адрес', { slug: '' }],
+    ['доступ не из списка бэкенда', { folder: { access: 'write' } }],
+    ['пустая папка', { map: '' }],
     ['пустое имя', { name: '' }],
+    ['версия дробью', { version: 1.5 }],
+    ['неразобранных меньше нуля', { pending_count: -1 }],
   ])('отвергает: %s', (_, patch) => {
-    expect(ProjectMapSchema.safeParse({ ...map, ...patch }).success).toBe(false)
+    expect(MapCardSchema.safeParse({ ...card, ...patch }).success).toBe(false)
   })
 })
 
-describe('ProjectSchema', () => {
-  it('принимает проект с картами и без карт', () => {
-    for (const maps of [[map], []]) {
-      const project = { slug: 'klinika', name: 'Клиника', maps }
-      expect(ProjectSchema.parse(project)).toEqual(project)
-    }
+describe('списки', () => {
+  it('пустой список бэкенд отдаёт как null — это пустой список', () => {
+    expect(ProjectListSchema.parse({ data: null, page: 1, size: 20, total: 0 })).toEqual({
+      data: [],
+    })
+    expect(MapCardListSchema.parse({ data: null })).toEqual({ data: [] })
   })
 
-  it.each([
-    ['пустой адрес', { slug: '' }],
-    ['пустое имя', { name: '' }],
-    ['карты не списком', { maps: null }],
-  ])('отвергает: %s', (_, patch) => {
-    const project = { slug: 'klinika', name: 'Клиника', maps: [], ...patch }
-    expect(ProjectSchema.safeParse(project).success).toBe(false)
+  it('проект без org или id — не проект', () => {
+    for (const project of [
+      { id: '', org: 'klinika', name: 'Клиника' },
+      { id: '1', org: '', name: 'Клиника' },
+    ]) {
+      expect(ProjectListSchema.safeParse({ data: [project] }).success).toBe(false)
+    }
+  })
+})
+
+describe('toProjectMap', () => {
+  it('папка — адрес карты, доступ «только чтение» — флаг, правки — число и последняя', () => {
+    const parsed = MapCardSchema.parse({
+      ...card,
+      folder: { access: 'read-only', sync: 'ok' },
+      last_change: { at: '2026-11-30 18:40', by: 'агент' },
+    })
+
+    expect(toProjectMap(parsed)).toEqual({
+      slug: 'zapis',
+      name: 'Запись к врачу',
+      status: 'draft',
+      readOnly: true,
+      version: 3,
+      pending: 2,
+      lastChange: { at: '2026-11-30 18:40', by: 'агент' },
+    })
+    expect(toProjectMap(MapCardSchema.parse(card))).toMatchObject({ readOnly: false })
   })
 })

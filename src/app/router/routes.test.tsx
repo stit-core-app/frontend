@@ -166,7 +166,7 @@ describe('экраны кабинета', () => {
     const user = userEvent.setup()
     let broken = true
     server.use(
-      http.get('/api/v1/projects/:project', () =>
+      http.get('/api/projects', () =>
         broken ? HttpResponse.json(null, { status: 500 }) : undefined,
       ),
     )
