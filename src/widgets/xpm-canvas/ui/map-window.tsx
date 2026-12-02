@@ -14,6 +14,7 @@ interface MapWindowProps {
   tools?: readonly IslandTool[] | undefined
   mode?: IslandMode | null | undefined
   onClear: () => void
+  onLine: (id: string) => void
   children: ReactNode
 }
 
@@ -27,6 +28,7 @@ export function MapWindow({
   tools,
   mode,
   onClear,
+  onLine,
   children,
 }: MapWindowProps) {
   const root = useRef<HTMLDivElement>(null)
@@ -36,6 +38,7 @@ export function MapWindow({
   const view = useRef<MapView>(null)
   const [zoom, setZoom] = useState<number>(ZOOM_START)
   const clear = useEffectEvent(onClear)
+  const pick = useEffectEvent(onLine)
   const cover = useSidePanelCover()
 
   useLayoutEffect(() => {
@@ -46,7 +49,7 @@ export function MapWindow({
         sizer: need(sizer.current),
         stage: need(stage.current),
       },
-      { onZoom: setZoom, onClear: () => clear() },
+      { onZoom: setZoom, onClear: () => clear(), onLine: (id) => pick(id) },
     )
     view.current = opened
     return () => opened.close()

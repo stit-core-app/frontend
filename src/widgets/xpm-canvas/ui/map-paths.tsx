@@ -1,8 +1,8 @@
-import { type MouseEvent, type PointerEvent, useId } from 'react'
+import { type PointerEvent, useId } from 'react'
 import { UNIT } from '../lib/geometry'
 import type { Line, MapLayout } from '../lib/layout'
 import { linePaths, roundedPath } from '../lib/paths'
-import { lineId, type MapSelection, type Select } from '../model/selection'
+import { lineId, type MapSelection } from '../model/selection'
 import './map-paths.css'
 
 const lengthOf = ({ points }: Line) =>
@@ -11,31 +11,12 @@ const lengthOf = ({ points }: Line) =>
     return sum + Math.hypot(x - px, y - py)
   }, 0)
 
-// Нажатие по полосе или подписи линии выбирает линию. Окно карты считает пустым местом всё, кроме знаков, и сняло бы
-// выбор, поэтому нажатие дальше окна не идёт.
-export function pickLine(event: MouseEvent<Element>, onSelect: Select) {
-  const { target } = event
-  const id =
-    target instanceof Element ? target.closest('[data-line]')?.getAttribute('data-line') : null
-  if (!id) return
-  event.stopPropagation()
-  onSelect({ kind: 'link', id })
-}
-
 // Наведение указателем: что под ним или null, когда он ушёл. Касание пути не подсвечивает.
 export type Point = (event: PointerEvent<Element>, hot: Hot | null) => void
 
 // Полосы нажатия линий: над линиями и под знаками — знак выигрывает у линии. Длинная линия лежит ниже короткой: где
-// линии идут одним путём, нажимается короткая.
-export function MapHits({
-  layout,
-  onSelect,
-  onPoint,
-}: {
-  layout: MapLayout
-  onSelect: Select
-  onPoint: Point
-}) {
+// линии идут одним путём, нажимается короткая. Нажатие по полосе выбирает её линию в окне карты — по data-line.
+export function MapHits({ layout, onPoint }: { layout: MapLayout; onPoint: Point }) {
   const { width, height } = layout
   const lines = layout.lines.toSorted((a, b) => lengthOf(b) - lengthOf(a))
   return (
@@ -45,7 +26,6 @@ export function MapHits({
       height={height * UNIT}
       viewBox={`0 0 ${width} ${height}`}
       aria-hidden="true"
-      onClickCapture={(event) => pickLine(event, onSelect)}
     >
       {lines.map((line) => {
         const id = lineId(line.wire)

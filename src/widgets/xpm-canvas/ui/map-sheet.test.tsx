@@ -1,8 +1,9 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import type { XpmMap } from '@/entities/xpm-map'
 import { expectNoA11yViolations } from '@/shared/lib/testing'
+import { lightLine } from '../model/lit-line'
 import type { MapSelection } from '../model/selection'
 import { event, flow, lane, makeMap, point, stubTextSizes, touch } from '../testing'
 import { MapCanvas } from './map-canvas'
@@ -201,6 +202,15 @@ describe('пути при наведении', () => {
 
     await user.hover(sheet().getByText('потом'))
     expect(marks(container)).toEqual({ hover: 1, selected: 0, ends: ['2', '3'] })
+  })
+
+  it('линию подсвечивает и строка панели: контур линии и рамки её концов; погасла — контуров нет', () => {
+    const { container } = setup(PATHS)
+
+    act(() => lightLine('2>3'))
+    expect(marks(container)).toEqual({ hover: 1, selected: 0, ends: ['2', '3'] })
+    act(() => lightLine(null))
+    expect(marks(container)).toEqual({ hover: 0, selected: 0, ends: [] })
   })
 
   it('выбор сильнее наведения: у выбранной линии контур выбора, а не наведения', async () => {

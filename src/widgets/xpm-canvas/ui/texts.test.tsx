@@ -62,7 +62,7 @@ describe('подпись узла', () => {
     const chips = words.map((word) => screen.getByText(word, { selector: '.xpm-chip' }))
 
     expect(container.textContent).toBe(`Запись,\u00a01${words.join('')}днём`)
-    expect(chips.map((chip) => chip.getAttribute('title'))).toEqual([
+    expect(chips.map((chip) => chip.getAttribute('data-tip'))).toEqual([
       'Канал: Почта — Письмо с результатом',
       'Канал: Чат в Telegram',
       'Канал: Лабораторная-информационная система',
@@ -260,13 +260,13 @@ describe('подсветка каналов в подписи', () => {
     expect(chip('Почта')).toHaveAttribute('data-side', 'both')
     expect(chip('Почта')).not.toHaveAttribute('data-extra')
     expect(chip('Почта')).toHaveAttribute(
-      'title',
+      'data-tip',
       'Вход по каналу: Почта — письмо. Выход по каналу: Почта — письмо',
     )
     expect(chip('Почта')).toContainHTML('d="M2 12h6M5 9l3 3l-3 3')
     expect(chip('Telegram')).toHaveAttribute('data-side', 'out')
     expect(chip('Telegram')).toHaveAttribute('data-extra', 'true')
-    expect(chip('Telegram')).toHaveAttribute('title', 'Выход по каналу: Чат в Telegram')
+    expect(chip('Telegram')).toHaveAttribute('data-tip', 'Выход по каналу: Чат в Telegram')
     expect(chip('Telegram')).toContainHTML('d="M20 12l-10 0')
   })
 
@@ -281,7 +281,7 @@ describe('подсветка каналов в подписи', () => {
     )
 
     expect(chip('Почта')).toHaveAttribute('data-side', 'in')
-    expect(chip('Почта')).toHaveAttribute('title', 'Вход по каналу: Почта — письмо')
+    expect(chip('Почта')).toHaveAttribute('data-tip', 'Вход по каналу: Почта — письмо')
     expect(chip('Почта')).toContainHTML('d="M14 12l-10 0')
   })
 

@@ -104,6 +104,7 @@ export function MapCanvas({
           tools={tools}
           mode={add.mode ?? mode}
           onClear={() => onSelect(null)}
+          onLine={(id) => onSelect({ kind: 'link', id })}
         >
           <MapSheet
             model={laid.model}

@@ -6,9 +6,10 @@ import type { MapText } from '../lib/labels'
 import type { MapLayout } from '../lib/layout'
 import { type ChannelMarks, channelMarks } from '../lib/marks'
 import { type Model, nodeOf } from '../lib/model'
+import { useLitLineId } from '../model/lit-line'
 import { lineId, type MapSelection, type Select } from '../model/selection'
 import { MapLines } from './map-lines'
-import { type Hot, hotEnds, MapHits, MapPaths, type Point, pickLine } from './map-paths'
+import { type Hot, hotEnds, MapHits, MapPaths, type Point } from './map-paths'
 import { Sign } from './sign'
 import {
   ChannelText,
@@ -32,10 +33,11 @@ interface MapSheetProps {
 // фокусе или первый знак карты; по остальным ведут стрелки.
 export function MapSheet({ model, layout, selected, onSelect }: MapSheetProps) {
   const [focused, setFocused] = useState<string | null>(null)
-  // Пути подсвечивает указатель, а без него — знак в фокусе с клавиатуры.
+  // Пути подсвечивает указатель, без него — знак в фокусе с клавиатуры, а без них — строка линии в панели.
   const [pointer, setPointer] = useState<Hot | null>(null)
   const [keyboard, setKeyboard] = useState<Hot | null>(null)
-  const hot = pointer ?? keyboard
+  const lit = useLitLineId()
+  const hot = pointer ?? keyboard ?? (lit === null ? null : { kind: 'line' as const, id: lit })
   const ends = hotEnds(layout, hot)
   const point: Point = (event, next) => {
     if (event.pointerType !== 'touch') setPointer(next)
@@ -73,7 +75,7 @@ export function MapSheet({ model, layout, selected, onSelect }: MapSheetProps) {
       ))}
       <MapLines layout={layout} />
       <MapPaths layout={layout} selected={selected} hot={hot} />
-      <MapHits layout={layout} onSelect={onSelect} onPoint={point} />
+      <MapHits layout={layout} onPoint={point} />
       {layout.texts.map((text) => {
         const line = lineOf(text, model)
         return (
@@ -82,7 +84,6 @@ export function MapSheet({ model, layout, selected, onSelect }: MapSheetProps) {
             className="xpm-text"
             data-line={line}
             style={{ left: text.box[0] * UNIT, top: text.box[1] * UNIT }}
-            onClickCapture={line ? (event) => pickLine(event, onSelect) : undefined}
             onPointerEnter={line ? (event) => point(event, { kind: 'line', id: line }) : undefined}
             onPointerLeave={line ? (event) => point(event, null) : undefined}
           >

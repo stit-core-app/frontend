@@ -43,6 +43,8 @@ export interface ViewEvents {
   onZoom: (zoom: number) => void
   // Нажатие на пустое место или Esc.
   onClear: () => void
+  // Нажатие по полосе или подписи линии: адрес линии из её data-line.
+  onLine: (id: string) => void
 }
 
 interface Drag {
@@ -270,10 +272,12 @@ export class MapView {
       return
     }
     const { target } = event
-    // Знак, его подпись и полоса нажатия линии выбирают сами: пустым местом окно их не считает.
-    if (target instanceof Element && !target.closest('button, [data-node], [data-line]')) {
-      this.#events.onClear()
-    }
+    if (!(target instanceof Element)) return
+    // Полоса нажатия линии и её подпись выбирают линию; знак и его подпись выбирают сами, пустым местом окно их не
+    // считает. После перетаскивания нажатие сюда не доходит.
+    const line = target.closest('[data-line]')?.getAttribute('data-line')
+    if (line) this.#events.onLine(line)
+    else if (!target.closest('button, [data-node]')) this.#events.onClear()
   }
 
   #key(event: KeyboardEvent) {

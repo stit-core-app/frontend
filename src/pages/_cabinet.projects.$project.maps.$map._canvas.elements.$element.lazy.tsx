@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { createLazyFileRoute, useNavigate } from '@tanstack/react-router'
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
 import {
   type BlockGroup,
@@ -28,7 +28,7 @@ import { cn, keyed, useEscape } from '@/shared/lib'
 import { Accordion } from '@/shared/ui/accordion'
 import { DescriptionList } from '@/shared/ui/description-list'
 import { SidePanel } from '@/shared/ui/side-panel'
-import { nodeOrder } from '@/widgets/xpm-canvas'
+import { lightLine, nodeOrder } from '@/widgets/xpm-canvas'
 
 export const Route = createLazyFileRoute(
   '/_cabinet/projects/$project/maps/$map/_canvas/elements/$element',
@@ -146,6 +146,9 @@ function ElementPanel({ address }: { address: string }) {
   const deselect = () =>
     void navigate({ to: '/projects/$project/maps/$map', params: { project, map } })
   useEscape('selection', deselect)
+  // Панель закрыли или она открыла другой элемент — подсветка линии от её строки гаснет: кнопка строки уходит
+  // из-под указателя без события ухода.
+  useEffect(() => () => lightLine(null), [])
   const content = data?.content
   const element = content ? elementAt(content, address) : null
 
@@ -688,6 +691,7 @@ function Lines({ lines, map, onOpen }: { lines: NodeLines; map: XpmMap; onOpen: 
 }
 
 // Строка линии: образец открывает свойства линии, знак на другом конце — его панель; ниже — подпись, канал и задержка.
+// Кнопка строки под указателем или в фокусе подсвечивает её линию на холсте.
 function LineRows({ rows, map, onOpen }: { rows: LineRow[]; map: XpmMap; onOpen: Open }) {
   const nodeAt = (id: string) => map.nodes.find((node) => node.id === id)
   return (
@@ -695,6 +699,13 @@ function LineRows({ rows, map, onOpen }: { rows: LineRow[]; map: XpmMap; onOpen:
       {keyed(rows, ({ link }) => `${link.from}>${link.to}`).map(({ key, item }) => {
         const { link, other, label, channel, delay } = item
         const end = nodeAt(other)
+        const line = `${link.from}>${link.to}`
+        const light = {
+          onPointerEnter: () => lightLine(line),
+          onPointerLeave: () => lightLine(null),
+          onFocus: () => lightLine(line),
+          onBlur: () => lightLine(null),
+        }
         const open = t('karta.podrobnosti-elementa.line-open.aria', {
           from: nodeAt(link.from)?.name ?? link.from,
           to: nodeAt(link.to)?.name ?? link.to,
@@ -705,7 +716,8 @@ function LineRows({ rows, map, onOpen }: { rows: LineRow[]; map: XpmMap; onOpen:
               type="button"
               aria-label={open}
               data-tip={open}
-              onClick={() => onOpen(`link-${link.from}>${link.to}`)}
+              onClick={() => onOpen(`link-${line}`)}
+              {...light}
               className={cn(LINK, 'flex-none p-0')}
             >
               <Line link={link} />
@@ -716,6 +728,7 @@ function LineRows({ rows, map, onOpen }: { rows: LineRow[]; map: XpmMap; onOpen:
                   type="button"
                   aria-label={`${end.name}, ${end.id}`}
                   onClick={() => onOpen(`${end.type}-${end.id}`)}
+                  {...light}
                   className={cn(LINK, 'min-w-0 -ml-1 px-1')}
                 >
                   <Sign node={end} />

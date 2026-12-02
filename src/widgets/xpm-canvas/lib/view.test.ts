@@ -28,7 +28,8 @@ function setup(width = 4000, height = 2000) {
   frame.setPointerCapture = capture
   const onZoom = vi.fn<(zoom: number) => void>()
   const onClear = vi.fn<() => void>()
-  const view = new MapView({ root, frame, sizer, stage }, { onZoom, onClear })
+  const onLine = vi.fn<(id: string) => void>()
+  const view = new MapView({ root, frame, sizer, stage }, { onZoom, onClear, onLine })
   view.resize(width, height)
 
   const zoom = () => Number(/scale\((.+)\)/.exec(stage.style.transform)?.[1])
@@ -69,7 +70,7 @@ function setup(width = 4000, height = 2000) {
     return event.defaultPrevented
   }
   return {
-    ...{ view, toolbar, frame, sizer, stage, capture, onZoom, onClear },
+    ...{ view, toolbar, frame, sizer, stage, capture, onZoom, onClear, onLine },
     ...{ zoom, under, find, key, wheel, pointer, click },
   }
 }
@@ -368,6 +369,17 @@ describe('выбор', () => {
 
     click('i')
     expect(onClear).toHaveBeenCalledOnce()
+  })
+
+  it('нажатие по линии или её подписи выбирает её по data-line; по знаку и пустому месту — нет', () => {
+    const { click, onLine } = setup()
+
+    click('button')
+    click('i')
+    expect(onLine).not.toHaveBeenCalled()
+
+    click('s')
+    expect(onLine).toHaveBeenCalledExactlyOnceWith('1>2')
   })
 })
 

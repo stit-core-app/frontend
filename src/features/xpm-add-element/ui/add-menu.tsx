@@ -41,7 +41,7 @@ export function AddMenu({ buttonId, onPick }: AddMenuProps) {
         data-tool=""
         tabIndex={-1}
         aria-label={label}
-        title={label}
+        data-tip={label}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? id : undefined}

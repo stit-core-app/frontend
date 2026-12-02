@@ -1,5 +1,6 @@
 export { CHANNEL_ICONS, channelChip } from './lib/channels'
 export { nodeOrder } from './lib/order'
+export { lightLine } from './model/lit-line'
 export type { MapSelection } from './model/selection'
 export { MapCanvas } from './ui/map-canvas'
 export type { IslandMode, IslandTool } from './ui/map-island'

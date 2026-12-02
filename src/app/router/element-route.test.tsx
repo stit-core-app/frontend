@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { mapResponse, renderApp } from '@/app/testing'
 import {
@@ -336,4 +336,43 @@ describe('панель элемента', () => {
     expect(panel.getByRole('heading', { level: 2, name: 'Элемента нет на карте' })).toBeVisible()
     expect(panel.getByText('Возможно, в адресе опечатка')).toBeVisible()
   })
+})
+
+// Контуры наведения на холсте рисует разметка без ролей: смотрим её.
+const litOnCanvas = () =>
+  screen.getByRole('region', { name: 'Запись к врачу' }).innerHTML.split('xpm-path xpm-path-hover')
+    .length - 1
+
+it('кнопка строки «Линий» под указателем и в фокусе подсвечивает свою линию на холсте; переход и уход панели её гасят', async () => {
+  const user = userEvent.setup()
+  await open('point-1')
+  const lines = within(panel().getByRole('region', { name: 'Линии: 3' }))
+  const line = lines.getByRole('button', { name: 'Свойства линии: Выбор врача → Оплата' })
+  expect(litOnCanvas()).toBe(0)
+
+  await user.hover(line)
+  expect(litOnCanvas()).toBe(1)
+  await user.unhover(line)
+  expect(litOnCanvas()).toBe(0)
+  act(() => line.focus())
+  expect(litOnCanvas()).toBe(1)
+  act(() => line.blur())
+  expect(litOnCanvas()).toBe(0)
+
+  const trigger = lines.getByRole('button', { name: 'Есть полис?, Т1' })
+  await user.hover(trigger)
+  expect(litOnCanvas()).toBe(1)
+  // Нажатие без ухода указателя и фокуса: подсветку гасит панель, которая открыла другой элемент.
+  fireEvent.click(trigger)
+  expect(await screen.findByRole('heading', { level: 2, name: 'Есть полис?, Т1' })).toBeVisible()
+  expect(litOnCanvas()).toBe(0)
+
+  const back = within(panel().getByRole('region', { name: /^Линии: \d+$/ }))
+  await user.hover(back.getByRole('button', { name: 'Свойства линии: Выбор врача → Есть полис?' }))
+  expect(litOnCanvas()).toBe(1)
+  await user.keyboard('{Escape}')
+  await waitFor(() =>
+    expect(screen.queryByRole('complementary', { name: 'Элемент карты' })).not.toBeInTheDocument(),
+  )
+  expect(litOnCanvas()).toBe(0)
 })

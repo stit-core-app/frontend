@@ -131,7 +131,7 @@ function ChannelChip({ chip: { channel, side, extra } }: { chip: Chip }) {
       className="xpm-chip"
       data-side={side || undefined}
       data-extra={extra || undefined}
-      title={TIPS[side].map((key) => t(key, title)).join('. ')}
+      data-tip={TIPS[side].map((key) => t(key, title)).join('. ')}
     >
       <svg className="xpm-chip-icon" viewBox="0 0 24 24" aria-hidden="true">
         <path d={side ? SIDE_ICONS[side] : CHANNEL_ICONS[icon]} />

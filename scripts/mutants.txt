@@ -2274,8 +2274,8 @@ src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.ts
 ## EP05 page — образец линии в «Линиях» открывает линию наоборот, которой на карте нет
 @ unit
 src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
--               onClick={() => onOpen(`link-${link.from}>${link.to}`)}
-+               onClick={() => onOpen(`link-${link.to}>${link.from}`)}
+-         const line = `${link.from}>${link.to}`
++         const line = `${link.to}>${link.from}`
 
 ## EP07 page — «Точки» дорожки идут справа налево, а не как на холсте
 @ unit
@@ -2346,8 +2346,10 @@ src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
 ## IS08 widget — нажатие на полосу или подпись линии снимает выбор, как пустое место
 @ unit
 src/widgets/xpm-canvas/lib/view.ts
--     if (target instanceof Element && !target.closest('button, [data-node], [data-line]')) {
-+     if (target instanceof Element && !target.closest('button, [data-node]')) {
+-     if (line) this.#events.onLine(line)
+-     else if (!target.closest('button, [data-node]')) this.#events.onClear()
++     if (line) this.#events.onLine(line)
++     if (!target.closest('button, [data-node]')) this.#events.onClear()
 
 ## LG01 widget — точка вне контроля стоит в легенде ещё и ключевой точкой
 @ unit
@@ -2703,10 +2705,47 @@ src/widgets/xpm-canvas/lib/keys.ts
 -   return [...lanes, strip].find((row) => row.length > 0)?.[0]?.node.id ?? null
 +   return [strip, ...lanes].find((row) => row.length > 0)?.[0]?.node.id ?? null
 
-## KL01 component — нажатие по линии доходит до окна карты, и оно снимает только что сделанный выбор
+## LL01 widget — строка линии в панели не подсвечивает её на холсте
 @ unit
-src/widgets/xpm-canvas/ui/map-paths.tsx
--   event.stopPropagation()
+src/widgets/xpm-canvas/model/lit-line.ts
+- export const useLitLineId = () => useLitLine((state) => state.line)
++ export const useLitLineId = () => useLitLine(() => null)
+
+## LL02 page — кнопка строки «Линий» под указателем не подсвечивает свою линию
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-           onPointerEnter: () => lightLine(line),
++           onPointerEnter: () => lightLine(null),
+
+## LL03 page — указатель ушёл с кнопки строки «Линий», а линия на холсте горит
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-           onPointerLeave: () => lightLine(null),
++           onPointerLeave: () => lightLine(line),
+
+## LL04 page — кнопка строки «Линий» в фокусе с клавиатуры не подсвечивает свою линию
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-           onFocus: () => lightLine(line),
++           onFocus: () => lightLine(null),
+
+## LL05 page — фокус ушёл с кнопки строки «Линий», а линия на холсте горит
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-           onBlur: () => lightLine(null),
++           onBlur: () => lightLine(line),
+
+## LL06 page — панель закрыли или открыли из неё другой элемент, а линия от строки «Линий» горит
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-   useEffect(() => () => lightLine(null), [])
++   useEffect(() => () => undefined, [])
+
+## LL07 view — нажатие по полосе или подписи линии её не выбирает
+@ unit
+src/widgets/xpm-canvas/lib/view.ts
+-     if (line) this.#events.onLine(line)
++     if (line) this.#events.onClear()
 
 ## KL02 map-paths — длинная линия лежит над короткой: где линии идут одним путём, короткую не нажать
 @ unit
@@ -2915,8 +2954,8 @@ src/widgets/xpm-canvas/lib/view.ts
 ## K73 map-view — нажатие на подпись знака снимает выбор, как на пустое место
 @ unit
 src/widgets/xpm-canvas/lib/view.ts
--     if (target instanceof Element && !target.closest('button, [data-node], [data-line]')) {
-+     if (target instanceof Element && !target.closest('button, [data-line]')) {
+-     else if (!target.closest('button, [data-node]')) this.#events.onClear()
++     else if (!target.closest('button')) this.#events.onClear()
 
 ## K74 map-measure — ширина подписи узла берётся по коробке блока: линиям не остаётся места
 @ unit
