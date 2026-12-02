@@ -1,0 +1,72 @@
+import type { Locator, Page } from '@playwright/test'
+import { expectAccessible } from './a11y'
+import { expect, test } from './fixtures'
+
+const CLINIC = '/projects/klinika/maps/zapis-k-vrachu'
+
+test.beforeEach(async ({ page, api }) => {
+  await api.scenario('authenticated')
+  await page.goto(CLINIC)
+  await expect(page.getByRole('region', { name: 'Запись к врачу' })).toBeVisible()
+})
+
+async function boxOf(locator: Locator) {
+  const box = await locator.boundingBox()
+  if (!box) throw new Error('элемента нет на экране')
+  return box
+}
+
+const tool = (page: Page, name: string) =>
+  page.getByRole('toolbar', { name: 'Инструменты карты' }).getByRole('button', { name })
+
+test('описание карты справа: подпись и значение рядом, в узкой панели — подпись над значением', async ({
+  page,
+}) => {
+  await tool(page, 'Описание карты').click()
+  const summary = page.getByRole('complementary', { name: 'Описание карты' })
+  await expect(summary.getByRole('heading', { level: 3, name: 'Запись к врачу' })).toBeVisible()
+  const term = summary.getByRole('term').filter({ hasText: 'Модальность' })
+  const value = summary.getByRole('definition').filter({ hasText: 'как есть' })
+  // Рядом: значение правее подписи, на её строке.
+  const side = async () => {
+    const [label, text] = [await boxOf(term), await boxOf(value)]
+    return text.x > label.x + label.width && text.y < label.y + label.height
+  }
+  await expect.poll(side).toBe(true)
+
+  await summary.getByRole('separator', { name: 'Ширина панели' }).focus()
+  await page.keyboard.press('Home')
+  await expect.poll(async () => (await boxOf(summary.locator('> div'))).width).toBe(320)
+  const [label, text] = [await boxOf(term), await boxOf(value)]
+  expect(text.y).toBeGreaterThanOrEqual(label.y + label.height)
+  expect(text.x).toBe(label.x)
+
+  await expectAccessible(page, 'описание карты')
+})
+
+test('легенда справа: плашка канала и свои знаки на листе, клавиши; Esc закрывает, фокус — на иконке', async ({
+  page,
+}) => {
+  await tool(page, 'Легенда').click()
+  const legend = page.getByRole('complementary', { name: 'Легенда' })
+  await expect(legend.getByRole('heading', { level: 3, name: 'Клавиши' })).toBeVisible()
+  await expect(legend.getByRole('term').filter({ hasText: 'Сайт' })).toBeVisible()
+  await expect(legend.getByText('канал точки')).toBeVisible()
+  await expect(legend.getByText('платная услуга вне полиса ОМС')).toBeVisible()
+  await expect(legend.locator('kbd')).toHaveText([
+    'Стрелки',
+    'Enter',
+    'Esc',
+    '+',
+    '−',
+    '0',
+    'Tab',
+    'стрелки',
+  ])
+  await expectAccessible(page, 'легенда')
+
+  await legend.getByRole('separator', { name: 'Ширина панели' }).focus()
+  await page.keyboard.press('Escape')
+  await expect(legend).toHaveCount(0)
+  await expect(tool(page, 'Легенда')).toBeFocused()
+})

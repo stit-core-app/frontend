@@ -6,11 +6,17 @@ import {
   useNavigate,
   useParams,
 } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
 import { ZodError } from 'zod'
 import { type XpmMap, xpmMapQueryOptions } from '@/entities/xpm-map'
 import { ApiError } from '@/shared/api'
-import { MapCanvas, type MapSelection } from '@/widgets/xpm-canvas'
+import { CHANNEL_ICONS, channelChip, MapCanvas, type MapSelection } from '@/widgets/xpm-canvas'
+import {
+  type LegendChannel,
+  MapSideViews,
+  type SideView,
+  sideViewTools,
+} from '@/widgets/xpm-side-views'
 
 const mapRoute = getRouteApi('/_cabinet/projects/$project/maps/$map')
 
@@ -73,14 +79,28 @@ function reasonOf(error: Error): string {
   return 'нет связи с сервером'
 }
 
+// Образец плашки для легенды — первый канал карты: слово и значок даёт правило полотна.
+function sampleOf(content: XpmMap): LegendChannel | undefined {
+  const first = content.channels?.[0]
+  if (!first) return undefined
+  const { word, icon } = channelChip(first)
+  return { word, icon: CHANNEL_ICONS[icon] }
+}
+
 // Что выбрано, говорит адрес: нажатие на карте меняет его, и по нему же экран элемента открывает панель справа.
 function OpenedMap({ content }: { content: XpmMap }) {
   const { name } = mapRoute.useLoaderData()
   const { project, map } = mapRoute.useParams()
   const { element } = useParams({ strict: false })
   const navigate = useNavigate()
+  const [view, setView] = useState<SideView | null>(null)
 
   const select = (selection: MapSelection | null) => {
+    // Вид справа уступает выбору: знак открывает свою панель, а Esc и пустое место сначала закрывают вид.
+    if (view !== null) {
+      setView(null)
+      if (selection === null) return
+    }
     const next = selection ? elementOf(content, selection) : undefined
     // Переход на тот же адрес заново загрузил бы проект, и сбой этой загрузки закрыл бы карту.
     if (next === element) return
@@ -102,8 +122,18 @@ function OpenedMap({ content }: { content: XpmMap }) {
         map={content}
         selected={selectionOf(content, element)}
         onSelect={select}
+        tools={sideViewTools(view, setView)}
       />
-      <Outlet />
+      {view === null ? (
+        <Outlet />
+      ) : (
+        <MapSideViews
+          view={view}
+          map={content}
+          channel={sampleOf(content)}
+          onClose={() => setView(null)}
+        />
+      )}
     </>
   )
 }

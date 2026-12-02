@@ -861,8 +861,8 @@ src/widgets/xpm-canvas/lib/view.ts
 ## IS06 widget — у самого мелкого масштаба «Отдалить» не говорит, почему не сработает
 @ unit
 src/widgets/xpm-canvas/ui/map-island.tsx
--         zoom <= ZOOM_MIN ? say('karta.dvizhenie-po-karte.zoom-out-limit.tooltip', { scale }) : '',
-+         zoom < ZOOM_MIN ? say('karta.dvizhenie-po-karte.zoom-out-limit.tooltip', { scale }) : '',
+-         zoom <= ZOOM_MIN ? t('karta.dvizhenie-po-karte.zoom-out-limit.tooltip', { scale }) : '',
++         zoom < ZOOM_MIN ? t('karta.dvizhenie-po-karte.zoom-out-limit.tooltip', { scale }) : '',
 
 ## IS07 widget — переход вида идёт не по кривой ДС
 @ unit
@@ -933,7 +933,7 @@ src/entities/xpm-map/lib/element.ts
 ## EP01 page — включённый признак в свойствах — «true», а не «да»
 @ unit
 src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
--     value: value === true ? say('karta.podrobnosti-elementa.flag-on.caption') : value,
+-     value: value === true ? t('karta.podrobnosti-elementa.flag-on.caption') : value,
 +     value: String(value),
 
 ## EP02 page — переход к разделу его не раскрывает
@@ -948,23 +948,75 @@ src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.ts
 -   const [shut, setShut] = useState<ReadonlySet<Section>>(new Set(['links']))
 +   const [shut, setShut] = useState<ReadonlySet<Section>>(new Set([]))
 
-## MS01 shared-lib — select всегда берёт ветку other
+## SV01 widget — клавиши строки реестра через пробел сливаются в одну kbd
 @ unit
-src/shared/lib/message.ts
--   if (kind === 'select') return message(cases.get(String(value)) ?? need(cases, 'other'), values)
-+   if (kind === 'select') return message(need(cases, 'other'), values)
+src/widgets/xpm-side-views/lib/keys.ts
+- export const keysOf = (label: string): string[] => label.split(/,\s*|\s+/).filter(Boolean)
++ export const keysOf = (label: string): string[] => label.split(/,\s*/).filter(Boolean)
 
-## MS02 shared-lib — plural не видит точную ветку «=0»
+## SV02 widget — пустое поле описания карты показано подписью без значения
 @ unit
-src/shared/lib/message.ts
--   const text = cases.get(`=${count}`) ?? cases.get(PLURAL.select(count)) ?? need(cases, 'other')
-+   const text = cases.get(PLURAL.select(count)) ?? need(cases, 'other')
+src/widgets/xpm-side-views/lib/passport.ts
+-     value === undefined || value.length === 0 ? [] : [{ field, value }],
++     value === undefined ? [] : [{ field, value }],
 
-## MS03 shared-lib — «#» в plural остаётся значком, а не числом
+## SV03 widget — второе нажатие на иконку вида не закрывает его
 @ unit
-src/shared/lib/message.ts
--   return message(text, values).replaceAll('#', String(count))
-+   return message(text, values)
+src/widgets/xpm-side-views/ui/side-view-tools.tsx
+-     onClick: () => onChange(open === view ? null : view),
++     onClick: () => onChange(view),
+
+## SV04 widget — закрытая иконка вида указывает на панель, которой нет
+@ unit
+src/widgets/xpm-side-views/ui/side-view-tools.tsx
+-     ...(open === view ? { controls: VIEW_ID } : {}),
++     controls: VIEW_ID,
+
+## SV05 widget — закрытый вид не возвращает фокус на свою иконку островка
+@ unit
+src/widgets/xpm-side-views/ui/map-side-views.tsx
+-     document.querySelector<HTMLElement>(`[role="toolbar"] [aria-controls="${VIEW_ID}"]`)?.focus()
+
+## SV06 widget — лист легенды без каналов и своих знаков стоит пустым
+@ unit
+src/widgets/xpm-side-views/ui/map-legend.tsx
+-       {(channel || own.length > 0) && (
++       {(channel || own.length >= 0) && (
+
+## SV07 page — Esc на карте с открытым видом заодно снимает выбор
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-       if (selection === null) return
+
+## SV08 page — выбор знака при открытом виде не показывает его панель
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-     if (view !== null) {
+-       setView(null)
+-       if (selection === null) return
+-     }
++     if (view !== null) {
++       if (selection === null) setView(null)
++       return
++     }
+
+## SP06 shared-ui — Esc внутри панели не доходит до того, кто её открыл
+@ unit
+src/shared/ui/side-panel/side-panel.tsx
+-         if (event.key !== 'Escape' || event.defaultPrevented) return
++         if (event.key !== 'Esc' || event.defaultPrevented) return
+
+## SP07 shared-ui — кнопка «Скрыть панель» указывает не на тело панели, а на чужой id
+@ unit
+src/shared/ui/side-panel/side-panel.tsx
+-   const bodyId = id ?? generated
++   const bodyId = generated ?? id
+
+## SP08 shared-ui — тело вида без строк в фокусе не бывает: прокрутить его с клавиатуры нельзя
+@ unit
+src/shared/ui/side-panel/side-panel.tsx
+-           tabIndex={bodyFocus ? 0 : undefined}
++           tabIndex={undefined}
 
 # --- Карта процесса-опыта: схема слоя, запрос, раскладка, линии, подписи и масштаб
 
@@ -1439,8 +1491,8 @@ src/widgets/xpm-canvas/ui/map-sheet.tsx
 ## K78 component — у самого крупного масштаба «Приблизить» выглядит доступной
 @ unit
 src/widgets/xpm-canvas/ui/map-island.tsx
--         zoom >= ZOOM_MAX ? say('karta.dvizhenie-po-karte.zoom-in-limit.tooltip', { scale }) : '',
-+         zoom > ZOOM_MAX ? say('karta.dvizhenie-po-karte.zoom-in-limit.tooltip', { scale }) : '',
+-       limit: zoom >= ZOOM_MAX ? t('karta.dvizhenie-po-karte.zoom-in-limit.tooltip', { scale }) : '',
++       limit: zoom > ZOOM_MAX ? t('karta.dvizhenie-po-karte.zoom-in-limit.tooltip', { scale }) : '',
 
 ## K79 component — взаимодействие рисуется сплошной линией тока, а ток — точками
 @ unit

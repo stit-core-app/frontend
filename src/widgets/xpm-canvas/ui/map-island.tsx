@@ -7,9 +7,9 @@ import {
   useRef,
   useState,
 } from 'react'
+import { t } from '@/shared/i18n'
 import { cn } from '@/shared/lib'
 import { Counter } from '@/shared/ui/badge'
-import { say } from '../config/texts'
 import { need } from '../lib/access'
 import { type Held, islandCover, roveTo } from '../lib/island'
 import { ZOOM_MAX, ZOOM_MIN, zoomPercent } from '../lib/zoom'
@@ -81,23 +81,22 @@ export function MapIsland({
     })),
     {
       id: 'zoom-out',
-      label: say('karta.dvizhenie-po-karte.zoom-out.tooltip'),
+      label: t('karta.dvizhenie-po-karte.zoom-out.tooltip'),
       limit:
-        zoom <= ZOOM_MIN ? say('karta.dvizhenie-po-karte.zoom-out-limit.tooltip', { scale }) : '',
+        zoom <= ZOOM_MIN ? t('karta.dvizhenie-po-karte.zoom-out-limit.tooltip', { scale }) : '',
       icon: <path d="M5 12h14" />,
       onClick: () => onStep(-1),
     },
     {
       id: 'zoom-in',
-      label: say('karta.dvizhenie-po-karte.zoom-in.tooltip'),
-      limit:
-        zoom >= ZOOM_MAX ? say('karta.dvizhenie-po-karte.zoom-in-limit.tooltip', { scale }) : '',
+      label: t('karta.dvizhenie-po-karte.zoom-in.tooltip'),
+      limit: zoom >= ZOOM_MAX ? t('karta.dvizhenie-po-karte.zoom-in-limit.tooltip', { scale }) : '',
       icon: <path d="M12 5v14M5 12h14" />,
       onClick: () => onStep(1),
     },
     {
       id: 'whole',
-      label: say('karta.dvizhenie-po-karte.whole-map.action'),
+      label: t('karta.dvizhenie-po-karte.whole-map.action'),
       icon: (
         <>
           <path d="M4 8v-2a2 2 0 0 1 2 -2h2" />
@@ -169,14 +168,14 @@ export function MapIsland({
               INSIDE,
             )}
           >
-            {say('karta.pravka-karty.mode-cancel.action')}
+            {t('karta.pravka-karty.mode-cancel.action')}
           </button>
         )}
       </div>
       <div
         ref={bar}
         role="toolbar"
-        aria-label={say('karta.holst.tools.aria')}
+        aria-label={t('karta.holst.tools.aria')}
         style={place}
         className={cn(SHIFT, SHEET, 'flex items-center p-1 whitespace-nowrap')}
       >
@@ -191,7 +190,7 @@ export function MapIsland({
         <fieldset className="flex items-center gap-1 min-w-0">
           {tools.slice(info.length).map((props, index) => tool(props, index + info.length))}
           <span role="status" className="sr-only">
-            {say('karta.dvizhenie-po-karte.scale.status', { scale })}
+            {t('karta.dvizhenie-po-karte.scale.status', { scale })}
           </span>
         </fieldset>
       </div>

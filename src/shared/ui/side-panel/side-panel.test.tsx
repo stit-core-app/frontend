@@ -142,6 +142,57 @@ describe('SidePanel', () => {
     await expectNoA11yViolations(container)
   })
 
+  it('Esc внутри панели отдаёт тому, кто её открыл; на тело указывает и «Скрыть панель»', async () => {
+    const user = userEvent.setup()
+    const escaped = vi.fn()
+    render(
+      <SidePanelProvider>
+        <SidePanel
+          id="vid-sprava"
+          label="Легенда"
+          title="Легенда"
+          open
+          onOpenChange={() => undefined}
+          onEscape={escaped}
+        >
+          <button type="button">Строка</button>
+        </SidePanel>
+        <SidePanelSlot />
+      </SidePanelProvider>,
+    )
+    expect(screen.getByRole('button', { name: 'Скрыть панель' })).toHaveAttribute(
+      'aria-controls',
+      'vid-sprava',
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Строка' }))
+    await user.keyboard('{Enter}')
+    expect(escaped).not.toHaveBeenCalled()
+    await user.keyboard('{Escape}')
+    expect(escaped).toHaveBeenCalledOnce()
+  })
+
+  it('тело берёт фокус, когда внутри нечему его взять: прокрутка с клавиатуры', async () => {
+    const user = userEvent.setup()
+    render(
+      <SidePanelProvider>
+        <SidePanel
+          label="Легенда"
+          title="Легенда"
+          bodyLabel="Знаки"
+          bodyFocus
+          open
+          onOpenChange={() => undefined}
+        >
+          <p>Знаки карты</p>
+        </SidePanel>
+        <SidePanelSlot />
+      </SidePanelProvider>,
+    )
+    await user.tab()
+    expect(screen.getByRole('region', { name: 'Знаки' })).toHaveFocus()
+  })
+
   it('без ручки ширины ширина обычная, даже если её меняли', () => {
     usePanelWidth.setState({ width: 500 })
     render(<Layout />)

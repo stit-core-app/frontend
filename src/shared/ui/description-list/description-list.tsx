@@ -8,8 +8,8 @@ export interface Description {
 
 interface DescriptionListProps {
   items: readonly Description[]
-  // Рядом — подпись и значение колонками 1 : 2, для коротких значений.
-  layout?: 'column' | 'row'
+  // Рядом — подпись и значение колонками 1 : 2, для коротких значений; auto — рядом, пока контейнер не уже 346 px.
+  layout?: 'column' | 'row' | 'auto'
 }
 
 // Пары «подпись — значение»: группы разводит воздух, подпись отделяет цвет. Пары без значения нет.
@@ -26,9 +26,10 @@ export function DescriptionList({ items, layout = 'column' }: DescriptionListPro
           key={key}
           className={cn(
             'min-w-0',
-            layout === 'row'
-              ? 'grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-x-3 items-baseline'
-              : 'flex flex-col gap-1',
+            layout === 'column'
+              ? 'flex flex-col gap-1'
+              : 'grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-x-3 items-baseline',
+            layout === 'auto' && '@max-[346px]:flex @max-[346px]:flex-col @max-[346px]:gap-1',
           )}
         >
           <dt className="m-0 text-caption text-secondary">{item.label}</dt>

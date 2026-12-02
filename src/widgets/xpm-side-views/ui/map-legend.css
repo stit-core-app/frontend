@@ -1,0 +1,42 @@
+/* Образец плашки канала (MapChannel) в легенде — плашка при 75 %: d = 24 px, слово 12, плашка 17, в строку легенды 20.
+ * Размеры — доли единицы карты, как у плашек под именем точки. */
+
+.xpm-legend-chips {
+  --xpm-legend-d: calc(var(--map-unit) * 0.75);
+
+  display: flex;
+  gap: calc(var(--map-ratio-channel-gap) * var(--xpm-legend-d));
+  font-size: calc(var(--map-ratio-label-block) * var(--xpm-legend-d));
+  font-weight: var(--map-weight-text);
+  line-height: calc(
+    var(--map-ratio-channel-height) *
+    var(--xpm-legend-d) -
+    2 *
+    var(--border-width-default)
+  );
+}
+
+.xpm-legend-chip {
+  display: inline-flex;
+  gap: calc(var(--map-ratio-channel-icon-gap) * var(--xpm-legend-d));
+  align-items: center;
+  height: calc(var(--map-ratio-channel-height) * var(--xpm-legend-d));
+  box-sizing: border-box;
+  padding: 0 calc(var(--map-ratio-channel-pad-end) * var(--xpm-legend-d)) 0
+    calc(var(--map-ratio-channel-pad-start) * var(--xpm-legend-d));
+  border: var(--border-width-default) solid var(--map-rule);
+  border-radius: calc(var(--map-ratio-channel-radius) * var(--xpm-legend-d));
+  background: var(--map-paper);
+  white-space: nowrap;
+}
+
+.xpm-legend-chip-icon {
+  flex: none;
+  width: calc(var(--map-ratio-label-block) * var(--xpm-legend-d));
+  height: calc(var(--map-ratio-label-block) * var(--xpm-legend-d));
+  fill: none;
+  stroke: var(--map-note);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

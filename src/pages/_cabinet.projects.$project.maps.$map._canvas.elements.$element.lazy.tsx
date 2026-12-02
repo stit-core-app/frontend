@@ -16,7 +16,8 @@ import {
   type XpmMap,
   xpmMapQueryOptions,
 } from '@/entities/xpm-map'
-import { cn, keyed, type MessageValues, message } from '@/shared/lib'
+import { type TextKey, t } from '@/shared/i18n'
+import { cn, keyed } from '@/shared/lib'
 import { Accordion } from '@/shared/ui/accordion'
 import { DescriptionList } from '@/shared/ui/description-list'
 import { SidePanel } from '@/shared/ui/side-panel'
@@ -26,68 +27,6 @@ export const Route = createLazyFileRoute(
 )({
   component: ElementPage,
 })
-
-// Строки панели элемента из реестра текстов кабинета (screens/web/texts.md стратегии) — по их ключам.
-const TEXTS = {
-  'karta.element.panel.section-title': 'Элемент карты',
-  'karta.element.kind.caption':
-    '{kind, select, point {Ключевая точка} lane {Дорожка} trigger {Триггер} event {Событие} link {Линия} barrier {Барьер} stage {Этап} zone {Серая зона} blank {Белое пятно} corridor {Коридор} map {Табличка карты} other {Элемент карты}}',
-  'karta.element.not-found.section-title': 'Элемента нет на карте',
-  'karta.element.not-found.body': 'Возможно, в адресе опечатка',
-  'karta.element.no-links.empty':
-    'Здесь появятся связи элемента с другими методами и частями стратегии',
-  'karta.podrobnosti-elementa.content.aria': 'Подробности элемента',
-  'karta.podrobnosti-elementa.width.aria': 'Ширина панели',
-  'karta.podrobnosti-elementa.width.tooltip':
-    'Потяните, чтобы изменить ширину. Двойное нажатие вернёт обычную',
-  'karta.podrobnosti-elementa.open-lane.tooltip': 'Открыть дорожку',
-  'karta.podrobnosti-elementa.open-lane.aria': 'Открыть дорожку: {name}',
-  'karta.podrobnosti-elementa.properties-jump.tooltip': 'Свойства: {count}',
-  'karta.podrobnosti-elementa.properties.section-title': 'Свойства',
-  'karta.podrobnosti-elementa.row.label': 'Ряд',
-  'karta.podrobnosti-elementa.joint.label': 'Ещё участвуют',
-  'karta.podrobnosti-elementa.flag-on.caption': 'да',
-  'karta.svyazi-s-metodami.title.section-title': 'Связи с методами: {count}',
-  'karta.blok-pod-tochkoj.title.section-title': 'Блок под точкой',
-  'karta.blok-pod-tochkoj.in.label': 'Вход',
-  'karta.blok-pod-tochkoj.actions.label': 'Действия',
-  'karta.blok-pod-tochkoj.barriers.label': 'Барьеры',
-  'karta.blok-pod-tochkoj.means.label': 'Средства',
-  'karta.blok-pod-tochkoj.out.label': 'Выход',
-  'karta.blok-pod-tochkoj.table.label': 'Таблица решений',
-  'karta.blok-pod-tochkoj.table-verdict.label': 'Вердикт',
-  'karta.blok-pod-tochkoj.table-to.label': 'Куда',
-  'karta.blok-pod-tochkoj.feelings.label': 'Чувства',
-  'karta.blok-pod-tochkoj.insights.label': 'Инсайты',
-  'karta.blok-pod-tochkoj.ideas.label': 'Идеи',
-  'karta.blok-pod-tochkoj.thoughts.label': 'Мысли',
-  'karta.blok-pod-tochkoj.barrier-basis.label': 'Основа',
-  'karta.blok-pod-tochkoj.remedies.label': 'Средства снятия',
-  'karta.blok-pod-tochkoj.mark-exists.label': 'Есть',
-  'karta.blok-pod-tochkoj.mark-building.label': 'Строим',
-  'karta.blok-pod-tochkoj.mark-candidate.label': 'Кандидат',
-  'karta.blok-pod-tochkoj.item-thing.caption': 'вещь',
-  'karta.pravka-karty.point-lane.label': 'Дорожка',
-  'karta.pravka-karty.point-basis.label': 'Основание',
-  'karta.pravka-karty.point-edge.label': 'Граница',
-  'karta.pravka-karty.point-optional.label': 'Опциональная',
-  'karta.pravka-karty.point-condition.label': 'Когда бывает',
-  'karta.pravka-karty.point-control.label': 'Вне контроля',
-  'karta.pravka-karty.point-control-reason.label': 'Почему вне контроля',
-  'karta.pravka-karty.point-wip.label': 'В разработке',
-  'karta.pravka-karty.point-note.label': 'Уточнение',
-  'karta.pravka-karty.event-role.label': 'Назначение',
-  'karta.pravka-karty.event-attach.label': 'Точка вехи',
-  'karta.pravka-karty.event-source.label': 'Система-источник',
-  'karta.pravka-karty.event-code.label': 'Код сигнала',
-  'karta.pravka-karty.lane-kind.label': 'Актор или агент',
-  'karta.pravka-karty.lane-form.label': 'Человек или машина',
-  'karta.pravka-karty.lane-external.label': 'Внешний участник',
-  'karta.pravka-karty.lane-rows.label': 'Ряды',
-} as const
-
-type TextKey = keyof typeof TEXTS
-const say = (key: TextKey, values?: MessageValues) => message(TEXTS[key], values)
 
 const PROPERTY: Record<PropertyKey, TextKey> = {
   lane: 'karta.pravka-karty.point-lane.label',
@@ -178,13 +117,13 @@ function ElementPanel({ address }: { address: string }) {
 
   const panel = (title: string, head: ReactNode, body: ReactNode) => (
     <SidePanel
-      label={say('karta.element.panel.section-title')}
+      label={t('karta.element.panel.section-title')}
       title={title}
       head={head}
-      bodyLabel={say('karta.podrobnosti-elementa.content.aria')}
+      bodyLabel={t('karta.podrobnosti-elementa.content.aria')}
       resize={{
-        label: say('karta.podrobnosti-elementa.width.aria'),
-        tip: say('karta.podrobnosti-elementa.width.tooltip'),
+        label: t('karta.podrobnosti-elementa.width.aria'),
+        tip: t('karta.podrobnosti-elementa.width.tooltip'),
       }}
       open={open}
       onOpenChange={setOpen}
@@ -194,13 +133,13 @@ function ElementPanel({ address }: { address: string }) {
   )
 
   if (!content || !element) {
-    const title = say('karta.element.not-found.section-title')
+    const title = t('karta.element.not-found.section-title')
     return panel(
       title,
       <Head>
         <h2 className="m-0 text-section">{title}</h2>
       </Head>,
-      <p className="m-0 px-4 text-body text-secondary">{say('karta.element.not-found.body')}</p>,
+      <p className="m-0 px-4 text-body text-secondary">{t('karta.element.not-found.body')}</p>,
     )
   }
 
@@ -230,7 +169,7 @@ function ElementPanel({ address }: { address: string }) {
   const head = (
     <Head>
       <p className="m-0 text-caption text-secondary">
-        {say('karta.element.kind.caption', { kind: element.kind })}
+        {t('karta.element.kind.caption', { kind: element.kind })}
       </p>
       <div className="flex items-center gap-2 min-w-0">
         <Paper element={element} map={content} />
@@ -247,10 +186,10 @@ function ElementPanel({ address }: { address: string }) {
         {element.kind !== 'lane' && element.lane && (
           <button
             type="button"
-            aria-label={say('karta.podrobnosti-elementa.open-lane.aria', {
+            aria-label={t('karta.podrobnosti-elementa.open-lane.aria', {
               name: element.lane.name,
             })}
-            title={say('karta.podrobnosti-elementa.open-lane.tooltip')}
+            title={t('karta.podrobnosti-elementa.open-lane.tooltip')}
             onClick={() => toLane(element.node.lane)}
             className={cn(LINK, 'min-w-0 -ml-1 px-1')}
           >
@@ -262,7 +201,7 @@ function ElementPanel({ address }: { address: string }) {
         <Jump
           icon={ICON.props}
           count={properties.length}
-          label={say('karta.podrobnosti-elementa.properties-jump.tooltip', {
+          label={t('karta.podrobnosti-elementa.properties-jump.tooltip', {
             count: properties.length,
           })}
           onClick={() => jump('props')}
@@ -270,7 +209,7 @@ function ElementPanel({ address }: { address: string }) {
         <Jump
           icon={ICON.links}
           count={refs.length}
-          label={say('karta.svyazi-s-metodami.title.section-title', { count: refs.length })}
+          label={t('karta.svyazi-s-metodami.title.section-title', { count: refs.length })}
           onClick={() => jump('links')}
         />
       </div>
@@ -296,19 +235,19 @@ function ElementPanel({ address }: { address: string }) {
       {element.kind === 'point' &&
         section(
           'block',
-          say('karta.blok-pod-tochkoj.title.section-title'),
+          t('karta.blok-pod-tochkoj.title.section-title'),
           ICON.block,
           <Block groups={blockGroups(element.node, content)} />,
         )}
       {section(
         'props',
-        say('karta.podrobnosti-elementa.properties.section-title'),
+        t('karta.podrobnosti-elementa.properties.section-title'),
         ICON.props,
         <Properties element={element} map={content} />,
       )}
       {section(
         'links',
-        say('karta.svyazi-s-metodami.title.section-title', { count: refs.length }),
+        t('karta.svyazi-s-metodami.title.section-title', { count: refs.length }),
         ICON.links,
         <Links element={element} />,
       )}
@@ -442,7 +381,7 @@ function Block({ groups }: { groups: BlockGroup[] }) {
             <span className="flex flex-none justify-center w-icon-md text-icon-subtle">
               <Glyph d={group.key === 'own' ? ICON.own : ICON[group.key]} size={14} />
             </span>
-            {group.key === 'own' ? group.title : say(GROUP[group.key])}
+            {group.key === 'own' ? group.title : t(GROUP[group.key])}
           </h4>
           <div className="pl-7">
             <GroupBody group={group} />
@@ -463,13 +402,13 @@ function GroupBody({ group }: { group: BlockGroup }) {
             <span className="text-body text-primary">{item.text}</span>
             {item.basis && (
               <span className="text-caption text-secondary">
-                {say('karta.blok-pod-tochkoj.barrier-basis.label')}: {item.basis}
+                {t('karta.blok-pod-tochkoj.barrier-basis.label')}: {item.basis}
               </span>
             )}
             {item.remedies.length > 0 && (
               <>
                 <span className="text-caption text-secondary">
-                  {say('karta.blok-pod-tochkoj.remedies.label')}
+                  {t('karta.blok-pod-tochkoj.remedies.label')}
                 </span>
                 <Items items={item.remedies} />
               </>
@@ -494,10 +433,10 @@ function Items({ items }: { items: BlockItem[] }) {
             {item.thing && (
               <span className="text-secondary">
                 {' '}
-                {say('karta.blok-pod-tochkoj.item-thing.caption')}
+                {t('karta.blok-pod-tochkoj.item-thing.caption')}
               </span>
             )}
-            {mark && <span className="text-secondary">, {say(mark).toLowerCase()}</span>}
+            {mark && <span className="text-secondary">, {t(mark).toLowerCase()}</span>}
           </li>
         )
       })}
@@ -511,7 +450,7 @@ function Table({ table }: { table: DecisionTable }) {
       ? table.columns
       : [
           ...table.columns,
-          say(
+          t(
             table.last === 'to'
               ? 'karta.blok-pod-tochkoj.table-to.label'
               : 'karta.blok-pod-tochkoj.table-verdict.label',
@@ -545,8 +484,8 @@ function Table({ table }: { table: DecisionTable }) {
 
 function Properties({ element, map }: { element: MapElement; map: XpmMap }) {
   const pairs = propertiesOf(element, map).map(({ key, value }) => ({
-    label: say(PROPERTY[key]),
-    value: value === true ? say('karta.podrobnosti-elementa.flag-on.caption') : value,
+    label: t(PROPERTY[key]),
+    value: value === true ? t('karta.podrobnosti-elementa.flag-on.caption') : value,
   }))
   const table =
     element.kind === 'trigger'
@@ -558,7 +497,7 @@ function Properties({ element, map }: { element: MapElement; map: XpmMap }) {
       {table?.key === 'table' && (
         <section className="flex flex-col gap-1">
           <h4 className="m-0 text-label text-section-head">
-            {say('karta.blok-pod-tochkoj.table.label')}
+            {t('karta.blok-pod-tochkoj.table.label')}
           </h4>
           <Table table={table.table} />
         </section>
@@ -570,7 +509,7 @@ function Properties({ element, map }: { element: MapElement; map: XpmMap }) {
 function Links({ element }: { element: MapElement }) {
   const refs = refsOf(element)
   if (refs.length === 0) {
-    return <p className="m-0 text-body text-secondary">{say('karta.element.no-links.empty')}</p>
+    return <p className="m-0 text-body text-secondary">{t('karta.element.no-links.empty')}</p>
   }
   return (
     <ul className="flex flex-col gap-3 m-0 p-0 list-none">

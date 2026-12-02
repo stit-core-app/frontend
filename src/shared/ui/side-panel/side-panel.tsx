@@ -2,6 +2,8 @@ import {
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
+  useEffect,
+  useEffectEvent,
   useId,
   useLayoutEffect,
   useRef,
@@ -12,6 +14,8 @@ import { useSidePanelCoverReport, useSidePanelNode } from './slot'
 import { panelWidth, usePanelWidth, widthByKey } from './width'
 
 interface SidePanelProps {
+  // id тела панели: на него указывает кнопка, которая её открыла.
+  id?: string | undefined
   label: string
   // Что открыто в панели: его называет кнопка «Показать панель», когда панель спрятана.
   title: string
@@ -19,33 +23,44 @@ interface SidePanelProps {
   head?: ReactNode
   // Имя прокручиваемой части для чтеца.
   bodyLabel?: string
+  // Тело берёт фокус: внутри нечему его взять, а прокрутить с клавиатуры его надо.
+  bodyFocus?: boolean
   // Ручка ширины у левого края: имя и подсказка. Без неё ширина обычная.
   resize?: { label: string; tip: string }
   open: boolean
   onOpenChange: (open: boolean) => void
+  // Esc внутри панели. Без него Esc панель не трогает.
+  onEscape?: (() => void) | undefined
   children: ReactNode
 }
 
 // Панель справа ложится на край листа от шапки до низа окна, лист под ней не перестраивается. «Скрыть» прячет
 // содержимое, но не размонтирует: та же кнопка на том же месте возвращает его с прокруткой и набранным.
 export function SidePanel({
+  id,
   label,
   title,
   head,
   bodyLabel,
+  bodyFocus,
   resize,
   open,
   onOpenChange,
+  onEscape,
   children,
 }: SidePanelProps) {
   const slot = useSidePanelNode()
   const report = useSidePanelCoverReport()
+  const aside = useRef<HTMLElement>(null)
   const body = useRef<HTMLDivElement>(null)
   const drag = useRef<{ x: number; width: number } | null>(null)
   const saved = usePanelWidth((state) => state.width)
   const setWidth = usePanelWidth((state) => state.setWidth)
   const width = resize ? saved : panelWidth.base
-  const bodyId = useId()
+  const generated = useId()
+  const bodyId = id ?? generated
+  const leave = useEffectEvent(() => onEscape?.())
+  const escapes = onEscape !== undefined
 
   // Открытая панель говорит оболочке свою ширину: «Вся карта» и островок встают левее неё.
   useLayoutEffect(() => {
@@ -61,6 +76,23 @@ export function SidePanel({
       report(0)
     }
   }, [open, report, slot])
+
+  // Esc внутри панели решает тот, кто её открыл: что закрыть и куда вернуть фокус.
+  useEffect(() => {
+    const node = aside.current
+    if (!escapes || !slot || !node) return
+    const off = new AbortController()
+    node.addEventListener(
+      'keydown',
+      (event) => {
+        if (event.key !== 'Escape' || event.defaultPrevented) return
+        event.preventDefault()
+        leave()
+      },
+      { signal: off.signal },
+    )
+    return () => off.abort()
+  }, [escapes, slot])
 
   if (!slot) return null
 
@@ -85,13 +117,13 @@ export function SidePanel({
 
   const toggleLabel = open ? 'Скрыть панель' : `Показать панель: ${title}`
   return createPortal(
-    <aside aria-label={label}>
+    <aside ref={aside} aria-label={label}>
       <div
         ref={body}
         id={bodyId}
         hidden={!open}
         style={{ width }}
-        className="absolute inset-y-0 right-0 z-10 flex flex-col max-w-full border-l border-subtle bg-surface [transition:translate_var(--motion-transition-panelEnter)] starting:translate-x-full motion-reduce:transition-none"
+        className="@container absolute inset-y-0 right-0 z-10 flex flex-col max-w-full border-l border-subtle bg-surface [transition:translate_var(--motion-transition-panelEnter)] starting:translate-x-full motion-reduce:transition-none"
       >
         {resize && (
           <hr
@@ -116,6 +148,7 @@ export function SidePanel({
         )}
         <section
           aria-label={bodyLabel}
+          tabIndex={bodyFocus ? 0 : undefined}
           className="flex-1 min-h-0 pb-6 overflow-y-auto overscroll-contain [scrollbar-gutter:stable]"
         >
           {children}
