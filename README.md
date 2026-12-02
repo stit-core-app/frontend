@@ -63,9 +63,7 @@ pnpm dev             # mock-режим по умолчанию → http://localh
 ```
 
 FSD-карта (`../strategy/docs/projects/<slug>/fsd/<surface>/`, cross-repo) и
-стек (`docs/stack/`) — **source of truth**; код пишется по ним.
-Reference-слайсы (`features/auth`, `pages/profile`, …) — учебные образцы:
-изучить, удалить под свой проект через `/de-template`. Полный путь —
+стек (`docs/stack/`) — **source of truth**; код пишется по ним. Полный путь —
 [`docs/getting-started.md`](docs/getting-started.md).
 
 ## Команды

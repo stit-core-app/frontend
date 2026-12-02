@@ -20,7 +20,6 @@ describe('снимок mock-базы', () => {
     const before = {
       users: db.user.getAll(),
       sessions: db.session.getAll(),
-      todos: db.todo.getAll(),
       projects: db.project.getAll(),
       maps: db.map.getAll(),
     }
@@ -33,7 +32,6 @@ describe('снимок mock-базы', () => {
     expect({
       users: db.user.getAll(),
       sessions: db.session.getAll(),
-      todos: db.todo.getAll(),
       projects: db.project.getAll(),
       maps: db.map.getAll(),
     }).toEqual(before)
@@ -45,7 +43,7 @@ describe('снимок mock-базы', () => {
   })
 
   it('снимок без проектов и карт — false: базу засеет сценарий, а не оставит без них', () => {
-    localStorage.setItem(KEY, JSON.stringify({ users: [], sessions: [], todos: [] }))
+    localStorage.setItem(KEY, JSON.stringify({ users: [], sessions: [] }))
     expect(loadSnapshot(db)).toBe(false)
   })
 

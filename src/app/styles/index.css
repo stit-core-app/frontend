@@ -50,15 +50,6 @@
   --border-color-strong-hover: var(--color-border-strong-hover);
   --border-color-sheet: var(--color-border-sheet);
 
-  /* Имена ролей учебных слайсов шаблона, значения — ДС. Отдельного цвета ошибки у неё нет: ошибку несут слово, вес и
-   * толщина границы. */
-  --color-surface-muted: var(--color-bg-surface);
-  --color-divider: var(--color-border-strong);
-  --color-muted: var(--color-text-secondary);
-  --color-danger: var(--color-text-primary);
-  --color-action-bg: var(--color-accent-solid);
-  --color-action-fg: var(--color-text-on-accent);
-
   /* Роль текста — одна утилита: кегль, интерлиньяж, насыщенность и трекинг. */
   --text-caption: var(--type-caption-size);
   --text-caption--line-height: var(--type-caption-leading);
@@ -98,14 +89,6 @@
   --text-title-lg--line-height: var(--type-title-lg-leading);
   --text-title-lg--font-weight: var(--type-title-lg-weight);
   --text-title-lg--letter-spacing: var(--type-title-lg-tracking);
-
-  /* Имена шаблона для его учебных слайсов. */
-  --text-body-sm: var(--type-caption-size);
-  --text-body-sm--line-height: var(--type-caption-leading);
-  --text-body-md: var(--type-body-size);
-  --text-body-md--line-height: var(--type-body-leading);
-  --text-heading-lg: var(--type-title-lg-size);
-  --text-heading-lg--line-height: var(--type-title-lg-leading);
 
   --radius-control: var(--radius-md);
   --radius-sheet: var(--radius-lg);

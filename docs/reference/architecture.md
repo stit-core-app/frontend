@@ -17,8 +17,8 @@ app → pages → widgets → features → entities → shared
 | `app/` | bootstrap (`main.tsx`, `init.ts`), providers, router-config, root-стили |
 | `pages/` | 1 page = 1 route (file-based TanStack Router); page-локальная композиция |
 | `widgets/` | переиспользуемые UI-блоки на ≥2 pages (Header, Sidebar, AppShell…) |
-| `features/` | пользовательские сценарии (SignInForm, CreateTodo) |
-| `entities/` | доменные сущности (Session, User, Todo) — schema + queries + ui-presenter |
+| `features/` | пользовательские сценарии (SignInForm) |
+| `entities/` | доменные сущности (Session, Project, XpmMap) — schema + queries + ui-presenter |
 | `shared/` | инфра: api-клиент, mock-слой, config, i18n, lib, ui-компоненты |
 
 ## Сегменты слайса
@@ -67,7 +67,7 @@ features/<slice>/
 `tokens.css`, тема одна — тёмная); вендорные UI-киты не подключаются.
 
 - `shared/ui/` — переиспользуемые примитивы и обёртки с layout-/biz-семантикой
-  (PageHeader, DataTable…)
+  (SidePanel, ScreenStub…)
 - слайс-локальный UI — в `ui/`-сегменте слайса, поднимается в `shared/ui/`
   при реальном переиспользовании
 

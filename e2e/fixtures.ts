@@ -134,7 +134,7 @@ export const test = base.extend<{ server: Server; api: MockApi }, { dist: string
     await provide({
       scenario: async (name) => {
         server.scenario(name)
-        // Имя cookie — то, что читают обработчики mock-слоя (handlers/auth.ts, handlers/todos.ts).
+        // Имя cookie — то, что читают обработчики mock-слоя (handlers/auth.ts).
         await context.addCookies(
           db.session
             .getAll()

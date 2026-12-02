@@ -1,8 +1,7 @@
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderApp, setupSmallMap } from '@/app/testing'
 import {
-  db,
   expectNoA11yViolations,
   HttpResponse,
   http,
@@ -32,7 +31,7 @@ function currentSections() {
 }
 
 describe('охрана маршрутов', () => {
-  it.each(['/todos', '/profile'])(
+  it.each(['/projects/klinika', MAP])(
     'гость на %s уходит на /login, без захода на другие экраны',
     async (path) => {
       setScenario('populated')
@@ -47,11 +46,13 @@ describe('охрана маршрутов', () => {
     },
   )
 
-  it('вошедший на /login уходит в кабинет', async () => {
+  it('вошедший на /login уходит к проектам', async () => {
     const { router } = renderApp('/login')
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Профиль' })).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/profile')
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Проекты заказчиков' }),
+    ).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/')
   })
 
   it('гость видит форму входа на /login', async () => {
@@ -198,65 +199,5 @@ describe('экраны кабинета', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Карты проекта «Клиника»' }),
     ).toBeInTheDocument()
-  })
-})
-
-describe('/todos', () => {
-  it('показывает задачи пользователя', async () => {
-    const { container } = renderApp('/todos')
-
-    expect(await screen.findByRole('heading', { level: 1, name: 'Задачи' })).toBeInTheDocument()
-    const main = within(screen.getByRole('main'))
-    expect(main.getAllByRole('listitem')).toHaveLength(3)
-    await expectNoA11yViolations(container)
-  })
-
-  it('добавляет задачу: она в списке и на сервере, поле очищено', async () => {
-    const user = userEvent.setup()
-    renderApp('/todos')
-    const input = await screen.findByLabelText('Заголовок задачи')
-
-    await user.type(input, 'Купить молоко')
-    await user.click(screen.getByRole('button', { name: 'Добавить' }))
-
-    expect(await screen.findByText('Купить молоко')).toBeInTheDocument()
-    await waitFor(() => expect(db.todo.count()).toBe(4))
-    const main = within(screen.getByRole('main'))
-    await waitFor(() => expect(main.getAllByRole('listitem')).toHaveLength(4))
-    expect(input).toHaveValue('')
-  })
-
-  it('отмечает задачу и удаляет её', async () => {
-    const user = userEvent.setup()
-    renderApp('/todos')
-    const [first] = await screen.findAllByRole('checkbox')
-    expect(first).not.toBeChecked()
-
-    await user.click(first as HTMLElement)
-    await waitFor(() => expect(screen.getAllByRole('checkbox')[0]).toBeChecked())
-
-    await user.click(screen.getAllByRole('button', { name: /^Delete / })[0] as HTMLElement)
-    const main = within(screen.getByRole('main'))
-    await waitFor(() => expect(main.getAllByRole('listitem')).toHaveLength(2))
-  })
-
-  it('пустой список — подсказка вместо списка', async () => {
-    db.todo.deleteMany({ where: {} })
-
-    renderApp('/todos')
-
-    expect(await screen.findByText('Пока пусто. Добавь первую задачу.')).toBeInTheDocument()
-    expect(within(screen.getByRole('main')).queryByRole('list')).not.toBeInTheDocument()
-  })
-})
-
-describe('/profile', () => {
-  it('показывает карточку вошедшего пользователя', async () => {
-    renderApp('/profile')
-
-    expect(await screen.findByRole('heading', { level: 1, name: 'Профиль' })).toBeInTheDocument()
-    const card = screen.getByRole('article')
-    expect(within(card).getByText('Я')).toBeInTheDocument()
-    expect(within(card).getByText('me@example.com')).toBeInTheDocument()
   })
 })

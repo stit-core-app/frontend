@@ -52,55 +52,7 @@ src/shared/api/client.ts
 -     body: options.body !== undefined ? JSON.stringify(options.body) : null,
 +     body: options.body !== undefined ? JSON.stringify({ body: options.body }) : null,
 
-# --- Zod-схемы: контракт API и ввод форм
-
-## S01 schema — TodoSchema: пустой заголовок из API принимается
-@ unit
-src/entities/todo/model/schema.ts
--   title: z.string().min(1).max(200),
-+   title: z.string().max(200),
-
-## S02 schema — NewTodoSchema: заголовок ровно в 200 символов отвергнут (граница)
-@ unit
-src/entities/todo/model/schema.ts
--   title: z.string().trim().min(1, { message: 'Заголовок обязателен' }).max(200),
-+   title: z.string().trim().min(1, { message: 'Заголовок обязателен' }).max(199),
-
-## S03 schema — UserSchema: пользователь без аватара (avatarUrl: null) не проходит разбор, профиль падает
-@ unit
-src/entities/user/model/schema.ts
--   avatarUrl: z.string().url().nullable(),
-+   avatarUrl: z.string().url(),
-
-## S04 schema — LoginSchema: пароль из одного символа проходит проверку формы
-@ unit
-src/features/auth/model/schema.ts
--   password: z.string().min(6, { message: 'Минимум 6 символов' }),
-+   password: z.string().min(1, { message: 'Минимум 6 символов' }),
-
 # --- Запросы и мутации TanStack Query: ключи, пути, инвалидация, перевод ошибок
-
-## Q01 query — список задач читает другой ключ: оптимистичная запись и инвалидация идут мимо списка
-@ unit
-src/entities/todo/api/queries.ts
--   queryKey: todosQueryKey,
-+   queryKey: ['todo-list'] as const,
-
-## Q02 mutation — создание задачи не обновляет список с сервера: в списке остаётся запись с выдуманным id
-@ unit
-src/entities/todo/api/queries.ts
--       if (ctx?.previous) qc.setQueryData(todosQueryKey, ctx.previous)
--     },
--     onSettled: () => qc.invalidateQueries({ queryKey: todosQueryKey }),
-+       if (ctx?.previous) qc.setQueryData(todosQueryKey, ctx.previous)
-+     },
-+     onSettled: () => qc.cancelQueries({ queryKey: todosQueryKey }),
-
-## Q03 mutation — создание задачи шлёт запрос не на тот путь: задача не сохраняется
-@ unit
-src/entities/todo/api/queries.ts
--       TodoSchema.parse(await apiClient.post('/v1/todos', { body: input })),
-+       TodoSchema.parse(await apiClient.post('/v1/todo', { body: input })),
 
 ## Q04 query — сессия: 401 перестал значить «не вошёл» — гость получает ошибку вместо входа
 @ unit
@@ -113,83 +65,13 @@ src/entities/session/api/queries.ts
 src/entities/session/api/queries.ts
 -       void qc.invalidateQueries()
 
-## Q06 mutation — вход не кладёт сессию в кеш: после входа охрана маршрута возвращает на /login
-@ unit
-src/features/auth/api/login.ts
--       qc.setQueryData(sessionQueryKey, session)
-+       qc.setQueryData([...sessionQueryKey, session.userId], session)
-
-## Q07 mutation — вход: 401 не переводится в «Неверный email или пароль», пользователь видит «API 401: …»
-@ unit
-src/features/auth/api/login.ts
--         if (error instanceof ApiError && error.status === 401) {
-+         if (error instanceof ApiError && error.status === 400) {
-
-# --- Формы TanStack Form: отправка, ошибки поля и сервера, состояние после отправки
-
-## F01 form — после входа форма ведёт не в кабинет, а обратно на /login
-@ unit
-src/features/auth/ui/login-form.tsx
--       await navigate({ to: '/profile' })
-+       await navigate({ to: '/login' })
-
-## F02 form — вместо текста ошибки входа показано её имя («Error»)
-@ unit
-src/features/auth/ui/login-form.tsx
--           {login.error.message}
-+           {login.error.name}
-
-## F03 form — поле email не помечается aria-invalid при ошибке
-@ unit
-src/features/auth/ui/login-form.tsx
--               autoComplete="email"
--               value={field.state.value}
--               onBlur={field.handleBlur}
--               onChange={(e) => field.handleChange(e.target.value)}
--               aria-invalid={field.state.meta.errors.length > 0}
-+               autoComplete="email"
-+               value={field.state.value}
-+               onBlur={field.handleBlur}
-+               onChange={(e) => field.handleChange(e.target.value)}
-+               aria-invalid={field.state.meta.errors.length > 1}
-
-## F04 form — поле задачи не очищается после добавления
-@ unit
-src/features/create-todo/ui/create-todo-form.tsx
--       formApi.reset()
-+       formApi.setFieldValue('title', value.title)
-
-## F05 form — отправка формы задачи не отменяет нативный submit: страница перезагружается
-@ unit
-src/features/create-todo/ui/create-todo-form.tsx
--         e.preventDefault()
-+         e.stopPropagation()
-
 # --- Страницы-маршруты: охрана в beforeLoad, состояния экрана, связка страницы с мутациями
-
-## G01 route — /todos пускает гостя: вместо входа он получает экран ошибки
-@ unit
-src/pages/todos.tsx
--     if (!session) throw redirect({ to: '/login' })
-+     if (session === undefined) throw redirect({ to: '/login' })
-
-## G02 route — /profile отправляет гостя на главную, а не на вход
-@ unit
-src/pages/profile.tsx
--     if (!session) throw redirect({ to: '/login' })
-+     if (!session) throw redirect({ to: '/' })
 
 ## G03 route — /login: охрана перевёрнута — вошедший видит форму входа, гость уходит в цикл редиректов
 @ unit
 src/pages/login.tsx
--     if (session) throw redirect({ to: '/profile' })
-+     if (!session) throw redirect({ to: '/profile' })
-
-## R01 route — /todos: пустое состояние показано при одной задаче и не показано при пустом списке
-@ unit
-src/pages/todos.tsx
--   if (todos.length === 0) {
-+   if (todos.length === 1) {
+-     if (session) throw redirect({ to: '/' })
++     if (!session) throw redirect({ to: '/' })
 
 # --- Разбор runtime-конфига, i18n
 
@@ -224,18 +106,6 @@ src/shared/i18n/locales/en.ts
 +   helo: 'Hello, world',
 
 # --- Mock-обработчики и сценарии MSW, app-shell и хук сессии, init и провайдеры, наблюдаемость, компоненты
-
-## H01 mock — GET /todos отдаёт задачи чужих пользователей вместо своих
-@ unit
-src/shared/api/mock/handlers/todos.ts
--       const todos = db.todo.findMany({ where: { ownerId: { equals: session.userId } } })
-+       const todos = db.todo.findMany({ where: { ownerId: { notEquals: session.userId } } })
-
-## H02 mock — PATCH /todos/:id не снимает отметку: done=false игнорируется
-@ unit
-src/shared/api/mock/handlers/todos.ts
--           ...(body.done !== undefined && { done: body.done }),
-+           ...(body.done && { done: body.done }),
 
 ## H03 mock — сценарий authenticated не ставит cookie сессии: «уже вошёл» оказывается гостем
 @ unit
@@ -278,18 +148,6 @@ src/shared/observability/index.ts
 src/app/providers/query.tsx
 -     mutations: { retry: 0 },
 +     mutations: { retry: 3 },
-
-## U01 component — TodoItem: чекбокс показывает обратное состояние задачи
-@ unit
-src/entities/todo/ui/todo-item.tsx
--         checked={todo.done}
-+         checked={!todo.done}
-
-## U02 component — PageHeader: заголовок страницы перестал быть h1
-@ unit
-src/shared/ui/page-header/page-header.tsx
--         <h1 className="text-heading-lg font-semibold">{title}</h1>
-+         <h2 className="text-heading-lg font-semibold">{title}</h2>
 
 # --- Кабинет: проект и карта, вход, охрана и маршруты, оболочка, меню, панель справа, мок-слой
 

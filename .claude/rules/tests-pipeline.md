@@ -40,7 +40,7 @@ paths: ["src/**/*.test.{ts,tsx}", "src/**/testing/**", "e2e/**", "vitest.*.ts", 
 | bootstrap, провайдеры, `App` | старт по режиму, настройки клиента запросов, сборка | `vi.mock` своих модулей | `app/init.test.ts`, `app/providers/providers.test.tsx`, `app/root.test.tsx` |
 | mock-обработчики | контракт ручек, владелец данных, сценарии, снимок базы, старт worker | `fetch` сквозь MSW | `shared/api/mock/handlers.test.ts`, `index.test.ts`, `persist.test.ts` |
 | `shared/lib` | чистая функция: вход → выход | Vitest | `shared/lib/cn.test.ts`, `shared/lib/invariant.test.ts` |
-| путь пользователя | вход, охрана, данные после перезагрузки, выход, ошибка сервера; axe с контрастом в обеих схемах | Playwright по prod-сборке + `api.scenario` | `e2e/smoke.spec.ts` |
+| путь пользователя | вход, охрана, данные после перезагрузки, выход, ошибка сервера; axe с контрастом на каждом экране | Playwright по prod-сборке + `api.scenario`; файл на экран — потоки не сталкиваются | `e2e/sign-in.spec.ts`, `e2e/shell.spec.ts` |
 
 Тест пишется по смыслу — исход и контракт (что увидит пользователь, что уйдёт на сервер, что ляжет в
 кеш), а не строки реализации: элементы ищутся по роли и имени, граница — литералом, а не константой

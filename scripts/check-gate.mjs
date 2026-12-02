@@ -236,14 +236,14 @@ async function gen(temp) {
     'дерево правлено руками': (dir) =>
       writeFileSync(
         join(dir, tree),
-        readFileSync(join(dir, tree), 'utf8').replace("path: '/todos'", "path: '/tasks'"),
+        readFileSync(join(dir, tree), 'utf8').replace("path: '/learning'", "path: '/help'"),
       ),
     'страница без генерации': (dir) => writeFileSync(join(dir, 'src/pages/settings.tsx'), ROUTE),
-    'страница удалена': (dir) => rmSync(join(dir, 'src/pages/profile.tsx')),
+    'страница удалена': (dir) => rmSync(join(dir, 'src/pages/_cabinet.learning.tsx')),
     'дерева нет': (dir) => rmSync(join(dir, tree)),
     'worker правлен': (dir) => appendFileSync(join(dir, worker), '\n'),
     'тест рядом со страницей': (dir) =>
-      writeFileSync(join(dir, 'src/pages/todos.test.tsx'), PAGE_TEST),
+      writeFileSync(join(dir, 'src/pages/login.test.tsx'), PAGE_TEST),
   }
   const runs = Object.entries(cases).map(([name, change], index) => {
     const dir = project(

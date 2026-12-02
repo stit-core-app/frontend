@@ -31,10 +31,9 @@ describe('startMockWorker', () => {
   it('без снимка сеет сценарий из конфига и стартует worker с обходом чужих запросов', async () => {
     await startMockWorker()
 
-    expect([db.user.count(), db.session.count(), db.todo.count()]).toEqual([1, 1, 3])
-    // Worker отвечает ручками mock-слоя на данных сценария: профиль вошедшего — из базы.
-    const me = db.user.findFirst({ where: { email: { equals: 'me@example.com' } } })
-    expect(await workerStatus(`/api/v1/users/${me?.id}`)).toBe(200)
+    expect([db.user.count(), db.session.count()]).toEqual([1, 1])
+    // Worker отвечает ручками mock-слоя на данных сценария: сессия вошедшего — из базы.
+    expect(await workerStatus('/api/v1/session')).toBe(200)
     expect(worker.start).toHaveBeenCalledWith({
       onUnhandledRequest: 'bypass',
       serviceWorker: { url: '/mockServiceWorker.js' },
@@ -44,9 +43,12 @@ describe('startMockWorker', () => {
 
   it('со снимком берёт данные из него, а не из сценария, и каждые 2 секунды сохраняет базу', async () => {
     await startMockWorker()
-    db.todo.deleteMany({ where: {} })
+    db.map.deleteMany({ where: { projectSlug: { equals: 'stit-core' } } })
     vi.advanceTimersByTime(2000)
-    expect(JSON.parse(localStorage.getItem('app.mock.db.v1') ?? '{}')).toMatchObject({ todos: [] })
+    expect(JSON.parse(localStorage.getItem('app.mock.db.v1') ?? '{}')).toHaveProperty(
+      'maps.length',
+      3,
+    )
 
     // Перезагрузка страницы: база в памяти пуста.
     db.user.deleteMany({ where: {} })
@@ -55,8 +57,8 @@ describe('startMockWorker', () => {
     db.map.deleteMany({ where: {} })
     await startMockWorker()
 
-    expect([db.user.count(), db.session.count(), db.todo.count()]).toEqual([1, 1, 0])
-    expect([db.project.count(), db.map.count()]).toEqual([2, 4])
+    expect([db.user.count(), db.session.count()]).toEqual([1, 1])
+    expect([db.project.count(), db.map.count()]).toEqual([2, 3])
   })
 
   it('сценарий error — ручки worker отвечают 500', async () => {
@@ -65,7 +67,7 @@ describe('startMockWorker', () => {
     await startMockWorker()
 
     expect(await workerStatus('/api/v1/session')).toBe(500)
-    expect(await workerStatus('/api/v1/todos')).toBe(500)
+    expect(await workerStatus('/api/v1/projects/klinika')).toBe(500)
   })
 
   it('с MOCK_DEVTOOLS показывает панель; выбор сценария пересеивает базу и перезагружает страницу', async () => {
@@ -87,7 +89,7 @@ describe('startMockWorker', () => {
       select.value = 'populated'
       select.dispatchEvent(new Event('change'))
     }
-    expect([db.user.count(), db.session.count(), db.todo.count()]).toEqual([6, 0, 5])
+    expect([db.user.count(), db.session.count()]).toEqual([1, 0])
     expect(worker.resetHandlers).toHaveBeenCalledTimes(1)
     expect(reload).toHaveBeenCalledTimes(1)
 

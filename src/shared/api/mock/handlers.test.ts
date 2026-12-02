@@ -1,5 +1,4 @@
 import { db, setScenario, setupMockApi } from '@/shared/lib/testing'
-import { makeTodo, makeUser } from './seeds/factories'
 
 setupMockApi('authenticated')
 
@@ -19,7 +18,7 @@ describe('вход и сессия', () => {
     setScenario('populated')
 
     expect((await call('GET', '/session')).status).toBe(401)
-    expect((await call('GET', '/todos')).status).toBe(401)
+    expect((await call('GET', '/projects/klinika')).status).toBe(401)
   })
 
   it('неверная пара — 401, верная — сессия и cookie для следующих запросов', async () => {
@@ -55,83 +54,6 @@ describe('вход и сессия', () => {
 
     expect((await call('POST', '/auth/logout')).status).toBe(204)
     expect((await call('GET', '/session')).status).toBe(401)
-  })
-})
-
-describe('задачи', () => {
-  it('GET отдаёт только задачи вошедшего пользователя', async () => {
-    const stranger = makeUser(db)
-    makeTodo(db, stranger.id)
-
-    const todos = (await (await call('GET', '/todos')).json()) as Array<{ id: string }>
-
-    expect(todos).toHaveLength(3)
-    expect(db.todo.count()).toBe(4)
-  })
-
-  it('POST создаёт задачу владельцу сессии — 201 и запись по контракту', async () => {
-    const response = await call('POST', '/todos', { title: 'Новая' })
-
-    expect(response.status).toBe(201)
-    const todo = (await response.json()) as { id: string }
-    expect(todo).toMatchObject({ title: 'Новая', done: false })
-    expect(db.todo.findFirst({ where: { id: { equals: todo.id } } })?.ownerId).toBe(
-      db.user.findFirst({ where: { email: { equals: 'me@example.com' } } })?.id,
-    )
-  })
-
-  it('гостю POST отвечает 401 и задачу не создаёт', async () => {
-    setScenario('populated')
-
-    expect((await call('POST', '/todos', { title: 'Новая' })).status).toBe(401)
-    expect(db.todo.count()).toBe(5)
-  })
-
-  it('cookie осталась, а сессии на сервере уже нет — 401 на чтение и на создание', async () => {
-    db.session.deleteMany({ where: {} })
-
-    expect((await call('GET', '/todos')).status).toBe(401)
-    expect((await call('POST', '/todos', { title: 'Новая' })).status).toBe(401)
-    expect(db.todo.count()).toBe(3)
-  })
-
-  it('PATCH ставит и снимает отметку, меняет заголовок; чужой id — 404', async () => {
-    const id = db.todo.getAll()[0]?.id ?? ''
-
-    expect(await (await call('PATCH', `/todos/${id}`, { done: true })).json()).toMatchObject({
-      done: true,
-    })
-    expect(await (await call('PATCH', `/todos/${id}`, { done: false })).json()).toMatchObject({
-      done: false,
-    })
-    expect(await (await call('PATCH', `/todos/${id}`, { title: 'Иначе' })).json()).toMatchObject({
-      title: 'Иначе',
-      done: false,
-    })
-    expect((await call('PATCH', '/todos/нет-такой', { done: true })).status).toBe(404)
-  })
-
-  it('DELETE удаляет — 204, повтор — 404', async () => {
-    const id = db.todo.getAll()[0]?.id ?? ''
-
-    expect((await call('DELETE', `/todos/${id}`)).status).toBe(204)
-    expect((await call('DELETE', `/todos/${id}`)).status).toBe(404)
-    expect(db.todo.count()).toBe(2)
-  })
-})
-
-describe('пользователи', () => {
-  it('GET /users/:id — профиль без пароля; нет такого — 404', async () => {
-    const me = db.user.findFirst({ where: { email: { equals: 'me@example.com' } } })
-
-    const profile = (await (await call('GET', `/users/${me?.id}`)).json()) as Record<
-      string,
-      unknown
-    >
-
-    expect(profile).toMatchObject({ id: me?.id, email: 'me@example.com', name: 'Я' })
-    expect(profile).not.toHaveProperty('password')
-    expect((await call('GET', '/users/нет-такого')).status).toBe(404)
   })
 })
 
@@ -183,20 +105,20 @@ describe('сценарии', () => {
 
     for (const [method, path] of [
       ['GET', '/session'],
-      ['GET', '/todos'],
+      ['GET', '/projects/klinika'],
       ['POST', '/auth/login'],
     ] as const) {
       expect((await call(method, path, method === 'POST' ? {} : undefined)).status).toBe(500)
     }
   })
 
-  it('empty — пустая база, populated — пользователи и задачи без сессии', () => {
+  it('empty — пустая база, populated — пользователь и проекты без сессии', () => {
     setScenario('empty')
-    expect([db.user.count(), db.session.count(), db.todo.count()]).toEqual([0, 0, 0])
+    expect([db.user.count(), db.session.count()]).toEqual([0, 0])
     expect([db.project.count(), db.map.count()]).toEqual([0, 0])
 
     setScenario('populated')
-    expect([db.user.count(), db.session.count(), db.todo.count()]).toEqual([6, 0, 5])
+    expect([db.user.count(), db.session.count()]).toEqual([1, 0])
     expect([db.project.count(), db.map.count()]).toEqual([2, 4])
     expect(document.cookie).not.toContain('app_session')
   })
@@ -204,7 +126,7 @@ describe('сценарии', () => {
   it('authenticated — один пользователь с сессией, cookie сессии в документе', () => {
     setScenario('authenticated')
 
-    expect([db.user.count(), db.session.count(), db.todo.count()]).toEqual([1, 1, 3])
+    expect([db.user.count(), db.session.count()]).toEqual([1, 1])
     expect([db.project.count(), db.map.count()]).toEqual([2, 4])
     expect(document.cookie).toContain('app_session=session-bootstrap')
   })

@@ -11,8 +11,6 @@
 import { Route as rootRouteImport } from './../../pages/__root'
 import { Route as CabinetRouteImport } from './../../pages/_cabinet'
 import { Route as LoginRouteImport } from './../../pages/login'
-import { Route as ProfileRouteImport } from './../../pages/profile'
-import { Route as TodosRouteImport } from './../../pages/todos'
 import { Route as CabinetIndexRouteImport } from './../../pages/_cabinet.index'
 import { Route as CabinetSplatRouteImport } from './../../pages/_cabinet.$'
 import { Route as CabinetLearningRouteImport } from './../../pages/_cabinet.learning'
@@ -36,16 +34,6 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any).lazy(() => import('./../../pages/login.lazy').then((d) => d.Route))
-const ProfileRoute = ProfileRouteImport.update({
-  id: '/profile',
-  path: '/profile',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const TodosRoute = TodosRouteImport.update({
-  id: '/todos',
-  path: '/todos',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const CabinetIndexRoute = CabinetIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -131,8 +119,6 @@ const CabinetProjectsProjectMapsMapCanvasElementsElementRoute =
 export interface FileRoutesByFullPath {
   '/': typeof CabinetIndexRoute
   '/login': typeof LoginRoute
-  '/profile': typeof ProfileRoute
-  '/todos': typeof TodosRoute
   '/$': typeof CabinetSplatRoute
   '/learning': typeof CabinetLearningRoute
   '/projects/$project': typeof CabinetProjectsProjectRouteWithChildren
@@ -147,8 +133,6 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
-  '/profile': typeof ProfileRoute
-  '/todos': typeof TodosRoute
   '/$': typeof CabinetSplatRoute
   '/learning': typeof CabinetLearningRoute
   '/': typeof CabinetIndexRoute
@@ -164,8 +148,6 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_cabinet': typeof CabinetRouteWithChildren
   '/login': typeof LoginRoute
-  '/profile': typeof ProfileRoute
-  '/todos': typeof TodosRoute
   '/_cabinet/$': typeof CabinetSplatRoute
   '/_cabinet/learning': typeof CabinetLearningRoute
   '/_cabinet/': typeof CabinetIndexRoute
@@ -185,8 +167,6 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/login'
-    | '/profile'
-    | '/todos'
     | '/$'
     | '/learning'
     | '/projects/$project'
@@ -201,8 +181,6 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
-    | '/profile'
-    | '/todos'
     | '/$'
     | '/learning'
     | '/'
@@ -217,8 +195,6 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_cabinet'
     | '/login'
-    | '/profile'
-    | '/todos'
     | '/_cabinet/$'
     | '/_cabinet/learning'
     | '/_cabinet/'
@@ -237,8 +213,6 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   CabinetRoute: typeof CabinetRouteWithChildren
   LoginRoute: typeof LoginRoute
-  ProfileRoute: typeof ProfileRoute
-  TodosRoute: typeof TodosRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -255,20 +229,6 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/profile': {
-      id: '/profile'
-      path: '/profile'
-      fullPath: '/profile'
-      preLoaderRoute: typeof ProfileRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/todos': {
-      id: '/todos'
-      path: '/todos'
-      fullPath: '/todos'
-      preLoaderRoute: typeof TodosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_cabinet/': {
@@ -447,8 +407,6 @@ const CabinetRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   CabinetRoute: CabinetRouteWithChildren,
   LoginRoute: LoginRoute,
-  ProfileRoute: ProfileRoute,
-  TodosRoute: TodosRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

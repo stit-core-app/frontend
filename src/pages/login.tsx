@@ -16,6 +16,6 @@ export const Route = createFileRoute('/login')({
   validateSearch: LoginSearch,
   beforeLoad: async ({ context }) => {
     const session = await context.queryClient.ensureQueryData(sessionQueryOptions)
-    if (session) throw redirect({ to: '/profile' })
+    if (session) throw redirect({ to: '/' })
   },
 })

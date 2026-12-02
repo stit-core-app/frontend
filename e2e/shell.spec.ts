@@ -1,54 +1,7 @@
-import AxeBuilder from '@axe-core/playwright'
-import type { Page } from '@playwright/test'
+import { expectAccessible } from './a11y'
 import { expect, test } from './fixtures'
 
 const MAP = '/projects/klinika/maps/zapis-k-vrachu'
-
-async function signIn(page: Page, password: string) {
-  await page.getByLabel('Почта').fill('me@example.com')
-  await page.getByLabel('Пароль').fill(password)
-  await page.getByRole('button', { name: 'Войти' }).click()
-}
-
-async function expectAccessible(page: Page, where: string) {
-  const { violations } = await new AxeBuilder({ page }).analyze()
-  expect(
-    violations.map(({ id, nodes }) => `${id}: ${nodes.map(({ target }) => target).join(', ')}`),
-    `нарушения доступности: ${where}`,
-  ).toEqual([])
-}
-
-test('вход: неверная пара — сообщение, верная — туда, куда шёл; сессия переживает перезагрузку', async ({
-  page,
-  api,
-}) => {
-  await api.scenario('populated')
-  await page.goto(MAP)
-  await expect(page).toHaveURL(`/login?redirect=${encodeURIComponent(MAP)}`)
-
-  await signIn(page, 'не-тот-пароль')
-  await expect(page.getByRole('alert')).toHaveText('Неверная почта или пароль')
-
-  await signIn(page, 'password123')
-  await expect(page).toHaveURL(MAP)
-  await expect(page.getByRole('button', { name: 'Карта: Запись к врачу' })).toBeVisible()
-
-  await page.reload()
-  await expect(page.getByRole('button', { name: 'Карта: Запись к врачу' })).toBeVisible()
-  await expect(page).toHaveURL(MAP)
-})
-
-test('охрана: гость уходит на вход, вошедший — со входа в профиль', async ({ page, api }) => {
-  await api.scenario('populated')
-  for (const path of ['/', '/todos', '/profile']) {
-    await page.goto(path)
-    await expect(page).toHaveURL('/login')
-  }
-
-  await api.scenario('authenticated')
-  await page.goto('/login')
-  await expect(page).toHaveURL('/profile')
-})
 
 test('оболочка: выбор карты, возврат к последней, раскрытая панель после перезагрузки', async ({
   page,
@@ -172,90 +125,7 @@ test('шрифт — Noto Sans дизайн-системы, прямой и ку
   expect(files).toEqual(['normal loaded', 'normal loaded', 'italic loaded', 'italic loaded'])
 })
 
-test('задачи: созданная, отмеченная и удалённая остаются такими после перезагрузки', async ({
-  page,
-  api,
-}) => {
-  await api.scenario('authenticated')
-  await page.goto('/todos')
-  const items = page.getByRole('main').getByRole('listitem')
-  await expect(items).toHaveCount(3)
-
-  const title = page.getByRole('textbox', { name: 'Заголовок задачи' })
-  await title.fill('Купить молоко')
-  await page.getByRole('button', { name: 'Добавить' }).click()
-  // Поле очищается после ответа сервера: после перезагрузки задачу отдаёт он, а не оптимистичная запись.
-  await expect(title).toHaveValue('')
-  const task = items.filter({ hasText: 'Купить молоко' })
-  await page.reload()
-  await expect(task).toBeVisible()
-  await expect(items).toHaveCount(4)
-
-  await task.getByRole('checkbox').click()
-  await expect(task.getByRole('checkbox')).toBeChecked()
-  await page.reload()
-  await expect(task.getByRole('checkbox')).toBeChecked()
-
-  await task.getByRole('button').click()
-  await expect(task).toHaveCount(0)
-  await page.reload()
-  await expect(items).toHaveCount(3)
-  await expect(task).toHaveCount(0)
-})
-
-test('выход: сессия кончается на сервере — кабинет снова за входом', async ({ page, api }) => {
-  await api.scenario('authenticated')
-  await page.goto(MAP)
-
-  await page.getByRole('button', { name: 'Профиль' }).click()
-  await page.getByRole('menuitem', { name: 'Выйти' }).click()
-  await expect(page).toHaveURL('/login')
-  await expect(page.getByRole('navigation')).toHaveCount(0)
-
-  await page.goto('/todos')
-  await expect(page).toHaveURL('/login')
-})
-
-test('ошибка сервера: отказ входа показан, форма остаётся рабочей', async ({ page, api }) => {
-  await api.scenario('populated')
-  await page.goto('/login')
-  // Сервер ломается, когда форма уже на экране: охрана страницы входа сама читает сессию.
-  await expect(page.getByRole('heading', { name: 'Вход' })).toBeVisible()
-  await api.scenario('error')
-
-  await signIn(page, 'password123')
-
-  await expect(page.getByRole('alert')).toContainText('Сервис кабинета не отвечает')
-  await expect(page).toHaveURL('/login')
-  await expect(page.getByRole('button', { name: 'Войти' })).toBeEnabled()
-})
-
-const PAGES = [
-  ['populated', '/login', 'Вход'],
-  ['authenticated', '/', 'Проекты заказчиков'],
-  ['authenticated', '/learning', 'База знаний'],
-  ['authenticated', '/projects/klinika', 'Карты проекта «Клиника»'],
-  ['authenticated', MAP, 'Карта «Запись к врачу»'],
-  ['authenticated', `${MAP}/elements/point-3`, 'Карта «Запись к врачу»'],
-  ['authenticated', `${MAP}/changes`, 'Неразобранные правки'],
-  ['authenticated', `${MAP}/files`, 'Файлы карты «Запись к врачу»'],
-  ['authenticated', `${MAP}/preps/pervaya`, 'Подготовка к встрече'],
-  ['authenticated', `${MAP}/version`, 'Версия карты «Запись к врачу»'],
-  ['authenticated', '/net-takogo-adresa', 'Страница не найдена'],
-  ['authenticated', '/todos', 'Задачи'],
-  ['authenticated', '/profile', 'Профиль'],
-] as const
-
-for (const [scenario, path, heading] of PAGES) {
-  test(`доступность ${path} — axe с контрастом`, async ({ page, api }) => {
-    await api.scenario(scenario)
-    await page.goto(path)
-    await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible()
-    await expectAccessible(page, path)
-  })
-}
-
-test('доступность раскрытого: меню, список карт, левая панель, ошибки входа — axe с контрастом', async ({
+test('доступность раскрытого: меню, список карт, левая панель — axe с контрастом', async ({
   page,
   api,
 }) => {
@@ -274,9 +144,14 @@ test('доступность раскрытого: меню, список кар
   await page.getByRole('button', { name: 'Профиль' }).click()
   await expect(page.getByRole('menu', { name: 'Меню кабинета' })).toBeVisible()
   await expectAccessible(page, 'меню профиля')
+})
 
-  await page.getByRole('menuitem', { name: 'Выйти' }).click()
-  await page.getByRole('button', { name: 'Войти' }).click()
-  await expect(page.getByText('Введите почту')).toBeVisible()
-  await expectAccessible(page, 'ошибки полей входа')
+test('нет такого адреса — «не найдено» внутри оболочки; axe с контрастом', async ({
+  page,
+  api,
+}) => {
+  await api.scenario('authenticated')
+  await page.goto('/net-takogo-adresa')
+  await expect(page.getByRole('heading', { level: 1, name: 'Страница не найдена' })).toBeVisible()
+  await expectAccessible(page, '/net-takogo-adresa')
 })
