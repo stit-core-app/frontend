@@ -1805,6 +1805,35 @@ src/features/sign-in/ui/sign-in-form.tsx
 -           {signIn.isPending ? t('app.vhod.submitting.status') : null}
 +           {null}
 
+## KA69 route — ссылка «Неразобранные правки: 0» стоит и у карты, где разбирать нечего
+@ unit
+src/pages/_cabinet.projects.$project.index.tsx
+-         {map.pending > 0 && (
++         {map.pending >= 0 && (
+
+## KA70 route — день последней правки — на месяц позже
+@ unit
+src/pages/_cabinet.projects.$project.index.tsx
+-   return MONTHS.format(new Date(Date.UTC(Number(day[1]), Number(day[2]) - 1, Number(day[3]))))
++   return MONTHS.format(new Date(Date.UTC(Number(day[1]), Number(day[2]), Number(day[3]))))
+
+## KA71 route — карт в проекте нет, а на экране пустая сетка без слов
+@ unit
+src/pages/_cabinet.projects.$project.index.tsx
+-       {maps.length === 0 ? (
++       {maps.length < 0 ? (
+
+## KA72 route — карточка ведёт не на свою карту
+@ unit
+src/pages/_cabinet.projects.$project.index.tsx
+-   const params = { project, map: map.slug }
++   const params = { project, map: project }
+
+## KA73 route — карточка не названа своим заголовком: чтец не знает, чья она
+@ unit
+src/pages/_cabinet.projects.$project.index.tsx
+-       aria-labelledby={title}
+
 ## IS01 widget — островок под указателем уезжает из-под него, когда открылась узкая панель
 @ unit
 src/widgets/xpm-canvas/lib/island.ts

@@ -35,6 +35,8 @@
   --background-color-highlight: var(--color-highlight-bg);
   --background-color-counter: var(--color-counter-bg);
   --background-color-scrim: var(--color-overlay-scrim);
+  /* Заготовка превью карты в карточке — бумагой карты. */
+  --background-color-map-paper: var(--color-map-paper);
 
   --text-color-primary: var(--color-text-primary);
   --text-color-secondary: var(--color-text-secondary);
@@ -112,6 +114,8 @@
   --shadow-overlay: var(--elevation-overlay);
   --shadow-modal: var(--elevation-modal);
 
+  /* Над растянутой ссылкой карточки: ссылка на правки и меню карты нажимаются сами. */
+  --z-index-raised: var(--z-raised);
   --z-index-nav: var(--z-dropdown);
   --z-index-app-bar: var(--z-app-bar);
   --z-index-drawer: var(--z-drawer);

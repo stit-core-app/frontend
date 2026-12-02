@@ -1,5 +1,9 @@
-import { createFileRoute, getRouteApi } from '@tanstack/react-router'
-import { ScreenStub } from '@/shared/ui/screen-stub'
+import { createFileRoute, getRouteApi, Link } from '@tanstack/react-router'
+import { useId } from 'react'
+import { MapStatus, type ProjectMap } from '@/entities/project'
+import { t } from '@/shared/i18n'
+import { EmptyState } from '@/shared/ui/empty-state'
+import { TextLink } from '@/shared/ui/link'
 
 const projectRoute = getRouteApi('/_cabinet/projects/$project')
 
@@ -13,7 +17,90 @@ export const Route = createFileRoute('/_cabinet/projects/$project/')({
   component: ProjectMapsPage,
 })
 
+// Карточки делят ширину листа: в ряд — все карты, если каждой хватает 360; три (две) в ряд и на узком листе, но не
+// у́же 216. Лишний 1 px — запас на округление долей: без него последняя карточка ушла бы в следующий ряд.
+function columns(count: number): string {
+  const share = `calc((100% - ${count - 1} * var(--space-lg) - 1px) / ${count})`
+  const three = 'min(var(--size-card-min), calc((100% - 2 * var(--space-lg) - 1px) / 3))'
+  return `repeat(auto-fill, minmax(min(100%, max(216px, ${three}, ${share})), 1fr))`
+}
+
+// Фокус — кольцом внутрь по краю карточки: снаружи его срезал бы край заготовки превью.
+const STRETCHED =
+  'text-primary no-underline outline-none after:absolute after:inset-0 after:rounded-sheet group-hover:underline decoration-[length:var(--border-width-default)] underline-offset-[var(--space-3xs)] focus-visible:after:outline-solid focus-visible:after:outline-focus focus-visible:after:outline-[length:calc(var(--border-width-focus)+var(--border-width-default))] focus-visible:after:outline-offset-[calc(0px-var(--border-width-focus)-var(--border-width-default))]'
+
+const MONTHS = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+
+// Время правки приходит строкой, как в файле правок; карточке нужен только день — без сдвига часовым поясом.
+function changeDay(at: string): string {
+  const day = /^(\d{4})-(\d{2})-(\d{2})/.exec(at)
+  if (!day) return at
+  return MONTHS.format(new Date(Date.UTC(Number(day[1]), Number(day[2]) - 1, Number(day[3]))))
+}
+
 function ProjectMapsPage() {
-  const { name } = projectRoute.useLoaderData()
-  return <ScreenStub title={`Карты проекта «${name}»`} />
+  const { slug, name, maps } = projectRoute.useLoaderData()
+  return (
+    <div className="flex flex-col gap-8">
+      <h1 className="m-0 text-title-lg">
+        {t('proekty.karty-proekta.title.title', { project: name })}
+      </h1>
+      {maps.length === 0 ? (
+        <EmptyState>{t('proekty.karty-v-proekte.empty-first-run.empty')}</EmptyState>
+      ) : (
+        <ul
+          className="grid gap-6 m-0 p-0 list-none"
+          style={{ gridTemplateColumns: columns(maps.length) }}
+        >
+          {maps.map((map) => (
+            <li key={map.slug} className="flex min-w-0">
+              <MapCard project={slug} map={map} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+// Вся карточка ведёт на карту: ссылка названия растянута на неё, ссылка на правки лежит над ней.
+function MapCard({ project, map }: { project: string; map: ProjectMap }) {
+  const params = { project, map: map.slug }
+  const title = useId()
+  return (
+    <article
+      aria-labelledby={title}
+      className="group relative flex flex-col flex-1 min-w-0 overflow-hidden rounded-sheet border border-subtle bg-surface transition-colors hover:border-strong-hover active:bg-row-hover"
+    >
+      <h2 id={title} className="m-0 pt-5 pr-4 pb-4 pl-5 text-body-strong">
+        <Link to="/projects/$project/maps/$map" params={params} className={STRETCHED}>
+          {map.name}
+        </Link>
+      </h2>
+      <div aria-hidden="true" className="aspect-[3/2] max-h-80 bg-map-paper" />
+      <div className="flex flex-1 flex-col items-start gap-2 pt-4 px-5 pb-5">
+        <div className="flex flex-col gap-1">
+          <span className="text-body">
+            <MapStatus status={map.status} readOnly={map.readOnly} />
+          </span>
+          {map.lastChange && (
+            <span className="text-caption text-secondary">
+              {t('proekty.karty-proekta.last-change.caption', {
+                date: changeDay(map.lastChange.at),
+              })}
+            </span>
+          )}
+        </div>
+        {map.pending > 0 && (
+          <TextLink
+            to="/projects/$project/maps/$map/changes"
+            params={params}
+            className="relative z-raised"
+          >
+            {t('proekty.karty-proekta.changes.link', { count: map.pending })}
+          </TextLink>
+        )}
+      </div>
+    </article>
+  )
 }

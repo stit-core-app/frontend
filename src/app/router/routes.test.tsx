@@ -262,6 +262,42 @@ describe('экраны кабинета', () => {
     expect(await screen.findByRole('link', { name: 'Клиника klinika' })).toBeInTheDocument()
   })
 
+  it('карты проекта: карточка ведёт на карту, в ней статус, последняя правка и неразобранные правки', async () => {
+    const { container } = renderApp('/projects/klinika')
+    await screen.findByRole('heading', { level: 1, name: 'Карты проекта «Клиника»' })
+    const card = (name: string) => within(screen.getByRole('article', { name }))
+
+    expect(
+      screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
+    ).toEqual(['Дозвон в клинику', 'Забор биоматериала', 'Запись к врачу'])
+    expect(
+      card('Дозвон в клинику').getByRole('link', { name: 'Дозвон в клинику' }),
+    ).toHaveAttribute('href', '/projects/klinika/maps/dozvon-v-kliniku')
+    expect(card('Дозвон в клинику').getByText('черновик')).toBeInTheDocument()
+    expect(card('Забор биоматериала').getByText('устойчивая')).toBeInTheDocument()
+    expect(card('Запись к врачу').getByText('Последняя правка: 30 ноября')).toBeInTheDocument()
+    expect(
+      card('Запись к врачу').getByRole('link', { name: 'Неразобранные правки: 2' }),
+    ).toHaveAttribute('href', '/projects/klinika/maps/zapis-k-vrachu/changes')
+    expect(card('Дозвон в клинику').queryByText(/Последняя правка/)).not.toBeInTheDocument()
+    expect(
+      card('Дозвон в клинику').queryByRole('link', { name: /Неразобранные правки/ }),
+    ).not.toBeInTheDocument()
+    await expectNoA11yViolations(container)
+  })
+
+  it('карт в проекте нет — сказано, откуда они появятся', async () => {
+    server.use(
+      http.get('/api/projects/:id/maps', () =>
+        HttpResponse.json({ data: null, page: 1, size: 100, total: 0 }),
+      ),
+    )
+    renderApp('/projects/klinika')
+
+    expect(await screen.findByText(/Здесь появятся карты процессов/)).toBeInTheDocument()
+    expect(screen.queryByRole('article')).not.toBeInTheDocument()
+  })
+
   it('сбой сервиса — сказано, что делать; «Повторить» загружает экран', async () => {
     const user = userEvent.setup()
     let broken = true

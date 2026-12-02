@@ -22,3 +22,13 @@ test('проекты: строка заказчика открывает его 
     page.getByRole('heading', { level: 1, name: 'Карты проекта «Клиника»' }),
   ).toBeVisible()
 })
+
+test('карты проекта: карточка открывает карту', async ({ page, api }) => {
+  await api.scenario('authenticated')
+  await page.goto('/projects/klinika')
+  const card = page.getByRole('article', { name: 'Запись к врачу' })
+  await expect(card.getByText('Последняя правка: 30 ноября')).toBeVisible()
+  await card.getByRole('link', { name: 'Запись к врачу' }).click()
+  await expect(page).toHaveURL('/projects/klinika/maps/zapis-k-vrachu')
+  await expect(page.getByRole('region', { name: 'Запись к врачу' })).toBeVisible()
+})
