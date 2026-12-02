@@ -1,0 +1,36 @@
+/* Отметки знаков карты (MapMarks): наведение, выбор и фокус — рамкой вокруг знака вместе с подписью. Рамки — интерфейс:
+ * толщина и зазор держат размер на экране при любом масштабе, поэтому делятся на масштаб карты. */
+
+.xpm-node {
+  --mark-z: var(--map-z, 1);
+  /* кольцо фокуса стоит снаружи рамки выбора, с отступом от неё */
+  --mark-ring: calc(
+    var(--space-2xs) +
+    var(--border-width-strong) +
+    var(--border-offset-focus) +
+    var(--border-width-focus)
+  );
+}
+
+.xpm-node:has(> .xpm-sign:hover) {
+  outline: calc(var(--border-width-default) / var(--mark-z)) solid var(--map-note);
+  outline-offset: calc(var(--space-2xs) / var(--mark-z));
+}
+
+.xpm-node:has(> .xpm-sign[aria-pressed="true"]) {
+  outline: calc(var(--border-width-strong) / var(--mark-z)) solid var(--border-color-emphasis);
+  outline-offset: calc(var(--space-2xs) / var(--mark-z));
+}
+
+.xpm-node:has(> .xpm-sign:focus-visible)::before {
+  position: absolute;
+  inset: calc(-1 * var(--mark-ring) / var(--mark-z));
+  border: calc(var(--border-width-focus) / var(--mark-z)) solid var(--color-focus-ring);
+  border-radius: calc((var(--radius-sm) + var(--mark-ring)) / var(--mark-z));
+  pointer-events: none;
+  content: "";
+}
+
+.xpm-sign:focus-visible {
+  outline: none;
+}

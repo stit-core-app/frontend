@@ -141,16 +141,6 @@
   border-radius: 4px;
 }
 
-.xpm-node:has(> .xpm-sign:hover) {
-  outline: calc(1px / var(--map-z, 1)) solid var(--map-note);
-  outline-offset: calc(4px / var(--map-z, 1));
-}
-
-.xpm-node:has(> .xpm-sign[aria-pressed="true"]) {
-  outline: calc(2px / var(--map-z, 1)) solid var(--map-ink);
-  outline-offset: calc(4px / var(--map-z, 1));
-}
-
 .xpm-sign {
   position: relative;
   flex: none;
@@ -179,7 +169,6 @@
   content: "";
 }
 
-.xpm-sign:focus-visible,
 .xpm-role:focus-visible {
   outline: calc(2px / var(--map-z, 1)) solid var(--map-ink);
   outline-offset: calc(4px / var(--map-z, 1));

@@ -7,6 +7,7 @@ import type { MapSelection, Select } from '../model/selection'
 import { MapLines } from './map-lines'
 import { Sign } from './sign'
 import { ChannelText, DelayText, JointMark, LineText, NodeLabel, ZoneText } from './texts'
+import './map-marks.css'
 
 interface MapSheetProps {
   model: Model
