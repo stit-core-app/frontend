@@ -217,7 +217,9 @@ describe('левая панель', () => {
 describe('выход', () => {
   it('завершает сессию на сервере и ведёт на вход; у гостя нет ни шапки, ни разделов', async () => {
     const { user, router, container } = open(MAP)
-    await user.click(await screen.findByRole('button', { name: 'Профиль' }))
+    const profile = await screen.findByRole('button', { name: 'Профиль' })
+    expect(screen.queryByRole('menu', { name: 'Меню кабинета' })).not.toBeInTheDocument()
+    await user.click(profile)
     const menu = within(screen.getByRole('menu', { name: 'Меню кабинета' }))
     expect(menu.getByRole('menuitem', { name: 'Выйти' })).toHaveFocus()
     await expectNoA11yViolations(container)

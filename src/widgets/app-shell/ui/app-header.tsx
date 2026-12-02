@@ -3,8 +3,8 @@ import { useSaveStatus, writtenTime } from '@/entities/change'
 import { MapStatus, type Project, type ProjectMap } from '@/entities/project'
 import { t } from '@/shared/i18n'
 import { cn, useMenu } from '@/shared/lib'
+import { Menu, MenuGroupLabel, MenuSeparator, menuRow } from '@/shared/ui/menu'
 import { CheckIcon, ChevronIcon } from './icons'
-import { menuRow, menuSheet } from './menu-classes'
 
 const METHODS = [
   { code: 'КПО', name: 'Карта процесса-опыта', ready: true },
@@ -33,31 +33,29 @@ function MethodSwitcher() {
         {CURRENT.code}
         <span className="sr-only"> {CURRENT.name}</span>
       </button>
-      {open && (
-        <div role="menu" aria-label="Метод" className={cn(menuSheet, 'top-full left-0 mt-1')}>
-          {METHODS.map((method) => {
-            const current = method.code === CURRENT.code
-            return (
-              <button
-                key={method.code}
-                type="button"
-                role="menuitemradio"
-                tabIndex={-1}
-                data-row={current ? 'now' : ''}
-                aria-checked={current}
-                aria-disabled={!method.ready}
-                onClick={method.ready ? close : undefined}
-                className={cn(menuRow, 'text-left aria-disabled:text-secondary')}
-              >
-                <span className="flex-none w-4">{current && <CheckIcon />}</span>
-                <span className="flex-none w-10 text-caption-strong">{method.code}</span>{' '}
-                <span className="flex-1">{method.name}</span>{' '}
-                {!method.ready && <span className="text-caption">скоро</span>}
-              </button>
-            )
-          })}
-        </div>
-      )}
+      <Menu open={open} placement="below" aria-label="Метод">
+        {METHODS.map((method) => {
+          const current = method.code === CURRENT.code
+          return (
+            <button
+              key={method.code}
+              type="button"
+              role="menuitemradio"
+              tabIndex={-1}
+              data-row={current ? 'now' : ''}
+              aria-checked={current}
+              aria-disabled={!method.ready}
+              onClick={method.ready ? close : undefined}
+              className={cn(menuRow, 'text-left aria-disabled:text-secondary')}
+            >
+              <span className="flex-none w-4">{current && <CheckIcon />}</span>
+              <span className="flex-none w-10 text-caption-strong">{method.code}</span>{' '}
+              <span className="flex-1">{method.name}</span>{' '}
+              {!method.ready && <span className="text-caption">скоро</span>}
+            </button>
+          )
+        })}
+      </Menu>
     </div>
   )
 }
@@ -85,63 +83,59 @@ function MapSwitcher({ project, map }: { project: Project; map: ProjectMap | und
         )}
         <ChevronIcon />
       </button>
-      {open && (
-        // Ссылки, а не пункты меню: это навигация. Стрелки по ним ходят так же.
-        <nav
-          id="app-maps"
-          aria-labelledby="app-maps-project"
-          className={cn(menuSheet, 'top-full left-0 mt-1 min-w-popover max-w-menu-max')}
+      {/* Ссылки, а не пункты меню: это навигация. Стрелки по ним ходят так же. */}
+      <Menu
+        open={open}
+        placement="below"
+        role="navigation"
+        wide
+        id="app-maps"
+        aria-labelledby="app-maps-project"
+      >
+        <MenuGroupLabel id="app-maps-project">{project.name}</MenuGroupLabel>
+        {project.maps.map((item) => {
+          const current = item.slug === map?.slug
+          return (
+            <Link
+              key={item.slug}
+              to="/projects/$project/maps/$map"
+              params={{ project: project.slug, map: item.slug }}
+              data-row={current ? 'now' : ''}
+              onClick={dismiss}
+              className={menuRow}
+            >
+              <span className="flex-none w-4">{current && <CheckIcon />}</span>
+              <span className="flex-1 min-w-0 truncate">{item.name}</span>
+              <span className="text-caption text-secondary">
+                <span className="sr-only">, </span>
+                <MapStatus {...item} />
+              </span>
+            </Link>
+          )
+        })}
+        <MenuSeparator />
+        <Link
+          to="/projects/$project"
+          params={{ project: project.slug }}
+          activeOptions={{ exact: true }}
+          data-row={map ? '' : 'now'}
+          onClick={dismiss}
+          className={menuRow}
         >
-          <div
-            id="app-maps-project"
-            className="px-2 py-1 text-caption-strong text-secondary truncate"
-          >
-            {project.name}
-          </div>
-          {project.maps.map((item) => {
-            const current = item.slug === map?.slug
-            return (
-              <Link
-                key={item.slug}
-                to="/projects/$project/maps/$map"
-                params={{ project: project.slug, map: item.slug }}
-                data-row={current ? 'now' : ''}
-                onClick={dismiss}
-                className={menuRow}
-              >
-                <span className="flex-none w-4">{current && <CheckIcon />}</span>
-                <span className="flex-1 min-w-0 truncate">{item.name}</span>
-                <span className="text-caption text-secondary">
-                  <span className="sr-only">, </span>
-                  <MapStatus {...item} />
-                </span>
-              </Link>
-            )
-          })}
-          <span aria-hidden="true" className="flex-none h-px my-1 bg-divider" />
-          <Link
-            to="/projects/$project"
-            params={{ project: project.slug }}
-            activeOptions={{ exact: true }}
-            data-row={map ? '' : 'now'}
-            onClick={dismiss}
-            className={menuRow}
-          >
-            <span className="flex-none w-4">{!map && <CheckIcon />}</span>
-            Все карты проекта
-          </Link>
-          <Link
-            to="/"
-            activeOptions={{ exact: true }}
-            data-row=""
-            onClick={dismiss}
-            className={menuRow}
-          >
-            <span className="flex-none w-4" />
-            Проекты
-          </Link>
-        </nav>
-      )}
+          <span className="flex-none w-4">{!map && <CheckIcon />}</span>
+          Все карты проекта
+        </Link>
+        <Link
+          to="/"
+          activeOptions={{ exact: true }}
+          data-row=""
+          onClick={dismiss}
+          className={menuRow}
+        >
+          <span className="flex-none w-4" />
+          Проекты
+        </Link>
+      </Menu>
     </div>
   )
 }

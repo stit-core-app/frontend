@@ -2,11 +2,12 @@ import { createLink, linkOptions, useNavigate } from '@tanstack/react-router'
 import type { ComponentProps, ReactNode } from 'react'
 import { useLogoutMutation } from '@/entities/session'
 import { cn, useMenu } from '@/shared/lib'
+import { menuRow } from '@/shared/ui/menu'
+import { floating } from '@/shared/ui/popover'
 import { type Place, placeOf } from '../lib/place'
 import type { Section } from '../model/route-data'
 import { useShellStore } from '../model/store'
 import { FilesIcon, HelpIcon, MapIcon, PanelIcon, ProfileIcon } from './icons'
-import { menuRow, menuSheet } from './menu-classes'
 
 const navRow =
   'relative flex items-center gap-3 w-full h-row-nav px-2.5 rounded-control text-body text-primary no-underline text-left whitespace-nowrap cursor-pointer hover:bg-surface active:bg-row-hover aria-expanded:bg-control-active'
@@ -93,27 +94,30 @@ function ProfileMenu({ wide }: ProfileMenuProps) {
         <ProfileIcon />
         {wide && 'Профиль'}
       </button>
-      {open && (
-        <div className={cn(menuSheet, 'bottom-0 left-full ml-2 min-w-menu-min')}>
-          <div role="menu" aria-label="Меню кабинета" className="flex flex-col">
-            <button
-              type="button"
-              role="menuitem"
-              tabIndex={-1}
-              data-row=""
-              onClick={() => void signOut().catch(() => undefined)}
-              className={menuRow}
-            >
-              Выйти
-            </button>
-          </div>
-          {logout.isError && (
-            <p role="alert" className="m-0 px-2 py-1 text-caption">
-              Не удалось выйти. Попробуйте ещё раз
-            </p>
-          )}
+      {/* Лист Menu, но с отказом выхода под пунктом: отказ — не пункт меню, роль menu ему не к месту. */}
+      <div
+        aria-hidden={!open}
+        inert={!open}
+        className={cn(floating(open, 'right-end'), 'gap-0.5 p-1 min-w-menu-min')}
+      >
+        <div role="menu" aria-label="Меню кабинета" className="flex flex-col">
+          <button
+            type="button"
+            role="menuitem"
+            tabIndex={-1}
+            data-row=""
+            onClick={() => void signOut().catch(() => undefined)}
+            className={menuRow}
+          >
+            Выйти
+          </button>
         </div>
-      )}
+        {logout.isError && (
+          <p role="alert" className="m-0 px-2 py-1 text-caption">
+            Не удалось выйти. Попробуйте ещё раз
+          </p>
+        )}
+      </div>
     </div>
   )
 }

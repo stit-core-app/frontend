@@ -1001,6 +1001,12 @@ src/shared/ui/menu/menu.tsx
 -       role={role}
 +       role="menu"
 
+## KA32 widget — закрытое меню профиля слышно чтецу: «Выйти» в обходе без меню
+@ unit
+src/widgets/app-shell/ui/app-sidebar.tsx
+-         aria-hidden={!open}
++         aria-hidden={false}
+
 ## IS01 widget — островок под указателем уезжает из-под него, когда открылась узкая панель
 @ unit
 src/widgets/xpm-canvas/lib/island.ts
