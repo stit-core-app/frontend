@@ -930,6 +930,24 @@ src/entities/xpm-map/lib/element.ts
 -     ['lane-form', lane.form ?? 'человек'],
 +     ['lane-form', lane.form],
 
+## EL06 entity — линия находится и по концам наоборот: адрес не знает направления
+@ unit
+src/entities/xpm-map/lib/element.ts
+-     const link = map.links?.find(({ from, to }) => `${from}>${to}` === id)
++     const link = map.links?.find(({ from, to }) => `${to}>${from}` === id)
+
+## EL07 entity — у взаимодействия в свойствах стоит «Штриховая»
+@ unit
+src/entities/xpm-map/lib/element.ts
+-     ['link-gap', flow && link.style === 'штриховая'],
++     ['link-gap', link.style === 'штриховая'],
+
+## EL08 entity — у линии тока в свойствах стоит направление взаимодействия
+@ unit
+src/entities/xpm-map/lib/element.ts
+-     ['link-direction', flow ? undefined : link.direction],
++     ['link-direction', link.direction],
+
 ## EP01 page — включённый признак в свойствах — «true», а не «да»
 @ unit
 src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
@@ -947,6 +965,19 @@ src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.ts
 src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
 -   const [shut, setShut] = useState<ReadonlySet<Section>>(new Set(['links']))
 +   const [shut, setShut] = useState<ReadonlySet<Section>>(new Set([]))
+
+## EP04 page — у линии в панели раздел «Связи с методами», которых у линии нет
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-       {element.kind !== 'link' &&
+-         section(
++       {section(
+
+## IS08 widget — нажатие на полосу или подпись линии снимает выбор, как пустое место
+@ unit
+src/widgets/xpm-canvas/lib/view.ts
+-     if (target instanceof Element && !target.closest('button, [data-node], [data-line]')) {
++     if (target instanceof Element && !target.closest('button, [data-node]')) {
 
 ## SV01 widget — клавиши строки реестра через пробел сливаются в одну kbd
 @ unit
@@ -980,8 +1011,19 @@ src/widgets/xpm-side-views/ui/map-side-views.tsx
 ## SV06 widget — лист легенды без каналов и своих знаков стоит пустым
 @ unit
 src/widgets/xpm-side-views/ui/map-legend.tsx
--       {(channel || own.length > 0) && (
-+       {(channel || own.length >= 0) && (
+-       {(rows.length > 0 || own.length > 0) && (
++       {(rows.length > 0 || own.length >= 0) && (
+
+## SV09 widget — временная плашка стоит без плашки строки: не видно, что она в конце
+@ unit
+src/widgets/xpm-side-views/ui/map-legend.tsx
+-         { ...other, side: '' },
+
+## SV10 widget — у горящих плашек легенды подсказка плашки в покое
+@ unit
+src/widgets/xpm-side-views/ui/map-legend.tsx
+-                   lit
++                   !lit
 
 ## SV07 page — Esc на карте с открытым видом заодно снимает выбор
 @ unit
@@ -1461,8 +1503,8 @@ src/widgets/xpm-canvas/lib/view.ts
 ## K73 map-view — нажатие на подпись знака снимает выбор, как на пустое место
 @ unit
 src/widgets/xpm-canvas/lib/view.ts
--     if (target instanceof Element && !target.closest('button, [data-node]')) this.#events.onClear()
-+     if (target instanceof Element && !target.closest('button')) this.#events.onClear()
+-     if (target instanceof Element && !target.closest('button, [data-node], [data-line]')) {
++     if (target instanceof Element && !target.closest('button, [data-line]')) {
 
 ## K74 map-measure — ширина подписи узла берётся по коробке блока: линиям не остаётся места
 @ unit

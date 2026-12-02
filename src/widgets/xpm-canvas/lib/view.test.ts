@@ -13,7 +13,8 @@ function setup(width = 4000, height = 2000) {
   const frame = part()
   const sizer = part()
   const stage = part()
-  stage.innerHTML = '<div data-node="1"><button>1</button><p>имя</p></div><i>пусто</i>'
+  stage.innerHTML =
+    '<div data-node="1"><button>1</button><p>имя</p></div><i>пусто</i><b data-line="1>2"><s>подпись</s></b>'
   sizer.append(stage)
   frame.append(sizer)
   root.append(frame, toolbar)
@@ -357,11 +358,12 @@ describe('перетаскивание', () => {
 })
 
 describe('выбор', () => {
-  it('нажатие на пустое место снимает выбор, на знак и его подпись — нет', () => {
+  it('нажатие на пустое место снимает выбор, на знак, его подпись и линию — нет', () => {
     const { click, onClear } = setup()
 
     click('button')
     click('p')
+    click('s')
     expect(onClear).not.toHaveBeenCalled()
 
     click('i')

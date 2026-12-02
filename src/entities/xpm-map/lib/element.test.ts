@@ -90,6 +90,28 @@ const MAP: XpmMap = XpmMapSchema.parse({
       table: { columns: ['А'], rows: [{ cells: ['б'] }] },
     },
   ],
+  links: [
+    {
+      from: '1',
+      to: 'Т1',
+      type: 'ток',
+      style: 'штриховая',
+      back: true,
+      direction: 'синхронное',
+      label: 'если записан',
+      channel: 'mail',
+    },
+    {
+      from: '1',
+      to: 'С1',
+      type: 'взаимодействие',
+      direction: 'синхронное',
+      style: 'штриховая',
+      channel: 'fax',
+      delay: { time: '2 дня', reason: 'очередь' },
+    },
+    { from: '2', to: 'нет', type: 'ток' },
+  ],
 })
 
 const nth = (index: number) => {
@@ -120,6 +142,13 @@ describe('элемент по адресу', () => {
     expect(elementAt(MAP, 'lane-x')).toBeNull()
     expect(elementAt(MAP, 'zone-1')).toBeNull()
     expect(elementAt(MAP, '1')).toBeNull()
+  })
+
+  it('линия — по концам через «>», в обратную сторону её нет', () => {
+    expect(at('link-1>Т1')).toMatchObject({ kind: 'link', link: { label: 'если записан' } })
+    expect(at('link-2>нет')).toMatchObject({ kind: 'link', link: { from: '2', to: 'нет' } })
+    expect(elementAt(MAP, 'link-Т1>1')).toBeNull()
+    expect(elementAt(MAP, 'link-1')).toBeNull()
   })
 })
 
@@ -247,8 +276,40 @@ describe('свойства', () => {
   })
 })
 
+describe('свойства линии', () => {
+  it('тока: концы именем и номером, вид, штриховая и возврат, канал и подпись; направления нет', () => {
+    expect(propertiesOf(at('link-1>Т1'), MAP)).toEqual([
+      { key: 'link-from', value: 'Выбор врача, 1' },
+      { key: 'link-to', value: 'Есть полис?, Т1' },
+      { key: 'link-type', value: 'ток' },
+      { key: 'link-gap', value: true },
+      { key: 'link-back', value: true },
+      { key: 'link-channel', value: 'Почта' },
+      { key: 'link-label', value: 'если записан' },
+    ])
+  })
+
+  it('взаимодействия: направление и задержка, штриховой нет; канала нет среди каналов — его id', () => {
+    expect(propertiesOf(at('link-1>С1'), MAP)).toEqual([
+      { key: 'link-from', value: 'Выбор врача, 1' },
+      { key: 'link-to', value: 'Запись создана, С1' },
+      { key: 'link-type', value: 'взаимодействие' },
+      { key: 'link-direction', value: 'синхронное' },
+      { key: 'link-channel', value: 'fax' },
+      { key: 'link-delay-time', value: '2 дня' },
+      { key: 'link-delay-reason', value: 'очередь' },
+    ])
+    expect(propertiesOf(at('link-2>нет'), MAP)).toEqual([
+      { key: 'link-from', value: 'Пусто, 2' },
+      { key: 'link-to', value: 'нет' },
+      { key: 'link-type', value: 'ток' },
+    ])
+  })
+})
+
 it('связи элемента — его refs, без них — пусто', () => {
   expect(refsOf(at('point-1')).map((ref) => ref.rel)).toEqual(['воплощает', 'проверяет'])
   expect(refsOf(at('lane-1'))).toHaveLength(1)
   expect(refsOf(at('trigger-Т1'))).toEqual([])
+  expect(refsOf(at('link-1>Т1'))).toEqual([])
 })

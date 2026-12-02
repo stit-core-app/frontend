@@ -8,13 +8,13 @@ import { MapSummary } from './map-summary'
 interface MapSideViewsProps {
   view: SideView
   map: XpmMap
-  // Образец плашки канала для легенды: слово и значок даёт правило полотна.
-  channel?: LegendChannel | undefined
+  // Образцы плашек канала для легенды: слово и значок даёт правило полотна.
+  channels?: readonly LegendChannel[] | undefined
   onClose: () => void
 }
 
 // Виды справа — одна рамка панели над картой. «Скрыть панель» и Esc закрывают вид, фокус встаёт на его иконку островка.
-export function MapSideViews({ view, map, channel, onClose }: MapSideViewsProps) {
+export function MapSideViews({ view, map, channels, onClose }: MapSideViewsProps) {
   const title = t(VIEWS[view].title)
   const close = () => {
     document.querySelector<HTMLElement>(`[role="toolbar"] [aria-controls="${VIEW_ID}"]`)?.focus()
@@ -58,7 +58,7 @@ export function MapSideViews({ view, map, channel, onClose }: MapSideViewsProps)
       {view === 'summary' ? (
         <MapSummary passport={map.map} />
       ) : (
-        <MapLegend legend={map.legend} channel={channel} />
+        <MapLegend legend={map.legend} channels={channels} />
       )}
     </SidePanel>
   )

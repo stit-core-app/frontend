@@ -40,3 +40,13 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
+/* горящая плашка — ярче тоном и рамкой, значок «Вход», «Выход» или оба тушью */
+.xpm-legend-chip[data-side] {
+  border-color: var(--map-control);
+  background: var(--map-press);
+}
+
+.xpm-legend-chip[data-side] .xpm-legend-chip-icon {
+  stroke: var(--map-ink);
+}

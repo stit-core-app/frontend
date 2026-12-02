@@ -13,6 +13,7 @@ import {
   type PropertyKey,
   propertiesOf,
   refsOf,
+  type XpmLane,
   type XpmMap,
   xpmMapQueryOptions,
 } from '@/entities/xpm-map'
@@ -48,6 +49,16 @@ const PROPERTY: Record<PropertyKey, TextKey> = {
   'lane-form': 'karta.pravka-karty.lane-form.label',
   'lane-external': 'karta.pravka-karty.lane-external.label',
   'lane-rows': 'karta.pravka-karty.lane-rows.label',
+  'link-from': 'karta.podrobnosti-elementa.lines-from.label',
+  'link-to': 'karta.podrobnosti-elementa.lines-to.label',
+  'link-type': 'karta.pravka-karty.link-type.label',
+  'link-direction': 'karta.pravka-karty.link-direction.label',
+  'link-gap': 'karta.pravka-karty.link-gap.label',
+  'link-back': 'karta.pravka-karty.link-back.label',
+  'link-channel': 'karta.pravka-karty.link-channel.label',
+  'link-label': 'karta.pravka-karty.link-label.label',
+  'link-delay-time': 'karta.pravka-karty.link-delay-time.label',
+  'link-delay-reason': 'karta.pravka-karty.link-delay-reason.label',
 }
 
 const GROUP: Record<ListKey | 'barriers' | 'table', TextKey> = {
@@ -163,8 +174,15 @@ function ElementPanel({ address }: { address: string }) {
 
   const properties = propertiesOf(element, content)
   const refs = refsOf(element)
-  const name = element.kind === 'lane' ? element.lane.name : element.node.name
-  const number = element.kind === 'lane' ? '' : element.node.id
+  const nameOf = (id: string) => content.nodes.find((node) => node.id === id)?.name ?? id
+  // У линии своего имени нет: её называют концы — «откуда → куда».
+  const name =
+    element.kind === 'lane'
+      ? element.lane.name
+      : element.kind === 'link'
+        ? `${nameOf(element.link.from)} → ${nameOf(element.link.to)}`
+        : element.node.name
+  const number = 'node' in element ? element.node.id : ''
 
   const head = (
     <Head>
@@ -183,7 +201,7 @@ function ElementPanel({ address }: { address: string }) {
         </h2>
       </div>
       <div className="flex items-center gap-1 min-w-0">
-        {element.kind !== 'lane' && element.lane && (
+        {'node' in element && element.lane && (
           <button
             type="button"
             aria-label={t('karta.podrobnosti-elementa.open-lane.aria', {
@@ -206,12 +224,14 @@ function ElementPanel({ address }: { address: string }) {
           })}
           onClick={() => jump('props')}
         />
-        <Jump
-          icon={ICON.links}
-          count={refs.length}
-          label={t('karta.svyazi-s-metodami.title.section-title', { count: refs.length })}
-          onClick={() => jump('links')}
-        />
+        {element.kind !== 'link' && (
+          <Jump
+            icon={ICON.links}
+            count={refs.length}
+            label={t('karta.svyazi-s-metodami.title.section-title', { count: refs.length })}
+            onClick={() => jump('links')}
+          />
+        )}
       </div>
     </Head>
   )
@@ -245,12 +265,13 @@ function ElementPanel({ address }: { address: string }) {
         ICON.props,
         <Properties element={element} map={content} />,
       )}
-      {section(
-        'links',
-        t('karta.svyazi-s-metodami.title.section-title', { count: refs.length }),
-        ICON.links,
-        <Links element={element} />,
-      )}
+      {element.kind !== 'link' &&
+        section(
+          'links',
+          t('karta.svyazi-s-metodami.title.section-title', { count: refs.length }),
+          ICON.links,
+          <Links element={element} />,
+        )}
     </>,
   )
 }
@@ -317,6 +338,7 @@ function Jump({
 // Знак элемента на бумаге карты: в цветах карты, как на полотне.
 function Paper({ element, map }: { element: MapElement; map: XpmMap }) {
   if (element.kind === 'lane') return <Tile lane={element.lane} map={map} large />
+  if (element.kind === 'link') return <Line link={element.link} />
   const { node } = element
   const hollow = node.control === 'вне контроля'
   return (
@@ -342,13 +364,37 @@ function Paper({ element, map }: { element: MapElement; map: XpmMap }) {
   )
 }
 
+// Линия на бумаге карты: ток — со стрелкой, штриховая — штрихом, взаимодействие — точками.
+function Line({ link }: { link: Extract<MapElement, { kind: 'link' }>['link'] }) {
+  const flow = link.type === 'ток'
+  const dash = flow ? (link.style === 'штриховая' ? '4 3' : undefined) : '0.1 3.5'
+  return (
+    <span className="flex flex-none items-center justify-center size-control rounded-control bg-(--map-paper) text-(--map-ink)">
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M3 12h17" strokeDasharray={dash} />
+        {flow && <path d="M15 7l5 5l-5 5" />}
+      </svg>
+    </span>
+  )
+}
+
 // Плитка дорожки — её тон на карте и человек или машина.
 function Tile({
   lane,
   map,
   large = false,
 }: {
-  lane: MapElement['lane']
+  lane: XpmLane | undefined
   map: XpmMap
   large?: boolean
 }) {

@@ -50,7 +50,7 @@ test('легенда справа: плашка канала и свои зна�
   await tool(page, 'Легенда').click()
   const legend = page.getByRole('complementary', { name: 'Легенда' })
   await expect(legend.getByRole('heading', { level: 3, name: 'Клавиши' })).toBeVisible()
-  await expect(legend.getByRole('term').filter({ hasText: 'Сайт' })).toBeVisible()
+  await expect(legend.getByRole('term').filter({ hasText: 'Сайт' })).toHaveCount(5)
   await expect(legend.getByText('канал точки')).toBeVisible()
   await expect(legend.getByText('платная услуга вне полиса ОМС')).toBeVisible()
   await expect(legend.locator('kbd')).toHaveText([

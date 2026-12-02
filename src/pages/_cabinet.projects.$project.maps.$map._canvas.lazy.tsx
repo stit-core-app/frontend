@@ -79,12 +79,12 @@ function reasonOf(error: Error): string {
   return 'нет связи с сервером'
 }
 
-// Образец плашки для легенды — первый канал карты: слово и значок даёт правило полотна.
-function sampleOf(content: XpmMap): LegendChannel | undefined {
-  const first = content.channels?.[0]
-  if (!first) return undefined
-  const { word, icon } = channelChip(first)
-  return { word, icon: CHANNEL_ICONS[icon] }
+// Образцы плашек для легенды — первые каналы карты: слово и значок даёт правило полотна.
+function samplesOf(content: XpmMap): LegendChannel[] {
+  return (content.channels ?? []).slice(0, 2).map((channel) => {
+    const { word, icon } = channelChip(channel)
+    return { word, icon: CHANNEL_ICONS[icon] }
+  })
 }
 
 // Что выбрано, говорит адрес: нажатие на карте меняет его, и по нему же экран элемента открывает панель справа.
@@ -130,7 +130,7 @@ function OpenedMap({ content }: { content: XpmMap }) {
         <MapSideViews
           view={view}
           map={content}
-          channel={sampleOf(content)}
+          channels={samplesOf(content)}
           onClose={() => setView(null)}
         />
       )}

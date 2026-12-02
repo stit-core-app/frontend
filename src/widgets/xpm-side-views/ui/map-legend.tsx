@@ -13,7 +13,58 @@ export interface LegendChannel {
 
 interface MapLegendProps {
   legend: XpmMap['legend']
-  channel?: LegendChannel | undefined
+  // Образцы — первые каналы карты: канал точки и сосед временной плашки.
+  channels?: readonly LegendChannel[] | undefined
+}
+
+type Side = '' | 'in' | 'out' | 'both'
+
+// Значки «Вход», «Выход» и обоих — у горящей плашки вместо значка канала, как на полотне.
+const SIDE: Record<Exclude<Side, ''>, string> = {
+  in: 'M14 12l-10 0M14 12l-4 4M14 12l-4 -4M20 4l0 16',
+  out: 'M20 12l-10 0M20 12l-4 4M20 12l-4 -4M4 4l0 16',
+  both: 'M2 12h6M5 9l3 3l-3 3M10 5v14M14 5v14M14 12h7M18 9l3 3l-3 3',
+}
+
+interface ChannelRow {
+  label: TextKey
+  lit: boolean
+  plates: readonly (LegendChannel & { side: Side })[]
+}
+
+// Строки группы «Каналы»: плашка в покое, горящие с «Вход», «Выход» и обоими, временная — плашка строки и горящая в
+// конце.
+function channelRows(point: LegendChannel, other: LegendChannel): ChannelRow[] {
+  return [
+    {
+      label: 'karta.karta-processa.legend-channel.label',
+      lit: false,
+      plates: [{ ...point, side: '' }],
+    },
+    {
+      label: 'karta.karta-processa.legend-channel-in.label',
+      lit: true,
+      plates: [{ ...point, side: 'in' }],
+    },
+    {
+      label: 'karta.karta-processa.legend-channel-out.label',
+      lit: true,
+      plates: [{ ...point, side: 'out' }],
+    },
+    {
+      label: 'karta.karta-processa.legend-channel-both.label',
+      lit: true,
+      plates: [{ ...point, side: 'both' }],
+    },
+    {
+      label: 'karta.karta-processa.legend-channel-tmp.label',
+      lit: true,
+      plates: [
+        { ...other, side: '' },
+        { ...point, side: 'out' },
+      ],
+    },
+  ]
 }
 
 const KEY: Record<CanvasKey, { label: TextKey; caption: TextKey }> = {
@@ -41,30 +92,48 @@ const KEY: Record<CanvasKey, { label: TextKey; caption: TextKey }> = {
 
 // Легенда в панели справа: лист цвета карты с группами знаков, под ним — клавиши холста. Строки не нажимаются, у строки
 // легенды — подсказка, как у знака на карте.
-export function MapLegend({ legend = [], channel }: MapLegendProps) {
+export function MapLegend({ legend = [], channels = [] }: MapLegendProps) {
   const keysId = useId()
   const own = keyed(legend, ({ sign }) => sign)
-  const channelTip = t('karta.karta-processa.legend-channel.tooltip')
+  const [point, other = point] = channels
+  const rows = point && other ? channelRows(point, other) : []
   return (
     <>
-      {(channel || own.length > 0) && (
+      {(rows.length > 0 || own.length > 0) && (
         <section
           aria-label={t('karta.karta-processa.legend.section-title')}
           className="flex flex-col mt-1 mx-4 mb-4 p-3 rounded-sheet bg-(--map-paper) text-(--map-ink) text-body [&>dl+dl]:mt-2 [&>dl+dl]:pt-2 [&>dl+dl]:border-t [&>dl+dl]:border-subtle"
         >
-          {channel && (
+          {rows.length > 0 && (
             <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-2 gap-y-1 items-center m-0">
-              <dt title={channelTip} className="xpm-legend-chips m-0">
-                <span className="xpm-legend-chip">
-                  <svg viewBox="0 0 24 24" aria-hidden="true" className="xpm-legend-chip-icon">
-                    <path d={channel.icon} />
-                  </svg>
-                  {channel.word}
-                </span>
-              </dt>
-              <dd title={channelTip} className="m-0">
-                {t('karta.karta-processa.legend-channel.label')}
-              </dd>
+              {rows.map(({ label, lit, plates }) => {
+                const tip = t(
+                  lit
+                    ? 'karta.karta-processa.legend-channel-lit.tooltip'
+                    : 'karta.karta-processa.legend-channel.tooltip',
+                )
+                return (
+                  <Fragment key={label}>
+                    <dt title={tip} className="xpm-legend-chips m-0">
+                      {plates.map(({ word, icon, side }) => (
+                        <span key={side} className="xpm-legend-chip" data-side={side || undefined}>
+                          <svg
+                            viewBox="0 0 24 24"
+                            aria-hidden="true"
+                            className="xpm-legend-chip-icon"
+                          >
+                            <path d={side ? SIDE[side] : icon} />
+                          </svg>
+                          {word}
+                        </span>
+                      ))}
+                    </dt>
+                    <dd title={tip} className="m-0">
+                      {t(label)}
+                    </dd>
+                  </Fragment>
+                )
+              })}
             </dl>
           )}
           {own.length > 0 && (

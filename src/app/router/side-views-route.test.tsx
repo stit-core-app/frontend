@@ -63,8 +63,8 @@ describe('виды справа над картой', () => {
 
     await user.click(tool('Легенда'))
     const legend = within(screen.getByRole('complementary', { name: 'Легенда' }))
-    expect(legend.getByText('Почта')).toBeVisible()
     expect(legend.getByText('канал точки')).toBeVisible()
+    expect(legend.getByText('временная плашка')).toBeVisible()
     expect(legend.getByText('платная услуга')).toBeVisible()
     expect(screen.getByRole('region', { name: 'Запись к врачу' })).toBe(canvas)
     await expectNoA11yViolations(container)

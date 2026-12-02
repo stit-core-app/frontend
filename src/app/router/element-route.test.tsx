@@ -58,6 +58,16 @@ const MAP = mapResponse({
     },
     { id: 'С1', type: 'event', lane: 'r', name: 'Запись создана', role: 'веха', attach: '1' },
   ],
+  links: [
+    {
+      from: '1',
+      to: 'Т1',
+      type: 'ток',
+      style: 'штриховая',
+      label: 'если есть полис',
+      channel: 'mail',
+    },
+  ],
 })
 
 beforeEach(() => {
@@ -185,6 +195,30 @@ describe('панель элемента', () => {
       'да',
       'Выбор врача, 1',
     ])
+  })
+
+  it('линия: концы в имени, свойства линии, связей с методами нет; в обратную сторону её нет', async () => {
+    const { container } = await open('link-1>Т1')
+    const panel = within(screen.getByRole('complementary', { name: 'Элемент карты' }))
+
+    expect(panel.getByText('Линия')).toBeVisible()
+    expect(
+      panel.getByRole('heading', { level: 2, name: 'Выбор врача → Есть полис?' }),
+    ).toBeVisible()
+    expect(panel.queryByRole('button', { name: /^Открыть дорожку/ })).not.toBeInTheDocument()
+    expect(panel.queryByRole('button', { name: /Связи с методами/ })).not.toBeInTheDocument()
+    const props = within(panel.getByRole('region', { name: 'Свойства' }))
+    const terms = props.getAllByRole('term').map((term) => term.textContent)
+    const values = props.getAllByRole('definition').map((item) => item.textContent)
+    expect(Object.fromEntries(terms.map((term, index) => [term, values[index]]))).toEqual({
+      Откуда: 'Выбор врача, 1',
+      Куда: 'Есть полис?, Т1',
+      'Вид линии': 'ток',
+      Штриховая: 'да',
+      Канал: 'Почта',
+      'Подпись линии': 'если есть полис',
+    })
+    await expectNoA11yViolations(container)
   })
 
   it('по адресу нет элемента — так и сказано', async () => {

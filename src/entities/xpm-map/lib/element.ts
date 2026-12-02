@@ -1,14 +1,20 @@
-import type { XpmLane, XpmMap, XpmNode } from '../model/schema'
+import type { XpmLane, XpmLink, XpmMap, XpmNode } from '../model/schema'
 
-export type ElementKind = 'point' | 'trigger' | 'event' | 'lane'
+export type ElementKind = 'point' | 'trigger' | 'event' | 'lane' | 'link'
 
 export type MapElement =
   | { kind: 'point' | 'trigger' | 'event'; node: XpmNode; lane: XpmLane | undefined }
   | { kind: 'lane'; lane: XpmLane; index: number }
+  | { kind: 'link'; link: XpmLink }
 
-// Элемент карты по адресу «вид-id»: вид в адресе нужен, потому что у дорожки и узла id бывает одинаковым.
+// Элемент карты по адресу «вид-id»: вид в адресе нужен, потому что у дорожки и узла id бывает одинаковым. У линии id —
+// её концы через «>».
 export function elementAt(map: XpmMap, address: string): MapElement | null {
-  const [, kind, id] = /^(lane|point|trigger|event)-(.+)$/.exec(address) ?? []
+  const [, kind, id] = /^(lane|point|trigger|event|link)-(.+)$/.exec(address) ?? []
+  if (kind === 'link') {
+    const link = map.links?.find(({ from, to }) => `${from}>${to}` === id)
+    return link ? { kind, link } : null
+  }
   if (kind === 'lane') {
     const index = map.lanes.findIndex((lane) => lane.id === id)
     const lane = map.lanes[index]
@@ -113,12 +119,8 @@ export function decisionTable(node: XpmNode, map: XpmMap): DecisionTable {
   if (rows.every((row) => row[last] === undefined)) {
     return { columns, rows: rows.map((row) => row.cells), last: null }
   }
-  const named = (id: string) => {
-    const target = map.nodes.find((item) => item.id === id)
-    return target ? `${target.name}, ${target.id}` : id
-  }
   const end = (row: (typeof rows)[number]) =>
-    last === 'to' ? (row.to === undefined ? '' : named(row.to)) : (row.verdict ?? '')
+    last === 'to' ? (row.to === undefined ? '' : nameOf(map, row.to)) : (row.verdict ?? '')
   return { columns, rows: rows.map((row) => [...row.cells, end(row)]), last }
 }
 
@@ -142,6 +144,16 @@ export type PropertyKey =
   | 'lane-form'
   | 'lane-external'
   | 'lane-rows'
+  | 'link-from'
+  | 'link-to'
+  | 'link-type'
+  | 'link-direction'
+  | 'link-gap'
+  | 'link-back'
+  | 'link-channel'
+  | 'link-label'
+  | 'link-delay-time'
+  | 'link-delay-reason'
 
 export interface Property {
   key: PropertyKey
@@ -151,8 +163,12 @@ export interface Property {
 
 // Свойства элемента по его виду в порядке экрана; пустых нет.
 export function propertiesOf(element: MapElement, map: XpmMap): Property[] {
-  const pairs: [PropertyKey, string | boolean | undefined][] =
-    element.kind === 'lane' ? laneProperties(element.lane, map) : nodeProperties(element, map)
+  const pairs =
+    element.kind === 'lane'
+      ? laneProperties(element.lane, map)
+      : element.kind === 'link'
+        ? linkProperties(element.link, map)
+        : nodeProperties(element, map)
   return pairs.flatMap(([key, value]) =>
     value === undefined || value === false || value === '' ? [] : [{ key, value }],
   )
@@ -163,13 +179,12 @@ function nodeProperties(
   map: XpmMap,
 ): [PropertyKey, string | boolean | undefined][] {
   const row = lane?.rows?.find((item) => item.id === node.row)
-  const attach = map.nodes.find((item) => item.id === node.attach)
   const joint = node.joint?.map((who) => (typeof who === 'string' ? who : who.name)).join(', ')
   return [
     ['role', node.role],
     ['lane', lane?.name ?? node.lane],
     ['row', row?.name ?? node.row],
-    ['attach', attach ? `${attach.name}, ${attach.id}` : node.attach],
+    ['attach', node.attach && nameOf(map, node.attach)],
     ['source', node.source],
     ['code', node.code],
     ['basis', node.basis],
@@ -185,10 +200,8 @@ function nodeProperties(
 }
 
 function laneProperties(lane: XpmLane, map: XpmMap): [PropertyKey, string | boolean | undefined][] {
-  const channel = (id: string | undefined) =>
-    map.channels?.find((item) => item.id === id)?.name ?? id ?? ''
   const rows = lane.rows
-    ?.map((row) => row.name ?? channel(row.channel))
+    ?.map((row) => row.name ?? channelOf(map, row.channel))
     .filter(Boolean)
     .join(', ')
   return [
@@ -200,6 +213,35 @@ function laneProperties(lane: XpmLane, map: XpmMap): [PropertyKey, string | bool
   ]
 }
 
-// Связи элемента с методами и частями стратегии.
-export const refsOf = (element: MapElement) =>
-  (element.kind === 'lane' ? element.lane.refs : element.node.refs) ?? []
+// Признаки линии тока — штриховая и возврат; у взаимодействия — направление.
+function linkProperties(link: XpmLink, map: XpmMap): [PropertyKey, string | boolean | undefined][] {
+  const flow = link.type === 'ток'
+  return [
+    ['link-from', nameOf(map, link.from)],
+    ['link-to', nameOf(map, link.to)],
+    ['link-type', link.type],
+    ['link-direction', flow ? undefined : link.direction],
+    ['link-gap', flow && link.style === 'штриховая'],
+    ['link-back', flow && link.back],
+    ['link-channel', link.channel && channelOf(map, link.channel)],
+    ['link-label', link.label],
+    ['link-delay-time', link.delay?.time],
+    ['link-delay-reason', link.delay?.reason],
+  ]
+}
+
+// Узел словами — «имя, номер», как у знака на карте; узла нет — его id.
+function nameOf(map: XpmMap, id: string): string {
+  const node = map.nodes.find((item) => item.id === id)
+  return node ? `${node.name}, ${node.id}` : id
+}
+
+// Канал именем; канала нет среди каналов карты — его id.
+const channelOf = (map: XpmMap, id: string | undefined) =>
+  map.channels?.find((item) => item.id === id)?.name ?? id ?? ''
+
+// Связи элемента с методами и частями стратегии; у линии их нет.
+export function refsOf(element: MapElement) {
+  if (element.kind === 'link') return []
+  return (element.kind === 'lane' ? element.lane.refs : element.node.refs) ?? []
+}

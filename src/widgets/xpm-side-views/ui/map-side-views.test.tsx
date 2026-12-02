@@ -28,9 +28,10 @@ const MAP: XpmMap = {
 }
 
 const MAIL: LegendChannel = { word: 'Почта', icon: 'M3 7l9 6l9 -6' }
+const DESK: LegendChannel = { word: 'Регистратура', icon: 'M3 21h18' }
 
 // Островок — кнопки видов, как их рисует полотно: страница отдаёт их островку.
-function Screen({ map = MAP, channel }: { map?: XpmMap; channel?: LegendChannel }) {
+function Screen({ map = MAP, channels }: { map?: XpmMap; channels?: LegendChannel[] }) {
   const [view, setView] = useState<SideView | null>(null)
   return (
     <SidePanelProvider>
@@ -52,7 +53,7 @@ function Screen({ map = MAP, channel }: { map?: XpmMap; channel?: LegendChannel 
         </div>
       </main>
       {view && (
-        <MapSideViews view={view} map={map} channel={channel} onClose={() => setView(null)} />
+        <MapSideViews view={view} map={map} channels={channels} onClose={() => setView(null)} />
       )}
       <SidePanelSlot />
     </SidePanelProvider>
@@ -139,7 +140,7 @@ describe('виды справа', () => {
 
   it('легенда: лист с плашкой канала и своими знаками, подсказки строк; под листом — клавиши холста', async () => {
     const user = userEvent.setup()
-    const { container } = render(<Screen channel={MAIL} />)
+    const { container } = render(<Screen channels={[MAIL, DESK]} />)
     await user.click(tool('Легенда'))
     const view = within(screen.getByRole('complementary', { name: 'Легенда' }))
 
@@ -151,12 +152,18 @@ describe('виды справа', () => {
         sheet.getAllByRole('definition')[index]?.textContent,
         term.getAttribute('title'),
       ])
+    const lit =
+      'Плашка горит, пока точка выбрана: у неё — каналы входа и выхода, у соседей — каналы передачи. Временная — канала нет среди каналов точки'
     expect(pairs).toEqual([
       [
         'Почта',
         'канал точки',
         'Канал точки — значок и слово. Плашки стоят под именем точки в обоих видах, полное имя — в подсказке плашки',
       ],
+      ['Почта', 'вход', lit],
+      ['Почта', 'выход', lit],
+      ['Почта', 'вход и выход', lit],
+      ['РегистратураПочта', 'временная плашка', lit],
       ['₽', 'платная услуга вне полиса', 'Свой знак карты: платная услуга вне полиса'],
       ['ЛИС', 'лабораторная система партнёра', 'Свой знак карты: лабораторная система партнёра'],
     ])

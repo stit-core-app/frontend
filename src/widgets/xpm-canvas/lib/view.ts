@@ -269,7 +269,10 @@ export class MapView {
       return
     }
     const { target } = event
-    if (target instanceof Element && !target.closest('button, [data-node]')) this.#events.onClear()
+    // Знак, его подпись и полоса нажатия линии выбирают сами: пустым местом окно их не считает.
+    if (target instanceof Element && !target.closest('button, [data-node], [data-line]')) {
+      this.#events.onClear()
+    }
   }
 
   #key(event: KeyboardEvent) {
