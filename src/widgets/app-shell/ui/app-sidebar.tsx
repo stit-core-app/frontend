@@ -46,13 +46,13 @@ function named(wide: boolean, label: string) {
 }
 
 // Подпись есть, пока панель широкая или идёт к широкой: на ходу она открывается вместе с шириной строки и гаснет или
-// проявляется за 130 мс линейно, как ярлычки в демо. Прозрачность — не движение: и при reduced-motion те же 130 мс.
+// проявляется (fade ДС). Прозрачность — не движение: и при reduced-motion то же время.
 function Caption({ motion, text }: { motion: NavMotion; text: string }) {
   if (!motion.wide && !motion.laid) return null
   return (
     <span
       className={cn(
-        'min-w-0 overflow-hidden [transition:opacity_130ms_linear]',
+        'min-w-0 overflow-hidden [transition:opacity_var(--motion-transition-fade)]',
         motion.wide ? motion.moving && 'starting:opacity-0' : 'opacity-0',
       )}
     >
