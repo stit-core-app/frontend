@@ -120,7 +120,7 @@ describe('виды справа', () => {
     expect(version.getByRole('definition')).toHaveTextContent('Текущая — черновик')
     const versions = version.getByRole('button', { name: 'Другие версии' })
     expect(versions).toHaveAttribute('aria-disabled', 'true')
-    expect(versions).toHaveAttribute('title', 'Зафиксированных версий пока нет')
+    expect(versions).toHaveAttribute('data-tip', 'Зафиксированных версий пока нет')
     await user.click(versions)
     expect(screen.getByRole('complementary', { name: 'Описание карты' })).toBeVisible()
 
@@ -150,7 +150,7 @@ describe('виды справа', () => {
       .map((term, index) => [
         term.textContent,
         sheet.getAllByRole('definition')[index]?.textContent,
-        term.getAttribute('title'),
+        term.getAttribute('data-tip'),
       ])
     const lit =
       'Плашка горит, пока точка выбрана: у неё — каналы входа и выхода, у соседей — каналы передачи. Временная — канала нет среди каналов точки'
@@ -215,7 +215,7 @@ describe('виды справа', () => {
       'серая зона',
       'платная услуга вне полиса',
     ])
-    const tip = (text: string) => sheet.getByText(text).getAttribute('title')
+    const tip = (text: string) => sheet.getByText(text).getAttribute('data-tip')
     expect(tip('событие')).toBe(
       'Событие — мгновенное изменение: старт, веха, управляющее событие, зарубка или внешний сигнал',
     )

@@ -206,7 +206,7 @@ function Tool({ label, icon, count = 0, expanded, controls, onClick }: Omit<Isla
       aria-label={label}
       aria-expanded={expanded}
       aria-controls={controls}
-      title={label}
+      data-tip={label}
       onClick={onClick}
       className={cn(
         'relative inline-flex flex-none items-center justify-center size-control p-0 border-0 rounded-control bg-transparent text-icon cursor-pointer hover:bg-control-hover active:bg-control-active active:transition-none',

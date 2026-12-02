@@ -327,3 +327,20 @@ test('новая карта: сказано, что делать дальше; �
 
   await expectAccessible(page)
 })
+
+test('карта: подсказка кнопки островка — над ней через 8, по середине; нажатие её убирает', async ({
+  page,
+}) => {
+  const whole = page
+    .getByRole('toolbar', { name: 'Инструменты карты' })
+    .getByRole('button', { name: 'Вся карта' })
+  const tip = page.getByRole('tooltip')
+  await whole.hover()
+  await expect(tip).toHaveText('Вся карта')
+  const button = await boxOf(whole)
+  const sheet = await boxOf(tip)
+  expect(button.y - (sheet.y + sheet.height)).toBeCloseTo(8, 0)
+  expect(sheet.x + sheet.width / 2).toBeCloseTo(button.x + button.width / 2, 0)
+  await whole.click()
+  await expect(tip).toBeHidden()
+})

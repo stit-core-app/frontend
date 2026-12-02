@@ -210,12 +210,12 @@ function SignRows({ signs }: { signs: readonly Sign[] }) {
         const { label, tip, sample } = SIGNS[sign]
         return (
           <Fragment key={sign}>
-            <dt title={t(tip)} className="m-0">
+            <dt data-tip={t(tip)} className="m-0">
               <svg viewBox="-1.5 -0.8 3 1.6" aria-hidden="true" className="xpm-legend-sign">
                 {sample}
               </svg>
             </dt>
-            <dd title={t(tip)} className="m-0">
+            <dd data-tip={t(tip)} className="m-0">
               {t(label)}
             </dd>
           </Fragment>
@@ -325,7 +325,7 @@ export function MapLegend({ legend = [], signs, channels = [] }: MapLegendProps)
                 )
                 return (
                   <Fragment key={label}>
-                    <dt title={tip} className="xpm-legend-chips m-0">
+                    <dt data-tip={tip} className="xpm-legend-chips m-0">
                       {plates.map(({ word, icon, side }) => (
                         <span key={side} className="xpm-legend-chip" data-side={side || undefined}>
                           <svg
@@ -339,7 +339,7 @@ export function MapLegend({ legend = [], signs, channels = [] }: MapLegendProps)
                         </span>
                       ))}
                     </dt>
-                    <dd title={tip} className="m-0">
+                    <dd data-tip={tip} className="m-0">
                       {t(label)}
                     </dd>
                   </Fragment>
@@ -358,12 +358,12 @@ export function MapLegend({ legend = [], signs, channels = [] }: MapLegendProps)
                 return (
                   <Fragment key={key}>
                     <dt
-                      title={tip}
+                      data-tip={tip}
                       className="m-0 text-center [font-weight:var(--map-weight-stage)]"
                     >
                       {item.sign}
                     </dt>
-                    <dd title={tip} className="m-0">
+                    <dd data-tip={tip} className="m-0">
                       {item.meaning}
                     </dd>
                   </Fragment>

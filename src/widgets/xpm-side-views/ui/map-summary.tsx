@@ -55,7 +55,7 @@ export function MapSummary({ passport }: { passport: XpmMap['map'] }) {
         <button
           type="button"
           aria-disabled="true"
-          title={t('karta.opisanie-karty.versions-none.tooltip')}
+          data-tip={t('karta.opisanie-karty.versions-none.tooltip')}
           className="inline-flex items-center gap-2 h-control -ml-2.25 px-2 border border-transparent rounded-control bg-transparent text-label text-disabled cursor-default"
         >
           {t('karta.opisanie-karty.versions.action')}

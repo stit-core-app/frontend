@@ -338,3 +338,12 @@ describe('уведомления', () => {
     act(() => closeToast(id))
   })
 })
+
+describe('подсказки', () => {
+  it('кнопка с подсказкой показывает её на экране кабинета', async () => {
+    const { user } = open(MAP)
+    await screen.findByRole('region', { name: 'Запись к врачу' })
+    await user.hover(screen.getByRole('button', { name: 'Вся карта' }))
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Вся карта')
+  })
+})

@@ -1,0 +1,116 @@
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { TooltipLayer } from './tooltip-layer'
+
+// События — fireEvent: время ведут поддельные часы теста, а userEvent ждёт настоящих.
+function setup() {
+  vi.useFakeTimers()
+  render(
+    <>
+      <TooltipLayer />
+      <button type="button" data-tip="Отменить (Ctrl+Z)">
+        Отменить
+      </button>
+      <button type="button" data-tip="Повторить">
+        Повторить
+      </button>
+      <button type="button" aria-disabled="true" data-tip="Отменять пока нечего">
+        Назад
+      </button>
+      <button type="button" aria-haspopup="menu" aria-expanded="true" data-tip="Добавить">
+        Добавить
+      </button>
+      <button type="button" aria-expanded="true" data-tip="Свернуть панель">
+        Панель
+      </button>
+      <p>Поле</p>
+    </>,
+  )
+}
+
+const tip = () => screen.queryByRole('tooltip')
+const button = (name: string) => screen.getByRole('button', { name })
+const wait = (ms: number) => {
+  act(() => {
+    vi.advanceTimersByTime(ms)
+  })
+}
+const point = (target: HTMLElement, clientX = 0, clientY = 0) =>
+  fireEvent.pointerMove(target, { clientX, clientY })
+
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+describe('подсказки data-tip', () => {
+  it('по наведению — через 400 мс, уходит с указателем; соседняя сразу после неё — без задержки', () => {
+    setup()
+    point(button('Отменить'))
+    wait(399)
+    expect(tip()).toBeNull()
+    wait(1)
+    expect(tip()).toHaveTextContent('Отменить (Ctrl+Z)')
+
+    point(button('Повторить'))
+    expect(tip()).toHaveTextContent('Повторить')
+    point(screen.getByText('Поле'))
+    expect(tip()).toBeNull()
+  })
+
+  it('ушёл раньше 400 мс — подсказки нет', () => {
+    setup()
+    point(button('Отменить'))
+    wait(200)
+    point(screen.getByText('Поле'))
+    wait(400)
+    expect(tip()).toBeNull()
+  })
+
+  it('с клавиатуры — сразу; фокус, который поставил кабинет, её не открывает; Esc убирает', () => {
+    setup()
+    act(() => button('Повторить').focus())
+    expect(tip()).toBeNull()
+
+    fireEvent.keyDown(button('Повторить'), { key: 'Tab', shiftKey: true })
+    act(() => button('Отменить').focus())
+    expect(tip()).toHaveTextContent('Отменить (Ctrl+Z)')
+    fireEvent.keyDown(button('Отменить'), { key: 'Escape' })
+    expect(tip()).toBeNull()
+
+    fireEvent.keyDown(button('Отменить'), { key: 'Enter' })
+    act(() => button('Повторить').focus())
+    expect(tip()).toBeNull()
+  })
+
+  it('нажатие убирает подсказку; нажатое молчит, пока указатель не сдвинется больше чем на 4 px', () => {
+    setup()
+    point(button('Отменить'))
+    wait(400)
+    fireEvent.pointerDown(button('Отменить'), { clientX: 0, clientY: 0 })
+    expect(tip()).toBeNull()
+    wait(1000)
+    expect(tip()).toBeNull()
+
+    point(button('Повторить'), 3, 2)
+    wait(400)
+    expect(tip()).toBeNull()
+    point(button('Повторить'), 20, 2)
+    wait(400)
+    expect(tip()).toHaveTextContent('Повторить')
+  })
+
+  it('у недоступной кнопки — причина, и по нажатию сразу', () => {
+    setup()
+    fireEvent.pointerDown(button('Назад'))
+    expect(tip()).toHaveTextContent('Отменять пока нечего')
+  })
+
+  it('у раскрытой кнопки меню подсказки нет, у раскрытой кнопки панели — есть', () => {
+    setup()
+    point(button('Добавить'))
+    wait(400)
+    expect(tip()).toBeNull()
+    point(button('Панель'))
+    wait(400)
+    expect(tip()).toHaveTextContent('Свернуть панель')
+  })
+})

@@ -2205,8 +2205,8 @@ src/widgets/xpm-side-views/ui/map-legend.tsx
 ## LG07 widget — подсказка строки легенды — её подпись, а не подсказка знака на карте
 @ unit
 src/widgets/xpm-side-views/ui/map-legend.tsx
--             <dd title={t(tip)} className="m-0">
-+             <dd title={t(label)} className="m-0">
+-             <dd data-tip={t(tip)} className="m-0">
++             <dd data-tip={t(label)} className="m-0">
 
 ## SV01 widget — клавиши строки реестра через пробел сливаются в одну kbd
 @ unit
@@ -3016,4 +3016,78 @@ src/widgets/xpm-canvas/ui/map-island.tsx
 @ unit
 src/widgets/xpm-canvas/ui/map-island.tsx
 -   useEffect(() => () => liftToasts(0), [])
+
+# --- Подсказки data-tip: 400 мс, с клавиатуры сразу, причина у недоступной, место у элемента
+
+## TT01 tooltip — подсказка по наведению — сразу, без 400 мс
+@ unit
+src/shared/ui/tooltip/tooltip-layer.tsx
+- const DELAY = 400
++ const DELAY = 0
+
+## TT02 tooltip — после другой подсказки следующая снова ждёт 400 мс
+@ unit
+src/shared/ui/tooltip/tooltip-layer.tsx
+-       if (Date.now() - closedAt < WARM) {
++       if (Date.now() - closedAt < 0) {
+
+## TT03 tooltip — фокус, который поставил кабинет, открывает подсказку, как с клавиатуры
+@ unit
+src/shared/ui/tooltip/tooltip-layer.tsx
+-         if (target && moved) open(target, 'focus')
++         if (target) open(target, 'focus')
+
+## TT04 tooltip — Esc подсказку не убирает
+@ unit
+src/shared/ui/tooltip/tooltip-layer.tsx
+-         if (event.key === 'Escape') close()
++         if (event.key === 'Esc') close()
+
+## TT05 tooltip — у недоступной кнопки нажатие причину не показывает
+@ unit
+src/shared/ui/tooltip/tooltip-layer.tsx
+-         if (target?.getAttribute('aria-disabled') === 'true') {
++         if (target?.getAttribute('aria-disabled') === 'false') {
+
+## TT06 tooltip — после нажатия подсказка возвращается, хотя указатель не сдвинулся
+@ unit
+src/shared/ui/tooltip/tooltip-layer.tsx
+-       if (!target || quiet || target === pressed || target === shown?.target || target === waiting)
++       if (!target || target === pressed || target === shown?.target || target === waiting)
+
+## TT07 tooltip — у раскрытой кнопки меню подсказка закрывает само меню
+@ unit
+src/shared/ui/tooltip/tooltip-layer.tsx
+-     target.getAttribute('aria-expanded') === 'true' && target.hasAttribute('aria-haspopup')
++     target.getAttribute('aria-expanded') === 'true' && target.hasAttribute('aria-haspopups')
+
+## TT08 tooltip — указатель ушёл, а подсказка висит
+@ unit
+src/shared/ui/tooltip/tooltip-layer.tsx
+-       if (shown?.by === 'pointer' && shown.target !== target) close()
+
+## TT09 tooltip — над элементом места нет, а подсказка всё равно над ним — за краем окна
+@ unit
+src/shared/ui/tooltip/place.ts
+-   const y = place === 'below' || above < EDGE ? box.bottom + gap : above
++   const y = place === 'below' ? box.bottom + gap : above
+
+## TT10 tooltip — у левой панели подсказка встаёт на кнопку, а не справа от неё
+@ unit
+src/shared/ui/tooltip/place.ts
+-     return { x: clampX(box.right + gap), y: clampY(box.top + (box.height - tip.height) / 2) }
++     return { x: clampX(box.left + gap), y: clampY(box.top + (box.height - tip.height) / 2) }
+
+## TT11 tooltip — у края окна подсказка выходит за окно
+@ unit
+src/shared/ui/tooltip/place.ts
+-   const clampX = (x: number) => Math.max(EDGE, Math.min(x, view.width - EDGE - tip.width))
++   const clampX = (x: number) => x
+
+## TT12 shell — подсказок нет: слой не подключён к оболочке
+@ unit
+src/widgets/app-shell/ui/app-shell.tsx
+- import { TooltipLayer } from '@/shared/ui/tooltip'
+src/widgets/app-shell/ui/app-shell.tsx
+-       <TooltipLayer />
 

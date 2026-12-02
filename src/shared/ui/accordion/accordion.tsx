@@ -81,7 +81,7 @@ export function Accordion({
         <button
           type="button"
           aria-label={add.label}
-          title={add.label}
+          data-tip={add.label}
           onClick={add.onAdd}
           className="absolute top-1 right-[calc(var(--size-control-md)+var(--space-3xs))] flex items-center justify-center size-control rounded-control border-0 bg-transparent text-icon cursor-pointer hover:bg-control-hover active:bg-control-active active:transition-none"
         >

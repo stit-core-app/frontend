@@ -51,7 +51,7 @@ export function MapPlate({ passport, top, onOpen, onSize }: MapPlateProps) {
       ref={plate}
       type="button"
       aria-label={t('karta.holst.summary-open.tooltip')}
-      title={t('karta.holst.summary-open.tooltip')}
+      data-tip={t('karta.holst.summary-open.tooltip')}
       // С клавиатуры описание открывает кнопка островка: на карте одна остановка Tab — у знаков.
       tabIndex={-1}
       onClick={onOpen}

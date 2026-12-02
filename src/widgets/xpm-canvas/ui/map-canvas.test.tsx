@@ -235,7 +235,7 @@ describe('масштаб', () => {
   it('«Вся карта» на островке: окно теста без размера — самый мелкий масштаб', async () => {
     reduced()
     const { user } = setup()
-    expect(tool('Вся карта')).toHaveAttribute('title', 'Вся карта')
+    expect(tool('Вся карта')).toHaveAttribute('data-tip', 'Вся карта')
 
     await user.click(tool('Вся карта'))
     expect(scale()).toHaveTextContent('10 %')

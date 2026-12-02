@@ -112,7 +112,7 @@ export function SidePanel({
             aria-valuemin={panelWidth.min}
             aria-valuemax={panelWidth.max}
             aria-valuenow={width}
-            title={resize.tip}
+            data-tip={resize.tip}
             tabIndex={0}
             onPointerDown={grab}
             onPointerMove={pull}
@@ -137,7 +137,7 @@ export function SidePanel({
       <button
         type="button"
         aria-label={toggleLabel}
-        title={toggleLabel}
+        data-tip={toggleLabel}
         aria-expanded={open}
         aria-controls={bodyId}
         onClick={() => onOpenChange(!open)}

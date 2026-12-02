@@ -241,7 +241,7 @@ function ElementPanel({ address }: { address: string }) {
             aria-label={t('karta.podrobnosti-elementa.open-lane.aria', {
               name: element.lane.name,
             })}
-            title={t('karta.podrobnosti-elementa.open-lane.tooltip')}
+            data-tip={t('karta.podrobnosti-elementa.open-lane.tooltip')}
             onClick={() => go(`lane-${element.node.lane}`)}
             className={cn(LINK, 'min-w-0 -ml-1 px-1')}
           >
@@ -369,7 +369,7 @@ function Jump({
     <button
       type="button"
       aria-label={label}
-      title={label}
+      data-tip={label}
       onClick={onClick}
       className={cn(LINK, 'px-1.5')}
     >
@@ -429,7 +429,7 @@ function Ends({ link, map, onOpen }: { link: XpmLink; map: XpmMap; onOpen: Open 
       <button
         type="button"
         aria-label={`${node.name}, ${node.id}`}
-        title={node.name}
+        data-tip={node.name}
         onClick={() => onOpen(`${node.type}-${node.id}`)}
         className={cn(LINK, 'p-0')}
       >
@@ -704,7 +704,7 @@ function LineRows({ rows, map, onOpen }: { rows: LineRow[]; map: XpmMap; onOpen:
             <button
               type="button"
               aria-label={open}
-              title={open}
+              data-tip={open}
               onClick={() => onOpen(`link-${link.from}>${link.to}`)}
               className={cn(LINK, 'flex-none p-0')}
             >
@@ -735,7 +735,7 @@ function LineRows({ rows, map, onOpen }: { rows: LineRow[]; map: XpmMap; onOpen:
                   )}
                   {delay && (
                     <span
-                      title={t('karta.pravka-karty.link-delay-time.label')}
+                      data-tip={t('karta.pravka-karty.link-delay-time.label')}
                       className="inline-flex items-center gap-1"
                     >
                       <Glyph d={ICON.delay} size={12} />
@@ -787,7 +787,7 @@ function Points({
                 </button>
                 {barriers > 0 && (
                   <span
-                    title={count}
+                    data-tip={count}
                     className="flex-none inline-flex items-center gap-1 text-caption text-secondary"
                   >
                     <Glyph d={ICON.barriers} size={12} />

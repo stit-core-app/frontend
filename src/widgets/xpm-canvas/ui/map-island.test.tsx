@@ -45,7 +45,7 @@ describe('островок', () => {
     const [whole, ...rest] = within(tools()).getAllByRole('button')
     expect(rest).toEqual([])
     expect(whole).toHaveAccessibleName('Вся карта')
-    expect(whole).toHaveAttribute('title', 'Вся карта')
+    expect(whole).toHaveAttribute('data-tip', 'Вся карта')
     await user.click(whole as HTMLElement)
     expect(onWhole).toHaveBeenCalledOnce()
     expect(within(tools()).getByRole('status')).toHaveTextContent('75 %')
