@@ -13,6 +13,7 @@ export const ahead = {
   'app.shell.alert-error.label': ['Ошибка'],
   'app.shell.alert-info.label': ['К сведению'],
   'app.shell.reason-server-error.label': ['сервис ответил ошибкой'],
+  'karta.holst.reason-layout-failed.label': ['сбой при построении'],
   'proekty.proekty-zakazchikov.builtin-project.label': ['Учебный проект'],
   'proekty.karty-proekta.status.tooltip': [
     [
