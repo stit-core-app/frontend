@@ -1,13 +1,6 @@
 import { type KeyboardEvent, useRef, useState } from 'react'
 import { cn } from '@/shared/lib'
-import { CheckIcon } from '@/shared/ui/icon'
-import { menuRow } from '@/shared/ui/menu'
-
-export interface ListboxOption<T extends string> {
-  value: T
-  label: string
-  disabled?: boolean
-}
+import { type ListboxOption, listSteps, OptionCheck, optionRow } from './option'
 
 interface ListboxProps<T extends string> {
   label: string
@@ -19,15 +12,7 @@ interface ListboxProps<T extends string> {
   disabled?: boolean
 }
 
-const STEPS: Record<string, (at: number, count: number) => number> = {
-  ArrowDown: (at, count) => Math.min(at + 1, count - 1),
-  ArrowUp: (at) => Math.max(at - 1, 0),
-  Home: () => 0,
-  End: (_, count) => count - 1,
-}
-
 // Фокус ходит по пунктам (один в обходе Tab), как в превью ДС: кольцо — на пункте, а не на рамке.
-// Выбранное — фоном и галочкой: один фон выбор не передаёт.
 export function Listbox<T extends string>({
   label,
   options,
@@ -58,7 +43,7 @@ export function Listbox<T extends string>({
   }
 
   const onKeyDown = (event: KeyboardEvent, option: T) => {
-    const step = STEPS[event.key]
+    const step = listSteps[event.key]
     if (step) {
       event.preventDefault()
       const at = reachable.findIndex((candidate) => candidate.value === option)
@@ -101,9 +86,9 @@ export function Listbox<T extends string>({
               if (enabled(option.value)) choose(option.value)
             }}
             onKeyDown={(event) => onKeyDown(event, option.value)}
-            className={cn(menuRow, 'aria-selected:bg-selected aria-disabled:text-disabled')}
+            className={optionRow}
           >
-            <CheckIcon className={cn('text-icon', !selected && 'invisible')} />
+            <OptionCheck selected={selected} />
             {option.label}
           </div>
         )

@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expectNoA11yViolations } from '@/shared/lib/testing'
-import { Listbox, type ListboxOption } from './listbox'
+import { Listbox } from './listbox'
+import type { ListboxOption } from './option'
 
 type Lane = 'patient' | 'admin' | 'doctor' | 'lab'
 
@@ -103,6 +104,7 @@ describe('Listbox', () => {
     await user.tab()
     expect(screen.getByRole('button', { name: 'Дальше' })).toHaveFocus()
     await user.click(option('Пациент'))
+    await user.keyboard('{ArrowDown} ')
     expect(onChange).not.toHaveBeenCalled()
     await expectNoA11yViolations(container)
   })

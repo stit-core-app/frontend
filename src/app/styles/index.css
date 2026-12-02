@@ -51,6 +51,8 @@
   --border-color-sheet: var(--color-border-sheet);
   /* Дуга индикатора процесса — цветом иконки: кольцо Spinner ДС рисуется рамкой. */
   --border-color-icon: var(--color-icon-default);
+  /* Кольцо пункта, на котором стоит фокус списка, а не документа: сам пункт фокуса не получает. */
+  --outline-color-focus: var(--color-focus-ring);
 
   /* Роль текста — одна утилита: кегль, интерлиньяж, насыщенность и трекинг. */
   --text-caption: var(--type-caption-size);

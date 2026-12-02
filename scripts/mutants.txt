@@ -1039,13 +1039,13 @@ src/shared/ui/listbox/listbox.tsx
 
 ## KA38 shared-ui — стрелка вверх не двигает фокус по списку
 @ unit
-src/shared/ui/listbox/listbox.tsx
+src/shared/ui/listbox/option.tsx
 -   ArrowUp: (at) => Math.max(at - 1, 0),
 +   ArrowUp: (at) => at,
 
 ## KA39 shared-ui — Home не ведёт к первому пункту списка
 @ unit
-src/shared/ui/listbox/listbox.tsx
+src/shared/ui/listbox/option.tsx
 -   Home: () => 0,
 +   Home: (at) => at,
 
@@ -1059,6 +1059,62 @@ src/shared/ui/listbox/listbox.tsx
 @ unit
 src/shared/ui/listbox/listbox.tsx
 -     reachable.find((option) => value.includes(option.value)) ??
+
+## KA42 shared-ui — Escape не закрывает список поля выбора
+@ unit
+src/shared/ui/select/select.tsx
+-     if (event.key === 'Escape') {
++     if (event.key === 'Esc') {
+
+## KA43 shared-ui — Tab закрывает список, а отмеченный пункт не выбирает
+@ unit
+src/shared/ui/select/select.tsx
+-     if (event.key === 'Tab') {
+-       if (active === undefined) close()
+-       else choose(active)
++     if (event.key === 'Tab') {
++       close()
+
+## KA44 shared-ui — стрелка открывает список на первом пункте, а не на выбранном
+@ unit
+src/shared/ui/select/select.tsx
+-     const start = (reachable[at] ?? reachable[0])?.value
++     const start = reachable[0]?.value
+
+## KA45 shared-ui — пробел выбирает пункт, а отпущенный пробел нажимает поле и открывает список снова
+@ unit
+= user-event, как Chromium, отпущенным пробелом кнопку не жмёт, когда нажатие отменено; отказ — для браузеров, где жмёт
+src/shared/ui/select/select.tsx
+-           if (event.key === ' ') event.preventDefault()
++           if (event.key === 'Spacebar') event.preventDefault()
+
+## KA46 shared-ui — уход фокуса оставляет список поля выбора открытым
+@ unit
+src/shared/ui/select/select.tsx
+-         onBlur={close}
+
+## KA47 shared-ui — нажатие на пункт уводит фокус из поля выбора
+@ unit
+src/shared/ui/listbox/option-sheet.tsx
+-               onMouseDown={(event) => event.preventDefault()}
+
+## KA48 shared-ui — недоступный пункт списка поля выбирается нажатием
+@ unit
+src/shared/ui/listbox/option-sheet.tsx
+-                 if (!off) onChoose(option.value)
++                 onChoose(option.value)
+
+## KA49 shared-ui — пункт под стрелками не назван полю: чтец не слышит, где он в списке
+@ unit
+src/shared/ui/select/select.tsx
+-         aria-activedescendant={open && active !== undefined ? optionId(sheet, active) : undefined}
++         aria-activedescendant={undefined}
+
+## KA50 shared-ui — повторное нажатие на поле не закрывает список
+@ unit
+src/shared/ui/select/select.tsx
+-         onClick={() => (open ? close() : show(undefined))}
++         onClick={() => show(undefined)}
 
 ## IS01 widget — островок под указателем уезжает из-под него, когда открылась узкая панель
 @ unit
