@@ -866,6 +866,44 @@ tsconfig.test.json
 src/shared/config/env.d.ts
 -   strictImportMetaEnv: unknown
 
+# --- Кабинет: компоненты ДС, островок, панель элемента и виды справа
+
+## DS01 shared-ui — счётчик больше 99 показывает число целиком и распирает значок
+@ unit
+src/shared/ui/badge/badge.tsx
+- export const counterText = (count: number) => (count > 99 ? '99+' : String(count))
++ export const counterText = (count: number) => (count > 100 ? '99+' : String(count))
+
+## DS02 shared-ui — счётчик показывает ноль, где действия не ждут
+@ unit
+src/shared/ui/badge/badge.tsx
+-   if (count <= 0) return null
++   if (count < 0) return null
+
+## DS03 shared-ui — пустое значение стоит в описании парой без значения
+@ unit
+src/shared/ui/description-list/description-list.tsx
+-     items.filter(({ value }) => value !== null && value !== undefined && value !== ''),
++     items.filter(({ value }) => value !== null && value !== undefined),
+
+## DS04 shared-ui — описание без пар оставляет пустой список
+@ unit
+src/shared/ui/description-list/description-list.tsx
+-   if (pairs.length === 0) return null
++   if (pairs.length < 0) return null
+
+## DS05 shared-ui — раздел под управлением потребителя раскрывается сам, без его ответа
+@ unit
+src/shared/ui/accordion/accordion.tsx
+-   const expanded = open ?? own
++   const expanded = own
+
+## DS06 shared-ui — свёрнутый раздел остаётся в порядке Tab и у чтеца
+@ unit
+src/shared/ui/accordion/accordion.tsx
+-         inert={!expanded}
++         inert={false}
+
 # --- Карта процесса-опыта: схема слоя, запрос, раскладка, линии, подписи и масштаб
 
 ## K39 schema — карта другой версии формата принимается как своя
