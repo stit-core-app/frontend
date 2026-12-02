@@ -57,6 +57,11 @@ const SMALL_MAP = mapResponse({
 // После setupMockApi: «Запись к врачу» — маленькая. Учебная раскладывается почти секунду и ещё секунды ищется
 // по ролям: она нужна только тесту, который проверяет её саму.
 export function setupSmallMap(): void {
+  // Холст — ленивый модуль: без прогрева первый тест файла платит за его загрузку и под нагрузкой не укладывается в
+  // секунду ожидания findByRole. Прогрев — один раз на файл, до тестов; ожидания интерфейса остаются прежними.
+  beforeAll(async () => {
+    await import('@/pages/_cabinet.projects.$project.maps.$map._canvas.lazy')
+  })
   beforeEach(() => {
     const clinic = db.project.findFirst({ where: { org: { equals: 'klinika' } } })
     server.use(
