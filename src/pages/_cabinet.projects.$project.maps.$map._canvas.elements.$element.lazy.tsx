@@ -144,7 +144,6 @@ function ElementPanel({ address }: { address: string }) {
   const { data } = useQuery({ ...xpmMapQueryOptions(project, map), enabled: false })
   const content = data?.content
   const element = content ? elementAt(content, address) : null
-  const read = data?.folder.access === 'read-only'
 
   const panel = (title: string, head: ReactNode, body: ReactNode) => (
     <SidePanel
@@ -295,7 +294,7 @@ function ElementPanel({ address }: { address: string }) {
           'lines',
           t('karta.podrobnosti-elementa.lines.section-title', { count: lineCount }),
           ICON.lines,
-          <Lines lines={lines} map={content} read={read} onOpen={go} />,
+          <Lines lines={lines} map={content} onOpen={go} />,
         )}
       {section(
         'props',
@@ -658,27 +657,14 @@ function lanePoints(lane: string, map: XpmMap): XpmNode[] {
   })
 }
 
-// «Линии» узла группами «Откуда», «Куда» и «Взаимодействия»; пустых групп нет.
-function Lines({
-  lines,
-  map,
-  read,
-  onOpen,
-}: {
-  lines: NodeLines
-  map: XpmMap
-  read: boolean
-  onOpen: Open
-}) {
+// «Линии» узла группами «Откуда», «Куда» и «Взаимодействия»; пустых групп нет. Линий нет — без совета «Соединить»:
+// меню «Ещё», куда он ведёт, в панели пока нет.
+function Lines({ lines, map, onOpen }: { lines: NodeLines; map: XpmMap; onOpen: Open }) {
   const groups = LINE_GROUPS.filter(([key]) => lines[key].length > 0)
   if (groups.length === 0) {
     return (
       <p className="m-0 text-body text-secondary">
-        {t(
-          read
-            ? 'karta.podrobnosti-elementa.no-lines-read.empty'
-            : 'karta.podrobnosti-elementa.no-lines.empty',
-        )}
+        {t('karta.podrobnosti-elementa.no-lines-read.empty')}
       </p>
     )
   }

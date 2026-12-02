@@ -1255,14 +1255,6 @@ src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.ts
 -               onClick={() => onOpen(`link-${link.from}>${link.to}`)}
 +               onClick={() => onOpen(`link-${link.to}>${link.from}`)}
 
-## EP06 page — на карте только для чтения у узла без линий — совет «Соединить», а при правке — «Линий нет»
-@ unit
-src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
--           read
--             ? 'karta.podrobnosti-elementa.no-lines-read.empty'
-+           !read
-+             ? 'karta.podrobnosti-elementa.no-lines-read.empty'
-
 ## EP07 page — «Точки» дорожки идут справа налево, а не как на холсте
 @ unit
 src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx

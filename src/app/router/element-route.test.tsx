@@ -290,26 +290,11 @@ describe('панель элемента', () => {
     expect(labels(region)).toEqual(['Свойства линии: Выбор врача → Есть полис?', 'Выбор врача, 1'])
   })
 
-  it('линий нет — совет «Соединить»; на карте только для чтения — «Линий нет»', async () => {
-    const { unmount } = await open('event-С2')
-    expect(
-      within(panel().getByRole('region', { name: 'Линии: 0' })).getByText(
-        'Линий пока нет. Добавить линию — «Соединить» в меню «Ещё»',
-      ),
-    ).toBeVisible()
-    unmount()
-
-    const clinic = db.project.findFirst({ where: { org: { equals: 'klinika' } } })
-    const read = { data: { ...MAP.data, folder: { access: 'read-only', sync: 'ok' } } }
-    server.use(
-      http.get(`/api/projects/${clinic?.id ?? ''}/maps/zapis-k-vrachu`, () =>
-        HttpResponse.json(read),
-      ),
-    )
+  it('линий нет — «Линий нет», без совета «Соединить»: меню «Ещё» в панели ещё нет', async () => {
     await open('event-С2')
-    expect(
-      within(panel().getByRole('region', { name: 'Линии: 0' })).getByText('Линий нет'),
-    ).toBeVisible()
+    const lines = within(panel().getByRole('region', { name: 'Линии: 0' }))
+    expect(lines.getByText('Линий нет')).toBeVisible()
+    expect(lines.queryByText(/Соединить/)).not.toBeInTheDocument()
   })
 
   it('дорожка: «Точки» слева направо, как на холсте, с барьерами; ниже — её взаимодействия', async () => {
