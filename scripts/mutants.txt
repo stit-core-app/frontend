@@ -3223,3 +3223,72 @@ src/shared/ui/banner/banner.tsx
 -           <Button variant="tertiary" onClick={action.run}>
 +           <Button variant="tertiary" onClick={() => undefined}>
 
+# --- Окна: Modal и ConfirmModal — фокус внутри, лист под окном недоступен, Esc по шагам, фокус назад
+
+## MD01 shared-ui — Tab с последней кнопки окна уходит на лист под ним
+@ unit
+src/shared/ui/modal/modal.tsx
+-         } else if (!event.shiftKey && document.activeElement === tail) {
++         } else if (!event.shiftKey && document.activeElement === head) {
+
+## MD02 shared-ui — Shift+Tab с первого места окна уходит на лист под ним
+@ unit
+src/shared/ui/modal/modal.tsx
+-         if (event.shiftKey && document.activeElement === head) {
++         if (event.shiftKey && document.activeElement === tail) {
+
+## MD03 shared-ui — окно закрыли, а фокус не вернулся туда, откуда его открыли
+@ unit
+src/shared/ui/modal/modal.tsx
+-         if (opener instanceof HTMLElement && opener.isConnected) opener.focus()
++         if (opener instanceof HTMLElement && opener.isConnected) opener.blur()
+
+## MD04 shared-ui — лист под окном остаётся доступным
+@ unit
+src/shared/ui/modal/modal.tsx
+-     for (const child of others) child.setAttribute('inert', '')
+
+## MD05 shared-ui — фокус при открытии — на первой кнопке, а не в первом поле
+@ unit
+src/shared/ui/modal/modal.tsx
+-       all.find((one) => one.matches(FIELDS.join(', '))) ??
+
+## MD06 shared-ui — кнопка, которой положено взять фокус, его не получает
+@ unit
+src/shared/ui/modal/modal.tsx
+-       all.find((one) => one.hasAttribute('data-autofocus')) ??
+
+## MD07 shared-ui — Esc окно не закрывает
+@ unit
+src/shared/ui/modal/modal.tsx
+-   useEscape('modal', onClose, open)
++   useEscape('modal', onClose, false)
+
+## MD08 shared-lib — Esc закрывает панель под окном раньше самого окна
+@ unit
+src/shared/lib/escape.ts
+-   'menu',
+-   'modal',
++   'menu',
+src/shared/lib/escape.ts
+-   'panel',
++   'panel',
++   'modal',
+
+## CM01 shared-ui — главная кнопка подтверждения делает то же, что «Отмена»
+@ unit
+src/shared/ui/modal/confirm-modal.tsx
+-           <Button variant="primary" onClick={onConfirm} {...auto('confirm')}>
++           <Button variant="primary" onClick={onCancel} {...auto('confirm')}>
+
+## CM02 shared-ui — чтец слышит заголовок подтверждения, но не что случится
+@ unit
+src/shared/ui/modal/confirm-modal.tsx
+-       describe
+
+## CM03 shared-ui — Esc в подтверждении делает главное действие, а не «Отмену»
+@ unit
+src/shared/ui/modal/confirm-modal.tsx
+-   onClose = onCancel,
++   onClose = onConfirm,
+

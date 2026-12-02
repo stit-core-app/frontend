@@ -47,6 +47,23 @@ describe('Esc по шагам', () => {
     expect(closed).toHaveLength(4)
   })
 
+  it('окно закрывается раньше карточки и панели под ним, а меню в окне — раньше окна', () => {
+    const closed: string[] = []
+    const offs = [
+      addEscape('panel', () => closed.push('панель')),
+      addEscape('card', () => closed.push('карточка')),
+      addEscape('modal', () => closed.push('окно')),
+      addEscape('menu', () => closed.push('меню')),
+    ]
+    press()
+    offs[3]?.()
+    press()
+    offs[2]?.()
+    press()
+    expect(closed).toEqual(['меню', 'окно', 'карточка'])
+    for (const off of offs) off?.()
+  })
+
   it('Esc, который забрал элемент в фокусе, и Esc набора текста шаг не закрывают', () => {
     const close = vi.fn()
     const off = addEscape('panel', close)
