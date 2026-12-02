@@ -2,154 +2,426 @@ import { HttpResponse, http } from 'msw'
 import { z } from 'zod'
 import type { DB } from '../db'
 import { contentOf, mapOf } from './maps'
-import { conflict, notFound, signedIn, unauthorized, unprocessable } from './session'
+import { problem, signedIn, unauthorized } from './session'
 
-// Правка карты — как у бэкенда: действие над элементом по адресу, новое значение, версия, которую видел кабинет,
-// и ключ запроса. Повтор с тем же ключом отвечает прежним итогом и карту второй раз не меняет.
-const ChangeSchema = z.object({
-  action: z.enum(['add', 'edit', 'connect', 'move']),
-  target: z.object({ ref: z.string(), field: z.string().optional() }),
+// Правка карты — как у бэкенда: действие над элементом по адресу, новое значение, версия и отметка загрузки, с
+// которыми кабинет видел карту, и ключ запроса. Повтор с тем же ключом отвечает прежним итогом и карту второй раз не
+// меняет. Тело не по схеме бэкенд отвергает проверкой запроса, до разбора правки.
+const ChangeSchema = z.strictObject({
+  action: z.enum(['add', 'edit', 'connect', 'move', 'undo']),
+  target: z.strictObject({ ref: z.string().min(1), field: z.string().min(1).optional() }),
   value: z.unknown(),
-  expected_version: z.number().int(),
-  request_id: z.string().min(1),
+  expected_version: z.number().int().min(0),
+  seen_load: z.iso.datetime({ offset: true }).nullable(),
+  request_id: z.uuid(),
 })
 
 const Kind = z.enum(['point', 'trigger', 'event'])
-const NodeSchema = z.looseObject({ id: z.string(), type: Kind, lane: z.string() })
+type Kind = z.infer<typeof Kind>
 const ContentSchema = z.looseObject({
+  map: z.looseObject({ status: z.string().optional() }).optional(),
   lanes: z.array(z.looseObject({ id: z.string() })),
-  nodes: z.array(NodeSchema),
+  nodes: z.array(z.looseObject({ id: z.string(), type: z.string() })),
   links: z.array(z.looseObject({ from: z.string(), to: z.string() })).optional(),
 })
-const NewNodeSchema = z.looseObject({ type: Kind, lane: z.string(), name: z.string().min(1) })
-const LinkSchema = z.looseObject({
-  from: z.string(),
-  to: z.string(),
-  type: z.enum(['ток', 'взаимодействие']),
+const Fields = z.record(z.string(), z.unknown())
+const Ends = z.looseObject({ from: z.string().min(1), to: z.string().min(1) })
+// Место узла: дорожка, ряд и столбец; null — поле убрать, поля нет — оставить как есть.
+const PlaceSchema = z.strictObject({
+  lane: z.string().min(1).optional(),
+  row: z.unknown().optional(),
+  at: z.unknown().optional(),
 })
-const PlaceSchema = z.object({ lane: z.string(), at: z.number().int().min(0) })
-// Адрес элемента — xpm:<вид>:<карта>/<id>; у нового узла id ещё нет, его выдаёт сервер.
-const REF = /^xpm:([a-z]+):[^/]+\/(.+)$/
+const PLACE = ['lane', 'row', 'at'] as const
+// Адрес элемента — xpm:<вид>:<карта>/<id>; у нового узла id нет — его выдаёт сервер.
+const ADDRESS = /^xpm:([a-z]+):([^/]+)(?:\/(.+))?$/
+
+// Карта после правки — по схеме слоя: узлы и линии той формы, ссылки — на то, что в карте есть. Как у бэкенда, это
+// судит разбор карты целиком после расчёта правки.
+const ResultSchema = z.looseObject({
+  nodes: z.array(
+    z.looseObject({
+      id: z.string().min(1),
+      type: Kind,
+      lane: z.string().min(1),
+      name: z.string().min(1),
+      row: z.string().min(1).optional(),
+      at: z.number().int().min(0).optional(),
+    }),
+  ),
+  links: z
+    .array(
+      z.looseObject({ from: z.string(), to: z.string(), type: z.enum(['ток', 'взаимодействие']) }),
+    )
+    .optional(),
+})
 
 type Content = z.infer<typeof ContentSchema>
 type Change = z.infer<typeof ChangeSchema>
 
 interface Item {
   ref: string
-  field?: string
-  op: 'добавление' | 'изменение'
+  field?: string | undefined
+  op: 'добавление' | 'изменение' | 'удаление'
   before?: unknown
-  after: unknown
+  after?: unknown
 }
 
-// Отказ с кодом причины: карта после такой правки была бы неверной.
+// Правка в журнале мока: номер, кто правил и что изменилось — свою последнюю правку отменяет отмена.
+interface Written {
+  n: number
+  by: string
+  items: Item[]
+}
+
+// Отказ правки — статус, код и причина словами, как у бэкенда.
 class Refused extends Error {
+  readonly status: number
   readonly code: string
+  readonly detail: string
 
-  constructor(code: string) {
+  constructor(status: number, code: string, detail: string) {
     super(code)
+    this.status = status
     this.code = code
+    this.detail = detail
   }
 }
 
-// Номер нового узла — следующий за самым большим его вида: точки — «1», «2», триггеры — Т1, события — С1.
-const PREFIX = { point: '', trigger: 'Т', event: 'С' } as const
+const REFUSALS = {
+  readOnly: [
+    409,
+    'EXCHANGE_MAP_READ_ONLY',
+    'Карта открыта только для чтения, правка в неё не записывается. Правьте карту, открытую для правки.',
+  ],
+  viewStale: [
+    409,
+    'EXCHANGE_MAP_VIEW_STALE',
+    'Карту загрузили из файлов после того, как вы её открыли. Обновите карту и повторите правку.',
+  ],
+  stable: [
+    409,
+    'EXCHANGE_MAP_STABLE',
+    'Карта устойчивая, её не правят. Верните карту в работу и повторите правку.',
+  ],
+  stale: [
+    409,
+    'EXCHANGE_STALE_VERSION',
+    'Карту изменили после того, как вы её открыли. Обновите карту и повторите правку.',
+  ],
+  invalid: [
+    422,
+    'EXCHANGE_CHANGE_INVALID',
+    'Правка не по виду действия: адрес не этой карты, поле id, вида узла или статуса карты, значение не той формы. Проверьте действие, адрес, поле и значение.',
+  ],
+  invalidResult: [
+    422,
+    'EXCHANGE_INVALID_RESULT',
+    'После правки карта была бы не по схеме слоя: поле или значение не той формы. Проверьте значение по схеме карты и повторите правку.',
+  ],
+  notFound: [
+    404,
+    'EXCHANGE_ELEMENT_NOT_FOUND',
+    'Элемента или поля правки в карте нет. Обновите карту и повторите правку.',
+  ],
+  broken: [
+    422,
+    'EXCHANGE_REFERENCE_BROKEN',
+    'Правка рвёт ссылку внутри карты: на элемент ссылаются другие или новое ссылается на то, чего нет. Уберите ссылки и повторите правку.',
+  ],
+  linkExists: [
+    422,
+    'EXCHANGE_LINK_EXISTS',
+    'Между этими узлами линия уже есть: между парой узлов линия одна. Измените ту линию или соедините другие узлы.',
+  ],
+  idTaken: [
+    409,
+    'EXCHANGE_ID_TAKEN',
+    'Этот id уже есть в карте или был у удалённого элемента: id не переиспользуется. Выберите другой id.',
+  ],
+  nothing: [
+    422,
+    'EXCHANGE_NOTHING_CHANGED',
+    'Правка ничего не меняет: значение то же или поля и так нет. Измените значение или не отправляйте правку.',
+  ],
+  undoUnavailable: [
+    409,
+    'EXCHANGE_UNDO_UNAVAILABLE',
+    'Отменить можно только свою последнюю правку на этой карте. Обновите карту и отмените её.',
+  ],
+  elementChanged: [
+    409,
+    'EXCHANGE_ELEMENT_CHANGED',
+    'Элемент изменили после вашей правки: отмена затёрла бы это изменение. Поправьте элемент новой правкой.',
+  ],
+  requestId: [
+    422,
+    'EXCHANGE_INVALID_REQUEST_ID',
+    'Ключ запроса — не UUID. Передайте в request_id новый UUID и повторите правку.',
+  ],
+  projectMissing: [
+    404,
+    'EXCHANGE_PROJECT_NOT_FOUND',
+    'Проект не найден. Проверьте, что он подключён на этом устройстве.',
+  ],
+  mapMissing: [
+    404,
+    'EXCHANGE_MAP_NOT_FOUND',
+    'Карты нет в базе проекта. Загрузите карты проекта из файлов форка.',
+  ],
+} as const satisfies Record<string, readonly [number, string, string]>
 
-function nextId(nodes: Content['nodes'], type: z.infer<typeof Kind>): string {
-  const prefix = PREFIX[type]
-  const own = new RegExp(`^${prefix}(\\d+)$`)
-  const top = Math.max(0, ...nodes.map(({ id }) => Number(own.exec(id)?.[1] ?? 0)))
-  return `${prefix}${top + 1}`
+function refused(reason: keyof typeof REFUSALS) {
+  const [status, code, detail] = REFUSALS[reason]
+  return new Refused(status, code, detail)
+}
+const answer = ({ status, code, detail }: Refused) => problem(status, 'Refused', code, detail)
+
+// Номер нового узла — на единицу больше любого номера его буквы у узлов карты: точки — «1», «2» (у «7.1» номер 7),
+// триггеры — Т1, события — С1. Удаления в моке нет, поэтому номера карты — все, какие в ней были, и прежний номер не
+// вернётся.
+const LETTER = { point: '', trigger: 'Т', event: 'С' } as const
+
+function nextNumber(nodes: Content['nodes'], kind: Kind): string {
+  const letter = LETTER[kind]
+  const numbers = nodes.map(({ id }) => {
+    const [head = ''] = (id.startsWith(letter) ? id.slice(letter.length) : '').split('.')
+    return /^\d+$/.test(head) ? Number(head) : 0
+  })
+  return `${letter}${Math.max(0, ...numbers) + 1}`
 }
 
-function laneOf(content: Content, id: string) {
-  const lane = content.lanes.find((item) => item.id === id)
-  if (!lane) throw new Refused('REFERENCE_BROKEN')
-  return lane
-}
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+const empty = (value: unknown) => value === undefined || value === null
 
-function nodeOf(content: Content, id: string) {
-  const node = content.nodes.find((item) => item.id === id)
-  if (!node) throw new Refused('REFERENCE_BROKEN')
+// id узлов у всех видов общий, а адрес узла несёт вид: правка события не находит точку с тем же id.
+function nodeOf(content: Content, kind: string, id: string | undefined) {
+  const node = content.nodes.find((item) => item.id === id && item.type === kind)
+  if (!node) throw refused('notFound')
   return node
 }
 
-function elementOf(content: Content, ref: string) {
-  const [, kind, id = ''] = REF.exec(ref) ?? []
-  if (kind === 'lane') return laneOf(content, id)
-  const node = nodeOf(content, id)
-  if (node.type !== kind) throw new Refused('REFERENCE_BROKEN')
-  return node
+// Новый узел — в конце списка, id из адреса, а без него — следующий номер; id первым полем, за ним — вид.
+function planAdd(
+  content: Content,
+  map: string,
+  kind: Kind,
+  id: string | undefined,
+  change: Change,
+) {
+  const value = Fields.safeParse(change.value).data
+  if (change.target.field !== undefined || !value || 'id' in value) throw refused('invalid')
+  if (value.type !== undefined && value.type !== kind) throw refused('invalid')
+  const number = id ?? nextNumber(content.nodes, kind)
+  if (content.nodes.some((node) => node.id === number)) throw refused('idTaken')
+  const node = { id: number, type: kind, ...value }
+  content.nodes.push(node)
+  return [{ ref: `xpm:${kind}:${map}/${number}`, op: 'добавление', after: node } satisfies Item]
 }
 
-function apply(content: Content, { action, target, value }: Change, map: string): Item[] {
-  if (action === 'add') {
-    const draft = NewNodeSchema.parse(value)
-    laneOf(content, draft.lane)
-    const node = { ...draft, id: nextId(content.nodes, draft.type) }
-    content.nodes.push(node)
-    return [{ ref: `xpm:${node.type}:${map}/${node.id}`, op: 'добавление', after: node }]
+// Соединение — правка поля links карты целиком: до и после — весь список. Между парой узлов линия одна: обратная
+// линия тока — возврат, остальное на той же паре — повтор.
+function planConnect(content: Content, map: string, change: Change) {
+  const link = Ends.safeParse(change.value).data
+  const { field } = change.target
+  if (!link || link.from === link.to || (field !== undefined && field !== 'links')) {
+    throw refused('invalid')
   }
-  if (action === 'connect') {
-    const link = LinkSchema.parse(value)
-    nodeOf(content, link.from)
-    nodeOf(content, link.to)
-    const links = content.links ?? []
-    if (links.some(({ from, to }) => from === link.from && to === link.to)) {
-      throw new Refused('LINK_EXISTS')
+  const before = content.links
+  const repeated = (before ?? []).some(
+    (old) =>
+      (old.from === link.from && old.to === link.to) ||
+      (old.from === link.to && old.to === link.from && (old.type !== 'ток' || link.type !== 'ток')),
+  )
+  if (repeated) throw refused('linkExists')
+  const after = [...(before ?? []), link]
+  content.links = after
+  const ref = `xpm:map:${map}`
+  return [
+    before === undefined
+      ? ({ ref, field: 'links', op: 'добавление', after } satisfies Item)
+      : ({ ref, field: 'links', op: 'изменение', before, after } satisfies Item),
+  ]
+}
+
+// Перенос узла — только изменённые поля места. На другой дорожке ряд без нового значения снимается: ряды у дорожек
+// свои.
+function planMove(content: Content, kind: string, id: string | undefined, change: Change) {
+  if (change.target.field !== undefined) throw refused('invalid')
+  const node: Record<string, unknown> = nodeOf(content, kind, id)
+  const place = PlaceSchema.safeParse(change.value).data
+  if (!place) throw refused('invalid')
+  const next: Record<string, unknown> = { ...place }
+  if (place.lane !== undefined && !('row' in place) && place.lane !== node.lane) next.row = null
+  const items: Item[] = []
+  for (const field of PLACE) {
+    if (!(field in next)) continue
+    const value = next[field]
+    const before = node[field]
+    if (empty(value)) {
+      if (before !== undefined)
+        items.push({ ref: change.target.ref, field, op: 'удаление', before })
+      delete node[field]
+    } else if (before === undefined) {
+      items.push({ ref: change.target.ref, field, op: 'добавление', after: value })
+      node[field] = value
+    } else if (!same(before, value)) {
+      items.push({ ref: change.target.ref, field, op: 'изменение', before, after: value })
+      node[field] = value
     }
-    content.links = [...links, link]
-    return [{ ref: `xpm:map:${map}`, field: 'links', op: 'добавление', after: link }]
   }
-  const element = elementOf(content, target.ref)
-  if (action === 'move') {
-    const place = PlaceSchema.parse(value)
-    laneOf(content, place.lane)
-    const items = (['lane', 'at'] as const).map(
-      (field): Item => ({
-        ref: target.ref,
-        field,
-        op: 'изменение',
-        before: element[field],
-        after: place[field],
-      }),
-    )
-    Object.assign(element, place)
-    return items
-  }
-  const { field } = target
-  if (field === undefined || field === 'id' || field === 'type') throw new Refused('CHANGE_INVALID')
-  const before = element[field]
-  element[field] = value
-  return [{ ref: target.ref, field, op: 'изменение', before, after: value }]
+  if (items.length === 0) throw refused('nothing')
+  return items
 }
+
+// Правка поля первого уровня: поля не было — добавление, null — поле убрать, то же значение — менять нечего. id и вид
+// узла не правят: от них зависят адрес и правила карты.
+function planEdit(content: Content, kind: string, id: string | undefined, change: Change) {
+  const { field, ref } = change.target
+  if (field === undefined || field === 'id' || field === 'type') throw refused('invalid')
+  const lane = kind === 'lane' ? content.lanes.find((item) => item.id === id) : undefined
+  if (kind === 'lane' && !lane) throw refused('notFound')
+  const element: Record<string, unknown> = lane ?? nodeOf(content, kind, id)
+  const before = element[field]
+  if (empty(change.value)) {
+    if (before === undefined) throw refused('nothing')
+    delete element[field]
+    return [{ ref, field, op: 'удаление', before } satisfies Item]
+  }
+  if (same(before, change.value)) throw refused('nothing')
+  element[field] = change.value
+  return [
+    before === undefined
+      ? ({ ref, field, op: 'добавление', after: change.value } satisfies Item)
+      : ({ ref, field, op: 'изменение', before, after: change.value } satisfies Item),
+  ]
+}
+
+// Значение по адресу и полю элемента правки: элемент целиком или его поле; нет — undefined.
+function valueAt(content: Content, { ref, field }: Item): unknown {
+  const [, kind = '', , id] = ADDRESS.exec(ref) ?? []
+  const element: Record<string, unknown> | undefined =
+    kind === 'map'
+      ? content
+      : kind === 'lane'
+        ? content.lanes.find((lane) => lane.id === id)
+        : content.nodes.find((node) => node.id === id && node.type === kind)
+  return field === undefined ? element : element?.[field]
+}
+
+// Элемент правки ложится на карту: поле — значение или его нет, элемент целиком — в конец своего списка или прочь.
+function put(content: Content, item: Item) {
+  const [, kind = '', , id] = ADDRESS.exec(item.ref) ?? []
+  const list: Record<string, unknown>[] = kind === 'lane' ? content.lanes : content.nodes
+  if (item.field === undefined) {
+    const at = list.findIndex((element) => element.id === id)
+    if (at >= 0) list.splice(at, 1)
+    if (item.op !== 'удаление') list.push(Fields.parse(item.after))
+    return
+  }
+  const element = kind === 'map' ? content : list.find((entry) => entry.id === id)
+  if (!element) throw refused('notFound')
+  if (item.op === 'удаление') delete element[item.field]
+  else element[item.field] = item.after
+}
+
+// Отмена — обратные элементы своей последней правки в обратном порядке. Значение каждого сейчас — то, что правка
+// оставила, иначе отмена затёрла бы чужое изменение.
+function planUndo(content: Content, change: Change, own: Written | undefined) {
+  const n = z.number().int().safeParse(change.value).data
+  if (change.target.field !== undefined || n === undefined) throw refused('invalid')
+  if (own?.n !== n) throw refused('undoUnavailable')
+  return own.items.toReversed().map((item) => {
+    const now = valueAt(content, item)
+    const kept = item.op === 'удаление' ? now === undefined : same(now, item.after)
+    if (!kept) throw refused('elementChanged')
+    const { ref, field } = item
+    const back: Item =
+      item.op === 'удаление'
+        ? { ref, field, op: 'добавление', after: item.before }
+        : item.op === 'добавление'
+          ? { ref, field, op: 'удаление', before: now }
+          : { ref, field, op: 'изменение', before: now, after: item.before }
+    put(content, back)
+    return back
+  })
+}
+
+function plan(content: Content, map: string, change: Change, own: Written | undefined): Item[] {
+  if (content.map?.status === 'stable') throw refused('stable')
+  const [, kind = '', slug, id] = ADDRESS.exec(change.target.ref) ?? []
+  if (slug !== map) throw refused('invalid')
+  if (change.action === 'connect' || change.action === 'undo') {
+    if (kind !== 'map' || id !== undefined) throw refused('invalid')
+    return change.action === 'undo'
+      ? planUndo(content, change, own)
+      : planConnect(content, map, change)
+  }
+  const node = Kind.safeParse(kind).data
+  if (change.action === 'add' && node) return planAdd(content, map, node, id, change)
+  if (change.action === 'move' && node) return planMove(content, kind, id, change)
+  if (change.action === 'edit' && (node || kind === 'lane'))
+    return planEdit(content, kind, id, change)
+  throw refused('invalid')
+}
+
+function checkResult(content: Content) {
+  const result = ResultSchema.safeParse(content).data
+  if (!result) throw refused('invalidResult')
+  const lanes = new Set(content.lanes.map(({ id }) => id))
+  const ids = new Set(result.nodes.map(({ id }) => id))
+  const broken =
+    result.nodes.some(({ lane }) => !lanes.has(lane)) ||
+    (result.links ?? []).some(({ from, to }) => !ids.has(from) || !ids.has(to))
+  if (broken) throw refused('broken')
+}
+
+// Тело не по схеме — как у проверки запроса бэкенда: 422 без кода правки.
+const unprocessable = () =>
+  problem(
+    422,
+    'Данные не прошли проверку',
+    'VALIDATION_FAILED',
+    'Данные не прошли проверку. Исправьте указанные поля и повторите запрос.',
+  )
 
 export function changeHandlers(db: DB) {
   // Итог по ключу запроса: ответ на повтор той же правки.
   const done = new Map<string, unknown>()
+  // Журнал правок по картам: правки, записанные этим моком.
+  const journal = new Map<string, Written[]>()
 
   return [
     http.post('/api/projects/:id/maps/:map/changes', async ({ params, request, cookies }) => {
       const user = signedIn(db, cookies)
       if (!user) return unauthorized()
-      const map = mapOf(db, String(params.id), String(params.map))
-      if (!map) return notFound()
       const parsed = ChangeSchema.safeParse(await request.json().catch(() => null))
-      if (!parsed.success) return unprocessable('CHANGE_INVALID')
+      if (!parsed.success) return unprocessable()
       const change = parsed.data
-      const key = `${map.id}:${change.request_id}`
+      // UUID ключа — только в каноническом виде: строчными буквами.
+      if (change.request_id !== change.request_id.toLowerCase()) return answer(refused('requestId'))
+      const key = `${String(params.id)}/${String(params.map)}:${change.request_id}`
       const repeated = done.get(key)
       if (repeated !== undefined) return HttpResponse.json(repeated)
-      if (map.readOnly) return conflict('READ_ONLY')
-      if (change.expected_version !== map.version) return conflict('STALE_VERSION')
+      if (!db.project.findFirst({ where: { id: { equals: String(params.id) } } })) {
+        return answer(refused('projectMissing'))
+      }
+      const map = mapOf(db, String(params.id), String(params.map))
+      if (!map) return answer(refused('mapMissing'))
+      if (map.readOnly) return answer(refused('readOnly'))
+      if (change.seen_load !== map.loadedAt) return answer(refused('viewStale'))
 
       const content = ContentSchema.parse(contentOf(db, map))
+      const written = journal.get(map.id) ?? []
+      const own = written.findLast(({ by }) => by === user.name)
       let items: Item[]
       try {
-        items = apply(content, change, map.map)
+        items = plan(content, map.map, change, own)
+        checkResult(content)
       } catch (error) {
-        return unprocessable(error instanceof Refused ? error.code : 'CHANGE_INVALID')
+        return answer(error instanceof Refused ? error : refused('invalid'))
       }
+      if (change.expected_version !== map.version) return answer(refused('stale'))
       const version = map.version + 1
       db.map.update({
         where: { id: { equals: map.id } },
@@ -161,6 +433,7 @@ export function changeHandlers(db: DB) {
         },
       })
       const result = { data: { n: version, version, state: null, items } }
+      journal.set(map.id, [...written, { n: version, by: user.name, items }])
       done.set(key, result)
       return HttpResponse.json(result)
     }),

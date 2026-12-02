@@ -1,6 +1,6 @@
 import { type QueryKey, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { apiClient } from '@/shared/api'
+import { ApiError, apiClient } from '@/shared/api'
 import { useSaveStatus } from '../model/save-status'
 import {
   type ChangeDraft,
@@ -10,23 +10,35 @@ import {
   failureOf,
 } from '../model/schema'
 
-// Правка уходит с версией, которую видел кабинет, и ключом запроса: повтор с тем же ключом сервер второй раз не
-// вносит.
+// Что видел кабинет: версия документа и отметка последней загрузки из файлов (загрузки не было — null). Другая
+// отметка у сервера — вид устарел, правку он не примет.
+export interface Seen {
+  version: number
+  load: string | null
+}
+
+// Правка уходит с тем, что видел кабинет, и ключом запроса: повтор с тем же ключом сервер второй раз не вносит.
 export async function recordChange(
   path: string,
   draft: ChangeDraft,
-  version: number,
+  seen: Seen,
   requestId: string,
 ): Promise<ChangeResult> {
-  const body = { ...draft, expected_version: version, request_id: requestId }
+  const body = {
+    ...draft,
+    expected_version: seen.version,
+    seen_load: seen.load,
+    request_id: requestId,
+  }
   return ChangeResultSchema.parse(await apiClient.post(`${path}/changes`, { body })).data
 }
 
-// Документ, который правят: его ключ в кеше, адрес у API, версия и как правка ложится на него до ответа.
+// Документ, который правят: его ключ в кеше, адрес у API, что видел кабинет и как правка ложится на документ до
+// ответа.
 export interface ChangeTarget<Data> {
   queryKey: QueryKey
   path: () => Promise<string>
-  versionOf: (data: Data) => number
+  seenOf: (data: Data) => Seen
   withVersion: (data: Data, version: number) => Data
   apply: (data: Data, draft: ChangeDraft) => Data
 }
@@ -43,9 +55,11 @@ interface Unwritten<Data> {
   before: Data | undefined
 }
 
-// Последняя правка не записана: почему и чей это элемент — у него кабинет показывает причину и действия.
+// Последняя правка не записана: почему, причина словами от сервера и чей это элемент — у него кабинет показывает
+// причину и действия.
 export interface ChangeFailed {
   reason: ChangeFailure
+  detail: string | undefined
   ref: string
 }
 
@@ -55,7 +69,7 @@ export interface ChangeFailed {
 export function useRecordChange<Data>({
   queryKey,
   path,
-  versionOf,
+  seenOf,
   withVersion,
   apply,
 }: ChangeTarget<Data>) {
@@ -69,7 +83,7 @@ export function useRecordChange<Data>({
     mutationFn: async ({ draft, requestId }: Attempt) => {
       const data = client.getQueryData<Data>(queryKey)
       if (data === undefined) throw new Error('Документа правки нет в кеше')
-      return recordChange(await path(), draft, versionOf(data), requestId)
+      return recordChange(await path(), draft, seenOf(data), requestId)
     },
     onMutate: async ({ draft, again }) => {
       await client.cancelQueries({ queryKey })
@@ -89,8 +103,16 @@ export function useRecordChange<Data>({
     },
     onError: (error, attempt, context) => {
       const reason = failureOf(error)
+      // Правка ничего не меняет — записывать нечего: она закрывается как записанная.
+      if (reason === 'nothing') {
+        setUnwritten(null)
+        setStatus({ kind: 'written', at: new Date() })
+        void client.invalidateQueries({ queryKey, refetchType: 'all' })
+        return
+      }
       setStatus({ kind: 'failed', failure: reason })
-      setFailed({ reason, ref: attempt.draft.target.ref })
+      const detail = error instanceof ApiError ? error.detail : undefined
+      setFailed({ reason, detail, ref: attempt.draft.target.ref })
       if (reason === 'failed') {
         setUnwritten((last) =>
           attempt.again && last ? last : { attempt, before: context?.before },

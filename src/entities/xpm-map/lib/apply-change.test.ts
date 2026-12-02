@@ -10,7 +10,7 @@ const MAP: XpmMap = {
   ],
   nodes: [
     { id: '1', type: 'point', lane: 'a', name: 'Запись' },
-    { id: '11.1', type: 'point', lane: 'a', name: 'Оплата' },
+    { id: '11.1', type: 'point', lane: 'a', row: 'site', name: 'Оплата', at: 2, note: 'Касса' },
     { id: 'Т1', type: 'trigger', lane: 'a', name: 'Есть время?' },
     { id: 'С2', type: 'event', lane: 'b', name: 'Звонок' },
   ],
@@ -25,7 +25,7 @@ describe('правка на карте до ответа сервера', () => 
       value: { type: 'point', lane: 'b', name: 'Новая', at: 2 },
     })
 
-    expect(added.nodes.at(-1)).toEqual({ id: '2', type: 'point', lane: 'b', name: 'Новая', at: 2 })
+    expect(added.nodes.at(-1)).toEqual({ id: '12', type: 'point', lane: 'b', name: 'Новая', at: 2 })
     expect(added.nodes).toHaveLength(5)
     expect(MAP.nodes).toHaveLength(4)
   })
@@ -44,7 +44,7 @@ describe('правка на карте до ответа сервера', () => 
     ).toEqual([link, link])
   })
 
-  it('изменение поля узла и дорожки; перенос — дорожка и столбец', () => {
+  it('изменение поля узла и дорожки; null убирает поле', () => {
     const renamed = applyChange(MAP, {
       action: 'edit',
       target: { ref: 'xpm:point:m/1', field: 'name' },
@@ -55,15 +55,39 @@ describe('правка на карте до ответа сервера', () => 
       target: { ref: 'xpm:lane:m/b', field: 'name' },
       value: 'Регистратура',
     })
-    const moved = applyChange(MAP, {
-      action: 'move',
-      target: { ref: 'xpm:event:m/С2' },
-      value: { lane: 'a', at: 3 },
+    const cleared = applyChange(MAP, {
+      action: 'edit',
+      target: { ref: 'xpm:point:m/11.1', field: 'note' },
+      value: null,
     })
 
     expect(renamed.nodes[0]?.name).toBe('Приём')
     expect(lane.lanes.map(({ name }) => name)).toEqual(['Пациент', 'Регистратура'])
-    expect(moved.nodes.at(-1)).toMatchObject({ id: 'С2', lane: 'a', at: 3 })
+    expect(cleared.nodes[1]).not.toHaveProperty('note')
+    expect(cleared.nodes[1]).toMatchObject({ id: '11.1', name: 'Оплата' })
+  })
+
+  const move = (ref: string, value: unknown) =>
+    applyChange(MAP, { action: 'move', target: { ref }, value }).nodes.find(({ id }) =>
+      ref.endsWith(`/${id}`),
+    )
+
+  it('перенос: только изменённые поля места; на другой дорожке без нового ряда ряд снимается', () => {
+    expect(move('xpm:event:m/С2', { lane: 'a', at: 3 })).toMatchObject({ lane: 'a', at: 3 })
+    const lane = move('xpm:point:m/11.1', { lane: 'b' })
+    expect(lane).toMatchObject({ lane: 'b', at: 2 })
+    expect(lane).not.toHaveProperty('row')
+  })
+
+  it('перенос в своей дорожке ряд не снимает; новый ряд — с переносом; null убирает столбец', () => {
+    expect(move('xpm:point:m/11.1', { lane: 'a', at: 4 })).toMatchObject({ row: 'site', at: 4 })
+    expect(move('xpm:point:m/11.1', { lane: 'b', row: 'phone' })).toMatchObject({
+      lane: 'b',
+      row: 'phone',
+    })
+    const column = move('xpm:point:m/11.1', { at: null })
+    expect(column).toMatchObject({ lane: 'a', row: 'site' })
+    expect(column).not.toHaveProperty('at')
   })
 
   it.each([
@@ -80,13 +104,26 @@ describe('правка на карте до ответа сервера', () => 
     ['поле не указано', { action: 'edit', target: { ref: 'xpm:point:m/1' }, value: 'А' }],
     ['пустое имя', { action: 'edit', target: { ref: 'xpm:point:m/1', field: 'name' }, value: '' }],
     [
-      'перенос без столбца',
-      { action: 'move', target: { ref: 'xpm:point:m/1' }, value: { lane: 'b' } },
+      'перенос с полем не места',
+      { action: 'move', target: { ref: 'xpm:point:m/1' }, value: { lane: 'b', name: 'А' } },
+    ],
+    [
+      'перенос с пустой дорожкой',
+      { action: 'move', target: { ref: 'xpm:point:m/1' }, value: { lane: '' } },
+    ],
+    [
+      'перенос с полем правки',
+      { action: 'move', target: { ref: 'xpm:point:m/1', field: 'at' }, value: { at: 1 } },
+    ],
+    [
+      'перенос узла другого вида',
+      { action: 'move', target: { ref: 'xpm:event:m/1' }, value: { at: 1 } },
     ],
     [
       'узел другого вида',
       { action: 'edit', target: { ref: 'xpm:event:m/1', field: 'name' }, value: 'А' },
     ],
+    ['отмена — до ответа сервера', { action: 'undo', target: { ref: 'xpm:map:m' }, value: 3 }],
     [
       'пустое имя дорожки',
       { action: 'edit', target: { ref: 'xpm:lane:m/a', field: 'name' }, value: '' },
@@ -98,10 +135,10 @@ describe('правка на карте до ответа сервера', () => 
 
 describe('номер нового узла', () => {
   it.each([
-    ['point', '2'],
+    ['point', '12'],
     ['trigger', 'Т2'],
     ['event', 'С3'],
-  ] as const)('%s — %s; номера с точкой не в счёт', (type, id) => {
+  ] as const)('%s — %s; у «11.1» номер 11', (type, id) => {
     expect(nextNodeId(MAP.nodes, type)).toBe(id)
   })
 

@@ -165,6 +165,21 @@ describe('XpmMapResponseSchema', () => {
     })
   })
 
+  it('отметка последней загрузки из файлов — время по RFC 3339 и кто загрузил', () => {
+    const loaded = { at: '2026-11-29T10:00:00Z', by: 'агент' }
+
+    expect(
+      XpmMapResponseSchema.parse(view({ folder: { access: 'editable', sync: 'ok', loaded } })).data
+        .folder.loaded,
+    ).toEqual(loaded)
+    const at = (value: string) =>
+      XpmMapResponseSchema.safeParse(
+        view({ folder: { access: 'editable', sync: 'ok', loaded: { ...loaded, at: value } } }),
+      ).success
+    expect(at('2026-11-29T13:00:00.123456789+03:00')).toBe(true)
+    expect(at('29.11')).toBe(false)
+  })
+
   it.each([
     ['папка не slug', { map: '../etc' }],
     ['содержимое не карта', { content: {} }],

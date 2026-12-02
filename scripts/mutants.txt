@@ -19,8 +19,8 @@
 ## A01 api-client — ответ 4xx не считается ошибкой: 401/403/404 уходят в разбор как данные
 @ unit
 src/shared/api/client.ts
--   if (!response.ok) throw new ApiError(response.status, url, await problemCode(response))
-+   if (response.status >= 500) throw new ApiError(response.status, url, await problemCode(response))
+-   if (!response.ok) throw new ApiError(response.status, url, await problemOf(response))
++   if (response.status >= 500) throw new ApiError(response.status, url, await problemOf(response))
 
 ## A02 api-client — 204 No Content разбирается как JSON: удаление и выход падают с SyntaxError
 @ unit
@@ -86,8 +86,14 @@ src/shared/api/client.ts
 ## A12 api-client — код отказа не читается из тела: 409 устаревшего вида не отличить от занятого элемента
 @ unit
 src/shared/api/client.ts
--   return ProblemSchema.safeParse(body).data?.code
-+   return ProblemSchema.safeParse(body).data?.code && undefined
+-   return ProblemSchema.safeParse(body).data ?? {}
++   return { detail: ProblemSchema.safeParse(body).data?.detail }
+
+## A13 api-client — причина отказа словами не читается из тела: у знака нечего показать
+@ unit
+src/shared/api/client.ts
+-   return ProblemSchema.safeParse(body).data ?? {}
++   return { code: ProblemSchema.safeParse(body).data?.code }
 
 # --- Запросы и мутации TanStack Query: ключи, пути, инвалидация, перевод ошибок
 
@@ -460,23 +466,23 @@ src/widgets/app-shell/ui/service-screens.tsx
 
 # --- Правки карты: запись с ожидаемой версией, строка записи, откат и повтор, ручка правки мок-слоя
 
-## CH01 change — 409 и 422 не различаются: занятое место показывается как неверная карта
+## CH01 change — коды отказа 409 не читаются: устаревший вид, занятый элемент и встроенная карта — один сбой
 @ unit
 src/entities/change/model/schema.ts
--   if (error.status === 409) return CONFLICTS[error.code ?? ''] ?? 'refused'
-+   if (error.status === 409) return 'refused'
+-   const known = CODES[error.code ?? '']
++   const known = CODES[error.status === 409 ? '' : (error.code ?? '')]
 
-## CH02 change — 422 считается сбоем без ответа: неверная правка остаётся на карте до «Повторить»
+## CH02 change — 403 без кода считается сбоем: правку, которую не принимают, предлагают повторить
 @ unit
 src/entities/change/model/schema.ts
--   return error.status === 422 ? 'refused' : 'failed'
-+   return error.status === 423 ? 'refused' : 'failed'
+-   return error.status === 403 ? 'forbidden' : 'failed'
++   return error.status === 404 ? 'forbidden' : 'failed'
 
 ## CH03 change — правка уходит не с той версией, которую видел кабинет: сервер не видит устаревший вид
 @ unit
 src/entities/change/api/record.ts
--       return recordChange(await path(), draft, versionOf(data), requestId)
-+       return recordChange(await path(), draft, versionOf(data) + 1, requestId)
+-       return recordChange(await path(), draft, seenOf(data), requestId)
++       return recordChange(await path(), draft, { ...seenOf(data), version: seenOf(data).version + 1 }, requestId)
 
 ## CH04 change — повтор кладёт правку на карту второй раз
 @ unit
@@ -544,7 +550,7 @@ src/entities/xpm-map/lib/apply-change.ts
 ## CH15 mock-changes — устаревший вид принимается: правка ложится поверх чужой
 @ unit
 src/shared/api/mock/handlers/changes.ts
--       if (change.expected_version !== map.version) return conflict('STALE_VERSION')
+-       if (change.expected_version !== map.version) return answer(refused('stale'))
 
 ## CH16 mock-changes — повтор с тем же ключом вносит правку второй раз
 @ unit
@@ -555,24 +561,174 @@ src/shared/api/mock/handlers/changes.ts
 ## CH17 mock-changes — карту только для чтения можно править
 @ unit
 src/shared/api/mock/handlers/changes.ts
--       if (map.readOnly) return conflict('READ_ONLY')
+-       if (map.readOnly) return answer(refused('readOnly'))
 
 ## CH18 mock-changes — линия, которая уже есть, ложится второй раз
 @ unit
 src/shared/api/mock/handlers/changes.ts
--     if (links.some(({ from, to }) => from === link.from && to === link.to)) {
-+     if (links.some(({ from, to }) => from === link.from && to === link.from)) {
+-       (old.from === link.from && old.to === link.to) ||
++       (old.from === link.from && old.to === link.from) ||
 
 ## CH19 mock-changes — узел ищется без вида: правка поля события ложится на точку с тем же номером
 @ unit
 src/shared/api/mock/handlers/changes.ts
--   if (node.type !== kind) throw new Refused('REFERENCE_BROKEN')
+-   const node = content.nodes.find((item) => item.id === id && item.type === kind)
++   const node = content.nodes.find((item) => item.id === id && (item.type === kind || kind !== ''))
 
 ## CH20 mock-changes — номер нового узла совпадает с последним: два узла с одним номером
 @ unit
 src/shared/api/mock/handlers/changes.ts
--   const top = Math.max(0, ...nodes.map(({ id }) => Number(own.exec(id)?.[1] ?? 0)))
-+   const top = Math.max(0, ...nodes.map(({ id }) => Number(own.exec(id)?.[1] ?? 0))) - 1
+-   return `${letter}${Math.max(0, ...numbers) + 1}`
++   return `${letter}${Math.max(0, ...numbers)}`
+
+## CH21 change — правка, которая ничего не меняет, показана отказом: в шапке «Правка не записана»
+@ unit
+src/entities/change/api/record.ts
+-       if (reason === 'nothing') {
++       if (reason === 'link-exists') {
+
+## CH22 change — правка уходит без отметки загрузки: сервер считает вид устаревшим и отказывает каждой правке
+@ unit
+src/entities/change/api/record.ts
+-     seen_load: seen.load,
++     seen_load: null,
+
+## CH23 change — причина отказа словами не доходит до знака: вместо неё — код
+@ unit
+src/entities/change/api/record.ts
+-       const detail = error instanceof ApiError ? error.detail : undefined
++       const detail = error instanceof ApiError ? error.code : undefined
+
+## CH24 xpm-change — отметка загрузки берётся не из карты: правка с загруженной карты получает отказ
+@ unit
+src/entities/xpm-map/api/change.ts
+-     seenOf: (data) => ({ version: data.version, load: data.folder.loaded?.at ?? null }),
++     seenOf: (data) => ({ version: data.version, load: null }),
+
+## CH25 xpm-change — перенос на другую дорожку оставляет ряд прежней: узел встаёт в чужой ряд
+@ unit
+src/entities/xpm-map/lib/apply-change.ts
+-   const lane = place.lane !== undefined && place.lane !== node.lane && !('row' in place)
++   const lane = place.lane !== undefined && place.lane === node.lane && !('row' in place)
+
+## CH26 xpm-change — null не убирает поле: убранное поле до ответа остаётся на карте
+@ unit
+src/entities/xpm-map/lib/apply-change.ts
+-   Object.fromEntries(Object.entries(fields).filter(([, item]) => item !== null))
++   Object.fromEntries(Object.entries(fields).filter(([, item]) => item !== undefined))
+
+## CH27 xpm-change — номер с точкой не в счёт: новый узел до ответа получает номер меньше, чем у сервера
+@ unit
+src/entities/xpm-map/lib/apply-change.ts
+-   const own = new RegExp(`^${prefix}(\\d+)(?:\\.|$)`)
++   const own = new RegExp(`^${prefix}(\\d+)$`)
+
+## CH28 xpm-change — перенос с полем правки ложится на карту: сервер его отклонит
+@ unit
+src/entities/xpm-map/lib/apply-change.ts
+-     if (!place || target.field !== undefined) return map
++     if (!place) return map
+
+## CH29 mock-changes — вид, открытый до загрузки из файлов, принимается
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-       if (change.seen_load !== map.loadedAt) return answer(refused('viewStale'))
+
+## CH30 mock-changes — устойчивую карту можно править
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-   if (content.map?.status === 'stable') throw refused('stable')
+
+## CH31 mock-changes — на другой дорожке ряд прежней остаётся: узел встаёт в чужой ряд
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-   if (place.lane !== undefined && !('row' in place) && place.lane !== node.lane) next.row = null
++   if (place.lane !== undefined && !('row' in place) && place.lane === node.lane) next.row = null
+
+## CH32 mock-changes — карта не по схеме после правки записывается
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-   if (!result) throw refused('invalidResult')
++   if (!result) return
+
+## CH33 mock-changes — ссылка на то, чего в карте нет, записывается
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-   if (broken) throw refused('broken')
+
+## CH34 mock-changes — у соединения после — только новая линия, а не весь список
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-       : ({ ref, field: 'links', op: 'изменение', before, after } satisfies Item),
++       : ({ ref, field: 'links', op: 'изменение', before, after: [link] } satisfies Item),
+
+## CH35 mock-changes — id в значении нового узла принимается: номер ставит не сервер
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-   if (change.target.field !== undefined || !value || 'id' in value) throw refused('invalid')
++   if (change.target.field !== undefined || !value) throw refused('invalid')
+
+## CH36 mock-changes — ключ запроса не UUID принимается: кабинет не заметит, что шлёт не тот ключ
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-   request_id: z.uuid(),
++   request_id: z.string(),
+
+## CH37 schema — отметка загрузки с поясом не по UTC отвергается: карта с такой загрузкой не открывается
+@ unit
+src/entities/xpm-map/model/schema.ts
+-       loaded: z.object({ at: z.iso.datetime({ offset: true }), by: z.string() }).optional(),
++       loaded: z.object({ at: z.iso.datetime(), by: z.string() }).optional(),
+
+## CH38 change — пустой список элементов ответа null роняет разбор: записанная правка считается сбоем
+@ unit
+src/entities/change/model/schema.ts
+-       .transform((items) => items ?? []),
++       .transform((items) => items),
+
+## CH39 change — проверка карты после правки не узнаётся: вместо её причины — общий сбой
+@ unit
+src/entities/change/model/schema.ts
+-   EXCHANGE_EDIT_CHECK_FAILED: 'check-failed',
+
+## CH40 change — изменённое после правки отменяемое не узнаётся: вместо «Карту изменили» — общий сбой
+@ unit
+src/entities/change/model/schema.ts
+-   EXCHANGE_ELEMENT_CHANGED: 'changed',
+
+## CH41 mock-changes — тело не по схеме получает код правки, а не код проверки запроса
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-       if (!parsed.success) return unprocessable()
++       if (!parsed.success) return answer(refused('invalid'))
+
+## CH42 mock-changes — UUID ключа не в каноническом виде принимается
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-       if (change.request_id !== change.request_id.toLowerCase()) return answer(refused('requestId'))
+
+## CH43 mock-changes — отмена чужой или давней правки принимается
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-   if (own?.n !== n) throw refused('undoUnavailable')
+
+## CH44 mock-changes — отмена затирает изменение, сделанное после правки
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-     const kept = item.op === 'удаление' ? now === undefined : same(now, item.after)
++     const kept = item.op === 'удаление' ? now === undefined : same(now, now)
+
+## CH45 mock-changes — обратные элементы отмены идут в прямом порядке
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-   return own.items.toReversed().map((item) => {
++   return own.items.map((item) => {
+
+## CH46 mock-changes — отмена нового элемента его не убирает
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-           ? { ref, field, op: 'удаление', before: now }
++           ? { ref, field, op: 'изменение', before: now }
 
 # --- Гейт на гейт: скрипты и конфиги гейта — их держит check:gate
 

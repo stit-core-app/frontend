@@ -1,7 +1,7 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { createTestQueryClient, db, setupMockApi } from '@/shared/lib/testing'
+import { createTestQueryClient, db, http, server, setupMockApi } from '@/shared/lib/testing'
 import { useMapChange } from './change'
 import { xpmMapQueryOptions } from './queries'
 
@@ -64,7 +64,36 @@ it('карта изменилась без кабинета — правка у�
     })
   })
 
-  expect(result.current.failed).toEqual({ reason: 'stale', ref: 'xpm:point:zapis-k-vrachu/1' })
+  expect(result.current.failed).toMatchObject({
+    reason: 'stale',
+    ref: 'xpm:point:zapis-k-vrachu/1',
+  })
   await waitFor(() => expect(map()?.version).toBe(9))
   expect(map()?.content.nodes.find(({ id }) => id === '1')?.name).toBe('Хочу к врачу!')
+})
+
+it('правка уходит с отметкой загрузки, которую видел кабинет: карту перезагрузили — вид устарел', async () => {
+  const { result } = await setup()
+  const seen: unknown[] = []
+  server.use(
+    // Ручка только смотрит тело: ответ — дальше, у ручки мок-слоя.
+    http.post('/api/projects/:id/maps/:map/changes', async ({ request }) => {
+      seen.push(await request.clone().json())
+    }),
+  )
+  db.map.update({
+    where: { map: { equals: 'zapis-k-vrachu' } },
+    data: { loadedAt: '2026-12-02T09:00:00Z' },
+  })
+
+  await act(async () => {
+    await result.current.record({
+      action: 'edit',
+      target: { ref: 'xpm:point:zapis-k-vrachu/1', field: 'name' },
+      value: 'Надо к врачу',
+    })
+  })
+
+  expect(seen).toMatchObject([{ seen_load: '2026-11-29T10:00:00Z', expected_version: 7 }])
+  expect(result.current.failed?.reason).toBe('reloaded')
 })

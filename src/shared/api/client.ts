@@ -10,21 +10,29 @@ export class ApiError extends Error {
   // Код отказа из тела ответа: по нему видно, какой из отказов одного статуса пришёл, — 409 бывает и у устаревшего
   // вида, и у занятого элемента.
   readonly code: string | undefined
+  // Причина словами от сервера — то, что кабинет может показать человеку.
+  readonly detail: string | undefined
 
-  constructor(status: number, url: string, code?: string) {
+  constructor(status: number, url: string, { code, detail }: Problem = {}) {
     super(`API ${status}: ${url}`)
     this.name = 'ApiError'
     this.status = status
     this.code = code
+    this.detail = detail
   }
 }
 
-const ProblemSchema = z.object({ code: z.string() })
+interface Problem {
+  code?: string | undefined
+  detail?: string | undefined
+}
 
-// Тела нет или оно не JSON — кода нет.
-async function problemCode(response: Response): Promise<string | undefined> {
+const ProblemSchema = z.object({ code: z.string().optional(), detail: z.string().optional() })
+
+// Тела нет или оно не JSON — ни кода, ни причины.
+async function problemOf(response: Response): Promise<Problem> {
   const body: unknown = await response.json().catch(() => undefined)
-  return ProblemSchema.safeParse(body).data?.code
+  return ProblemSchema.safeParse(body).data ?? {}
 }
 
 interface RequestOptions {
@@ -83,7 +91,7 @@ async function request(
     response = await send()
   }
 
-  if (!response.ok) throw new ApiError(response.status, url, await problemCode(response))
+  if (!response.ok) throw new ApiError(response.status, url, await problemOf(response))
   if (response.status === 204) return undefined
   return response.json()
 }

@@ -26,6 +26,7 @@ export function contentOf(db: DB, map: MapRow): unknown {
 
 // Встроенные карты кабинета открыты только на чтение; папку проекта заказчика загрузил агент.
 function summaryOf(map: MapRow) {
+  const loaded = map.loadedAt === null ? {} : { loaded: { at: map.loadedAt, by: 'агент' } }
   return {
     map: map.map,
     name: map.name,
@@ -33,8 +34,13 @@ function summaryOf(map: MapRow) {
     status: map.status,
     version: map.version,
     folder: map.readOnly
-      ? { access: 'read-only', read_only_reason: 'встроенный проект кабинета', sync: 'ok' }
-      : { access: 'editable', sync: 'ok', loaded: { at: '2026-11-29T10:00:00Z', by: 'агент' } },
+      ? {
+          access: 'read-only',
+          read_only_reason: 'встроенный проект кабинета',
+          sync: 'ok',
+          ...loaded,
+        }
+      : { access: 'editable', sync: 'ok', ...loaded },
   }
 }
 

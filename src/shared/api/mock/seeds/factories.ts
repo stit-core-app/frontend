@@ -78,6 +78,8 @@ export function seedProjects(db: DB) {
         pending: 0,
         lastChangeAt: null,
         lastChangeBy: null,
+        // Папки проектов заказчика загрузил агент; встроенные карты кабинета из файлов не загружают.
+        loadedAt: project.origin === 'builtin' ? null : '2026-11-29T10:00:00Z',
         ...map,
       })
     }

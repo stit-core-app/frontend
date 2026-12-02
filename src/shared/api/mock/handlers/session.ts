@@ -33,11 +33,9 @@ export function sessionCookies(session: { access: string; refresh: string } | nu
   return headers
 }
 
-// Ошибка — в форме ответа бэкенда (APIError): код ответа, заголовок и код причины.
-const problem = (status: number, title: string, code: string) =>
-  HttpResponse.json({ status, title, code }, { status })
+// Ошибка — в форме ответа бэкенда (APIError): код ответа, заголовок, код причины и она словами, если есть.
+export const problem = (status: number, title: string, code: string, detail?: string) =>
+  HttpResponse.json({ status, title, code, ...(detail !== undefined && { detail }) }, { status })
 
 export const unauthorized = (code = 'UNAUTHORIZED') => problem(401, 'Unauthorized', code)
 export const notFound = () => problem(404, 'Not Found', 'NOT_FOUND')
-export const conflict = (code: string) => problem(409, 'Conflict', code)
-export const unprocessable = (code: string) => problem(422, 'Unprocessable Entity', code)

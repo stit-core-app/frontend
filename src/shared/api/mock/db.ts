@@ -37,6 +37,8 @@ export const db = factory({
     pending: Number,
     lastChangeAt: nullable(String),
     lastChangeBy: nullable(String),
+    // Последняя загрузка папки из файлов (RFC 3339); загрузки не было — null.
+    loadedAt: nullable(String),
     // Файл слоя в JSON после правок; пусто — карта ещё не правилась, её содержание — из семян.
     content: String,
   },

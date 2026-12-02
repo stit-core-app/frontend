@@ -249,6 +249,9 @@ export const XpmMapResponseSchema = z.object({
       access: z.enum(['editable', 'read-only']),
       read_only_reason: z.string().optional(),
       sync: z.enum(['ok', 'behind', 'changed', 'missing']),
+      // Последняя загрузка карты из файлов: с её отметкой уходит правка — другая отметка у сервера значит, что вид
+      // устарел. Загрузки не было — поля нет.
+      loaded: z.object({ at: z.iso.datetime({ offset: true }), by: z.string() }).optional(),
     }),
   }),
 })

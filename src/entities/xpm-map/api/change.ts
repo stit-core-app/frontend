@@ -10,7 +10,7 @@ export function useMapChange(project: string, map: string) {
   return useRecordChange<XpmMapResponse>({
     queryKey: xpmMapQueryKey(project, map),
     path: () => mapPath(client, project, map),
-    versionOf: (data) => data.version,
+    seenOf: (data) => ({ version: data.version, load: data.folder.loaded?.at ?? null }),
     withVersion: (data, version) => ({ ...data, version }),
     apply: (data, draft) => ({ ...data, content: applyChange(data.content, draft) }),
   })

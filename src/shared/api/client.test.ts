@@ -87,22 +87,30 @@ describe('apiClient', () => {
     },
   )
 
-  it('код отказа — из поля code тела ошибки; тела нет или оно не JSON — кода нет', async () => {
+  it('код и причина отказа — из полей code и detail тела ошибки; тела нет или оно не JSON — их нет', async () => {
     const fail = (body: () => Response) => {
       server.use(http.post('/api/v1/items', body))
       return apiClient.post('/v1/items').catch((e: unknown) => e)
     }
+    const stale = { status: 409, code: 'EXCHANGE_STALE_VERSION', detail: 'Карту изменили.' }
 
+    expect(await fail(() => HttpResponse.json(stale, { status: 409 }))).toMatchObject({
+      status: 409,
+      code: 'EXCHANGE_STALE_VERSION',
+      detail: 'Карту изменили.',
+    })
     expect(
-      await fail(() => HttpResponse.json({ status: 409, code: 'STALE_VERSION' }, { status: 409 })),
-    ).toMatchObject({ status: 409, code: 'STALE_VERSION' })
+      await fail(() => HttpResponse.json({ code: 'INTERNAL' }, { status: 500 })),
+    ).toMatchObject({ status: 500, code: 'INTERNAL', detail: undefined })
     expect(await fail(() => HttpResponse.json({ message: 'no' }, { status: 422 }))).toMatchObject({
       status: 422,
       code: undefined,
+      detail: undefined,
     })
     expect(await fail(() => new HttpResponse('сбой', { status: 500 }))).toMatchObject({
       status: 500,
       code: undefined,
+      detail: undefined,
     })
   })
 
