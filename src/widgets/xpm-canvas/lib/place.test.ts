@@ -1,5 +1,5 @@
 import type { XpmNode } from '@/entities/xpm-map'
-import { flow, lane, makeMap, point, sizeOf } from '../testing'
+import { flow, lane, makeMap, point, sizeOf, touch } from '../testing'
 import { need } from './access'
 import { layoutMap } from './layout'
 import { buildModel } from './model'
@@ -44,6 +44,21 @@ describe('свободные места', () => {
       'c3',
       'c4',
     ])
+  })
+
+  it('столбец, через который идёт взаимодействие между дорожками выше и ниже, — не место: узел там отодвинет', () => {
+    const crossing = makeMap({
+      lanes: [lane('a'), lane('b'), lane('c')],
+      nodes: [point('1', 'a'), point('2', 'c')],
+      links: [touch('1', '2')],
+    })
+    const cells = freeCells(
+      buildModel(crossing),
+      layoutMap(crossing, (key) => sizeOf(key)),
+    )
+
+    expect(cells.filter((item) => item.lane === 'b').map(name)).toEqual(['b1'])
+    expect(cells.filter((item) => item.lane === 'c').map(name)).toEqual(['c1'])
   })
 
   it('место — на оси столбца и на линии знаков дорожки; пустой дорожки — посередине', () => {

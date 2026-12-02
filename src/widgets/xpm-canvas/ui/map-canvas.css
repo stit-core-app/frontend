@@ -492,3 +492,37 @@
   /* карта под сообщением двигается и масштабируется */
   pointer-events: none;
 }
+
+/* Правка меняет раскладку: дорожки, знаки и подписи переезжают на новые места, линии и зоны — по своим путям, за
+   время движения вида карты; при сокращённом движении — сразу. Новое встаёт сразу. Путь с другими изломами
+   переезжает рывком: плавно меняется только путь с теми же изломами. */
+.xpm-band,
+.xpm-lane,
+.xpm-node,
+.xpm-text {
+  transition:
+    top var(--motion-transition-mapView),
+    left var(--motion-transition-mapView),
+    height var(--motion-transition-mapView);
+}
+
+.xpm-lines path,
+.xpm-lines rect,
+.xpm-paths path,
+.xpm-hits path {
+  transition:
+    d var(--motion-transition-mapView),
+    x var(--motion-transition-mapView),
+    y var(--motion-transition-mapView),
+    width var(--motion-transition-mapView),
+    height var(--motion-transition-mapView);
+}
+
+/* Табличка паспорта — кнопка: к её переезду добавлены цвета наведения, как у всех кнопок. */
+.xpm-plate {
+  transition:
+    color var(--motion-transition-hover),
+    background-color var(--motion-transition-hover),
+    border-color var(--motion-transition-hover),
+    top var(--motion-transition-mapView);
+}

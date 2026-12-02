@@ -1,7 +1,7 @@
 import type { XpmMap, XpmNode } from '@/entities/xpm-map'
 import { layoutColumns } from './columns'
 import type { MapLayout } from './layout'
-import { buildModel, type Model } from './model'
+import { buildModel, type Model, rowIndex } from './model'
 import { LEFT, STEP } from './space'
 
 // Место нового узла на листе: дорожка и столбец раскладки; x и y — середина знака, в d.
@@ -13,11 +13,12 @@ export interface Cell {
 }
 
 // Свободные места: столбцы, где в первом ряду дорожки нет узла, и ещё один правее последнего столбца карты.
-// Узел без ряда встаёт в первый ряд своей дорожки.
+// Узел без ряда встаёт в первый ряд своей дорожки. Столбец, который взаимодействие пересекает по пути между
+// дорожками выше и ниже, не место: узел на пути линии раскладка отодвинет правее, а не туда, куда его поставили.
 export function freeCells(model: Model, layout: MapLayout): Cell[] {
   const columns = layoutColumns(model)
   const axes = new Map<number, number>()
-  const taken = new Set<string>()
+  const taken = crossed(model, columns)
   const lines = new Map<string, number>()
   for (const { node, x, y } of layout.nodes) {
     const column = columns.get(node.id)
@@ -44,6 +45,22 @@ export function freeCells(model: Model, layout: MapLayout): Cell[] {
 
 const firstRow = (model: Model, node: XpmNode) =>
   model.rowOf.get(node.id) === model.rows.findIndex((row) => row.lane === node.lane)
+
+// Места дорожек, через первый ряд которых в своём столбце идёт прямое взаимодействие.
+function crossed(model: Model, columns: ReadonlyMap<string, number>): Set<string> {
+  const places = new Set<string>()
+  for (const { kind, slant, from, to } of model.wires) {
+    const column = columns.get(from)
+    if (kind !== 'touch' || slant || column === undefined || column !== columns.get(to)) continue
+    const low = Math.min(rowIndex(model, from), rowIndex(model, to))
+    const high = Math.max(rowIndex(model, from), rowIndex(model, to))
+    for (const lane of model.lanes) {
+      const first = model.rows.findIndex((row) => row.lane === lane.id)
+      if (low < first && first < high) places.add(`${lane.id}:${column}`)
+    }
+  }
+  return places
+}
 
 // Место под точкой листа: дорожка, в которую она попала (выше первой — первая, ниже последней — последняя), и
 // ближайший к ней свободный столбец.

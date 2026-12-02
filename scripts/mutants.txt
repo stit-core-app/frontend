@@ -1138,6 +1138,12 @@ src/widgets/xpm-canvas/lib/place.ts
 -   if (key === 'ArrowLeft') return own.findLast((cell) => cell.column < from.column) ?? null
 +   if (key === 'ArrowLeft') return own.find((cell) => cell.column < from.column) ?? null
 
+## KG09 place — столбец, через который идёт взаимодействие, считается свободным: точка встаёт правее места
+@ unit
+src/widgets/xpm-canvas/lib/place.ts
+-       if (low < first && first < high) places.add(`${lane.id}:${column}`)
++       if (low < first && first < low) places.add(`${lane.id}:${column}`)
+
 ## KG06 place — правее выбранного места нет — новый узел встаёт в первый свободный столбец, а не в последний
 @ unit
 src/widgets/xpm-canvas/lib/place.ts
