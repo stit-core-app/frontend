@@ -38,7 +38,9 @@ const CabinetIndexRoute = CabinetIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => CabinetRoute,
-} as any)
+} as any).lazy(() =>
+  import('./../../pages/_cabinet.index.lazy').then((d) => d.Route),
+)
 const CabinetSplatRoute = CabinetSplatRouteImport.update({
   id: '/$',
   path: '/$',
@@ -61,7 +63,11 @@ const CabinetProjectsProjectIndexRoute =
     id: '/',
     path: '/',
     getParentRoute: () => CabinetProjectsProjectRoute,
-  } as any)
+  } as any).lazy(() =>
+    import('./../../pages/_cabinet.projects.$project.index.lazy').then(
+      (d) => d.Route,
+    ),
+  )
 const CabinetProjectsProjectMapsMapRoute =
   CabinetProjectsProjectMapsMapRouteImport.update({
     id: '/maps/$map',

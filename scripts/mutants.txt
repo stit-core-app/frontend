@@ -1869,7 +1869,7 @@ src/features/sign-in/ui/sign-in-form.tsx
 
 ## KA69 route — ссылка «Неразобранные правки: 0» стоит и у карты, где разбирать нечего
 @ unit
-src/pages/_cabinet.projects.$project.index.tsx
+src/pages/_cabinet.projects.$project.index.lazy.tsx
 -         {map.pending > 0 && (
 +         {map.pending >= 0 && (
 
@@ -1881,42 +1881,42 @@ src/shared/lib/time/day.ts
 
 ## KA71 route — карт в проекте нет, а на экране пустая сетка без слов
 @ unit
-src/pages/_cabinet.projects.$project.index.tsx
+src/pages/_cabinet.projects.$project.index.lazy.tsx
 -       {maps.length === 0 ? (
 +       {maps.length < 0 ? (
 
 ## KA72 route — карточка ведёт не на свою карту
 @ unit
-src/pages/_cabinet.projects.$project.index.tsx
+src/pages/_cabinet.projects.$project.index.lazy.tsx
 -   const params = { project, map: map.slug }
 +   const params = { project, map: project }
 
 ## KA73 route — карточка не названа своим заголовком: чтец не знает, чья она
 @ unit
-src/pages/_cabinet.projects.$project.index.tsx
+src/pages/_cabinet.projects.$project.index.lazy.tsx
 -       aria-labelledby={title}
 
 ## KA74 route — поиск карт не отбирает: при любом вводе видны все карты
 @ unit
-src/pages/_cabinet.projects.$project.index.tsx
+src/pages/_cabinet.projects.$project.index.lazy.tsx
 -   const needle = query.trim().toLocaleLowerCase('ru')
 +   const needle = ''
 
 ## KA75 route — поиск карт различает регистр: «ЗАП» не находит «Запись к врачу»
 @ unit
-src/pages/_cabinet.projects.$project.index.tsx
+src/pages/_cabinet.projects.$project.index.lazy.tsx
 -   const found = byName.filter((map) => map.name.toLocaleLowerCase('ru').includes(needle))
 +   const found = byName.filter((map) => map.name.includes(needle))
 
 ## KA76 route — «Сбросить поиск» не сбрасывает: на экране снова пусто
 @ unit
-src/pages/_cabinet.projects.$project.index.tsx
+src/pages/_cabinet.projects.$project.index.lazy.tsx
 -                     setQuery('')
 +                     setQuery(query)
 
 ## KA77 route — после «Сбросить поиск» фокус уходит с поля: искать заново — снова к полю
 @ unit
-src/pages/_cabinet.projects.$project.index.tsx
+src/pages/_cabinet.projects.$project.index.lazy.tsx
 -                     search.current?.focus()
 
 ## KA78 entity — карточка не берёт модальность карты: любая карта — «как есть»
@@ -1957,13 +1957,13 @@ src/entities/project/api/queries.ts
 
 ## KA84 route — «Показано … из …» стоит и под полным списком проектов
 @ unit
-src/pages/_cabinet.index.tsx
+src/pages/_cabinet.index.lazy.tsx
 -       {total > projects.length && (
 +       {total >= projects.length && (
 
 ## KA85 route — «Показано … из …» стоит и под полным списком карт
 @ unit
-src/pages/_cabinet.projects.$project.index.tsx
+src/pages/_cabinet.projects.$project.index.lazy.tsx
 -           {mapsTotal > maps.length && (
 +           {mapsTotal >= maps.length && (
 
@@ -2020,13 +2020,13 @@ src/widgets/app-shell/ui/service-screens.tsx
 
 ## KA93 route — о проекте в архиве над картами не сказано, а в работе — сказано
 @ unit
-src/pages/_cabinet.projects.$project.index.tsx
+src/pages/_cabinet.projects.$project.index.lazy.tsx
 -       {archived && (
 +       {!archived && (
 
 ## KA96 route — подсказки модальности перепутаны: у «как будет» — подсказка гибрида
 @ unit
-src/pages/_cabinet.projects.$project.index.tsx
+src/pages/_cabinet.projects.$project.index.lazy.tsx
 -   'как будет': 'tobe',
 +   'как будет': 'hybrid',
 
@@ -2038,7 +2038,7 @@ src/entities/project/api/queries.ts
 
 ## KA103 route — пустота — по всем проектам: при одном учебном нет слов о проектах заказчиков
 @ unit
-src/pages/_cabinet.index.tsx
+src/pages/_cabinet.index.lazy.tsx
 -   const customers = projects.filter(({ builtin }) => !builtin)
 +   const customers = projects
 
@@ -3740,7 +3740,7 @@ src/entities/project/api/queries.ts
 
 ## KA27 route — проектов заказчиков нет, а на экране не первый вход: пути в базу знаний нет
 @ unit
-src/pages/_cabinet.index.tsx
+src/pages/_cabinet.index.lazy.tsx
 -       {customers.length === 0 && (
 +       {customers.length < 0 && (
 
@@ -4714,8 +4714,8 @@ src/widgets/app-shell/ui/app-header.tsx
 ## HD02 shell — строка записи файлов спрашивает проект по слагу, а не по id у API
 @ unit
 src/widgets/app-shell/ui/app-header.tsx
--           project && map && <FilesWrittenStatus project={project.id} map={map.slug} />
-+           project && map && <FilesWrittenStatus project={project.slug} map={map.slug} />
+-               <FilesWrittenStatus project={project.id} map={map.slug} />
++               <FilesWrittenStatus project={project.slug} map={map.slug} />
 
 # --- Карточка карты: метки одной строкой, цель из паспорта; поиск — когда карт больше шести; шапка без статуса словом
 
@@ -4731,19 +4731,19 @@ src/shared/api/mock/handlers/maps.ts
 
 ## CR03 route — у карты только для чтения нет метки
 @ unit
-src/pages/_cabinet.projects.$project.index.tsx
+src/pages/_cabinet.projects.$project.index.lazy.tsx
 -           {map.readOnly && (
 +           {false && (
 
 ## CR04 route — цель из паспорта не видна: всегда «Цель картирования не записана»
 @ unit
-src/pages/_cabinet.projects.$project.index.tsx
+src/pages/_cabinet.projects.$project.index.lazy.tsx
 -           {map.purpose === undefined ? (
 +           {true ? (
 
 ## CR05 route — модальность значением из файла, а не словом реестра
 @ unit
-src/pages/_cabinet.projects.$project.index.tsx
+src/pages/_cabinet.projects.$project.index.lazy.tsx
 -               {t('proekty.karty-proekta.modality.caption', {
 -                 modality: MODALITY_TIP[map.modality],
 -               })}
@@ -4751,25 +4751,25 @@ src/pages/_cabinet.projects.$project.index.tsx
 
 ## CR06 route — метка «Устойчивая» у черновика, а у устойчивой карты её нет
 @ unit
-src/pages/_cabinet.projects.$project.index.tsx
+src/pages/_cabinet.projects.$project.index.lazy.tsx
 -           {map.status === 'stable' && (
 +           {map.status !== 'stable' && (
 
 ## CR07 route — поиск уже при шести картах
 @ unit
-src/pages/_cabinet.projects.$project.index.tsx
+src/pages/_cabinet.projects.$project.index.lazy.tsx
 -           {maps.length > SEARCH_AFTER && (
 +           {maps.length >= SEARCH_AFTER && (
 
 ## CR08 route — поиск при любом числе карт, и при трёх
 @ unit
-src/pages/_cabinet.projects.$project.index.tsx
+src/pages/_cabinet.projects.$project.index.lazy.tsx
 -           {maps.length > SEARCH_AFTER && (
 +           {true && (
 
 ## CR09 route — карточки в порядке ответа бэкенда, а не по названию
 @ unit
-src/pages/_cabinet.projects.$project.index.tsx
+src/pages/_cabinet.projects.$project.index.lazy.tsx
 -   const byName = maps.toSorted((a, b) => a.name.localeCompare(b.name, 'ru'))
 +   const byName = maps
 
@@ -4800,43 +4800,43 @@ src/entities/project/api/queries.ts
 
 ## PJ02 route — у проекта без карт «0 карт» вместо «Карт пока нет»
 @ unit
-src/pages/_cabinet.index.tsx
+src/pages/_cabinet.index.lazy.tsx
 -       maps > 0
 +       maps >= 0
 
 ## PJ03 route — «Неразобранные правки: 0» и там, где разбирать нечего
 @ unit
-src/pages/_cabinet.index.tsx
+src/pages/_cabinet.index.lazy.tsx
 -   if (pending > 0) parts.push(t('proekty.proekty-zakazchikov.changes.caption', { count: pending }))
 +   if (pending >= 0) parts.push(t('proekty.proekty-zakazchikov.changes.caption', { count: pending }))
 
 ## PJ04 route — вкладки и без архива
 @ unit
-src/pages/_cabinet.index.tsx
+src/pages/_cabinet.index.lazy.tsx
 -   const tabs = projects.some(({ archived }) => archived)
 +   const tabs = true
 
 ## PJ05 route — без архива ?tab=archived открывает пустой архив
 @ unit
-src/pages/_cabinet.index.tsx
+src/pages/_cabinet.index.lazy.tsx
 -   const selected: Tab = tabs && tab === 'archived' ? 'archived' : 'active'
 +   const selected: Tab = tab === 'archived' ? 'archived' : 'active'
 
 ## PJ06 route — архивные проекты и на вкладке «В работе»
 @ unit
-src/pages/_cabinet.index.tsx
+src/pages/_cabinet.index.lazy.tsx
 -   const shown = projects.filter(({ archived }) => archived === (selected === 'archived'))
 +   const shown = projects
 
 ## PJ07 route — описания проекта в строке нет
 @ unit
-src/pages/_cabinet.index.tsx
+src/pages/_cabinet.index.lazy.tsx
 -         {project.description !== undefined && (
 +         {false && (
 
 ## PJ08 route — вкладка «В архиве» архив не открывает
 @ unit
-src/pages/_cabinet.index.tsx
+src/pages/_cabinet.index.lazy.tsx
 -     void navigate({ search: next === 'archived' ? { tab: 'archived' } : {} })
 +     void navigate({ search: {} })
 
@@ -4867,12 +4867,12 @@ src/shared/ui/tabs/tabs.tsx
 ## LD01 route — маршрут холста карту не подтягивает: она грузится только после части холста
 @ unit
 src/pages/_cabinet.projects.$project.maps.$map._canvas.tsx
--     void context.queryClient.prefetchQuery(xpmMapQueryOptions(params.project, params.map))
+-     void prefetchMap(context.queryClient, params.project, params.map)
 
 ## LD02 route — маршрут «Файлов» карту не подтягивает
 @ unit
 src/pages/_cabinet.projects.$project.maps.$map.files.tsx
--     void context.queryClient.prefetchQuery(xpmMapQueryOptions(params.project, params.map))
+-     void prefetchMap(context.queryClient, params.project, params.map)
 
 ## LD03 route — в простое догружается не часть панели элемента
 @ unit

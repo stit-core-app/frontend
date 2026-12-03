@@ -1,11 +1,16 @@
 import { Link, useMatches } from '@tanstack/react-router'
+import { lazy, Suspense } from 'react'
 import { useSaveStatus, writtenTime } from '@/entities/change'
-import { FilesWrittenStatus } from '@/entities/map-file'
 import { MapStatus, type Project, type ProjectMap } from '@/entities/project'
 import { type TextKey, t } from '@/shared/i18n'
 import { cn, useMenu } from '@/shared/lib'
 import { CheckIcon, ChevronIcon } from '@/shared/ui/icon'
 import { Menu, MenuGroupLabel, MenuSeparator, menuRow } from '@/shared/ui/menu'
+
+// Строка записи файлов нужна только на «Файлах»: её сущность приходит с листом файлов, а не со стартом кабинета.
+const FilesWrittenStatus = lazy(() =>
+  import('@/entities/map-file').then((module) => ({ default: module.FilesWrittenStatus })),
+)
 
 interface Method {
   code: TextKey
@@ -208,7 +213,12 @@ export function AppHeader({ project, map }: AppHeaderProps) {
       {/* Ширина слота постоянна: смена «Правка записывается» и «Записано в 10:42» шапку не двигает. */}
       <div className="flex flex-none justify-end w-save-slot text-caption whitespace-nowrap">
         {files ? (
-          project && map && <FilesWrittenStatus project={project.id} map={map.slug} />
+          project &&
+          map && (
+            <Suspense fallback={null}>
+              <FilesWrittenStatus project={project.id} map={map.slug} />
+            </Suspense>
+          )
         ) : (
           <SaveStatus />
         )}
