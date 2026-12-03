@@ -1,5 +1,5 @@
 import { expectAccessible } from './a11y'
-import { expect, test } from './fixtures'
+import { expect, settled, test } from './fixtures'
 
 const MAP = '/projects/clinic/maps/zapis-k-vrachu'
 
@@ -196,6 +196,7 @@ test('подсказки полоски — справа от пункта че�
     const item = sections.getByRole('button', { name })
     await item.hover()
     await expect(tip).toHaveText(name)
+    await settled(tip)
     const [own, sheet] = [await item.boundingBox(), await tip.boundingBox()]
     if (!own || !sheet) throw new Error('подсказки или пункта нет на экране')
     expect(sheet.x - (own.x + own.width)).toBeCloseTo(gap, 0)

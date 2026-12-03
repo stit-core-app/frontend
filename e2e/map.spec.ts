@@ -3,7 +3,7 @@ import type { Locator, Page } from '@playwright/test'
 import { z } from 'zod'
 import { db } from '../src/shared/api/mock/db'
 import { contentOf } from '../src/shared/api/mock/handlers/maps'
-import { detailsAtStart, expect, test } from './fixtures'
+import { detailsAtStart, expect, settled, test } from './fixtures'
 
 const CLINIC = '/projects/clinic/maps/zapis-k-vrachu'
 
@@ -619,10 +619,7 @@ test('карта: подсказка кнопки островка — над н
   const tip = page.getByRole('tooltip')
   await whole.hover()
   await expect(tip).toHaveText('Вся карта')
-  // Подсказка появляется с подъёмом: место меряют, когда он кончился.
-  await tip.evaluate((element) =>
-    Promise.all(element.getAnimations().map((animation) => animation.finished)),
-  )
+  await settled(tip)
   const button = await boxOf(whole)
   const sheet = await boxOf(tip)
   expect(button.y - (sheet.y + sheet.height)).toBeCloseTo(8, 0)
@@ -639,6 +636,7 @@ test('карта: подсказка обозначения — у знака н
   const sign = page.locator('.xpm-node[data-node="1"] .xpm-sign')
   await sign.hover()
   await expect(tip).toHaveText((await sign.getAttribute('data-tip')) ?? '—')
+  await settled(tip)
   const box = await boxOf(sign)
   const sheet = await boxOf(tip)
   // над знаком через 8, а у верха окна места нет — под ним
@@ -667,6 +665,7 @@ test('карта: подсказка обозначения — у знака н
   if (!free) throw new Error('у линий карты нет свободного места под указатель')
   await page.mouse.move(free.x, free.y)
   await expect(tip).toHaveText(free.tip)
+  await settled(tip)
   const above = await boxOf(tip)
   expect(free.y - (above.y + above.height)).toBeCloseTo(12, 0)
   expect(above.x + above.width / 2).toBeCloseTo(free.x, 0)

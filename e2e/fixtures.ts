@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { extname, resolve, sep } from 'node:path'
-import { test as base, expect, type Page } from '@playwright/test'
+import { test as base, expect, type Locator, type Page } from '@playwright/test'
 import { getResponse, type RequestHandler } from 'msw'
 import { db } from '../src/shared/api/mock/db'
 import { buildHandlers } from '../src/shared/api/mock/handlers'
@@ -168,6 +168,13 @@ export async function detailsAtStart(page: Page, map = 'Запись к врач
   const scale = page.getByRole('toolbar', { name: 'Инструменты карты' }).getByRole('status')
   await expect(scale).toHaveText('75 %')
   await page.getByRole('region', { name: map }).evaluate((frame) => frame.scrollTo(1576, 976))
+}
+
+// Подсказка появляется с подъёмом: её место меряют, когда он кончился, — по её анимациям, а не по часам.
+export async function settled(tip: Locator) {
+  await tip.evaluate((element) =>
+    Promise.all(element.getAnimations().map((animation) => animation.finished)),
+  )
 }
 
 export { expect }
