@@ -1,133 +1,108 @@
 <div align="center">
 
-# spa-frontend-template
+# frontend
 
-### React SPA на строгой FSD-архитектуре, mock-first
+### Кабинет stit-core-app — приложения для карт методов stit
 
-Шаблон фронтенда экосистемы stit: Vite + TypeScript + React 19 + TanStack,
-Feature-Sliced Design под линтером, mock-режим из коробки. Крутится без бэкенда
-с первой минуты; код пишется по спроектированной FSD-карте. Индексируемый сайт
-(страницы под поиск) — это [`seo-frontend-template`](https://github.com/stit-core/seo-frontend-template).
+Кабинет, в котором смотрят и правят карты методов stit. Сейчас в нём работает Карта процесса-опыта;
+остальные методы видны в меню и подключатся по её образцу.
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-2563eb)](LICENSE)
-[![Часть stit](https://img.shields.io/badge/stit-открытые_шаблоны-6366f1)](https://github.com/stit-core)
-[![Vite](https://img.shields.io/badge/Vite-8-646cff)](#стек)
-[![React](https://img.shields.io/badge/React-19.2-149eca)](#стек)
-[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)](#стек)
-[![Arch](https://img.shields.io/badge/arch-FSD_%2B_Steiger-22c55e)](#структура)
 
 </div>
 
-> Разработка идёт в приватном Gitea (`git.stit.tech/stit-core/spa-frontend-template`), публичное зеркало — [github.com/stit-core/spa-frontend-template](https://github.com/stit-core/spa-frontend-template). Как с ним работать вне инфраструктуры stit — в [профиле stit-core](https://github.com/stit-core).
-
-> **Статус: шаблон полуготов.** Идёт аудит и доработка по программе [`.claude/plans/audit-program.md`](.claude/plans/audit-program.md), где остановились — в её разделе «Где мы сейчас». Незавершённые треки живут в ветках `audit/harden-runtime` и `audit/ui-foundation` и в `main` не слиты. Брать шаблон — из `main`; новые правки ложатся туда же, ветки треков перебазируются поверх.
-
 ---
 
-## Стек
+[stit-core-app](https://github.com/stit-core-app) — одно приложение для карт методов stit: Карты
+процесса-опыта, Карты реализации историй, Карты гипотез и LinkedSWOT. Этот репо — его кабинет, React SPA:
+общая оболочка, проекты и холст карты. Карты правят руками и через агента в Claude Code: агент работает с
+бэкендом через API, а кабинет показывает его правки, и человек принимает или отклоняет их.
 
-TypeScript 6 · Vite 8 · React 19.2 + Compiler 1.0 · TanStack Router (file-based)
-+ Query + Form · Zustand · Zod 4 (рукописные контракты API) · Tailwind v4 ·
-MSW (mock-режим) · Lingui 5 (runtime-only i18n) · Sentry + web-vitals ·
-Biome + ESLint + Steiger · Vitest 4 + Playwright · pnpm 10 · lefthook.
+## Что умеет
 
-## Быстрый старт
+Версия `v0.1.0`:
 
-```bash
-# Node 24 + pnpm 10
-nvm use && corepack enable && corepack prepare pnpm@10 --activate
+- **Вход и оболочка.** Вход по почте и паролю; после входа кабинет ведёт туда, куда вы шли. Шапка, левая
+  панель и меню методов общие для всех карт, тема одна — тёмная.
+- **Проекты.** Список проектов с описанием и архивом, карты проекта карточками с поиском, новая карта.
+  Встроены два проекта: «stit-core» с картой «Как работать со stit-core» — она открывается при первом входе —
+  и учебная «Сеть клиник» с картой «Визит к врачу».
+- **Холст Карты процесса-опыта.** Дорожки, точки, триггеры, события, линии и каналы, серые зоны и белые
+  пятна, полоса этапов. Плавный масштаб, общий вид и подробности, срез момента у выбранного знака, фильтр по
+  каналам.
+- **Правка руками.** Добавить знак, соединить, перенести, поправить свойства в панели элемента, удалить;
+  Ctrl+Z отменяет вашу последнюю правку.
+- **Правки агента** приходят допущением: каждую вы подтверждаете или отклоняете. Если правки столкнулись,
+  видны обе.
+- **Файлы и версия.** Файлы карты в стратегии — деревом, с видом «Карта / Файл». Лист версии показывает, чем
+  файлы, изменённые мимо кабинета, отличаются от карты: перенести их в кабинет или перезаписать файлы.
+- **Клавиатура и чтец.** Стрелки ходят по знакам карты, Esc закрывает по шагам, у знаков и кнопок есть
+  подписи для экранного чтеца.
 
-pnpm install         # и lefthook-хуки: скрипт prepare
-pnpm gen:msw         # init Service Worker для MSW в public/
-pnpm exec playwright install chromium   # браузер дыма — шаг гейта pnpm check
+Кабинет — для ноутбука и широкого монитора, мобильной версии нет.
 
-pnpm dev             # mock-режим по умолчанию → http://localhost:5173
-```
+## Поставить
 
-Бэкенд не нужен: MSW отвечает на `/api/*`. С `VITE_MOCK_DEVTOOLS=1` в `.env.local`
-(шаблон — `.env.local.example`) в углу появляется мини-панель `mock:` —
-переключатель сценариев (`SCENARIOS` в `shared/api/mock/scenarios`: `populated`, `empty`, `error-load` и
-другие; без опции — со входом) и кнопка `reset`.
+Кабинет работает вместе с бэкендом и базой. Всё приложение ставится на компьютер из репо
+[infra](https://github.com/stit-core-app/infra): инструкция и то, откуда берутся образы, — в его README.
 
-## Воркфлоу нового проекта
+## Разработка
 
-```
-0. Use this template на Gitea → клон → pnpm install
-1. /smartdev          → сводка состояния
-2. /init-service      → оркестратор онбординга:
-   ├─ привязка к FSD-карте из ../strategy (проектируется там: /fsd-deep-dive)
-   ├─ /stack-deep-dive → проектирование стека (docs/stack/*)
-   └─ /de-template    → разворот фундамента, свои слайсы через /scaffold
-3. pnpm dev           → SPA крутится в mock-режиме
-4. когда бэк появится → zod-схемы сущностей по контракту, VITE_API_MODE=real
-5. pnpm check → /release → образ в registry → выкатка через <org>/infra (make bump)
-```
-
-FSD-карта (`../strategy/docs/projects/<slug>/fsd/<surface>/`, cross-repo) и
-стек (`docs/stack/`) — **source of truth**; код пишется по ним. Полный путь —
-[`docs/getting-started.md`](docs/getting-started.md).
-
-## Команды
+Нужны Node 24 (`.nvmrc`) и pnpm 10.
 
 ```bash
-pnpm dev              # Vite dev (mock-режим)
-pnpm build            # Vite prod build
-pnpm test             # Vitest с покрытием
-pnpm test:e2e         # браузерный дым по prod-сборке (после pnpm build)
-pnpm mutate           # мутационный прогон по scripts/mutants.txt (вне гейта)
-pnpm lint             # Biome + ESLint
-pnpm steiger          # FSD-линтер
-pnpm gen              # route-tree (TanStack Router CLI)
-pnpm check            # гейт: состав — CLAUDE.md § Гейт
+pnpm install    # зависимости и git-хуки
+pnpm dev        # http://localhost:5173
 ```
 
-Перед claim «готово» / push — **`pnpm check`** (его же гоняет pre-push — на пушимом коммите в свежей
-рабочей копии).
+В режиме разработки запросы `/api` перехватывает MSW и отвечает демо-данными — бэкенд не нужен. Настройки —
+в `.env.local`, образец — `.env.local.example`: с `VITE_MOCK_DEVTOOLS=1` внизу экрана появляется
+переключатель сценариев данных, а с `VITE_API_MODE=real` Vite проксирует `/api` на бэкенд по адресу
+`VITE_API_TARGET` (по умолчанию `http://localhost:8080`).
 
-## Структура
+| Команда | Что делает |
+|---|---|
+| `pnpm dev` | сервер разработки |
+| `pnpm build` | сборка для продакшна |
+| `pnpm test` | тесты Vitest с покрытием |
+| `pnpm test:e2e` | браузерный дым Playwright по сборке |
+| `pnpm check` | гейт перед коммитом и push: типы, линтеры, тесты, слои FSD, сборка, размер, дым |
 
-Feature-Sliced Design, импорты строго нисходящие (`app → pages → widgets →
-features → entities → shared`), между слайсами одного слоя — запрещены; ловит
-Steiger.
+Для дыма нужен Chromium: `pnpm exec playwright install chromium`. Полный состав гейта — в
+[`CLAUDE.md`](CLAUDE.md), раздел «Гейт».
 
-```
-src/app/          bootstrap, providers, router, root-стили
-src/pages/        file-based TanStack Router routes
-src/widgets/      переиспользуемые блоки
-src/features/     пользовательские сценарии
-src/entities/     доменные сущности
-src/shared/       инфра: api, config, i18n, lib, ui
-docs/stack/       проектная карта стека (/stack-deep-dive)
-docs/reference/   стационарные доки (architecture, ecosystem, deployment, observability)
-.claude/          скиллы, правила по темам, планы
-```
+## Как устроен
 
-## UI-компоненты
-
-Компоненты пишутся в проекте и опираются только на собственный токен-слой
-(`src/app/styles/index.css` — роли Tailwind v4 `@theme` поверх значений ДС из
-`tokens.css`, тема одна — тёмная); вендорные UI-киты не подключаются.
-Слайс-локальный UI — в `ui/`-сегменте слайса; переиспользуемые примитивы/обёртки —
-в `src/shared/ui/`. Дисциплина — rule `shared-ui`.
-
-## Документация
+React 19 и TypeScript, Vite, TanStack Router и Query, Zod, Tailwind v4; тесты — Vitest и Playwright. Код
+разложен по слоям Feature-Sliced Design, границы слоёв держит Steiger. Кабинет строится по проекту из репо
+strategy: FSD-карта, экраны и тексты интерфейса лежат в его `docs/projects/app/`. Образ — nginx со сборкой
+кабинета.
 
 | Документ | О чём |
 |---|---|
-| [`docs/README.md`](docs/README.md) | карта документации |
-| [`docs/getting-started.md`](docs/getting-started.md) | старт для потребителя шаблона |
-| [`docs/reference/architecture.md`](docs/reference/architecture.md) | FSD, слои, public API |
-| [`docs/reference/ecosystem.md`](docs/reference/ecosystem.md) | соседи по экосистеме, когда SPA / когда сайт, контракты |
-| [`docs/reference/deployment.md`](docs/reference/deployment.md) | Docker + nginx + runtime config |
-| [`docs/reference/observability.md`](docs/reference/observability.md) | Sentry, web-vitals |
-| [`CLAUDE.md`](CLAUDE.md) | гайд для агента (ядро + роутер) |
+| [`docs/reference/architecture.md`](docs/reference/architecture.md) | слои FSD и public API |
+| [`docs/reference/deployment.md`](docs/reference/deployment.md) | образ Docker, nginx, настройки при запуске |
+| [`docs/stack/`](docs/stack/README.md) | платформа кабинета |
+| [`CLAUDE.md`](CLAUDE.md) | правила работы агента в репо |
 
-## Часть экосистемы stit
+## Репозитории stit-core-app
 
-Это один из открытых шаблонов stit (Apache-2.0) — фундамент «-1 уровня»,
-берите бесплатно и владейте. Карта всех шаблонов и точка входа —
-**[витрина stit](https://github.com/stit-core)**. Нужна
-команда, стандарт или поддержка — **[пишите в Telegram @gommgo](https://t.me/gommgo)**.
+| Репо | Что в нём |
+|---|---|
+| [strategy](https://github.com/stit-core-app/strategy) | проектирование: продукт, экраны, тексты интерфейса, макет, FSD-карта |
+| **frontend** | кабинет — этот репо |
+| [backend](https://github.com/stit-core-app/backend) | бэкенд: проекты и карты, API для кабинета и агента |
+| [infra](https://github.com/stit-core-app/infra) | установка на компьютер и сервер, выкатка |
+
+## Статус
+
+Первая версия — `v0.1.0`. В версиях 0.x API и формат данных ещё меняются. Работает Карта процесса-опыта,
+остальные методы подключатся по её образцу. Пользователь один, с одной ролью.
+
+Карта процесса-опыта — метод Андрея Шапиро ([ashapiro.ru/xpm](https://ashapiro.ru/xpm)); stit-core-app —
+независимая реализация: знаки, тексты и логотипы автора не копируются. Основа репо — шаблон
+[spa-frontend-template](https://github.com/stit-core/spa-frontend-template) из
+[открытых шаблонов stit](https://github.com/stit-core).
 
 ## Лицензия
 
