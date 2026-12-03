@@ -20,6 +20,8 @@ interface MapWindowProps {
   mode?: IslandMode | null | undefined
   // Этапы карты — для полосы этапов у верха окна.
   stages?: StageMarks | undefined
+  // Место справа в ряду полосы этапов, занятое плашкой фильтра.
+  bandRoom?: number | undefined
   // Срез момента у выбранного знака.
   slice?: MomentSlice | null | undefined
   onClear: () => void
@@ -38,6 +40,7 @@ export function MapWindow({
   details,
   mode,
   stages,
+  bandRoom,
   slice,
   onClear,
   onLine,
@@ -103,6 +106,7 @@ export function MapWindow({
             width={width}
             height={height}
             marked={slice?.stage}
+            taken={bandRoom}
           />
         )}
         {slice && (

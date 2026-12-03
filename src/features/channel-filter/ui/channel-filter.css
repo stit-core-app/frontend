@@ -1,0 +1,315 @@
+/* Фильтр по каналам: слой над окном карты, не на листе — на картинку и в PDF не попадает. Плашка — в правом верхнем
+ * углу видимой части: левее полосы прокрутки и панели справа, в ряду полосы этапов, когда та видна. */
+
+.xpm-flt {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  --flt-right: calc(max(var(--flt-cover, 0px), var(--flt-gutter, 0px)) + 8px);
+}
+
+.xpm-flt-chip {
+  position: absolute;
+  top: 8px;
+  right: var(--flt-right);
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  height: 24px;
+  margin: 0;
+  padding: 0 8px 0 6px;
+  box-sizing: border-box;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-component);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: top var(--motion-transition-fade, 130ms cubic-bezier(0, 0, 1, 1));
+}
+
+.xpm-flt-chip:hover,
+.xpm-flt-chip[aria-expanded="true"] {
+  background: var(--color-bg-component-hover);
+}
+
+.xpm-flt-chip[aria-expanded="true"] {
+  border-color: var(--color-border-strong);
+}
+
+.xpm-flt button:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+/* число выбранных — янтарём, как счётчик находок */
+.xpm-flt-count {
+  display: inline-block;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  background: var(--color-counter-bg);
+  color: var(--color-counter-text);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+
+.xpm-flt-glyph {
+  flex: none;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.xpm-flt-box {
+  position: absolute;
+  top: 38px;
+  right: var(--flt-right);
+  width: 324px;
+  max-height: max(160px, calc(100% - 56px));
+  overflow: auto;
+  padding: 12px;
+  box-sizing: border-box;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-surface-raised);
+  box-shadow: var(--elevation-overlay);
+  color: var(--color-text-primary);
+  font-size: 13px;
+  line-height: 18px;
+  cursor: default;
+  pointer-events: auto;
+  user-select: none;
+}
+
+/* полоса этапов видна — плашка в её ряду, окно — на столько же выше */
+.xpm-map:has(.xpm-stages[data-on]) .xpm-flt-chip {
+  top: 0;
+}
+
+.xpm-map:has(.xpm-stages[data-on]) .xpm-flt-box {
+  top: 30px;
+}
+
+.xpm-flt-head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 8px;
+}
+
+/* заголовок — как заголовки разделов правой панели: янтарь, прописные */
+.xpm-flt-head h2 {
+  margin: 0;
+  color: var(--color-counter-bg);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.xpm-flt-reset {
+  margin: 0;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.xpm-flt-reset[aria-disabled="true"] {
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  cursor: default;
+}
+
+.xpm-flt-chosen,
+.xpm-flt-dirs {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.xpm-flt-chosen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 24px;
+  margin: 0 0 10px;
+  padding: 0 0 10px;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.xpm-flt-hint {
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* выбранное — горящей плашкой с крестиком */
+.xpm-flt-pick {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  height: 24px;
+  padding: 0 2px 0 6px;
+  box-sizing: border-box;
+  border: 1px solid var(--map-control);
+  border-radius: var(--radius-sm);
+  background: var(--map-press);
+  color: var(--map-ink);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.xpm-flt-drop {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.xpm-flt-drop:hover {
+  background: var(--map-hover);
+}
+
+.xpm-flt-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.xpm-flt-list li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+}
+
+/* канал — той же плашкой, что под именем узла */
+.xpm-flt-plate {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  min-width: 0;
+  height: 20px;
+  padding: 0 6px 0 4px;
+  box-sizing: border-box;
+  border: 1px solid var(--map-rule);
+  border-radius: var(--radius-sm);
+  background: var(--map-paper);
+  color: var(--map-ink);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.xpm-flt-plate .xpm-flt-glyph {
+  stroke: var(--map-note);
+}
+
+.xpm-flt-dirs {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+}
+
+.xpm-flt-dir {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+  height: 24px;
+  margin: 0;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  cursor: pointer;
+}
+
+.xpm-flt-dir:hover {
+  background: var(--color-bg-component-hover);
+  color: var(--color-text-primary);
+}
+
+.xpm-flt-dir[aria-pressed="true"] {
+  border-color: var(--map-control);
+  background: var(--map-press);
+  color: var(--map-ink);
+}
+
+.xpm-flt-dir[aria-disabled="true"],
+.xpm-flt-dir[aria-disabled="true"]:hover {
+  background: transparent;
+  color: var(--color-text-disabled);
+  cursor: default;
+}
+
+.xpm-flt-status {
+  margin: 10px 0 0;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.xpm-flt-status:empty {
+  display: none;
+}
+
+/* сдвиг плашки — движение: при сокращённом движении она встаёт сразу */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) .xpm-flt-chip {
+    transition: none;
+  }
+}
+
+:root[data-motion="reduced"] .xpm-flt-chip {
+  transition: none;
+}
+
+@media print {
+  .xpm-flt {
+    display: none;
+  }
+}

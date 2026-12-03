@@ -30,6 +30,7 @@ export function NodeLabel({
   model,
   strip,
   marks,
+  glow,
   spare = false,
   brief = false,
 }: {
@@ -38,6 +39,8 @@ export function NodeLabel({
   strip: number | null
   // Каналы, которые горят при выборе точки.
   marks?: ChannelMarks | undefined
+  // Каналы, плашки которых горят под фильтром по каналам.
+  glow?: ReadonlySet<string> | undefined
   // Для замера: с местом под временные плашки, чтобы при выборе точки карта не прыгала.
   spare?: boolean
   brief?: boolean
@@ -52,7 +55,7 @@ export function NodeLabel({
   return (
     <div className={brief ? 'xpm-label xpm-brief' : 'xpm-label'}>
       {hasAnswers(node) ? <Question node={node} /> : <Name node={node} line={strip !== null} />}
-      <ChannelRow chips={chipsOf(node, model, marks, spare)} />
+      <ChannelRow chips={chipsOf(node, model, marks, spare)} glow={glow} />
       {keyed(notes, String).map(({ key, item }) => (
         <div key={key} className="xpm-dim" style={{ maxWidth }}>
           {item}
@@ -109,12 +112,18 @@ function chipsOf(
 }
 
 // Каналы узла — строкой плашек под именем, с переносом рядами. Чтецу их называет описание знака, поэтому строка скрыта.
-function ChannelRow({ chips }: { chips: readonly Chip[] }) {
+function ChannelRow({
+  chips,
+  glow,
+}: {
+  chips: readonly Chip[]
+  glow?: ReadonlySet<string> | undefined
+}) {
   if (chips.length === 0) return null
   return (
     <div className="xpm-chips" aria-hidden="true">
       {keyed(chips, ({ channel }) => channel.id).map(({ key, item }) => (
-        <ChannelChip key={key} chip={item} />
+        <ChannelChip key={key} chip={item} glow={glow?.has(item.channel.id) ?? false} />
       ))}
     </div>
   )
@@ -131,7 +140,7 @@ const TIPS: Record<Side, readonly TextKey[]> = {
   ],
 }
 
-function ChannelChip({ chip: { channel, side, extra } }: { chip: Chip }) {
+function ChannelChip({ chip: { channel, side, extra }, glow }: { chip: Chip; glow: boolean }) {
   const { word, icon } = channelChip(channel)
   const title = { channel: channelTitle(channel) }
   return (
@@ -139,6 +148,7 @@ function ChannelChip({ chip: { channel, side, extra } }: { chip: Chip }) {
       className="xpm-chip"
       data-side={side || undefined}
       data-extra={extra || undefined}
+      data-flt={glow ? 'lit' : undefined}
       data-tip={TIPS[side].map((key) => t(key, title)).join('. ')}
     >
       <svg className="xpm-chip-icon" viewBox="0 0 24 24" aria-hidden="true">

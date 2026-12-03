@@ -1,10 +1,18 @@
 import { type ReactNode, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import type { XpmMap } from '@/entities/xpm-map'
+import {
+  ChannelFilter,
+  filterView,
+  hasFilter,
+  type MapChannel,
+  useChannelFilter,
+} from '@/features/channel-filter'
 import type { NewNode } from '@/features/xpm-add-element'
 import { t } from '@/shared/i18n'
 import { Button } from '@/shared/ui/button'
 import { need } from '../lib/access'
+import { CHANNEL_ICONS, channelChip } from '../lib/channels'
 import { Fold, viewMoves } from '../lib/fold'
 import { type Size, UNIT } from '../lib/geometry'
 import { isDetailsKey } from '../lib/keys'
@@ -34,6 +42,8 @@ interface MapCanvasProps {
   name: string
   // Адрес карты: знаки на холсте несут адреса своих элементов.
   slug: string
+  // Проект и карта: по ним вкладка помнит выбор фильтра по каналам. Нет — адрес карты.
+  place?: string | undefined
   map: XpmMap
   selected: MapSelection | null
   onSelect: Select
@@ -72,6 +82,7 @@ const DETAILS = (
 export function MapCanvas({
   name,
   slug,
+  place,
   map,
   selected,
   onSelect,
@@ -130,6 +141,10 @@ export function MapCanvas({
     const stop = signs.find((sign) => sign.tabIndex === 0)
     stop?.focus()
   }, [laid])
+
+  const filter = useChannelFilter(place ?? slug, map)
+  // Место плашки фильтра в ряду полосы этапов.
+  const [room, setRoom] = useState(0)
   // Раскладку считает воркер холста; пока он считает, на экране прежняя раскладка, а до первой — «Карта
   // открывается». Ответ на запрос, после которого был новый, не нужен. Без воркера раскладка считается сразу.
   // smooth — смена вида: раскладка другого вида встаёт плавно (lib/fold), когда готова, если движение вида не
@@ -262,9 +277,13 @@ export function MapCanvas({
 
   // Табличка паспорта — только с подробностями.
   const passport = shown === 'details' ? onPassport : undefined
+  // В режиме правки фильтр не действует: нужны все знаки.
+  const editing = Boolean(add.mode ?? mode)
+  const counts = filterView(map, filter.choices, selected?.kind === 'node' ? selected.id : null)
+  const filtered = counts.on && !editing ? counts : null
   const top = (laid?.layout?.height ?? 0) * UNIT + PLATE_GAP
   return (
-    <div ref={root} className="xpm-map">
+    <div ref={root} className="xpm-map" data-flt={filtered ? 'quiet' : undefined}>
       <MeasureLayer ref={layer} model={buildModel(map)} />
       {laid?.layout && (
         <MapWindow
@@ -294,6 +313,7 @@ export function MapCanvas({
           }
           mode={add.mode ?? picking.mode ?? mode}
           stages={stageMarks(laid.layout, laid.model.stages)}
+          bandRoom={room}
           slice={
             selected?.kind === 'node' && !(add.mode ?? mode)
               ? momentSlice(
@@ -314,6 +334,7 @@ export function MapCanvas({
             selected={selected}
             onSelect={picking.select ?? onSelect}
             onMenu={calm ? onSignMenu : undefined}
+            filter={filtered}
           />
           <LaneColumn
             lanes={laid.model.lanes}
@@ -341,6 +362,18 @@ export function MapCanvas({
           )}
         </MapWindow>
       )}
+      {laid?.layout && hasFilter(map) && (
+        <ChannelFilter
+          map={map}
+          choices={filter.choices}
+          view={counts}
+          look={plateLook}
+          quiet={editing}
+          onChange={filter.choose}
+          frameOf={() => need(root.current).querySelector<HTMLElement>('.xpm-window')}
+          onRoom={setRoom}
+        />
+      )}
       {laid === null && (
         <p role="status" className="xpm-message">
           {t('karta.holst.loading-initial.status')}
@@ -358,6 +391,12 @@ export function MapCanvas({
       )}
     </div>
   )
+}
+
+// Плашка канала в окне фильтра — та же, что под именами узлов.
+function plateLook(channel: MapChannel) {
+  const { word, icon } = channelChip(channel)
+  return { word, icon: CHANNEL_ICONS[icon] }
 }
 
 // Разложенная карта: раскладка и модель всегда от одной карты. message — почему на холсте чего-то нет.

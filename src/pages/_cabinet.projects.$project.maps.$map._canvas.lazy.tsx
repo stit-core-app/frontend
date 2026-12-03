@@ -231,6 +231,7 @@ function OpenedMap({ data }: { data: XpmMapResponse }) {
       <MapCanvas
         name={name}
         slug={map}
+        place={`${project}/${map}`}
         map={content}
         selected={selectionOf(content, element)}
         onSelect={select}

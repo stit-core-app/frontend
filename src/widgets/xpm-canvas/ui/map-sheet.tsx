@@ -1,5 +1,6 @@
 import { type KeyboardEvent, useState } from 'react'
 import { elementRef } from '@/entities/xpm-map'
+import type { FilterView } from '@/features/channel-filter'
 import { need, nth } from '../lib/access'
 import { half, labelMargin, UNIT } from '../lib/geometry'
 import { firstSign, isMenuKey, signStep } from '../lib/keys'
@@ -9,6 +10,7 @@ import { type ChannelMarks, channelMarks } from '../lib/marks'
 import { type Model, nodeOf } from '../lib/model'
 import { useLitLineId } from '../model/lit-line'
 import { lineId, type MapSelection, type Select } from '../model/selection'
+import { FilterLines, nodeMark, textMark } from './map-filter'
 import { MapLines } from './map-lines'
 import { type Hot, hotEnds, MapHits, MapPaths, type Point } from './map-paths'
 import { Sign } from './sign'
@@ -32,11 +34,21 @@ interface MapSheetProps {
   onSelect: Select
   // Меню знака: правая кнопка мыши, Shift+F10 или клавиша меню на знаке. Нет — меню нет.
   onMenu?: ((id: string) => void) | undefined
+  // Фильтр по каналам: не подошедшее бледнее, линии с ярким концом — поверх.
+  filter?: FilterView | null | undefined
 }
 
 // Карта на 100 %: полосы дорожек, линии, подписи и узлы. У знаков одна остановка Tab — выбранный знак, последний в
 // фокусе или первый знак карты; по остальным ведут стрелки.
-export function MapSheet({ slug, model, layout, selected, onSelect, onMenu }: MapSheetProps) {
+export function MapSheet({
+  slug,
+  model,
+  layout,
+  selected,
+  onSelect,
+  onMenu,
+  filter,
+}: MapSheetProps) {
   const [focused, setFocused] = useState<string | null>(null)
   // Пути подсвечивает указатель, без него — знак в фокусе с клавиатуры, а без них — строка линии в панели.
   const [pointer, setPointer] = useState<Hot | null>(null)
@@ -81,6 +93,7 @@ export function MapSheet({ slug, model, layout, selected, onSelect, onMenu }: Ma
       {/* тень прежнего вида при смене вида (lib/fold): над полосами дорожек, под линиями и узлами */}
       <div className="xpm-ghost" aria-hidden="true" inert />
       <MapLines layout={layout} />
+      {filter?.on && <FilterLines layout={layout} filter={filter} />}
       <MapPaths layout={layout} selected={selected} hot={hot} />
       <MapHits layout={layout} onPoint={point} />
       {layout.texts.map((text) => {
@@ -90,6 +103,7 @@ export function MapSheet({ slug, model, layout, selected, onSelect, onMenu }: Ma
             key={`${text.kind} ${text.key}`}
             className="xpm-text"
             data-line={line}
+            data-flt={textMark(filter, text, model)}
             style={{ left: text.box[0] * UNIT, top: text.box[1] * UNIT }}
             onPointerEnter={line ? (event) => point(event, { kind: 'line', id: line }) : undefined}
             onPointerLeave={line ? (event) => point(event, null) : undefined}
@@ -108,6 +122,8 @@ export function MapSheet({ slug, model, layout, selected, onSelect, onMenu }: Ma
           stop={stop === place.node.id}
           lit={ends.has(place.node.id)}
           marks={marks.get(place.node.id)}
+          dim={nodeMark(filter, place.node.id)}
+          glow={filter?.on ? filter.lit.get(place.node.id) : undefined}
           brief={layout.level === 'overview'}
           onSelect={onSelect}
           onMenu={onMenu}
@@ -138,6 +154,8 @@ function NodeView({
   stop,
   lit,
   marks,
+  dim,
+  glow,
   brief,
   onSelect,
   onMenu,
@@ -156,6 +174,9 @@ function NodeView({
   lit: boolean
   // Каналы, которые горят у знака при выборе точки.
   marks: ChannelMarks | undefined
+  // Под фильтром по каналам: знак не подошёл — бледнее; у подошедшего горят плашки выбранных каналов.
+  dim: 'dim' | undefined
+  glow: ReadonlySet<string> | undefined
   brief: boolean
   onSelect: Select
   onMenu: ((id: string) => void) | undefined
@@ -172,6 +193,7 @@ function NodeView({
       className="xpm-node"
       data-node={node.id}
       data-put={lit ? '' : undefined}
+      data-flt={dim}
       style={{ left: (x - side) * UNIT, top: (y - side) * UNIT }}
     >
       <button
@@ -205,7 +227,14 @@ function NodeView({
         <Sign node={node} />
       </button>
       <div style={labelMargin(node, strip !== null)}>
-        <NodeLabel node={node} model={model} strip={strip} marks={marks} brief={brief} />
+        <NodeLabel
+          node={node}
+          model={model}
+          strip={strip}
+          marks={marks}
+          glow={glow}
+          brief={brief}
+        />
       </div>
     </div>
   )

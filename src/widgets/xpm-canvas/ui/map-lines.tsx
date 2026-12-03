@@ -61,7 +61,7 @@ export function MapLines({ layout }: { layout: MapLayout }) {
 }
 
 // Ток — сплошной или штриховой линией, взаимодействие — точками.
-function MapLine({ line }: { line: Line }) {
+export function MapLine({ line }: { line: Line }) {
   const { parts, arrow } = linePaths(line)
   const { kind, dashed } = line.wire
   return (

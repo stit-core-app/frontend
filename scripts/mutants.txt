@@ -1212,6 +1212,173 @@ src/widgets/xpm-canvas/lib/place.ts
 -         y: lines.get(lane.id) ?? (lane.top + lane.bottom) / 2,
 +         y: lines.get(lane.id) ?? lane.top,
 
+# --- Фильтр по каналам: плашка «Каналы», окно «Каналы карты», бледные узлы и подписи, линии с ярким концом поверх
+
+## CF01 channel-filter — «вход» ищет канал среди пунктов «Выхода»
+@ unit
+src/features/channel-filter/model/filter.ts
+-   if (dir === 'in') return entry
++   if (dir === 'in') return exit
+
+## CF02 channel-filter — «любое» не видит каналов узла: узел с каналом в поле channels бледнеет
+@ unit
+src/features/channel-filter/model/filter.ts
+-   return entry || exit || (node.channels ?? []).includes(id)
++   return entry || exit
+
+## CF03 channel-filter — каналы в окне не в порядке списка каналов карты
+@ unit
+src/features/channel-filter/model/filter.ts
+-   return (map.channels ?? []).filter(({ id }) => used.has(id))
++   return (map.channels ?? []).filter(({ id }) => used.has(id)).reverse()
+
+## CF04 channel-filter — плашка «Каналы» и на карте с одним каналом: фильтровать нечего
+@ unit
+src/features/channel-filter/model/filter.ts
+- const FEW = 2
++ const FEW = 1
+
+## CF05 channel-filter — направление без узлов доступно: выбор дал бы пустую карту
+@ unit
+src/features/channel-filter/model/filter.ts
+-   map.nodes.some((node) => hasChoice(node, choice))
++   map.nodes.some((node) => node.id !== '' || hasChoice(node, choice))
+
+## CF06 channel-filter — у канала два выбора сразу: «вход» и «выход» вместе
+@ unit
+src/features/channel-filter/model/filter.ts
+-     const first = choices.findIndex(({ id }) => id === choice.id) === index
++     const first = choices.findIndex(({ id }) => id === choice.id) >= 0
+
+## CF07 channel-filter — нажатое направление не снимает выбор канала
+@ unit
+src/features/channel-filter/model/filter.ts
+-   return was?.dir === dir ? rest : [...rest, { id, dir }]
++   return [...rest, { id, dir }]
+
+## CF08 channel-filter — выбранный знак бледнеет под фильтром: выбор слабее фильтра
+@ unit
+src/features/channel-filter/model/filter.ts
+-   if (selected !== null) pass.add(selected)
+
+## CF09 channel-filter — выбранный знак входит в число подошедших: «Ни один узел не подходит» не видно
+@ unit
+src/features/channel-filter/model/filter.ts
+-   return { on: choices.length > 0, pass, lit, shown: lit.size, total: map.nodes.length }
++   return { on: choices.length > 0, pass, lit, shown: pass.size, total: map.nodes.length }
+
+## CF10 channel-filter — линия ярко только по своему началу: вход подошедшего узла бледный
+@ unit
+src/features/channel-filter/model/filter.ts
+-   view.pass.has(from) || view.pass.has(to)
++   view.pass.has(from)
+
+## CF11 channel-filter — в режиме правки окно фильтра открыто: оно закрывает знаки, нужные режиму
+@ unit
+src/features/channel-filter/ui/channel-filter.tsx
+-   const shown = open && !quiet
++   const shown = open
+
+## CF12 channel-filter — плашка встаёт на полосу прокрутки окна карты
+@ unit
+src/features/channel-filter/ui/channel-filter.tsx
+-       own.style.setProperty('--flt-gutter', `${frame.offsetWidth - frame.clientWidth}px`)
++       own.style.setProperty('--flt-gutter', `${frame.offsetWidth}px`)
+
+## CF13 channel-filter — полоса этапов держит под плашку место без зазоров: имя этапа вплотную к плашке
+@ unit
+src/features/channel-filter/ui/channel-filter.tsx
+-     const measure = () => report(button.offsetWidth + 2 * GAP)
++     const measure = () => report(button.offsetWidth)
+
+## CF14 channel-filter — открытое окно не берёт фокус: с клавиатуры до каналов не дойти
+@ unit
+src/features/channel-filter/ui/channel-filter.tsx
+-     own.querySelector<HTMLElement>(PICKABLE)?.focus()
+
+## CF15 channel-filter — нажатие внутри окна закрывает его
+@ unit
+src/features/channel-filter/ui/channel-filter.tsx
+-     const outside = (target: EventTarget | null) => target instanceof Node && !own.contains(target)
++     const outside = (target: EventTarget | null) => target instanceof Node
+
+## CF16 channel-filter — Esc окна доходит до шагов Esc кабинета: снимает ещё и выбор знака
+@ unit
+src/features/channel-filter/ui/channel-filter.tsx
+-       event.preventDefault()
+-       setOpen(false)
++       setOpen(false)
+
+## CF17 channel-filter — после Esc фокус теряется, а не возвращается на плашку
+@ unit
+src/features/channel-filter/ui/channel-filter.tsx
+-       chip.current?.focus()
+
+## CF18 channel-filter — крестик отдаёт фокус первому крестику, а не следующему
+@ unit
+src/features/channel-filter/ui/channel-filter.tsx
+-         drops[Math.min(index, drops.length - 1)] ?? own.querySelector<HTMLElement>(PICKABLE)
++         drops[0] ?? own.querySelector<HTMLElement>(PICKABLE)
+
+## CF19 channel-filter — после последнего крестика фокус теряется
+@ unit
+src/features/channel-filter/ui/channel-filter.tsx
+-         drops[Math.min(index, drops.length - 1)] ?? own.querySelector<HTMLElement>(PICKABLE)
++         drops[Math.min(index, drops.length - 1)] ?? null
+
+## CF20 channel-filter — выбор без подходящих узлов называет «0 из N» вместо «Ни один узел не подходит»
+@ unit
+src/features/channel-filter/ui/channel-filter.tsx
+-       : view.shown === 0
++       : view.shown < 0
+
+## CF21 channel-filter — недоступное направление выбирается
+@ unit
+src/features/channel-filter/ui/channel-filter.tsx
+-                 if (!off) onPick(dir)
++                 onPick(dir)
+
+## CF22 map — фильтр гасит и подошедший узел
+@ unit
+src/widgets/xpm-canvas/ui/map-filter.tsx
+-   filter?.on && !filter.pass.has(id) ? 'dim' : undefined
++   filter?.on ? 'dim' : undefined
+
+## CF23 map — отметка узла не бледнеет вместе с ним
+@ unit
+src/widgets/xpm-canvas/ui/map-filter.tsx
+-   if (text.kind === 'joint') return nodeMark(filter, text.key)
+
+## CF24 map — подпись бледнеет у линии с ярким концом и горит у бледной
+@ unit
+src/widgets/xpm-canvas/ui/map-filter.tsx
+-   return lineLit(filter, from, to) ? undefined : 'dim'
++   return lineLit(filter, from, to) ? 'dim' : undefined
+
+## CF25 map — поверх бледного слоя — линии только с ярким концом-входом
+@ unit
+src/widgets/xpm-canvas/ui/map-filter.tsx
+-         .filter(({ wire }) => lineLit(filter, wire.from, wire.to))
++         .filter(({ wire }) => lineLit(filter, wire.to, wire.to))
+
+## CF26 map — в режиме правки фильтр гасит знаки, которые нужны режиму
+@ unit
+src/widgets/xpm-canvas/ui/map-canvas.tsx
+-   const filtered = counts.on && !editing ? counts : null
++   const filtered = counts.on ? counts : null
+
+## CF27 map — у подошедшего узла не горит плашка выбранного канала
+@ unit
+src/widgets/xpm-canvas/ui/texts.tsx
+-       data-flt={glow ? 'lit' : undefined}
++       data-flt={glow && extra ? 'lit' : undefined}
+
+## CF28 map — имя этапа встаёт под плашку фильтра
+@ unit
+src/widgets/xpm-canvas/ui/stage-band.tsx
+-         const room = Math.min(x1, view.right - taken) - Math.max(x0, view.left) - 2 * PAD
++         const room = Math.min(x1, view.right + taken * 0) - Math.max(x0, view.left) - 2 * PAD
+
 # --- Гейт на гейт: скрипты и конфиги гейта — их держит check:gate
 
 ## GG01 guard — флаг --no-veri… у git проходит из сессии

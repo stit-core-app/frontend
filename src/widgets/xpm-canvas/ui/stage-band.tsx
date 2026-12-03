@@ -33,6 +33,8 @@ interface StageBandProps {
   height: number
   // Этап среза момента: его отрезок в полосе отмечен.
   marked?: string | null | undefined
+  // Сколько справа в ряду полосы занято плашкой: имя этапа под неё не встаёт.
+  taken?: number | undefined
 }
 
 // Полоса этапов: прилипает к верху окна карты, у этапов — границы во всю высоту карты. Имя этапа прилипает к левому
@@ -46,6 +48,7 @@ export function StageBand({
   width,
   height,
   marked,
+  taken = 0,
 }: StageBandProps) {
   const layer = useRef<HTMLDivElement>(null)
   const names = useRef<(HTMLElement | null)[]>([])
@@ -68,7 +71,7 @@ export function StageBand({
       const at = { x: FIELD_X, y: FIELD_Y, zoom: shown }
       const band = stageBand(marks, at, view)
       const fit = bandCuts(marks, at).map(({ x0, x1 }, index) => {
-        const room = Math.min(x1, view.right) - Math.max(x0, view.left) - 2 * PAD
+        const room = Math.min(x1, view.right - taken) - Math.max(x0, view.left) - 2 * PAD
         return (names.current[index]?.scrollWidth ?? 0) <= room + 0.5
       })
       const next = { on: band.on, show: band.show, fit }
@@ -87,7 +90,7 @@ export function StageBand({
       off.abort()
       stop()
     }
-  }, [marks, zoom, cover, frame, sheet])
+  }, [marks, zoom, cover, taken, frame, sheet])
 
   if (cuts.length === 0) return null
   return (
