@@ -40,7 +40,8 @@ interface SidePanelProps {
 
 // Панель справа ложится на край листа от шапки до низа окна. Выезжает от правого края и уходит за него; первый
 // показ экрана с панелью и смена одной панели другой — без движения. «Скрыть» прячет содержимое, но не размонтирует:
-// та же кнопка на том же месте возвращает его с прокруткой и набранным.
+// та же кнопка возвращает его с прокруткой и набранным. Спрятанная панель — язычок: кнопка на той же высоте
+// держится за правый край вплотную, скруглена слева и без тени — не висит над картой.
 export function SidePanel({
   id,
   label,
@@ -164,8 +165,10 @@ export function SidePanel({
         aria-controls={bodyId}
         onClick={() => onOpenChange(!open)}
         className={cn(
-          'absolute top-4 right-6 z-20 flex items-center justify-center size-control rounded-control text-primary cursor-pointer hover:bg-control-hover active:bg-control-active',
-          open ? 'bg-surface' : 'bg-raised border border-strong shadow-overlay',
+          'absolute top-4 z-20 flex items-center justify-center size-control text-primary cursor-pointer hover:bg-control-hover active:bg-control-active',
+          open
+            ? 'right-6 rounded-control bg-surface'
+            : 'right-0 rounded-l-control bg-raised border border-r-0 border-strong',
         )}
       >
         <svg

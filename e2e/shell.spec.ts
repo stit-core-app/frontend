@@ -68,7 +68,7 @@ test('раскладка: рамка во всё окно без прокрут�
       width: 360,
       height: 851,
     })
-  // Кнопка панели — на одном месте и у открытой, и у скрытой панели.
+  // Кнопка панели у скрытой панели — язычок: та же высота и тот же размер, а правым краем — у края окна.
   const toggle = panel.getByRole('button', { name: /^(Скрыть|Показать) панель/ })
   const place = await toggle.boundingBox()
   expect(place).toMatchObject({ x: 1384, width: 32, height: 32 })
@@ -76,7 +76,7 @@ test('раскладка: рамка во всё окно без прокрут�
   await expect(
     panel.getByRole('button', { name: 'Показать панель: Дозвон в клинику' }),
   ).toBeVisible()
-  expect(await toggle.boundingBox()).toEqual(place)
+  expect(await toggle.boundingBox()).toEqual({ x: 1440 - 32, y: place?.y, width: 32, height: 32 })
 
   await page.getByRole('button', { name: 'Развернуть панель разделов' }).click()
   // Панель разделов раскрывается движением: ширину меряем, когда она встала.

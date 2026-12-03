@@ -312,13 +312,20 @@ test('панель справа: окно карты ужимается до н�
     expect(moved.x + moved.width).toBeLessThanOrEqual(side.x - 24 + 1)
   }).toPass()
 
+  const height = (await boxOf(hide)).y
   await hide.click()
   const main = await boxOf(page.getByRole('main'))
   const full = await boxOf(map)
   expect(Math.abs(full.x + full.width - (main.x + main.width))).toBeLessThanOrEqual(1)
+  // Спрятанная панель — язычок: вплотную к правому краю окна карты, на высоте «Скрыть панель», без тени.
+  const show = page.getByRole('button', { name: /^Показать панель/ })
+  const tab = await boxOf(show)
+  expect(Math.abs(tab.x + tab.width - (main.x + main.width))).toBeLessThanOrEqual(1)
+  expect(Math.abs(tab.y - height)).toBeLessThanOrEqual(1)
+  await expect(show).toHaveCSS('box-shadow', 'none')
 
   // Узко: окно 1024, панель разделов развёрнута, панель справа — во всю ширину 560.
-  await page.getByRole('button', { name: /^Показать панель/ }).click()
+  await show.click()
   await page.setViewportSize({ width: 1024, height: 720 })
   await page.getByRole('button', { name: 'Развернуть панель разделов' }).click()
   await page.getByRole('separator', { name: 'Ширина панели' }).focus()
