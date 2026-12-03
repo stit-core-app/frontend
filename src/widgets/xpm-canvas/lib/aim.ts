@@ -229,7 +229,8 @@ export function foldPlan(was: MapLayout, next: MapLayout, moves: boolean): FoldP
   }
 }
 
-// Знак, который смена вида держит под взглядом: выбранный, если он на экране, иначе ближайший к середине видимой части.
+// Знак, который смена вида держит под взглядом: выбранный, если он в средней половине видимой части по ширине и по
+// высоте, иначе ближайший к её середине. Выбранный у края — не тот, на который смотрят: взгляд — у середины.
 // screen — место на экране по месту в прежнем виде.
 export function heldNode(
   plan: FoldPlan,
@@ -238,9 +239,10 @@ export function heldNode(
   screen: (at: Point) => Point,
 ): FoldPlan['nodes'][number] | null {
   const high = seen.height - seen.low
-  const inside = ({ x, y }: Point) => x > 0 && x < seen.width && y > 0 && y < high
+  const middle = ({ x, y }: Point) =>
+    Math.abs(x - seen.width / 2) <= seen.width / 4 && Math.abs(y - high / 2) <= high / 4
   const picked = plan.nodes.find(({ id }) => id === chosen)
-  if (picked && inside(screen(picked.from))) return picked
+  if (picked && middle(screen(picked.from))) return picked
   let best: FoldPlan['nodes'][number] | null = null
   let far = Number.POSITIVE_INFINITY
   for (const node of plan.nodes) {

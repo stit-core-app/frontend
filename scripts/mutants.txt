@@ -9006,7 +9006,7 @@ src/widgets/xpm-canvas/lib/aim.ts
 ## AI10 aim — смена вида держит выбранный знак, даже когда его нет на экране
 @ unit
 src/widgets/xpm-canvas/lib/aim.ts
--   if (picked && inside(screen(picked.from))) return picked
+-   if (picked && middle(screen(picked.from))) return picked
 +   if (picked) return picked
 
 ## AI11 view — подробности вернули, а масштаб общего вида остаётся
@@ -9032,6 +9032,24 @@ src/widgets/xpm-canvas/ui/map-window.tsx
 src/widgets/xpm-canvas/ui/map-canvas.tsx
 -               chosen: selected?.kind === 'node' ? selected.id : null,
 +               chosen: null,
+
+## AI15 aim — смена вида держит выбранный знак у левого или правого края видимой части
+@ unit
+src/widgets/xpm-canvas/lib/aim.ts
+-     Math.abs(x - seen.width / 2) <= seen.width / 4 && Math.abs(y - high / 2) <= high / 4
++     Math.abs(x - seen.width / 2) <= seen.width / 2 && Math.abs(y - high / 2) <= high / 4
+
+## AI16 aim — смена вида держит выбранный знак у верхнего или нижнего края видимой части
+@ unit
+src/widgets/xpm-canvas/lib/aim.ts
+-     Math.abs(x - seen.width / 2) <= seen.width / 4 && Math.abs(y - high / 2) <= high / 4
++     Math.abs(x - seen.width / 2) <= seen.width / 4 && Math.abs(y - high / 2) <= high / 2
+
+## AI17 aim — выбранный знак на краю средней половины видимой части вид не держит
+@ unit
+src/widgets/xpm-canvas/lib/aim.ts
+-     Math.abs(x - seen.width / 2) <= seen.width / 4 && Math.abs(y - high / 2) <= high / 4
++     Math.abs(x - seen.width / 2) < seen.width / 4 && Math.abs(y - high / 2) < high / 4
 
 # --- Миниатюра карты в карточке списка карт: холст — лениво, когда карточка подходит к экрану
 

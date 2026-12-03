@@ -191,19 +191,35 @@ describe('план смены вида', () => {
     expect(foldPlan(fewer, next, false).nodes.map(({ id }) => id)).toEqual(['1', '2'])
   })
 
-  it('знак держится выбранный, если он на экране; иначе ближайший к середине видимой части', () => {
-    const plan: FoldPlan = {
-      ...foldPlan(was, next, true),
-      nodes: [
-        { id: 'a', from: { x: 100, y: 100 }, to: { x: 0, y: 0 }, lane: 0 },
-        { id: 'b', from: { x: 480, y: 300 }, to: { x: 0, y: 0 }, lane: 0 },
-        { id: 'c', from: { x: 1500, y: 300 }, to: { x: 0, y: 0 }, lane: 0 },
-      ],
-    }
-    const screen = (at: { x: number; y: number }) => at
-    expect(heldNode(plan, SEEN, 'a', screen)?.id).toBe('a')
-    expect(heldNode(plan, SEEN, 'c', screen)?.id).toBe('b')
-    expect(heldNode(plan, SEEN, null, screen)?.id).toBe('b')
-    expect(heldNode({ ...plan, nodes: [] }, SEEN, null, screen)).toBeNull()
+  // Видимая часть — 1000 × 576 px выше островка: средняя половина — 250…750 по ширине и 144…432 по высоте.
+  const node = (id: string, x: number, y: number) => ({
+    id,
+    from: { x, y },
+    to: { x: 0, y: 0 },
+    lane: 0,
+  })
+  const held = (chosen: string | null, nodes: FoldPlan['nodes']) =>
+    heldNode({ ...foldPlan(was, next, true), nodes }, SEEN, chosen, (at) => at)?.id ?? null
+  const middle = node('m', 480, 300)
+
+  it('выбранный в средней половине видимой части — держим его; без выбора — ближайший к середине', () => {
+    expect(held('a', [node('a', 300, 200), middle])).toBe('a')
+    expect(held(null, [node('a', 300, 200), middle])).toBe('m')
+    expect(held(null, [])).toBeNull()
+    // края средней половины — ещё она
+    expect(held('a', [node('a', 250, 144), middle])).toBe('a')
+    expect(held('a', [node('a', 750, 432), middle])).toBe('a')
+  })
+
+  it('выбранный в углу, у края или за краем видимой части — держим ближайший к середине', () => {
+    expect(held('a', [node('a', 100, 100), middle])).toBe('m')
+    expect(held('a', [node('a', 900, 500), middle])).toBe('m')
+    // у края по ширине, по высоте — посередине
+    expect(held('a', [node('a', 249, 288), middle])).toBe('m')
+    expect(held('a', [node('a', 751, 288), middle])).toBe('m')
+    // у края по высоте, по ширине — посередине
+    expect(held('a', [node('a', 500, 143), middle])).toBe('m')
+    expect(held('a', [node('a', 500, 433), middle])).toBe('m')
+    expect(held('a', [node('a', 1500, 300), middle])).toBe('m')
   })
 })
