@@ -24,30 +24,42 @@ const MAP_API = '/api/projects/:id/maps/:map'
 const article = () => screen.findByRole('region', { name: 'Что такое карта — за минуту' })
 
 describe('База знаний', () => {
-  it('оглавление — только статьи с текстом: раздел «Начать» и статья с доски', async () => {
+  it('оглавление — пять разделов со статьями по порядку; «Начать за …» — время статей «Начать»', async () => {
     const { container } = renderApp('/learning')
 
     expect(
       await screen.findByRole('heading', { level: 1, name: 'База знаний' }),
     ).toBeInTheDocument()
     const toc = screen.getByRole('navigation', { name: 'База знаний' })
-    expect(within(toc).getByRole('heading', { name: 'Начать за 1 минуту' })).toBeInTheDocument()
-    expect(within(toc).getByText('Пройдено 0 из 1')).toBeInTheDocument()
+    expect(within(toc).getByRole('heading', { name: 'Начать за 6 минут' })).toBeInTheDocument()
+    expect(within(toc).getByText('Пройдено 0 из 4')).toBeInTheDocument()
     expect(
       within(toc)
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual(['Что такое карта — за минуту'])
+    ).toEqual([
+      'Что такое карта — за минуту',
+      'Как пользоваться кабинетом',
+      'Кто что делает',
+      'Путь',
+      'Зачем метод',
+      'Как строится карта',
+      'Нотация карты',
+      'Как подготовиться к встрече',
+      'Как работать с агентом',
+      'Как помочь агенту и не мешать ему',
+      'Как отдать агенту расшифровку',
+      'Понятия',
+    ])
     expect(within(toc).getByRole('link', { name: 'Что такое карта — за минуту' })).toHaveAttribute(
       'aria-current',
       'page',
     )
-    expect(within(toc).queryByRole('heading', { name: 'Метод' })).not.toBeInTheDocument()
-    expect(within(toc).queryByText('Кто что делает')).not.toBeInTheDocument()
+    expect(within(toc).getByRole('heading', { name: 'Метод' })).toBeInTheDocument()
     await expectNoA11yViolations(container)
   })
 
-  it('статья с доски: время чтения, пункты, рисунки с именами и подписями, без «Дальше»', async () => {
+  it('статья с доски: время чтения, пункты, рисунки с именами и подписями, «Дальше» — ко второй', async () => {
     renderApp('/learning')
 
     const region = await article()
@@ -78,7 +90,23 @@ describe('База знаний', () => {
     expect(within(region).queryByText(under('Подбор врача и слота, 4'))).not.toBeInTheDocument()
     expect(within(region).getByText('«Пока ищу окно, на линии копятся звонки»')).toBeInTheDocument()
     expect(within(region).getByText('Средства')).toBeInTheDocument()
-    expect(within(region).queryByRole('link', { name: 'Дальше' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Дальше' })).toHaveAttribute(
+      'data-tip',
+      'Как пользоваться кабинетом',
+    )
+  })
+
+  it('«Нотация карты»: рисунки линий и знаков — с подписями, как в статье с доски', async () => {
+    renderApp('/learning?panel=notation')
+
+    const region = await screen.findByRole('region', { name: 'Нотация карты' })
+    expect(within(region).getByText('4 минуты чтения')).toBeInTheDocument()
+    expect(
+      within(region).getByRole('img', { name: /^Линии на дорожках пациента и администратора\./ }),
+    ).toBeInTheDocument()
+    expect(
+      within(region).getByText('Знаки карты. Легенда на карте показывает те, что на ней есть'),
+    ).toBeInTheDocument()
   })
 
   it('«В этой статье» — выделенные начала пунктов; первый — текущий', async () => {

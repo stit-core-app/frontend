@@ -29,19 +29,18 @@ const guide: Guide = {
 }
 
 describe('База знаний: статьи', () => {
-  it('содержание кабинета читается схемой: пять разделов, статья с доски — с текстом', () => {
+  it('содержание кабинета читается схемой: пять разделов, у каждой статьи — текст и время чтения', () => {
     const parsed = GuideSchema.parse(content)
 
-    expect(parsed.sections.map(({ id }) => id)).toEqual([
-      'start',
-      'method',
-      'meeting',
-      'agent',
-      'glossary',
+    expect(parsed.sections.map(({ id, articles }) => [id, articles.map((a) => a.id)])).toEqual([
+      ['start', ['minute', 'usage', 'who', 'path']],
+      ['method', ['why', 'build', 'notation']],
+      ['meeting', ['prepare']],
+      ['agent', ['work', 'help', 'transcript']],
+      ['glossary', ['terms']],
     ])
-    expect(lessonsOf(withText(parsed)).map(({ title }) => title)).toEqual([
-      'Что такое карта — за минуту',
-    ])
+    expect(lessonsOf(withText(parsed))).toHaveLength(12)
+    expect(lessonsOf(parsed).filter(({ minutes }) => minutes === undefined)).toEqual([])
   })
 
   it('статьи без текста и разделы без статей с текстом не показываются', () => {
