@@ -22,7 +22,9 @@
   padding: 0 0.4em;
 }
 
+/* сброс стилей делает svg блочным — знак занял бы строку, и слово канала ушло бы под рамку */
 .xpm-channel-sign {
+  display: inline-block;
   width: 1em;
   height: 1em;
   vertical-align: -0.15em;

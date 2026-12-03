@@ -181,3 +181,44 @@ test('выбор точки зажигает каналы: у неё — вхо�
   await page.keyboard.press('Escape')
   await expect(page.locator('.xpm-chip[data-side]')).toHaveCount(0)
 })
+
+// Рамки плашки, её знака и слова: слово — текстовый узел, его рамку даёт Range.
+const plateParts = (plate: Locator) =>
+  plate.evaluate((element) => {
+    const frame = ({ top, bottom, left, right }: DOMRect) => ({ top, bottom, left, right })
+    const word = document.createRange()
+    word.selectNodeContents(
+      [...element.childNodes].find((part) => part.nodeType === Node.TEXT_NODE) ?? element,
+    )
+    return {
+      plate: frame(element.getBoundingClientRect()),
+      sign: frame(element.querySelector('svg')?.getBoundingClientRect() ?? new DOMRect()),
+      word: frame(word.getBoundingClientRect()),
+    }
+  })
+
+test('плашка канала у пунктов «Входа» и «Выхода» цельная: слово в рамке плашки, на одной строке со знаком', async ({
+  page,
+}) => {
+  await atFullSize(page)
+  const plate = (node: string, side: 'in' | 'out') =>
+    page.locator(`.xpm-stage [data-node="${node}"] .xpm-channel-plate[data-side="${side}"]`)
+  // «Подтверждение записи» получает СМС на вход, «Внесение записи в расписание» отдаёт его на выход.
+  for (const [node, side] of [
+    ['6', 'in'],
+    ['5', 'out'],
+  ] as const) {
+    await expect(plate(node, side)).toHaveText('СМС')
+    const { plate: frame, sign, word } = await plateParts(plate(node, side))
+    const middle = (word.top + word.bottom) / 2
+    expect(middle, `слово в рамке плашки, ${side}`).toBeGreaterThan(frame.top)
+    expect(middle, `слово в рамке плашки, ${side}`).toBeLessThan(frame.bottom)
+    expect(word.left).toBeGreaterThanOrEqual(frame.left)
+    expect(word.right).toBeLessThanOrEqual(frame.right)
+    const level = (sign.top + sign.bottom) / 2
+    expect(level, `знак на строке слова, ${side}`).toBeGreaterThan(word.top)
+    expect(level, `знак на строке слова, ${side}`).toBeLessThan(word.bottom)
+    // Знак «Входа» — перед словом, «Выхода» — после.
+    expect(side === 'in' ? word.left - sign.right : sign.left - word.right).toBeGreaterThan(0)
+  }
+})
