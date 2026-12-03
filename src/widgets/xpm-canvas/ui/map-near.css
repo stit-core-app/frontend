@@ -1,0 +1,12 @@
+.xpm-near {
+  position: absolute;
+  z-index: 43;
+}
+
+.xpm-near-bar {
+  position: absolute;
+  bottom: calc(var(--space-xs) / var(--map-z, 1));
+  left: 0;
+  transform: scale(calc(1 / var(--map-z, 1)));
+  transform-origin: 0 100%;
+}

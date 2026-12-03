@@ -11,11 +11,13 @@ interface ElementMenuProps {
   onConnect?: (() => void) | undefined
   onMove?: (() => void) | undefined
   onRemove: () => void
+  // Меню открыто сразу: его открыли правой кнопкой мыши или Shift+F10 у знака.
+  opened?: boolean | undefined
 }
 
 // «Ещё» в шапке панели элемента: действия над элементом целиком.
-export function ElementMenu({ name, onConnect, onMove, onRemove }: ElementMenuProps) {
-  const { open, boxRef, buttonRef, toggle, openOnArrow } = useMenu()
+export function ElementMenu({ name, onConnect, onMove, onRemove, opened }: ElementMenuProps) {
+  const { open, boxRef, buttonRef, toggle, openOnArrow } = useMenu(opened)
   const run = (action: () => void) => () => {
     toggle()
     action()

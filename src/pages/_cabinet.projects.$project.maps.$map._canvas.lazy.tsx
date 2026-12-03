@@ -12,12 +12,13 @@ import { type ReactNode, useEffect, useEffectEvent, useState } from 'react'
 import { ZodError } from 'zod'
 import type { ChangeFailed } from '@/entities/change'
 import {
+  elementAt,
   useMapChange,
   type XpmMap,
   type XpmMapResponse,
   xpmMapQueryOptions,
 } from '@/entities/xpm-map'
-import { connectDraft, MapEditProvider, moveDraft } from '@/features/element-edit'
+import { connectDraft, MapEditProvider, moveDraft, SignTools } from '@/features/element-edit'
 import { addedNodeId, type NewNode, newNodeDraft } from '@/features/xpm-add-element'
 import { ApiError } from '@/shared/api'
 import { t } from '@/shared/i18n'
@@ -140,6 +141,10 @@ function OpenedMap({ data }: { data: XpmMapResponse }) {
   const [pick, setPick] = useState<(MapPick & { at: string | undefined }) | null>(null)
   const picking = editable && pick?.at === element ? pick : null
   const kindOf = (node: string) => content.nodes.find(({ id }) => id === node)?.type
+  // Меню знака открыли правой кнопкой мыши или клавишами: у кнопок выбранного знака «Ещё» раскрыто. n — каждый раз
+  // новое, чтобы меню у того же знака открылось снова.
+  const [menu, setMenu] = useState<{ node: string; n: number } | null>(null)
+  const chosen = element === undefined ? null : elementAt(content, element)
 
   // Ctrl+Z (на Mac — Cmd+Z) — по коду клавиши, в любой раскладке; в поле ввода клавиша у поля. Незаписанную правку
   // снимает, как «Отменить правку», иначе отменяет последнюю записанную.
@@ -162,6 +167,7 @@ function OpenedMap({ data }: { data: XpmMapResponse }) {
   }, [])
 
   const select = (selection: MapSelection | null) => {
+    setMenu(null)
     // Вид справа уступает выбору: знак открывает свою панель, а Esc и пустое место сначала закрывают вид.
     if (view !== null) {
       setView(null)
@@ -180,8 +186,14 @@ function OpenedMap({ data }: { data: XpmMapResponse }) {
     )
   }
 
+  // Правка — одна на холст, кнопки у знака и панель элемента: отмена знает правки отовсюду.
   return (
-    <>
+    <MapEditProvider
+      map={map}
+      editable={editable}
+      change={change}
+      begin={(kind, node) => setPick({ kind, node, at: element })}
+    >
       <h1 className="sr-only">Карта «{name}»</h1>
       <MapCanvas
         name={name}
@@ -204,16 +216,24 @@ function OpenedMap({ data }: { data: XpmMapResponse }) {
           if (kind) void change.record(moveDraft(map, kind, node, place))
         }}
         onPickCancel={() => setPick(null)}
+        near={
+          chosen &&
+          'node' in chosen && (
+            <SignTools
+              key={`${chosen.node.id} ${menu?.n ?? 0}`}
+              element={chosen}
+              menu={menu?.node === chosen.node.id}
+              onLeave={() => select(null)}
+            />
+          )
+        }
+        onSignMenu={(id) => {
+          select({ kind: 'node', id })
+          setMenu({ node: id, n: (menu?.n ?? 0) + 1 })
+        }}
       />
       {view === null ? (
-        <MapEditProvider
-          map={map}
-          editable={editable}
-          change={change}
-          begin={(kind, node) => setPick({ kind, node, at: element })}
-        >
-          <Outlet />
-        </MapEditProvider>
+        <Outlet />
       ) : (
         <MapSideViews
           view={view}
@@ -222,7 +242,7 @@ function OpenedMap({ data }: { data: XpmMapResponse }) {
           onClose={() => setView(null)}
         />
       )}
-    </>
+    </MapEditProvider>
   )
 }
 

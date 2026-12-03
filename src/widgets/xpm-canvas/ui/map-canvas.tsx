@@ -21,6 +21,7 @@ import { stageMarks } from '../model/stages'
 import { LaneColumn } from './lane-column'
 import { useMapAdding } from './map-adding'
 import { type IslandMode, IslandToggle, type IslandTool } from './map-island'
+import { NearSign } from './map-near'
 import type { SignNotice } from './map-notice'
 import { type MapPick, type MapPlace, useMapPicking } from './map-picking'
 import { MapPlate } from './map-plate'
@@ -51,6 +52,9 @@ interface MapCanvasProps {
   onConnect?: ((from: string, to: string) => void) | undefined
   onMove?: ((node: string, place: MapPlace) => void) | undefined
   onPickCancel?: (() => void) | undefined
+  // Кнопки у выбранного узла и его меню — правой кнопкой мыши, Shift+F10 и клавишей меню: что в них, решает страница.
+  near?: ReactNode
+  onSignMenu?: ((id: string) => void) | undefined
 }
 
 // Табличка — под дорожками, на полшага ниже.
@@ -81,6 +85,8 @@ export function MapCanvas({
   onConnect,
   onMove,
   onPickCancel,
+  near,
+  onSignMenu,
 }: MapCanvasProps) {
   const root = useRef<HTMLDivElement>(null)
   const layer = useRef<HTMLDivElement>(null)
@@ -109,6 +115,21 @@ export function MapCanvas({
     sheet: root,
   })
   const [plate, setPlate] = useState<readonly [number, number]>([0, 0])
+  // В режиме правки кнопок у знака и его меню нет: строка режима говорит, что выбрать.
+  const calm = add.mode === null && picking.mode === null
+
+  // Знак ушёл с карты вместе с фокусом — удалили его или правку отменили: фокус на остановку Tab карты, а не на страницу.
+  const ids = useRef<ReadonlySet<string>>(new Set())
+  useLayoutEffect(() => {
+    const now = new Set(laid?.layout?.nodes.map(({ node }) => node.id))
+    const gone = [...ids.current].some((id) => !now.has(id))
+    ids.current = now
+    const active = document.activeElement
+    if (!gone || (active !== null && active !== document.body && active.isConnected)) return
+    const signs = [...(root.current?.querySelectorAll<HTMLElement>('.xpm-sign') ?? [])]
+    const stop = signs.find((sign) => sign.tabIndex === 0)
+    stop?.focus()
+  }, [laid])
   // Раскладку считает воркер холста; пока он считает, на экране прежняя раскладка, а до первой — «Карта
   // открывается». Ответ на запрос, после которого был новый, не нужен. Без воркера раскладка считается сразу.
   // smooth — смена вида: раскладка другого вида встаёт плавно (lib/fold), когда готова, если движение вида не
@@ -292,6 +313,7 @@ export function MapCanvas({
             layout={laid.layout}
             selected={selected}
             onSelect={picking.select ?? onSelect}
+            onMenu={calm ? onSignMenu : undefined}
           />
           <LaneColumn
             lanes={laid.model.lanes}
@@ -302,6 +324,11 @@ export function MapCanvas({
           />
           {add.layers}
           {picking.layers}
+          {near && calm && selected?.kind === 'node' && (
+            <NearSign layout={laid.layout} node={selected.id}>
+              {near}
+            </NearSign>
+          )}
           {passport && (
             <MapPlate
               passport={map.map}

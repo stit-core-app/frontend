@@ -9,9 +9,10 @@ const STEPS: Record<string, (at: number, count: number) => number> = {
 
 // Раскрытие у кнопки: меню или список ссылок. Строки — элементы с `data-row` в коробке boxRef, вместе с кнопкой.
 // Открытое ставит фокус на отмеченную строку (`data-row="now"`), без неё — на первую; стрелки, Home и End ходят по
-// кругу. Esc закрывает и возвращает фокус на кнопку; Tab, нажатие мимо и уход фокуса просто закрывают.
-export function useMenu() {
-  const [open, setOpen] = useState(false)
+// кругу. Esc закрывает и возвращает фокус на кнопку; Tab, нажатие мимо и уход фокуса просто закрывают. opened —
+// раскрыто сразу: меню открыли не кнопкой, а правой кнопкой мыши или клавишами.
+export function useMenu(opened = false) {
+  const [open, setOpen] = useState(opened)
   const boxRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
 

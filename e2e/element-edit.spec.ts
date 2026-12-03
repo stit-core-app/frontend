@@ -121,3 +121,26 @@ test('перенос с клавиатуры: дорожка ниже и Enter, 
   await page.reload()
   await expect(panel.getByRole('button', { name: 'Открыть дорожку: Администратор' })).toBeVisible()
 })
+
+test('меню знака: правая кнопка мыши и Shift+F10 — те же пункты; «Удалить» у знака, фокус — на знак карты', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: 'Хочу к врачу!, 1' }).click({ button: 'right' })
+  const first = page.getByRole('menu', { name: 'Хочу к врачу!' })
+  await expect(first).toBeVisible()
+  await expect(first.getByRole('menuitem')).toHaveText(['Соединить', 'Перенести', 'Удалить'])
+  await expect(first.getByRole('menuitem', { name: 'Соединить' })).toBeFocused()
+  await expectAccessible(page, 'меню знака')
+  await page.keyboard.press('Escape')
+  await expect(first).toBeHidden()
+
+  const sign = page.getByRole('button', { name: SIGN })
+  await sign.focus()
+  await page.keyboard.press('Shift+F10')
+  await expect(page.getByRole('menu', { name: 'Выбор врача и времени' })).toBeVisible()
+  await page.keyboard.press('Escape')
+
+  await page.getByRole('toolbar', { name: SIGN }).getByRole('button', { name: 'Удалить' }).click()
+  await expect(page.getByRole('button', { name: SIGN })).toHaveCount(0)
+  await expect(page.locator('.xpm-sign:focus')).toHaveCount(1)
+})

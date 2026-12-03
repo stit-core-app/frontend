@@ -1,5 +1,5 @@
 import { addEscape } from '@/shared/lib'
-import { isDetailsKey } from './keys'
+import { isDetailsKey, isMenuKey } from './keys'
 
 // Холст с кнопкой и полем: что решила проверка о нажатии на элементе.
 function canvas() {
@@ -59,5 +59,25 @@ describe('клавиши «Подробностей»', () => {
     button.addEventListener('keydown', (event) => event.preventDefault(), { once: true })
     expect(press(button, chord)).toBe(false)
     expect(press(button, chord)).toBe(true)
+  })
+})
+
+describe('меню знака с клавиатуры', () => {
+  const key = (init: Partial<Parameters<typeof isMenuKey>[0]> & { key: string }) =>
+    isMenuKey({ shiftKey: false, ctrlKey: false, altKey: false, metaKey: false, ...init })
+
+  it('Shift+F10 и клавиша меню открывают меню знака', () => {
+    expect(key({ key: 'F10', shiftKey: true })).toBe(true)
+    expect(key({ key: 'ContextMenu' })).toBe(true)
+  })
+
+  it.each([
+    ['F10 без Shift', { key: 'F10' }],
+    ['Ctrl+Shift+F10', { key: 'F10', shiftKey: true, ctrlKey: true }],
+    ['Alt+Shift+F10', { key: 'F10', shiftKey: true, altKey: true }],
+    ['Cmd+клавиша меню', { key: 'ContextMenu', metaKey: true }],
+    ['Shift+F9', { key: 'F9', shiftKey: true }],
+  ])('%s — нет', (_, init) => {
+    expect(key(init)).toBe(false)
   })
 })

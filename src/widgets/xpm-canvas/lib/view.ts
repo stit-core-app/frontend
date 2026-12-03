@@ -290,9 +290,11 @@ export class MapView {
     } else if (event.key === '+' || event.key === '=') this.step(1)
     else if (event.key === '-' || event.key === '_') this.step(-1)
     else if (event.key === '0') this.whole()
-    // Открытое раньше выбора — режим, панель — Esc закрывает общим стеком шагов, а не здесь.
-    else if (event.key === 'Escape' && !escapesBefore('selection')) this.#events.onClear()
-    else return
+    // Открытое раньше выбора — режим, панель — Esc закрывает общим стеком шагов, а не здесь. Esc, который забрал
+    // элемент внутри окна — меню у знака, — выбор не снимает.
+    else if (event.key === 'Escape' && !event.defaultPrevented && !escapesBefore('selection')) {
+      this.#events.onClear()
+    } else return
     event.preventDefault()
   }
 }

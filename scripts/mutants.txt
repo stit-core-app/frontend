@@ -2270,8 +2270,8 @@ src/widgets/xpm-canvas/ui/map-island.tsx
 ## IS13 widget — Esc на карте снимает выбор, когда открыт шаг раньше — режим или панель
 @ unit
 src/widgets/xpm-canvas/lib/view.ts
--     else if (event.key === 'Escape' && !escapesBefore('selection')) this.#events.onClear()
-+     else if (event.key === 'Escape') this.#events.onClear()
+-     else if (event.key === 'Escape' && !event.defaultPrevented && !escapesBefore('selection')) {
++     else if (event.key === 'Escape' && !event.defaultPrevented) {
 
 ## EP11 page — Esc в панели элемента выбора не снимает
 @ unit
@@ -2702,15 +2702,15 @@ src/features/element-edit/model/map-edit.tsx
 ## ED15 element-edit — отмену после новой правки не объясняют
 @ unit
 src/features/element-edit/model/remove.ts
--       if (failure === 'undo-unavailable' || failure === 'changed') {
-+       if (failure === 'changed') {
+-       if (failure === 'undo-unavailable' || failure === 'changed') showToast(t(words.late))
++       if (failure === 'changed') showToast(t(words.late))
 
 ## ED16 element-edit — уведомление об удалении и тогда, когда удаление не записалось
 @ unit
 src/features/element-edit/model/remove.ts
 -     if (!result) return
 +     if (!result) {
-+       showToast(t('karta.element.element-removed.toast', { kind }))
++       showToast(t(words.removed, { kind }))
 +       return
 +     }
 
@@ -2911,6 +2911,68 @@ src/widgets/xpm-canvas/ui/map-picking.tsx
 src/widgets/xpm-canvas/ui/map-picking.tsx
 -     if (from === null || layout === null || document.activeElement?.closest('[data-node]')) return
 +     if (from === null || layout === null) return
+
+## MZ01 keys — клавиша меню не открывает меню знака
+@ unit
+src/widgets/xpm-canvas/lib/keys.ts
+-   (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey))
++   (event.key === 'F10' && event.shiftKey)
+
+## MZ02 keys — F10 без Shift открывает меню знака
+@ unit
+src/widgets/xpm-canvas/lib/keys.ts
+-   (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey))
++   (event.key === 'ContextMenu' || event.key === 'F10')
+
+## MZ03 keys — Ctrl+Shift+F10 открывает меню знака
+@ unit
+src/widgets/xpm-canvas/lib/keys.ts
+-   !event.ctrlKey &&
+-   !event.altKey &&
++   !event.altKey &&
+
+## MZ04 map-sheet — правая кнопка мыши открывает ещё и меню браузера поверх меню знака
+@ unit
+src/widgets/xpm-canvas/ui/map-sheet.tsx
+-           if (!onMenu) return
+-           event.preventDefault()
+-           onMenu(node.id)
++           if (!onMenu) return
++           onMenu(node.id)
+
+## MZ05 map-canvas — в режиме правки правая кнопка открывает меню знака
+@ unit
+src/widgets/xpm-canvas/ui/map-canvas.tsx
+-             onMenu={calm ? onSignMenu : undefined}
++             onMenu={onSignMenu}
+
+## MZ06 map-canvas — в режиме правки у знака кнопки «Удалить» и «Ещё»
+@ unit
+src/widgets/xpm-canvas/ui/map-canvas.tsx
+-           {near && calm && selected?.kind === 'node' && (
++           {near && selected?.kind === 'node' && (
+
+## MZ07 map-canvas — удалённый знак уносит фокус на страницу
+@ unit
+src/widgets/xpm-canvas/ui/map-canvas.tsx
+-     stop?.focus()
+
+## MZ08 page — меню, открытое правой кнопкой, открывается снова при обычном выборе знака
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-     setMenu(null)
+
+## MZ09 shared — меню, открытое не кнопкой, не раскрывается
+@ unit
+src/shared/lib/use-menu.ts
+-   const [open, setOpen] = useState(opened)
++   const [open, setOpen] = useState(false)
+
+## MZ10 view — Esc, закрывший меню у знака, снимает ещё и выбор
+@ unit
+src/widgets/xpm-canvas/lib/view.ts
+-     else if (event.key === 'Escape' && !event.defaultPrevented && !escapesBefore('selection')) {
++     else if (event.key === 'Escape' && !escapesBefore('selection')) {
 
 # --- Карта процесса-опыта: схема слоя, запрос, раскладка, линии, подписи и масштаб
 

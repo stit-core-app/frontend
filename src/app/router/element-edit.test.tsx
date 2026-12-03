@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { z } from 'zod'
 import { renderApp } from '@/app/testing'
@@ -320,5 +320,109 @@ describe('«Соединить» и «Перенести» из «Ещё»', () 
     await user.click(panel().getByRole('button', { name: 'Открыть дорожку: Пациент' }))
     await waitFor(() => expect(screen.queryByText(CONNECT)).not.toBeInTheDocument())
     expect(posted).not.toHaveBeenCalled()
+  })
+})
+
+describe('кнопки у выбранного знака и меню знака на холсте', () => {
+  const near = (name: string) => within(screen.getByRole('toolbar', { name }))
+  const items = () => screen.getAllByRole('menuitem').map((item) => item.textContent)
+
+  it('у выбранного знака — «Удалить» и «Ещё»; «Удалить» уносит знак, фокус — на знак карты, а не на страницу', async () => {
+    const { user, container, path } = await open('point-2')
+    expect(near('Запись, 2').getByRole('button', { name: 'Удалить' })).toBeVisible()
+    expect(near('Запись, 2').getByRole('button', { name: 'Ещё' })).toHaveAttribute(
+      'aria-haspopup',
+      'menu',
+    )
+    await expectNoA11yViolations(container)
+
+    await user.click(near('Запись, 2').getByRole('button', { name: 'Удалить' }))
+    await waitFor(() => expect(path()).toBe(CLINIC))
+    await waitFor(() => expect(nodeIds()).toEqual(['1', 'С1']))
+    expect(await screen.findByText('Точка удалена')).toBeVisible()
+    await waitFor(() => expect(canvas().getByRole('button', { name: 'Выбор, 1' })).toHaveFocus())
+  })
+
+  it('правая кнопка мыши на знаке выбирает его и открывает меню знака: те же пункты, фокус на первом', async () => {
+    const { path } = await open('point-2')
+
+    // Меню браузера не открывается: нажатие отдано меню знака.
+    expect(fireEvent.contextMenu(canvas().getByRole('button', { name: 'Выбор, 1' }))).toBe(false)
+    await waitFor(() => expect(path()).toBe(`${CLINIC}/elements/point-1`))
+    const menu = await screen.findByRole('menu', { name: 'Выбор' })
+    expect(
+      within(menu)
+        .getAllByRole('menuitem')
+        .map((item) => item.textContent),
+    ).toEqual(['Соединить', 'Перенести', 'Удалить'])
+    await waitFor(() =>
+      expect(within(menu).getByRole('menuitem', { name: 'Соединить' })).toHaveFocus(),
+    )
+  })
+
+  it('Shift+F10 и клавиша меню на знаке в фокусе открывают меню знака; Esc его закрывает', async () => {
+    const { user } = await open('point-2')
+    canvas().getByRole('button', { name: 'Запись, 2' }).focus()
+
+    await user.keyboard('{Shift>}{F10}{/Shift}')
+    expect(await screen.findByRole('menu', { name: 'Запись' })).toBeInTheDocument()
+    expect(items()).toContain('Перенести')
+    await user.keyboard('{Escape}')
+    await waitFor(() =>
+      expect(screen.queryByRole('menu', { name: 'Запись' })).not.toBeInTheDocument(),
+    )
+
+    canvas().getByRole('button', { name: 'Запись, 2' }).focus()
+    await user.keyboard('{ContextMenu}')
+    expect(await screen.findByRole('menu', { name: 'Запись' })).toBeInTheDocument()
+  })
+
+  it('«Перенести» из меню знака включает выбор места; в режиме кнопок у знака нет', async () => {
+    const { user } = await open('point-2')
+    canvas().getByRole('button', { name: 'Запись, 2' }).focus()
+    await user.keyboard('{Shift>}{F10}{/Shift}')
+    await user.click(await screen.findByRole('menuitem', { name: 'Перенести' }))
+
+    expect(screen.getByRole('button', { name: /^Выберите дорожку и столбец/ })).toHaveFocus()
+    expect(screen.queryByRole('toolbar', { name: 'Запись, 2' })).not.toBeInTheDocument()
+  })
+
+  it('устойчивую карту только читают: кнопок у знака нет, правая кнопка меню не открывает', async () => {
+    db.map.update({
+      where: { map: { equals: 'zapis-k-vrachu' } },
+      data: { status: 'stable' },
+    })
+    await open('point-2')
+
+    expect(screen.queryByRole('toolbar', { name: 'Запись, 2' })).not.toBeInTheDocument()
+    fireEvent.contextMenu(canvas().getByRole('button', { name: 'Выбор, 1' }))
+    await waitFor(() =>
+      expect(panel().getByRole('heading', { level: 2, name: 'Выбор, 1' })).toBeInTheDocument(),
+    )
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+  })
+
+  it('после меню знака обычное нажатие на знак меню не открывает', async () => {
+    const { user } = await open('point-2')
+    fireEvent.contextMenu(canvas().getByRole('button', { name: 'Выбор, 1' }))
+    expect(await screen.findByRole('menu', { name: 'Выбор' })).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+
+    await user.click(canvas().getByRole('button', { name: 'Запись, 2' }))
+    await user.click(canvas().getByRole('button', { name: 'Выбор, 1' }))
+    expect(await screen.findByRole('toolbar', { name: 'Выбор, 1' })).toBeInTheDocument()
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+  })
+
+  it('в режиме «Соединить» правая кнопка меню знака не открывает', async () => {
+    const { user } = await open('point-2')
+    await user.click(panel().getByRole('button', { name: 'Ещё' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Соединить' }))
+
+    expect(fireEvent.contextMenu(canvas().getByRole('button', { name: 'Выбор, 1' }))).toBe(true)
+    expect(screen.queryByRole('menu', { name: 'Выбор' })).not.toBeInTheDocument()
+    expect(
+      screen.getByText('Выберите второй узел: нажатием или стрелками и Enter'),
+    ).toBeInTheDocument()
   })
 })

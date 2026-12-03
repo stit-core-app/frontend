@@ -67,3 +67,16 @@ export function isDetailsKey(event: KeyboardEvent, scope: Element): boolean {
   )
   return !menu && !escapesBefore('field')
 }
+
+// Меню знака с клавиатуры: Shift+F10 и клавиша меню, как правая кнопка мыши.
+export const isMenuKey = (event: {
+  key: string
+  shiftKey: boolean
+  ctrlKey: boolean
+  altKey: boolean
+  metaKey: boolean
+}) =>
+  !event.ctrlKey &&
+  !event.altKey &&
+  !event.metaKey &&
+  (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey))

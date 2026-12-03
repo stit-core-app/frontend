@@ -403,6 +403,14 @@ describe('клавиши', () => {
     expect(onClear).toHaveBeenCalledOnce()
   })
 
+  it('Esc, который забрал элемент внутри окна — меню у знака, — выбор не снимает', () => {
+    const { key, find, onClear } = setup()
+    find('button').addEventListener('keydown', (event) => event.preventDefault(), { once: true })
+
+    key('Escape')
+    expect(onClear).not.toHaveBeenCalled()
+  })
+
   it('Shift со стрелкой сдвигает вид на 120 px', () => {
     const { frame, key } = setup()
     const left = FIELD_X - 24

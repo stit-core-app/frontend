@@ -2,7 +2,7 @@ import { type KeyboardEvent, useState } from 'react'
 import { elementRef } from '@/entities/xpm-map'
 import { need, nth } from '../lib/access'
 import { half, labelMargin, UNIT } from '../lib/geometry'
-import { firstSign, signStep } from '../lib/keys'
+import { firstSign, isMenuKey, signStep } from '../lib/keys'
 import type { MapText } from '../lib/labels'
 import type { MapLayout } from '../lib/layout'
 import { type ChannelMarks, channelMarks } from '../lib/marks'
@@ -30,11 +30,13 @@ interface MapSheetProps {
   layout: MapLayout
   selected: MapSelection | null
   onSelect: Select
+  // Меню знака: правая кнопка мыши, Shift+F10 или клавиша меню на знаке. Нет — меню нет.
+  onMenu?: ((id: string) => void) | undefined
 }
 
 // Карта на 100 %: полосы дорожек, линии, подписи и узлы. У знаков одна остановка Tab — выбранный знак, последний в
 // фокусе или первый знак карты; по остальным ведут стрелки.
-export function MapSheet({ slug, model, layout, selected, onSelect }: MapSheetProps) {
+export function MapSheet({ slug, model, layout, selected, onSelect, onMenu }: MapSheetProps) {
   const [focused, setFocused] = useState<string | null>(null)
   // Пути подсвечивает указатель, без него — знак в фокусе с клавиатуры, а без них — строка линии в панели.
   const [pointer, setPointer] = useState<Hot | null>(null)
@@ -108,6 +110,7 @@ export function MapSheet({ slug, model, layout, selected, onSelect }: MapSheetPr
           marks={marks.get(place.node.id)}
           brief={layout.level === 'overview'}
           onSelect={onSelect}
+          onMenu={onMenu}
           onFocus={focus}
           onBlur={() => setKeyboard(null)}
           onPoint={point}
@@ -137,6 +140,7 @@ function NodeView({
   marks,
   brief,
   onSelect,
+  onMenu,
   onFocus,
   onBlur,
   onPoint,
@@ -154,6 +158,7 @@ function NodeView({
   marks: ChannelMarks | undefined
   brief: boolean
   onSelect: Select
+  onMenu: ((id: string) => void) | undefined
   // visible — фокус с клавиатуры: он подсвечивает пути знака, как наведение.
   onFocus: (id: string, visible: boolean) => void
   onBlur: () => void
@@ -183,7 +188,19 @@ function NodeView({
         onBlur={onBlur}
         onPointerEnter={(event) => onPoint(event, { kind: 'node', id: node.id })}
         onPointerLeave={(event) => onPoint(event, null)}
-        onKeyDown={(event) => onStep(event, node.id)}
+        onContextMenu={(event) => {
+          if (!onMenu) return
+          event.preventDefault()
+          onMenu(node.id)
+        }}
+        onKeyDown={(event) => {
+          if (onMenu && isMenuKey(event)) {
+            event.preventDefault()
+            onMenu(node.id)
+            return
+          }
+          onStep(event, node.id)
+        }}
       >
         <Sign node={node} />
       </button>
