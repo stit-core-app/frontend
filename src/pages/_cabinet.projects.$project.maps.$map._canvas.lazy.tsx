@@ -20,6 +20,7 @@ import {
 } from '@/entities/xpm-map'
 import { connectDraft, MapEditProvider, moveDraft, SignTools } from '@/features/element-edit'
 import { addedNodeId, type NewNode, newNodeDraft } from '@/features/xpm-add-element'
+import { RelationRetry } from '@/features/xpm-add-map'
 import { ApiError } from '@/shared/api'
 import { t } from '@/shared/i18n'
 import { whenIdle } from '@/shared/lib'
@@ -195,6 +196,7 @@ function OpenedMap({ data }: { data: XpmMapResponse }) {
       begin={(kind, node) => setPick({ kind, node, at: element })}
     >
       <h1 className="sr-only">Карта «{name}»</h1>
+      <RelationRetry project={project} map={map} />
       <MapCanvas
         name={name}
         slug={map}

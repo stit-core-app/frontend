@@ -34,3 +34,38 @@ test('карты проекта: три карты — без поиска, ка
   await expect(page).toHaveURL('/projects/clinic/maps/zapis-k-vrachu')
   await expect(page.getByRole('region', { name: 'Запись к врачу' })).toBeVisible()
 })
+
+test('проект заказчика: «⋯» — в архив и обратно; вкладки — пока в архиве есть проект', async ({
+  page,
+  api,
+}) => {
+  await api.scenario('overflow-many')
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Действия с проектом «Проект 1»' }).click()
+  await page.getByRole('menuitem', { name: 'Архивировать' }).click()
+  await expect(page.getByText('Проект «Проект 1» в архиве')).toBeVisible()
+  await page.getByRole('tab', { name: 'В архиве' }).click()
+  await expect(page.getByRole('tabpanel').getByRole('link')).toHaveCount(1)
+  await expectAccessible(page, '/ — вкладка «В архиве»')
+  await page.getByRole('button', { name: 'Вернуть из архива' }).click()
+  await expect(page.getByText('Проект «Проект 1» вернули из архива')).toBeVisible()
+  await expect(page.getByRole('tab')).toHaveCount(0)
+})
+
+test('карты проекта: «Добавить карту» — ошибки в окне, новая карта открыта на холсте', async ({
+  page,
+  api,
+}) => {
+  await api.scenario('populated')
+  await page.goto('/projects/clinic')
+  await page.getByRole('button', { name: 'Добавить карту' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Добавить карту' })
+  await dialog.getByRole('button', { name: 'Добавить', exact: true }).click()
+  await expect(dialog.getByText('Чтобы добавить карту, исправьте 2 поля')).toBeVisible()
+  await expect(dialog.getByRole('textbox', { name: 'Название процесса' })).toBeFocused()
+  await expectAccessible(page, '/projects/clinic — окно «Добавить карту»')
+  await dialog.getByRole('textbox', { name: 'Название процесса' }).fill('Выписка рецепта')
+  await dialog.getByRole('radio', { name: 'Как есть' }).check()
+  await dialog.getByRole('button', { name: 'Добавить', exact: true }).click()
+  await expect(page).toHaveURL('/projects/clinic/maps/vypiska-recepta')
+})

@@ -1813,7 +1813,7 @@ src/shared/ui/combobox/combobox.tsx
 ## KA59 shared-ui — имя пункта дробится выделенным совпадением: чтец не слышит подпись целиком
 @ unit
 src/shared/ui/listbox/option-sheet.tsx
--               aria-label={option.label}
+-               aria-label={name}
 
 ## KA60 shared-ui — кнопка без type отправляет форму, в которой стоит
 @ unit
@@ -6327,3 +6327,77 @@ src/entities/change/api/list.ts
 src/entities/change/api/list.ts
 -       const filter = states ? `state=${encodeURIComponent(states.join(','))}&` : ''
 +       const filter = ''
+
+# --- «Добавить карту» и архив проекта: окно, связь точки, меню проекта, мок
+
+## AM01 add-map — название из пробелов проходит: карта без имени
+@ unit
+src/features/xpm-add-map/model/form.ts
+-   if (submitted && draft.name.trim() === '') out.push('name')
++   if (submitted && draft.name === '') out.push('name')
+
+## AM02 add-map — пара той же модальности проходит
+@ unit
+src/features/xpm-add-map/model/form.ts
+-   if (submitted && pairModality !== undefined && pairModality === draft.modality) {
++   if (submitted && pairModality !== undefined && false) {
+
+## AM03 add-map — длинная цель не ошибка
+@ unit
+src/features/xpm-add-map/model/form.ts
+-   if (draft.purpose.length > LIMITS.purpose) out.push('purpose')
++   if (draft.purpose.length > LIMITS.purpose + LIMITS.context) out.push('purpose')
+
+## AM04 add-map — повтор после сбоя с новым ключом: бэкенд заведёт вторую карту
+@ unit
+src/features/xpm-add-map/ui/add-map.tsx
+-     const id = sent.current?.body === key ? sent.current.id : crypto.randomUUID()
++     const id = crypto.randomUUID()
+
+## AM05 add-map — точку связывают не полем map
+@ unit
+src/features/xpm-add-map/model/relation.ts
+-         target: { ref: `xpm:point:${point.map}/${point.id}`, field: 'map' },
++         target: { ref: `xpm:point:${point.map}/${point.id}`, field: 'name' },
+
+## AM06 add-map — после «Добавить» фокус не встаёт на поле с ошибкой
+@ unit
+src/features/xpm-add-map/ui/add-map.tsx
+-     fields.find((field) => field.getAttribute('aria-invalid') === 'true')?.focus()
++     fields.find((field) => field.getAttribute('aria-invalid') === 'true')
+
+## AR01 archive — возврат из архива снова архивирует
+@ unit
+src/features/archive-project/model/use-project-archive.ts
+-       await changeProjectState(project.id, op === 'archive' ? 'archived' : 'active')
++       await changeProjectState(project.id, 'archived')
+
+## AR02 projects — меню архива у встроенного проекта
+@ unit
+src/pages/_cabinet.index.lazy.tsx
+-                 !project.builtin && (
++                 true && (
+
+## LB01 listbox — вторая строка пункта не входит в имя для чтеца
+@ unit
+src/shared/ui/listbox/option-sheet.tsx
+-             option.caption === undefined ? option.label : `${option.label}, ${option.caption}`
++             true ? option.label : `${option.label}, ${option.caption}`
+
+## RG01 radio — ошибка группы не в её описании
+@ unit
+src/shared/ui/radio-group/radio-group.tsx
+-       aria-describedby={error === undefined ? undefined : errorId}
++       aria-describedby={undefined}
+
+## MK01 mock — встроенный проект уходит в архив
+@ unit
+src/shared/api/mock/handlers/projects.ts
+-       if (project.origin === 'builtin') {
++       if (false) {
+
+## MK02 mock — повтор ключа с другим телом отдаёт ту же карту
+@ unit
+src/shared/api/mock/handlers/maps.ts
+-         return again.body === sent
++         return true

@@ -1,4 +1,6 @@
+export { mapPath } from './api/map-path'
 export { projectQueryOptions, projectsQueryOptions } from './api/queries'
+export { changeProjectState } from './api/state'
 export {
   type MapCard,
   MapCardListSchema,

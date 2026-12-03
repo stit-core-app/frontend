@@ -1,8 +1,12 @@
+import { useSuspenseQuery } from '@tanstack/react-query'
 import { createLazyFileRoute, getRouteApi, Link } from '@tanstack/react-router'
-import { useId } from 'react'
-import type { ProjectSummary } from '@/entities/project'
+import { type ReactNode, useId } from 'react'
+import { type ProjectSummary, projectsQueryOptions } from '@/entities/project'
+import { ProjectMenu, useProjectArchive } from '@/features/archive-project'
 import { t } from '@/shared/i18n'
 import { changeDay, cn } from '@/shared/lib'
+import { Alert } from '@/shared/ui/alert'
+import { Button } from '@/shared/ui/button'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { TextLink } from '@/shared/ui/link'
 import { Tabs, tabId } from '@/shared/ui/tabs'
@@ -42,7 +46,12 @@ function factsOf({ maps, lastChange, pending }: ProjectSummary): string {
 // Список — как его отдал бэкенд: встроенные проекты первыми, за ними проекты заказчиков. Вкладки — только когда в
 // архиве что-то есть; встроенные всегда в работе. Пустота — о проектах заказчиков: их подключает агент.
 function ProjectsPage() {
-  const { projects, total } = route.useLoaderData()
+  // Список — из кеша запроса, который заполнил загрузчик: архив и возврат перечитывают его, и строки встают на свои
+  // вкладки без перезагрузки.
+  const {
+    data: { projects, total },
+  } = useSuspenseQuery(projectsQueryOptions())
+  const archive = useProjectArchive()
   const { tab } = route.useSearch()
   const navigate = route.useNavigate()
   const title = useId()
@@ -60,7 +69,15 @@ function ProjectsPage() {
       {shown.length > 0 && (
         <ul className="flex flex-col gap-1 max-w-text-max mt-6 mb-0 p-0 list-none">
           {shown.map((project) => (
-            <ProjectRow key={project.id} project={project} />
+            <ProjectRow
+              key={project.id}
+              project={project}
+              menu={
+                !project.builtin && (
+                  <ProjectMenu project={project} onPick={(op) => void archive.run(project, op)} />
+                )
+              }
+            />
           ))}
         </ul>
       )}
@@ -93,6 +110,22 @@ function ProjectsPage() {
           />
         </div>
       )}
+      {archive.failed && (
+        <div className="max-w-text-max mt-6">
+          <Alert tone="error" title={t('app.shell.alert-error.label')} role="alert">
+            <p>
+              {t('proekty.vse-proekty.error-action.inline-message', {
+                op: archive.failed.op === 'archive' ? 'archive' : 'other',
+              })}
+            </p>
+            <div className="mt-3">
+              <Button onClick={archive.retry}>
+                {t('proekty.vse-proekty.action-retry.action')}
+              </Button>
+            </div>
+          </Alert>
+        </div>
+      )}
       {tabs ? (
         <div role="tabpanel" id={panel} aria-labelledby={tabId(panel, selected)}>
           {list}
@@ -110,15 +143,16 @@ function ProjectsPage() {
 }
 
 // Строка ведёт к картам проекта: имя, описание одной строкой и сведения; служебного адреса в ней нет.
-function ProjectRow({ project }: { project: ProjectSummary }) {
+// У проекта заказчика справа — меню архива: встроенные в архив не уходят.
+function ProjectRow({ project, menu }: { project: ProjectSummary; menu: ReactNode }) {
   const facts = factsOf(project)
   return (
-    <li>
+    <li className="flex items-center gap-1">
       <Link
         to="/projects/$project"
         params={{ project: project.slug }}
         className={cn(
-          'flex flex-col justify-center gap-0.5 min-h-row-list py-3 px-4 rounded-sheet text-primary no-underline transition-colors hover:bg-row-hover active:bg-control-active active:transition-none',
+          'flex flex-1 min-w-0 flex-col justify-center gap-0.5 min-h-row-list py-3 px-4 rounded-sheet text-primary no-underline transition-colors hover:bg-row-hover active:bg-control-active active:transition-none',
           INSIDE,
         )}
       >
@@ -135,6 +169,7 @@ function ProjectRow({ project }: { project: ProjectSummary }) {
         )}
         {facts !== '' && <span className="text-caption text-secondary">{facts}</span>}
       </Link>
+      {menu}
     </li>
   )
 }

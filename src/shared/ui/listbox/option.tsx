@@ -5,6 +5,8 @@ import { menuRow } from '@/shared/ui/menu'
 export interface ListboxOption<T extends string> {
   value: T
   label: string
+  // Вторая строка пункта — уточнение: чья это точка, какая у карты модальность. Входит в имя для чтеца.
+  caption?: string
   disabled?: boolean
 }
 

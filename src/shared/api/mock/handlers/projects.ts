@@ -1,6 +1,9 @@
 import { HttpResponse, http } from 'msw'
+import { z } from 'zod'
 import type { DB } from '../db'
-import { signedIn, unauthorized } from './session'
+import { problem, signedIn, unauthorized } from './session'
+
+const StateSchema = z.object({ state: z.enum(['active', 'archived']) })
 
 // Страница списка — как у бэкенда: data, номер, размер и всего.
 export function page<T>(items: T[], url: URL) {
@@ -64,6 +67,28 @@ export function projectHandlers(db: DB) {
           url,
         ),
       )
+    }),
+    // Архив проекта — только на этом устройстве; встроенные проекты в архив не уходят. То же состояние — без записи.
+    http.post('/api/projects/:id/state', async ({ params, request, cookies }) => {
+      const user = signedIn(db, cookies)
+      if (!user) return unauthorized()
+      const project = db.project.findFirst({ where: { id: { equals: String(params.id) } } })
+      if (!project) return problem(404, 'Not Found', 'PROJECT_NOT_FOUND')
+      const body = StateSchema.safeParse(await request.json().catch(() => null))
+      if (!body.success) return problem(422, 'Unprocessable Entity', 'VALIDATION_ERROR')
+      if (project.origin === 'builtin') {
+        return problem(
+          409,
+          'Conflict',
+          'PROJECT_BUILTIN',
+          'Встроенный проект и его карты не архивируют: они приходят с приложением.',
+        )
+      }
+      const next = db.project.update({
+        where: { id: { equals: project.id } },
+        data: { state: body.data.state },
+      })
+      return HttpResponse.json({ data: { id: project.id, org: project.org, state: next?.state } })
     }),
   ]
 }

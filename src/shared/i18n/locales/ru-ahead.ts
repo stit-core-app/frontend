@@ -65,6 +65,15 @@ export const ahead = {
     ['to'],
     '»',
   ],
+  'proekty.karty-proekta.relation-failed.inline-message': [
+    'Карта добавлена, но точка «',
+    ['point'],
+    '» не связана с ней — повторите',
+  ],
+  'proekty.karty-proekta.relation-retry.action': ['Повторить'],
+  'proekty.karty-proekta.relation.error': ['Пара — карта другой модальности'],
+  'proekty.karty-proekta.relation-point.caption': ['Точка карты «', ['map'], '»'],
+  'proekty.karty-proekta.relation-none.empty': ['Карт и точек с таким названием нет'],
   'pravki.pravki-agenta.element.caption': [
     [
       'kind',

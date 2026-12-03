@@ -1,6 +1,7 @@
 import { createLazyFileRoute, getRouteApi, Link } from '@tanstack/react-router'
 import { useId, useRef, useState } from 'react'
 import type { ProjectMap } from '@/entities/project'
+import { AddMap } from '@/features/xpm-add-map'
 import { t } from '@/shared/i18n'
 import { changeDay, cn } from '@/shared/lib'
 import { Alert } from '@/shared/ui/alert'
@@ -43,7 +44,7 @@ const MODALITY_TIP: Record<ProjectMap['modality'], string> = {
 const TIP = 'relative z-raised'
 
 function ProjectMapsPage() {
-  const { slug, name, archived, maps, mapsTotal } = projectRoute.useLoaderData()
+  const { id, slug, name, archived, maps, mapsTotal } = projectRoute.useLoaderData()
   const [query, setQuery] = useState('')
   const search = useRef<HTMLInputElement>(null)
   const needle = query.trim().toLocaleLowerCase('ru')
@@ -53,9 +54,13 @@ function ProjectMapsPage() {
   const placeholder = t('proekty.karty-proekta.search.placeholder')
   return (
     <div className="flex flex-col gap-8">
-      <h1 className="m-0 text-title-lg">
-        {t('proekty.karty-proekta.title.title', { project: name })}
-      </h1>
+      {/* «Добавить карту» — в шапке справа; проект в архиве только читают, кнопки нет. */}
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="m-0 text-title-lg">
+          {t('proekty.karty-proekta.title.title', { project: name })}
+        </h1>
+        {!archived && <AddMap project={{ id, slug, maps }} />}
+      </div>
       {archived && (
         <div className="max-w-text-max">
           <Alert tone="info" title={t('app.shell.alert-info.label')}>
