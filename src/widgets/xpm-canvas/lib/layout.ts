@@ -418,6 +418,7 @@ export class Layout {
       this.#step = Math.max(STEP_BRIEF, ...steps)
       left = spread(this.#step)
     }
+    left += this.#room(this.#count, false)[1]
     for (const [index, k] of (gutters.get(this.#count) ?? []).entries()) {
       left += index === 0 ? SPACE.zone : SPACE.track
       this.#gutters.set(`${this.#count}.${k}`, left)

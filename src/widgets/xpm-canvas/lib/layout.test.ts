@@ -1,7 +1,13 @@
 import type { XpmMap } from '@/entities/xpm-map'
 import { event, flow, lane, makeMap, overlaps, point, sizeOf, touch, trigger } from '../testing'
-import { CORNER, type Size } from './geometry'
+import { CORNER, GAP, hits, near, type Size, segments } from './geometry'
 import { beside, layoutMap } from './layout'
+
+// Таблица решений: строка — куда ведёт ветка и её подпись.
+const rowsTable = (rows: [string, string][]) => ({
+  columns: ['Что'],
+  rows: rows.map(([to, label]) => ({ cells: [label.toLowerCase()], to, label })),
+})
 
 const layOut = (map: XpmMap, sizes: Record<string, Size> = {}) =>
   layoutMap(map, (key) => sizeOf(key, sizes))
@@ -273,6 +279,101 @@ describe('линии тока', () => {
     expect(lineOf(layout, 'Т1', '1').points[0]).toEqual([Number(x) + 13.1, Number(y) + 1.5])
     expect(lineOf(layout, 'Т1', '2').points[0]).toEqual([Number(x) + 13.1, Number(y) + 2.5])
   })
+
+  it('подпись строки таблицы решений — в начале её ветки, сразу за таблицей, как у ветки триггера', () => {
+    const table = {
+      columns: ['Анализы'],
+      rows: [
+        { cells: ['нет'], to: '1', label: 'Нет' },
+        { cells: ['да'], to: '2' },
+      ],
+    }
+    const layout = layOut(
+      makeMap({
+        nodes: [trigger('Т1', 'a', { table }), point('1'), point('2', 'b')],
+      }),
+      { question: [12, 4] },
+    )
+    const line = lineOf(layout, 'Т1', '1')
+    const [x, y] = line.points[0] ?? []
+
+    expect(textOf(layout, 'branch', String(line.wire.n))?.box).toEqual([
+      x,
+      Number(y) - 0.375,
+      Number(x) + 3,
+      Number(y) + 0.375,
+    ])
+    expect(line.gap?.segment).toBe(0)
+    expect(layout.texts.filter(({ kind }) => kind === 'branch')).toHaveLength(1)
+  })
+
+  it.each([
+    [
+      'поворот своей линии у самой таблицы',
+      makeMap({
+        nodes: [trigger('Т1', 'a', { table: rowsTable([['1', 'По ОМС']]) }), point('1', 'c')],
+      }),
+      {},
+    ],
+    [
+      'вертикали соседних строк у самой таблицы',
+      makeMap({
+        nodes: [
+          trigger('Т1', 'b', {
+            table: rowsTable([
+              ['1', 'Да'],
+              ['2', 'Ещё нет'],
+              ['3', 'Платно'],
+            ]),
+          }),
+          point('1', 'c'),
+          point('2', 'a'),
+          point('3', 'b'),
+        ],
+      }),
+      { 'line:0': [2, 0.75] },
+    ],
+    [
+      'триггер в последнем столбце, ветка — назад',
+      makeMap({
+        lanes: [lane('a')],
+        nodes: [point('1'), trigger('Т1', 'a', { table: rowsTable([['1', 'Снова']]) })],
+        links: [flow('1', 'Т1')],
+      }),
+      {},
+    ],
+    [
+      'вертикаль чужой линии у самой таблицы',
+      makeMap({
+        nodes: [
+          trigger('Т1', 'a', { table: rowsTable([['2', 'Платно']]) }),
+          point('1', 'c'),
+          point('3', 'a'),
+          point('2', 'b'),
+        ],
+        links: [flow('1', '3')],
+      }),
+      { 'line:0': [2, 0.75] },
+    ],
+  ] as [string, XpmMap, Record<string, Size>][])(
+    'подпись строки не лежит на вертикалях линий: %s — просвет за таблицей шире',
+    (_, map, sizes) => {
+      const layout = layOut(map, { line: [6, 0.75], ...sizes })
+      const rows = layout.lines.filter(({ wire }) => wire.row !== null)
+      const boxes = rows.map(({ wire }) => textOf(layout, 'branch', String(wire.n))?.box)
+      const verticals = layout.lines.flatMap(({ points }) =>
+        segments(points).filter(([[x0], [x1]]) => near(x0, x1)),
+      )
+
+      expect(boxes).not.toContain(undefined)
+      expect(
+        boxes.filter((box) => box && verticals.some((part) => hits(part, box, GAP / 2))),
+      ).toEqual([])
+      expect(
+        rows.every(({ points }, k) => Number(boxes[k]?.[2]) + GAP <= Number(points[1]?.[0])),
+      ).toBe(true)
+    },
+  )
 
   it('сплошная и штриховая линии одной точки могут начинаться вместе', () => {
     const layout = layOut(

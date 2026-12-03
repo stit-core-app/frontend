@@ -46,7 +46,9 @@ describe('учебная карта клиники', () => {
     expect(layout.legs).toHaveLength(2)
     expect(count('stage')).toBe(5)
     expect(count('row')).toBe(2)
-    expect(count('line') + count('branch')).toBe(links.filter((link) => link.label).length)
+    expect(count('line') + count('branch')).toBe(
+      links.filter((link) => link.label).length + rows.filter((row) => row.label).length,
+    )
     expect(count('channel')).toBe(links.filter((link) => link.channel).length)
     expect(count('delay')).toBe(1)
     expect(layout.zones.map((zone) => [zone.id, zone.unknown])).toEqual([
@@ -54,6 +56,26 @@ describe('учебная карта клиники', () => {
       ['z2', true],
     ])
     expect(layout.corridors).toHaveLength(1)
+  })
+
+  it('ветки развилки «Нужны анализы?» подписаны строками таблицы — сразу за таблицей', async () => {
+    const { layout } = await clinicLayout()
+    const branches = layout.lines
+      .filter(({ wire }) => wire.from === 'Т3' && wire.row !== null)
+      .map(({ wire, points }) => ({
+        row: wire.row,
+        label: wire.label,
+        left: layout.texts.find(({ kind, key }) => kind === 'branch' && key === String(wire.n))
+          ?.box[0],
+        start: points[0]?.[0],
+      }))
+
+    expect(branches.map(({ row, label }) => [row, label]).toSorted()).toEqual([
+      [0, 'Нет'],
+      [1, 'По ОМС'],
+      [2, 'Платно'],
+    ])
+    expect(branches.every(({ left, start }) => left !== undefined && left === start)).toBe(true)
   })
 
   it('подписи не лежат друг на друге и на знаках', async () => {

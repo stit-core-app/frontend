@@ -99,19 +99,34 @@ describe('XpmMapSchema', () => {
     expect(firstIssue(node(type, more))).toBe(reason)
   })
 
-  it('строка таблицы ведёт линию только у триггера, итог держит только у точки', () => {
+  it('строка таблицы ведёт линию с подписью только у триггера, итог держит только у точки', () => {
     const table = (row: Extra) => ({
       table: { columns: ['Что'], rows: [{ cells: ['A'], ...row }] },
     })
 
-    expect(firstIssue(node('trigger', table({ to: '2' })))).toBeUndefined()
+    expect(firstIssue(node('trigger', table({ to: '2', label: 'Нет' })))).toBeUndefined()
     expect(firstIssue(node('point', table({ verdict: 'да' })))).toBeUndefined()
     expect(firstIssue(node('point', table({ to: '2' })))).toBe(
       'nodes.0.table.rows.0.to: Строка таблицы point не держит поле to',
     )
+    expect(firstIssue(node('point', table({ label: 'Нет' })))).toBe(
+      'nodes.0.table.rows.0.label: Строка таблицы point не держит поле label',
+    )
     expect(firstIssue(node('trigger', table({ verdict: 'да' })))).toBe(
       'nodes.0.table.rows.0.verdict: Строка таблицы trigger не держит поле verdict',
     )
+    expect(firstIssue(node('trigger', table({ to: '2', label: '' })))).toBe(
+      'nodes.0.table.rows.0.label: Пустой текст',
+    )
+  })
+
+  it('подпись строки таблицы триггера доходит до карты', () => {
+    const row = { cells: ['нужны', 'по полису ОМС'], to: '2', label: 'По ОМС' }
+    const map = XpmMapSchema.parse(
+      node('trigger', { table: { columns: ['Анализы', 'Оплата'], rows: [row] } }),
+    )
+
+    expect(map.nodes[0]?.table?.rows[0]).toEqual(row)
   })
 })
 

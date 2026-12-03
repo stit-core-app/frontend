@@ -104,7 +104,9 @@ const ParticipantSchema = z.union([
 
 const TableSchema = z.object({
   columns: Texts,
-  rows: z.array(z.object({ cells: Texts, to: Id.optional(), verdict: Text.optional() })),
+  rows: z.array(
+    z.object({ cells: Texts, to: Id.optional(), label: Text.optional(), verdict: Text.optional() }),
+  ),
 })
 
 // Поля, которых у вида узла не бывает (allOf схемы слоя).
@@ -112,6 +114,14 @@ const FORBIDDEN = {
   point: ['role', 'source', 'code', 'attach'],
   trigger: ['role', 'attach', 'optional', 'condition', 'control', 'joint'],
   event: ['table', 'optional', 'condition', 'control', 'joint'],
+} as const
+
+// Поля строки таблицы, которых у вида узла не бывает: ветку и её подпись ведёт строка триггера, итог держит
+// строка точки.
+const ROW_FORBIDDEN = {
+  point: ['to', 'label'],
+  trigger: ['verdict'],
+  event: [],
 } as const
 
 const NodeFields = z.object({
@@ -168,14 +178,16 @@ const NodeSchema = NodeFields.superRefine((node, ctx) => {
       })
     }
   }
-  const rowKey = node.type === 'point' ? 'to' : node.type === 'trigger' ? 'verdict' : null
+  const rowKeys = ROW_FORBIDDEN[node.type]
   node.table?.rows.forEach((row, i) => {
-    if (rowKey !== null && row[rowKey] !== undefined) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['table', 'rows', i, rowKey],
-        message: `Строка таблицы ${node.type} не держит поле ${rowKey}`,
-      })
+    for (const rowKey of rowKeys) {
+      if (row[rowKey] !== undefined) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['table', 'rows', i, rowKey],
+          message: `Строка таблицы ${node.type} не держит поле ${rowKey}`,
+        })
+      }
     }
   })
 })

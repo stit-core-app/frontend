@@ -9607,3 +9607,52 @@ src/widgets/xpm-canvas/lib/model.ts
 src/widgets/xpm-canvas/lib/model.ts
 -   const { channels, channelInfo } = bookOf(map.channels ?? NO_CHANNELS)
 +   const { channels, channelInfo } = bookOf(map.channels ?? [])
+
+# --- Подпись строки таблицы решений триггера
+
+## RL01 map-model — подпись строки таблицы решений не доходит до её ветки
+@ unit
+src/widgets/xpm-canvas/lib/model.ts
+-       add({ ...PLAIN, kind: 'flow', from: id, to: row.to, row: index, label: row.label ?? '' })
++       add({ ...PLAIN, kind: 'flow', from: id, to: row.to, row: index, label: '' })
+
+## RL02 schema — разбор карты теряет подпись строки таблицы: ветки триггера без подписей
+@ unit
+src/entities/xpm-map/model/schema.ts
+-     z.object({ cells: Texts, to: Id.optional(), label: Text.optional(), verdict: Text.optional() }),
++     z.object({ cells: Texts, to: Id.optional(), label: Text.optional().transform(() => undefined), verdict: Text.optional() }),
+
+## RL03 schema — строка таблицы точки принимает подпись ветки, а веток у точки нет
+@ unit
+src/entities/xpm-map/model/schema.ts
+-   point: ['to', 'label'],
++   point: ['to'],
+
+## RL04 map-labels — подпись строки встаёт на поворот своей линии: просвет за таблицей не шире
+@ unit
+src/widgets/xpm-canvas/lib/labels.ts
+-       if (wire.row !== null && box[2] + GAP > next[0] && !this.#force) {
++       if (wire.row !== null && box[2] + GAP > next[0] && this.#force) {
+
+## RL05 map-labels — не хватило места подписи строки — шире просвет перед триггером, а не за таблицей
+@ unit
+src/widgets/xpm-canvas/lib/labels.ts
+-         columns.add(get(col, wire.from) + 1)
++         columns.add(get(col, wire.from))
+
+## RL06 map-labels — нехватка места подписи строки теряется: карта не раздвигается
+@ unit
+src/widgets/xpm-canvas/lib/labels.ts
+-     if (branches) return branches
++     if (branches) return this.#lines()
+
+## RL07 map-labels — просвет под подпись строки меряется без её ширины
+@ unit
+src/widgets/xpm-canvas/lib/labels.ts
+-         need = Math.max(need, width)
++         need = Math.max(need, 0)
+
+## RL08 layout — просвет за последним столбцом не шире: подпись строки последнего триггера на повороте
+@ unit
+src/widgets/xpm-canvas/lib/layout.ts
+-     left += this.#room(this.#count, false)[1]

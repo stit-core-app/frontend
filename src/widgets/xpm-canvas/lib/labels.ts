@@ -74,7 +74,8 @@ export class Labels {
     if (strip) return strip
     this.#marks()
     this.#rows()
-    this.#branches()
+    const branches = this.#branches()
+    if (branches) return branches
     return this.#lines() ?? this.#beside() ?? this.#zoneTexts() ?? this.#unknowns()
   }
 
@@ -228,9 +229,12 @@ export class Labels {
     }
   }
 
-  // Подписи веток триггера — в разрыве у вершины ромба.
-  #branches() {
-    const { lines, size } = this.#layout
+  // Подписи веток триггера — в разрыве у вершины ромба, у строки таблицы решений — сразу за таблицей. Линия строки
+  // поворачивает в просвете за таблицей; подпись до поворота не уместилась — шире становится этот просвет.
+  #branches(): Shortage | null {
+    const { lines, col, size } = this.#layout
+    const columns = new Set<number>()
+    let need = 0
     for (const line of lines) {
       const { wire, points } = line
       if (!isBranch(line, this.#layout)) continue
@@ -242,9 +246,15 @@ export class Labels {
         const top = next[1] > y ? y : y - height
         box = [x - width / 2, top, x + width / 2, top + height]
       }
+      if (wire.row !== null && box[2] + GAP > next[0] && !this.#force) {
+        columns.add(get(col, wire.from) + 1)
+        need = Math.max(need, width)
+        continue
+      }
       line.gap = { segment: 0, box }
       this.#put({ kind: 'branch', key: String(wire.n), box })
     }
+    return columns.size > 0 ? { columns: [...columns], lane: null, need } : null
   }
 
   // Подписи остальных линий — в разрыве линии. Не хватило места — шире становится просвет у правого конца.

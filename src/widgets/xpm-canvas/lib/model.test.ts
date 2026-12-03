@@ -69,6 +69,27 @@ it('строки таблицы решений триггера — ветки �
   ])
 })
 
+it('подпись строки таблицы решений — подпись её ветки; без подписи ветку называют ячейки', () => {
+  const rows = [
+    { cells: ['не нужны'], to: '2', label: 'Нет' },
+    { cells: ['нужны'], to: '3' },
+  ]
+  const model = buildModel(
+    makeMap({
+      nodes: [
+        trigger('Т1', 'a', { table: { columns: ['Анализы'], rows } }),
+        point('2'),
+        point('3'),
+      ],
+    }),
+  )
+
+  expect(model.wires).toMatchObject([
+    { to: '2', row: 0, label: 'Нет' },
+    { to: '3', row: 1, label: '' },
+  ])
+})
+
 it('вехи и событие коридора стоят в ряду вех, остальные узлы — в дорожках', () => {
   const model = buildModel(
     makeMap({

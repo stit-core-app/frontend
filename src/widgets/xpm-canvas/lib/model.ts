@@ -156,7 +156,8 @@ export function buildModel(map: XpmMap): Model {
   for (const [id, node] of nodes) {
     if (node.type !== 'trigger') continue
     node.table?.rows.forEach((row, index) => {
-      if (row.to !== undefined) add({ ...PLAIN, kind: 'flow', from: id, to: row.to, row: index })
+      if (row.to === undefined) return
+      add({ ...PLAIN, kind: 'flow', from: id, to: row.to, row: index, label: row.label ?? '' })
     })
   }
 
