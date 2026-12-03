@@ -54,6 +54,7 @@ export function applyChange(map: XpmMap, { action, target, value }: ChangeDraft)
     return { ...map, links: [...(map.links ?? []), link] }
   }
   const [, kind, id] = REF.exec(target.ref) ?? []
+  if (action === 'remove' && target.field === undefined) return removed(map, kind, id)
   if (action === 'move') {
     const place = PlaceSchema.safeParse(value).data
     if (!place || target.field !== undefined) return map
@@ -65,7 +66,8 @@ export function applyChange(map: XpmMap, { action, target, value }: ChangeDraft)
       ),
     }
   }
-  const change = fieldOf(target.field, value)
+  // Удаление поля — как правка значением null.
+  const change = fieldOf(target.field, action === 'remove' ? null : value)
   if (!change) return map
   if (kind === 'lane') {
     return {
@@ -101,6 +103,18 @@ export function sameTarget(before: XpmMap, now: XpmMap, { action, target, value 
 function elementOf(map: XpmMap, kind: string | undefined, id: string | undefined) {
   if (kind === 'lane') return map.lanes.find((lane) => lane.id === id)
   return map.nodes.find((node) => node.id === id && node.type === kind)
+}
+
+// Удаление узла — как у сервера: вместе с его линиями.
+function removed(map: XpmMap, kind: string | undefined, id: string | undefined): XpmMap {
+  const gone = map.nodes.find((node) => node.id === id && node.type === kind)
+  if (!gone) return map
+  const links = map.links?.filter(({ from, to }) => from !== gone.id && to !== gone.id)
+  return {
+    ...map,
+    nodes: map.nodes.filter((node) => node !== gone),
+    ...(links && { links }),
+  }
 }
 
 // Перенос — как у сервера: поля места из значения, null убирает поле; на другой дорожке ряд без нового значения

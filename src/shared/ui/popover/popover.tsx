@@ -1,10 +1,12 @@
 import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '@/shared/lib'
 
-export type Placement = 'below' | 'right-end'
+export type Placement = 'below' | 'below-end' | 'right-end'
 
 const PLACEMENT: Record<Placement, string> = {
   below: 'top-full left-0 mt-1',
+  // Кнопка у правого края — лист под ней влево, в пределах окна.
+  'below-end': 'top-full right-0 mt-1',
   'right-end': 'bottom-0 left-full ml-2',
 }
 

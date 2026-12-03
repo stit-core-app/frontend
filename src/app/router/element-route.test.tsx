@@ -292,7 +292,7 @@ describe('панель элемента', () => {
     expect(labels(region)).toEqual(['Свойства линии: Выбор врача → Есть полис?', 'Выбор врача, 1'])
   })
 
-  it('линий нет — «Линий нет», без совета «Соединить»: меню «Ещё» в панели ещё нет', async () => {
+  it('линий нет — «Линий нет», без совета «Соединить»: в «Ещё» его нет', async () => {
     await open('event-С2')
     const lines = within(panel().getByRole('region', { name: 'Линии: 0' }))
     expect(lines.getByText('Линий нет')).toBeVisible()

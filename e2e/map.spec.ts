@@ -277,8 +277,8 @@ test('карта: Esc в панели элемента снимает выбор
   const sign = page.getByRole('button', { name: /, 1$/ }).first()
   await sign.click()
   const panel = page.getByRole('complementary', { name: 'Элемент карты' })
-  // Нажатие на заголовок уводит фокус со знака: его вернёт Esc.
-  await panel.getByRole('heading', { level: 2 }).click()
+  // Нажатие на строку вида в шапке уводит фокус со знака: его вернёт Esc.
+  await panel.getByText('Ключевая точка').click()
   await expect(sign).not.toBeFocused()
 
   await page.keyboard.press('Escape')

@@ -139,6 +139,30 @@ describe('правка карты', () => {
     expect(await node('2')).not.toHaveProperty('row')
   })
 
+  it('удаление поля — как правка значением null; удалить можно только узел, не дорожку', async () => {
+    const note = await change({
+      action: 'remove',
+      target: { ref: 'xpm:point:zapis-k-vrachu/2', field: 'note' },
+      value: null,
+    })
+    expect(await json(note)).toMatchObject({
+      data: {
+        items: [
+          { field: 'note', op: 'удаление', before: 'Расписание открыто на две недели вперёд' },
+        ],
+      },
+    })
+    expect(await node('2')).not.toHaveProperty('note')
+
+    const lane = await change({
+      action: 'remove',
+      target: { ref: 'xpm:lane:zapis-k-vrachu/admin' },
+      value: null,
+      expected_version: 8,
+    })
+    expect(lane.status).toBe(422)
+  })
+
   it('поле дорожки правится по её адресу', async () => {
     const response = await change({
       action: 'edit',
@@ -766,6 +790,63 @@ describe('правка карты', () => {
       const back = await node('2')
       expect(back).toMatchObject({ lane: 'patient', row: 'site' })
       expect(back).not.toHaveProperty('at')
+    })
+
+    it('удаление узла — сначала поле links карты без его линий, потом узел; отмена возвращает и то и другое', async () => {
+      const { links = [], nodes } = (await content()).content
+      const gone = nodes.find(({ id }) => id === 'Т2')
+      const kept = links.filter(({ from, to }) => from !== 'Т2' && to !== 'Т2')
+
+      const removed = await change({
+        action: 'remove',
+        target: { ref: 'xpm:trigger:zapis-k-vrachu/Т2' },
+        value: null,
+      })
+
+      expect(await json(removed)).toEqual({
+        data: {
+          n: 8,
+          version: 8,
+          state: null,
+          items: [
+            {
+              ref: 'xpm:map:zapis-k-vrachu',
+              field: 'links',
+              op: 'изменение',
+              before: links,
+              after: kept,
+            },
+            { ref: 'xpm:trigger:zapis-k-vrachu/Т2', op: 'удаление', before: gone },
+          ],
+        },
+      })
+      expect(kept).toHaveLength(links.length - 3)
+      expect(await node('Т2')).toBeUndefined()
+
+      expect((await undo(8, 8)).status).toBe(200)
+      const back = (await content()).content
+      expect(back.nodes.find(({ id }) => id === 'Т2')).toEqual(gone)
+      expect(back.links).toEqual(links)
+    })
+
+    it('узел без линий уходит одним элементом правки', async () => {
+      await change({
+        action: 'add',
+        target: { ref: 'xpm:point:zapis-k-vrachu' },
+        value: { type: 'point', lane: 'admin', name: 'Звонок' },
+      })
+
+      const removed = await change({
+        action: 'remove',
+        target: { ref: 'xpm:point:zapis-k-vrachu/18' },
+        value: null,
+        expected_version: 8,
+      })
+
+      expect(await json(removed)).toMatchObject({
+        data: { items: [{ ref: 'xpm:point:zapis-k-vrachu/18', op: 'удаление' }] },
+      })
+      expect(await node('18')).toBeUndefined()
     })
 
     it.each([

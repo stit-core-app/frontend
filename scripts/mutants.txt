@@ -2384,8 +2384,14 @@ src/entities/xpm-map/lib/element.ts
 ## EP01 page — включённый признак в свойствах — «true», а не «да»
 @ unit
 src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
--     value: value === true ? t('karta.podrobnosti-elementa.flag-on.caption') : value,
-+     value: String(value),
+-       ) : value === true ? (
+-         t('karta.podrobnosti-elementa.flag-on.caption')
+-       ) : (
+-         value
+-       ),
++       ) : (
++         String(value)
++       ),
 
 ## EP02 page — переход к разделу его не раскрывает
 @ unit
@@ -2608,6 +2614,211 @@ src/shared/ui/side-panel/side-panel.tsx
 src/shared/ui/side-panel/side-panel.tsx
 -           tabIndex={bodyFocus ? 0 : undefined}
 +           tabIndex={undefined}
+
+# --- Правка в панели элемента: имя и свойства полями, «Не заполнено», «Удалить» и Delete, удаление узла
+
+## ED01 apply-change — удалённый узел стоит на карте до ответа сервера
+@ unit
+src/entities/xpm-map/lib/apply-change.ts
+-   if (action === 'remove' && target.field === undefined) return removed(map, kind, id)
+
+## ED02 apply-change — линии удалённого узла висят без него
+@ unit
+src/entities/xpm-map/lib/apply-change.ts
+-   const links = map.links?.filter(({ from, to }) => from !== gone.id && to !== gone.id)
++   const links = map.links
+
+## ED03 apply-change — удаление поля кладёт в поле присланное значение, а не снимает его
+@ unit
+src/entities/xpm-map/lib/apply-change.ts
+-   const change = fieldOf(target.field, action === 'remove' ? null : value)
++   const change = fieldOf(target.field, value)
+
+## ED04 apply-change — удаление узла, которого нет, даёт новую карту и перерисовку
+@ unit
+src/entities/xpm-map/lib/apply-change.ts
+-   if (!gone) return map
++   if (!gone) return { ...map }
+
+## ED05 apply-change — у карты без линий удаление узла заводит пустое поле links
+@ unit
+src/entities/xpm-map/lib/apply-change.ts
+-     ...(links && { links }),
++     links: links ?? [],
+
+## ED06 mock-changes — удаление узла в мок-слое оставляет его линии
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-   const after = before?.filter((link) => link.from !== node.id && link.to !== node.id)
++   const after = before
+
+## ED07 mock-changes — удаление поля в мок-слое удаляет узел целиком
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-   if (change.action === 'remove' && change.target.field !== undefined && (node || kind === 'lane'))
+-     return planEdit(content, kind, id, { ...change, value: null })
+
+## ED08 mock-changes — удаление дорожки мок-слой не отвергает
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-   if (change.action === 'remove' && node) return planRemove(content, map, kind, id)
++   if (change.action === 'remove') return planRemove(content, map, kind, id)
+
+## ED09 element-edit — «Когда бывает» у каждой точки, не только у опциональной
+@ unit
+src/features/element-edit/lib/fields.ts
+-       ...(node.optional ? (['condition'] as const) : []),
++       ...(['condition'] as const),
+
+## ED10 element-edit — «Почему вне контроля» и у точки под контролем
+@ unit
+src/features/element-edit/lib/fields.ts
+-       ...(node.control === 'вне контроля' ? (['control-reason'] as const) : []),
++       ...(node.control ? (['control-reason'] as const) : []),
+
+## ED11 element-edit — источник и код у любого события, не только у внешнего сигнала
+@ unit
+src/features/element-edit/lib/fields.ts
+-   if (node.type === 'event' && node.role === 'внешний сигнал') return ['source', 'code', 'note']
++   if (node.type === 'event') return ['source', 'code', 'note']
+
+## ED12 element-edit — пустое поле пишется пустой строкой, а не снимается
+@ unit
+src/features/element-edit/lib/fields.ts
+-   value: value === '' ? null : value,
++   value,
+
+## ED13 element-edit — «Отменить» в уведомлении отменяет чужую, более позднюю правку
+@ unit
+src/features/element-edit/model/map-edit.tsx
+-       latest.current.last === n ? latest.current.undo() : Promise.resolve('undo-unavailable'),
++       latest.current.undo(),
+
+## ED14 element-edit — запись и отмена из панели идут через запись правок первого показа
+@ unit
+src/features/element-edit/model/map-edit.tsx
+-     latest.current = change
+
+## ED15 element-edit — отмену после новой правки не объясняют
+@ unit
+src/features/element-edit/model/remove.ts
+-       if (failure === 'undo-unavailable' || failure === 'changed') {
++       if (failure === 'changed') {
+
+## ED16 element-edit — уведомление об удалении и тогда, когда удаление не записалось
+@ unit
+src/features/element-edit/model/remove.ts
+-     if (!result) return
++     if (!result) {
++       showToast(t('karta.element.element-removed.toast', { kind }))
++       return
++     }
+
+## ED17 element-edit — Shift+Delete удаляет знак
+@ unit
+src/features/element-edit/model/remove.ts
+-     const bare = !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey
++     const bare = !event.ctrlKey && !event.metaKey && !event.altKey
+
+## ED18 element-edit — Ctrl+Delete удаляет знак
+@ unit
+src/features/element-edit/model/remove.ts
+-     const bare = !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey
++     const bare = !event.metaKey && !event.altKey && !event.shiftKey
+
+## ED19 element-edit — Delete в поле удаляет знак вместо буквы
+@ unit
+src/features/element-edit/model/remove.ts
+-     if (event.key !== 'Delete' || !bare || !remove || typing(event.target)) return
++     if (event.key !== 'Delete' || !bare || !remove) return
+
+## ED20 element-edit — Delete в строке ввода удаляет знак
+@ unit
+src/features/element-edit/model/remove.ts
+- const FIELDS = new Set(['INPUT', 'TEXTAREA', 'SELECT'])
++ const FIELDS = new Set(['TEXTAREA', 'SELECT'])
+
+## ED21 element-edit — Delete не гасит событие: его видят и другие клавиши окна
+@ unit
+src/features/element-edit/model/remove.ts
+-     event.preventDefault()
+-     void remove()
++     void remove()
+
+## ED22 element-edit — «Удалить» и Delete на карте только для чтения
+@ unit
+src/features/element-edit/model/remove.ts
+-   if (!edit?.editable || !element || !('node' in element)) return null
++   if (!edit || !element || !('node' in element)) return null
+
+## ED23 element-edit — поле пишет то же значение, правка без изменения
+@ unit
+src/features/element-edit/ui/inline-field.tsx
+-     if (next === value) return
+
+## ED24 element-edit — пустое обязательное поле пишется
+@ unit
+src/features/element-edit/ui/inline-field.tsx
+-     if (next === '' && required !== undefined) {
++     if (next === '' && required === undefined) {
+
+## ED25 element-edit — Shift+Enter пишет поле вместо новой строки
+@ unit
+src/features/element-edit/ui/inline-field.tsx
+-     if (event.key === 'Enter' && !event.shiftKey) {
++     if (event.key === 'Enter') {
+
+## ED26 element-edit — Esc поля доходит до панели: она снимает выбор вместо возврата текста
+@ unit
+src/features/element-edit/ui/inline-field.tsx
+-     event.preventDefault()
+-     if (draft !== value || empty) {
++     if (draft !== value || empty) {
+
+## ED27 element-edit — уход из поля не слышен: открытое плашкой пустое поле не закрывается
+@ unit
+src/features/element-edit/ui/inline-field.tsx
+-           onLeave?.()
+
+## ED28 element-edit — поле, открытое нажатием, без курсора
+@ unit
+src/features/element-edit/ui/inline-field.tsx
+-     if (focus) box.current?.focus()
+
+## ED29 element-edit — значение извне не доходит до поля: в нём прежний текст
+@ unit
+src/features/element-edit/ui/inline-field.tsx
+-     setShown(value)
+-     setDraft(value)
++     setShown(value)
+
+## ED30 element-page — открытое плашкой поле, из которого ушли ни с чем, не становится плашкой
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-           onLeave={() => close(key)}
+
+## ED31 element-page — плашка открытого поля остаётся в «Не заполнено»
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-             .filter((key) => !opened.includes(key))
+
+## ED32 element-page — у карты только для чтения имя — полем
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-   const naming = element.kind !== 'link' && edit?.editable === true
++   const naming = element.kind !== 'link' && edit !== null
+
+## ED33 element-page — у карты только для чтения свойства — полями и «Не заполнено»
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-   const node = edit?.editable && 'node' in element ? element : null
++   const node = edit && 'node' in element ? element : null
+
+## ED34 element-page — поле, открытое плашкой, без курсора
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-           focus={value === ''}
++           focus={false}
 
 # --- Карта процесса-опыта: схема слоя, запрос, раскладка, линии, подписи и масштаб
 

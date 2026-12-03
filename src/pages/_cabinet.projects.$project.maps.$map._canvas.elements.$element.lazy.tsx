@@ -23,6 +23,18 @@ import {
   type XpmNode,
   xpmMapQueryOptions,
 } from '@/entities/xpm-map'
+import {
+  ElementMenu,
+  isTextProperty,
+  NameField,
+  PropertyField,
+  type TextProperty,
+  textFieldsOf,
+  Unfilled,
+  useMapEdit,
+  useRemoveKey,
+  useRemoveNode,
+} from '@/features/element-edit'
 import { type TextKey, t } from '@/shared/i18n'
 import { cn, keyed, useEscape } from '@/shared/lib'
 import { Accordion } from '@/shared/ui/accordion'
@@ -142,6 +154,7 @@ function ElementPanel({ address }: { address: string }) {
   const { project, map } = Route.useParams()
   const navigate = useNavigate()
   const { data } = useQuery({ ...xpmMapQueryOptions(project, map), enabled: false })
+  const edit = useMapEdit()
   // Панель элемента и есть выбор: Esc снимает его, как на карте, и фокус возвращается к знаку.
   const deselect = () =>
     void navigate({ to: '/projects/$project/maps/$map', params: { project, map } })
@@ -151,6 +164,8 @@ function ElementPanel({ address }: { address: string }) {
   useEffect(() => () => lightLine(null), [])
   const content = data?.content
   const element = content ? elementAt(content, address) : null
+  const remove = useRemoveNode(element, deselect)
+  useRemoveKey(remove)
 
   const panel = (title: string, head: ReactNode, body: ReactNode) => (
     <SidePanel
@@ -213,12 +228,17 @@ function ElementPanel({ address }: { address: string }) {
   const lineCount = lines ? lines.from.length + lines.to.length + lines.contact.length : 0
   const points = element.kind === 'lane' ? lanePoints(element.lane.id, content) : []
   const contacts = element.kind === 'lane' ? laneContacts(element.lane.id, content) : []
+  // Имя правят полем; заголовок остаётся для чтеца.
+  const naming = element.kind !== 'link' && edit?.editable === true
 
   const head = (
     <Head>
-      <p className="m-0 text-caption text-secondary">
-        {t('karta.element.kind.caption', { kind: element.kind })}
-      </p>
+      <div className="flex items-center gap-2 min-w-0">
+        <p className="flex-1 m-0 text-caption text-secondary">
+          {t('karta.element.kind.caption', { kind: element.kind })}
+        </p>
+        {remove && <ElementMenu name={name} onRemove={() => void remove()} />}
+      </div>
       <div className="flex items-center gap-2 min-w-0">
         {element.kind === 'link' ? (
           <Ends link={element.link} map={content} onOpen={go} />
@@ -228,10 +248,18 @@ function ElementPanel({ address }: { address: string }) {
         {/* На экране — имя, как у знака на карте; для чтеца — имя и номер, как у кнопки знака. */}
         <h2
           aria-label={number ? `${name}, ${number}` : undefined}
-          className="flex flex-1 items-baseline gap-2 min-w-0 m-0 text-section"
+          className={cn(
+            'flex flex-1 items-baseline gap-2 min-w-0 m-0 text-section',
+            naming && 'sr-only',
+          )}
         >
           <span className="flex-1 min-w-0 [overflow-wrap:anywhere]">{name}</span>
         </h2>
+        {naming && (
+          <div className="flex-1 min-w-0">
+            <NameField element={element} />
+          </div>
+        )}
       </div>
       {element.kind === 'lane' && element.lane.note && (
         <p className="m-0 text-body text-secondary [overflow-wrap:anywhere]">{element.lane.note}</p>
@@ -613,9 +641,32 @@ function Table({ table }: { table: DecisionTable }) {
 }
 
 function Properties({ element, map }: { element: MapElement; map: XpmMap }) {
-  const pairs = propertiesOf(element, map).map(({ key, value }) => ({
+  const edit = useMapEdit()
+  // Пустые поля, открытые плашкой «Не заполнено»: стоят в конце, пока из них не ушли.
+  const [opened, setOpened] = useState<readonly TextProperty[]>([])
+  const node = edit?.editable && 'node' in element ? element : null
+  const fields = node ? textFieldsOf(node.node) : []
+  const shown = propertiesOf(element, map)
+  const empty = fields.filter((key) => !shown.some((pair) => pair.key === key))
+  const close = (key: TextProperty) => setOpened(opened.filter((item) => item !== key))
+  const open = empty.filter((key) => opened.includes(key)).map((key) => ({ key, value: '' }))
+  const pairs = [...shown, ...open].map(({ key, value }) => ({
     label: t(PROPERTY[key]),
-    value: value === true ? t('karta.podrobnosti-elementa.flag-on.caption') : value,
+    value:
+      node && isTextProperty(key) && fields.includes(key) ? (
+        <PropertyField
+          element={node}
+          field={key}
+          label={t(PROPERTY[key])}
+          value={value === true ? '' : value}
+          focus={value === ''}
+          onLeave={() => close(key)}
+        />
+      ) : value === true ? (
+        t('karta.podrobnosti-elementa.flag-on.caption')
+      ) : (
+        value
+      ),
   }))
   const table =
     element.kind === 'trigger'
@@ -624,6 +675,14 @@ function Properties({ element, map }: { element: MapElement; map: XpmMap }) {
   return (
     <div className="flex flex-col gap-4">
       <DescriptionList layout="row" items={pairs} />
+      {node && (
+        <Unfilled
+          items={empty
+            .filter((key) => !opened.includes(key))
+            .map((key) => ({ key, label: t(PROPERTY[key]) }))}
+          onFill={(key) => setOpened([...opened, key])}
+        />
+      )}
       {table?.key === 'table' && (
         <section className="flex flex-col gap-1">
           <h4 className="m-0 text-label text-section-head">

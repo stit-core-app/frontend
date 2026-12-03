@@ -67,6 +67,37 @@ describe('правка на карте до ответа сервера', () => 
     expect(cleared.nodes[1]).toMatchObject({ id: '11.1', name: 'Оплата' })
   })
 
+  it('удаление узла — вместе с его линиями; поле удаляют, как правку значением null', () => {
+    const linked: XpmMap = {
+      ...MAP,
+      links: [
+        { from: '1', to: 'Т1', type: 'ток' },
+        { from: 'Т1', to: '11.1', type: 'ток' },
+        { from: '11.1', to: 'С2', type: 'взаимодействие' },
+      ],
+    }
+    const removed = applyChange(linked, {
+      action: 'remove',
+      target: { ref: 'xpm:trigger:m/Т1' },
+      value: null,
+    })
+    const field = applyChange(MAP, {
+      action: 'remove',
+      target: { ref: 'xpm:point:m/11.1', field: 'note' },
+      value: 'Касса',
+    })
+
+    expect(removed.nodes.map(({ id }) => id)).toEqual(['1', '11.1', 'С2'])
+    expect(removed.links).toEqual([{ from: '11.1', to: 'С2', type: 'взаимодействие' }])
+    expect(
+      applyChange(MAP, { action: 'remove', target: { ref: 'xpm:point:m/Т1' }, value: null }),
+    ).toBe(MAP)
+    expect(
+      applyChange(MAP, { action: 'remove', target: { ref: 'xpm:point:m/1' }, value: null }),
+    ).not.toHaveProperty('links')
+    expect(field.nodes[1]).not.toHaveProperty('note')
+  })
+
   const move = (ref: string, value: unknown) =>
     applyChange(MAP, { action: 'move', target: { ref }, value }).nodes.find(({ id }) =>
       ref.endsWith(`/${id}`),

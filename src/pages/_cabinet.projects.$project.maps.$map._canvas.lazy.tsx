@@ -17,6 +17,7 @@ import {
   type XpmMapResponse,
   xpmMapQueryOptions,
 } from '@/entities/xpm-map'
+import { MapEditProvider } from '@/features/element-edit'
 import { addedNodeId, type NewNode, newNodeDraft } from '@/features/xpm-add-element'
 import { ApiError } from '@/shared/api'
 import { t } from '@/shared/i18n'
@@ -189,7 +190,9 @@ function OpenedMap({ data }: { data: XpmMapResponse }) {
         notice={noticeOf(change, { project, map })}
       />
       {view === null ? (
-        <Outlet />
+        <MapEditProvider map={map} editable={editable} change={change}>
+          <Outlet />
+        </MapEditProvider>
       ) : (
         <MapSideViews
           view={view}

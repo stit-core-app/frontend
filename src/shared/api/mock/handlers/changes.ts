@@ -21,7 +21,7 @@ import { problem, signedIn, unauthorized } from './session'
 // которыми кабинет видел карту, и ключ запроса. Повтор с тем же ключом отвечает прежним итогом и карту второй раз не
 // меняет. Тело не по схеме бэкенд отвергает проверкой запроса, до разбора правки.
 const ChangeSchema = z.strictObject({
-  action: z.enum(['add', 'edit', 'connect', 'move', 'undo']),
+  action: z.enum(['add', 'edit', 'connect', 'move', 'remove', 'undo']),
   target: z.strictObject({ ref: z.string().min(1), field: z.string().min(1).optional() }),
   value: z.unknown(),
   expected_version: z.number().int().min(0),
@@ -313,6 +313,22 @@ function planEdit(content: Content, kind: string, id: string | undefined, change
   ]
 }
 
+// Удаление узла — вместе с его линиями: поле links карты до и после, как у соединения, и сам узел. Отмена кладёт
+// узел обратно и возвращает линии.
+function planRemove(content: Content, map: string, kind: string, id: string | undefined) {
+  const node = nodeOf(content, kind, id)
+  const items: Item[] = []
+  const before = content.links
+  const after = before?.filter((link) => link.from !== node.id && link.to !== node.id)
+  if (before && after && after.length < before.length) {
+    content.links = after
+    items.push({ ref: `xpm:map:${map}`, field: 'links', op: 'изменение', before, after })
+  }
+  content.nodes.splice(content.nodes.indexOf(node), 1)
+  items.push({ ref: `xpm:${kind}:${map}/${node.id}`, op: 'удаление', before: node })
+  return items
+}
+
 // Элемент правки ложится на карту: поле — значение или его нет, элемент целиком — в конец своего списка или прочь.
 function put(content: Content, item: Item) {
   const [, kind = '', , id] = ADDRESS.exec(item.ref) ?? []
@@ -368,6 +384,9 @@ function plan(content: Content, map: string, change: Change, own: Entry | undefi
   if (change.action === 'move' && node) return planMove(content, kind, id, change)
   if (change.action === 'edit' && (node || kind === 'lane'))
     return planEdit(content, kind, id, change)
+  if (change.action === 'remove' && change.target.field !== undefined && (node || kind === 'lane'))
+    return planEdit(content, kind, id, { ...change, value: null })
+  if (change.action === 'remove' && node) return planRemove(content, map, kind, id)
   throw refused('invalid')
 }
 
