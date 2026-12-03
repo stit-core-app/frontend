@@ -185,6 +185,37 @@ describe('правка на карте до ответа сервера', () => 
   })
 })
 
+describe('линии карты целиком — так линию снимают', () => {
+  const LINKS = [
+    { from: '1', to: '11.1', type: 'ток' },
+    { from: '11.1', to: 'Т1', type: 'ток' },
+    { from: 'Т1', to: 'С2', type: 'ток' },
+  ] as const
+  const linked: XpmMap = { ...MAP, links: [...LINKS] }
+  const cut = (value: unknown, field = 'links') =>
+    ({ action: 'edit', target: { ref: 'xpm:map:m', field }, value }) as const
+
+  it('список без снятой линии — остальные в прежнем порядке; null — поля links нет', () => {
+    const rest = [LINKS[0], LINKS[2]]
+    expect(applyChange(linked, cut(rest)).links).toEqual(rest)
+    expect(applyChange(linked, cut(null))).not.toHaveProperty('links')
+    expect(applyChange(linked, cut(null)).nodes).toBe(linked.nodes)
+  })
+
+  it('список не по схеме и другое поле карты карту не меняют', () => {
+    expect(applyChange(linked, cut([{ from: '1' }]))).toBe(linked)
+    expect(applyChange(linked, cut('Карта', 'name'))).toBe(linked)
+    expect(applyChange(linked, cut(null, 'name'))).toBe(linked)
+    expect(applyChange(linked, { ...cut(null), action: 'remove' })).toBe(linked)
+  })
+
+  it('повторить можно, пока линии карты те же', () => {
+    const rest = [LINKS[1]]
+    expect(sameTarget(linked, { ...linked, links: [...LINKS] }, cut(rest))).toBe(true)
+    expect(sameTarget(linked, { ...linked, links: rest }, cut(rest))).toBe(false)
+  })
+})
+
 describe('правку можно повторить на свежей карте', () => {
   const renamed = (map: XpmMap, id: string, name: string): XpmMap => ({
     ...map,

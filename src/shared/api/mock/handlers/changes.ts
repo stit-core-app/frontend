@@ -297,7 +297,8 @@ function planEdit(content: Content, kind: string, id: string | undefined, change
   if (field === undefined || field === 'id' || field === 'type') throw refused('invalid')
   const lane = kind === 'lane' ? content.lanes.find((item) => item.id === id) : undefined
   if (kind === 'lane' && !lane) throw refused('notFound')
-  const element: Record<string, unknown> = lane ?? nodeOf(content, kind, id)
+  const element: Record<string, unknown> =
+    kind === 'map' ? content : (lane ?? nodeOf(content, kind, id))
   const before = element[field]
   if (empty(change.value)) {
     if (before === undefined) throw refused('nothing')
@@ -383,6 +384,14 @@ function plan(content: Content, map: string, change: Change, own: Entry | undefi
   if (change.action === 'add' && node) return planAdd(content, map, node, id, change)
   if (change.action === 'move' && node) return planMove(content, kind, id, change)
   if (change.action === 'edit' && (node || kind === 'lane'))
+    return planEdit(content, kind, id, change)
+  // Карту целиком правят только линиями: «Снять линию» пишет их список без неё.
+  if (
+    change.action === 'edit' &&
+    kind === 'map' &&
+    id === undefined &&
+    change.target.field === 'links'
+  )
     return planEdit(content, kind, id, change)
   if (change.action === 'remove' && change.target.field !== undefined && (node || kind === 'lane'))
     return planEdit(content, kind, id, { ...change, value: null })

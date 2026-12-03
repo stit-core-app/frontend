@@ -1,9 +1,10 @@
 import { useEffect, useEffectEvent } from 'react'
-import type { MapElement } from '@/entities/xpm-map'
+import type { ChangeDraft } from '@/entities/change'
+import type { ElementKind, MapElement, XpmLink } from '@/entities/xpm-map'
 import { type TextKey, t } from '@/shared/i18n'
 import { showToast } from '@/shared/ui/toast'
-import { removeDraft } from '../lib/fields'
-import { useMapEdit } from './map-edit'
+import { cutDraft, removeDraft } from '../lib/fields'
+import { type MapEdit, useMapEdit } from './map-edit'
 
 // Строки уведомлений об удалении — у каждого экрана свои: панель элемента и холст.
 const WORDS = {
@@ -30,10 +31,30 @@ export function useRemoveNode(
   const edit = useMapEdit()
   if (!edit?.editable || !element || !('node' in element)) return null
   const { kind, node } = element
-  const words = WORDS[screen]
+  return removal(edit, removeDraft(edit.map, kind, node.id), kind, WORDS[screen], leave)
+}
+
+// Снять выбранную линию — «Удалить» в «Ещё» панели линии и Delete: остальные линии карты остаются, как были.
+export function useRemoveLink(
+  element: MapElement | null,
+  links: readonly XpmLink[] | undefined,
+  leave: () => void,
+) {
+  const edit = useMapEdit()
+  if (!edit?.editable || element?.kind !== 'link' || !links) return null
+  return removal(edit, cutDraft(edit.map, links, element.link), 'link', WORDS.element, leave)
+}
+
+function removal(
+  edit: MapEdit,
+  draft: ChangeDraft,
+  kind: ElementKind,
+  words: (typeof WORDS)[keyof typeof WORDS],
+  leave: () => void,
+) {
   return async () => {
     leave()
-    const result = await edit.record(removeDraft(edit.map, kind, node.id))
+    const result = await edit.record(draft)
     if (!result) return
     const undo = async () => {
       const failure = await edit.undo(result.n)
@@ -48,7 +69,7 @@ const FIELDS = new Set(['INPUT', 'TEXTAREA', 'SELECT'])
 const typing = (target: EventTarget | null) =>
   target instanceof HTMLElement && (FIELDS.has(target.tagName) || target.isContentEditable)
 
-// Delete удаляет выбранный знак без окна; в поле ввода клавиша у поля.
+// Delete удаляет выбранный знак или линию без окна; в поле ввода клавиша у поля.
 export function useRemoveKey(remove: (() => Promise<void>) | null) {
   const onKey = useEffectEvent((event: KeyboardEvent) => {
     const bare = !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey

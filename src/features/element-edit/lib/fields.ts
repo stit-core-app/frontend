@@ -5,6 +5,7 @@ import {
   elementRef,
   nodeTitle,
   type PropertyKey,
+  type XpmLink,
   type XpmMap,
   type XpmNode,
 } from '@/entities/xpm-map'
@@ -142,6 +143,17 @@ export const removeDraft = (map: string, kind: ElementKind, id: string): ChangeD
   target: { ref: elementRef(map, kind, id) },
   value: null,
 })
+
+// Снять линию — правка поля links карты: весь список без неё, остальные линии — в прежнем порядке; без последней линии
+// поля нет.
+export const cutDraft = (map: string, links: readonly XpmLink[], link: XpmLink): ChangeDraft => {
+  const rest = links.filter((item) => item !== link)
+  return {
+    action: 'edit',
+    target: { ref: elementRef(map, 'map'), field: 'links' },
+    value: rest.length > 0 ? rest : null,
+  }
+}
 
 // Новая линия — линия тока от первого узла ко второму.
 export const connectDraft = (map: string, from: string, to: string): ChangeDraft => ({

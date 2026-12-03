@@ -203,6 +203,44 @@ describe('правка карты', () => {
     expect((await content()).content.links).toEqual([...(before ?? []), link])
   })
 
+  it('снять линию — правка поля links карты: список без неё; без последней линии поля нет', async () => {
+    const ref = 'xpm:map:zapis-k-vrachu'
+    const before = (await content()).content.links ?? []
+    const after = before.slice(1)
+    const response = await change({ action: 'edit', target: { ref, field: 'links' }, value: after })
+
+    expect(await json(response)).toEqual({
+      data: {
+        n: 8,
+        version: 8,
+        state: null,
+        items: [{ ref, field: 'links', op: 'изменение', before, after }],
+      },
+    })
+    expect((await content()).content.links).toEqual(after)
+
+    const last = await change({
+      expected_version: 8,
+      action: 'edit',
+      target: { ref, field: 'links' },
+      value: null,
+    })
+    expect(RefsSchema.parse(await json(last)).data.items).toEqual([{ ref }])
+    expect((await content()).content.links).toBeUndefined()
+  })
+
+  it('другое поле карты целиком так не правят', async () => {
+    const response = await change({
+      action: 'edit',
+      target: { ref: 'xpm:map:zapis-k-vrachu', field: 'name' },
+      value: 'Запись',
+    })
+    expect(ProblemSchema.parse(await json(response))).toMatchObject({
+      status: 422,
+      code: 'EXCHANGE_CHANGE_INVALID',
+    })
+  })
+
   it('первая линия карты — добавление поля links; обратная линия тока — возврат, её можно', async () => {
     const path = mapPath('clinic', 'dozvon-v-kliniku')
     const send = (body: Record<string, unknown>, version: number) =>

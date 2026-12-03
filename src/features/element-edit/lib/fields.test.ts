@@ -3,6 +3,7 @@ import {
   choiceDraft,
   choiceOptions,
   connectDraft,
+  cutDraft,
   editDraft,
   fieldsOf,
   isSwitchProperty,
@@ -146,6 +147,18 @@ describe('правки панели', () => {
       target: { ref: 'xpm:trigger:m/Т2' },
       value: null,
     })
+  })
+
+  it('снять линию — поле links карты без неё, остальные по порядку; без последней — null', () => {
+    const one = { from: '1', to: '2', type: 'ток' } as const
+    const two = { from: '2', to: 'С1', type: 'ток' } as const
+    const three = { from: '1', to: '2', type: 'взаимодействие', direction: 'направленное' } as const
+    expect(cutDraft('m', [one, two, three], one)).toEqual({
+      action: 'edit',
+      target: { ref: 'xpm:map:m', field: 'links' },
+      value: [two, three],
+    })
+    expect(cutDraft('m', [two], two).value).toBeNull()
   })
 
   it('соединение — линия тока, правка карты целиком', () => {

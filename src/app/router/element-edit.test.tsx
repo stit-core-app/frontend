@@ -225,6 +225,57 @@ describe('правка в панели элемента', () => {
   })
 })
 
+describe('снять линию', () => {
+  it('«Ещё» → «Удалить» в панели линии: линии нет, панель ушла, узлы на месте; «Отменить» её возвращает', async () => {
+    const { user, container, path } = await open('link-1>2')
+    await user.click(panel().getByRole('button', { name: 'Ещё' }))
+    expect(screen.getByRole('menu', { name: 'Выбор → Запись' })).toBeInTheDocument()
+    expect(
+      within(screen.getByRole('menu', { name: 'Выбор → Запись' }))
+        .getAllByRole('menuitem')
+        .map((item) => item.textContent),
+    ).toEqual(['Удалить'])
+    await expectNoA11yViolations(container)
+
+    await user.click(screen.getByRole('menuitem', { name: 'Удалить' }))
+    await waitFor(() => expect(written().links).toBeUndefined())
+    expect(path()).toBe(CLINIC)
+    expect(nodeIds()).toEqual(['1', '2', 'С1'])
+    await user.click(toast('Линия удалена').getByRole('button', { name: 'Отменить' }))
+    await waitFor(() => expect(written().links).toEqual([{ from: '1', to: '2', type: 'ток' }]))
+  })
+
+  it('Delete снимает выбранную линию, остальные линии — как были', async () => {
+    db.map.update({
+      where: { map: { equals: 'zapis-k-vrachu' } },
+      data: {
+        content: JSON.stringify({
+          ...CONTENT,
+          links: [
+            { from: '1', to: '2', type: 'ток' },
+            { from: '2', to: 'С1', type: 'ток' },
+          ],
+        }),
+      },
+    })
+    const { user, path } = await open('link-1>2')
+    await user.keyboard('{Delete}')
+    await waitFor(() => expect(written().links).toEqual([{ from: '2', to: 'С1', type: 'ток' }]))
+    expect(path()).toBe(CLINIC)
+  })
+
+  it('устойчивую карту только читают: у линии «Ещё» нет, Delete линию не снимает', async () => {
+    db.map.update({
+      where: { map: { equals: 'zapis-k-vrachu' } },
+      data: { status: 'stable' },
+    })
+    const { user, path } = await open('link-1>2')
+    expect(panel().queryByRole('button', { name: 'Ещё' })).not.toBeInTheDocument()
+    await user.keyboard('{Delete}')
+    expect(path()).toBe(`${CLINIC}/elements/link-1>2`)
+  })
+})
+
 describe('выборы и признаки в свойствах', () => {
   const chips = () =>
     props()

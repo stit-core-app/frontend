@@ -8,8 +8,9 @@ import {
   XpmNodeSchema,
 } from '../model/schema'
 
-// Адрес элемента карты — xpm:<вид>:<карта>/<id>.
+// Адрес элемента карты — xpm:<вид>:<карта>/<id>; у карты целиком id нет.
 const REF = /^xpm:([a-z]+):[^/]+\/(.+)$/
+const MAP_REF = /^xpm:map:[^/]+$/
 const PREFIX = { point: '', trigger: 'Т', event: 'С' } as const
 const Fields = z.record(z.string(), z.unknown())
 // Место узла при переносе: только изменённые поля; null — поле убрать.
@@ -53,6 +54,10 @@ export function applyChange(map: XpmMap, { action, target, value }: ChangeDraft)
     if (!link || !hasNode(map, link.from) || !hasNode(map, link.to)) return map
     return { ...map, links: [...(map.links ?? []), link] }
   }
+  // Поле карты целиком правят только линиями: так линию снимают.
+  if (MAP_REF.test(target.ref)) {
+    return action === 'edit' && target.field === 'links' ? withLinks(map, value) : map
+  }
   const [, kind, id] = REF.exec(target.ref) ?? []
   if (action === 'remove' && target.field === undefined) return removed(map, kind, id)
   if (action === 'move') {
@@ -95,6 +100,7 @@ export function sameTarget(before: XpmMap, now: XpmMap, { action, target, value 
   const fields = Fields.safeParse(value).data ?? {}
   if (action === 'add') return hasLane(now, fields.lane)
   if (action === 'connect') return hasNode(now, fields.from) && hasNode(now, fields.to)
+  if (MAP_REF.test(target.ref)) return JSON.stringify(before.links) === JSON.stringify(now.links)
   const [, kind, id] = REF.exec(target.ref) ?? []
   const was = elementOf(before, kind, id)
   return was !== undefined && JSON.stringify(was) === JSON.stringify(elementOf(now, kind, id))
@@ -103,6 +109,17 @@ export function sameTarget(before: XpmMap, now: XpmMap, { action, target, value 
 function elementOf(map: XpmMap, kind: string | undefined, id: string | undefined) {
   if (kind === 'lane') return map.lanes.find((lane) => lane.id === id)
   return map.nodes.find((node) => node.id === id && node.type === kind)
+}
+
+// Линии карты целиком, как у сервера: null — линий не осталось, список не по схеме карту не меняет.
+function withLinks(map: XpmMap, value: unknown): XpmMap {
+  if (value === null) {
+    const rest = { ...map }
+    delete rest.links
+    return rest
+  }
+  const links = z.array(XpmLinkSchema).safeParse(value).data
+  return links ? { ...map, links } : map
 }
 
 // Удаление узла — как у сервера: вместе с его линиями.

@@ -169,3 +169,27 @@ test('свойства выбором и переключателем: осно�
   await expect(props.getByRole('combobox', { name: 'Основание' })).toHaveText('Контакт')
   await expect(props.getByRole('switch', { name: 'В разработке' })).toBeChecked()
 })
+
+test('снять линию: «Ещё» → «Удалить» в панели линии; узлы на месте, линии нет и после перезагрузки', async ({
+  page,
+}) => {
+  const address = `${CLINIC}/elements/${encodeURIComponent('link-1>Т1')}`
+  await page.goto(address)
+  const panel = page.getByRole('complementary', { name: 'Элемент карты' })
+  await expect(
+    panel.getByRole('heading', { level: 2, name: 'Хочу к врачу! → Запишусь на сайте?' }),
+  ).toBeVisible()
+  await panel.getByRole('button', { name: 'Ещё' }).click()
+  await expect(page.getByRole('menu', { name: 'Хочу к врачу! → Запишусь на сайте?' })).toBeVisible()
+  await expectAccessible(page, 'меню «Ещё» панели линии')
+
+  await page.getByRole('menuitem', { name: 'Удалить' }).click()
+  await expect(page).toHaveURL(CLINIC)
+  await expect(page.getByRole('listitem').filter({ hasText: 'Линия удалена' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Хочу к врачу!, 1' })).toBeVisible()
+
+  await page.goto(address)
+  await expect(
+    panel.getByRole('heading', { level: 2, name: 'Элемента нет на карте' }),
+  ).toBeVisible()
+})

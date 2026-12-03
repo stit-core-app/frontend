@@ -2,6 +2,7 @@ export {
   type ChoiceProperty,
   choiceOptions,
   connectDraft,
+  cutDraft,
   type EditableProperty,
   editDraft,
   fieldsOf,
@@ -16,7 +17,7 @@ export {
 } from './lib/fields'
 export { type MapEdit, MapEditProvider, useMapEdit } from './model/map-edit'
 export { usePickNode } from './model/pick'
-export { useRemoveKey, useRemoveNode } from './model/remove'
+export { useRemoveKey, useRemoveLink, useRemoveNode } from './model/remove'
 export { ElementMenu } from './ui/element-menu'
 export { InlineField } from './ui/inline-field'
 export { NameField } from './ui/name-field'

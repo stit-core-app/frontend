@@ -39,6 +39,7 @@ import {
   useMapEdit,
   usePickNode,
   useRemoveKey,
+  useRemoveLink,
   useRemoveNode,
 } from '@/features/element-edit'
 import { type TextKey, t } from '@/shared/i18n'
@@ -170,7 +171,9 @@ function ElementPanel({ address }: { address: string }) {
   useEffect(() => () => lightLine(null), [])
   const content = data?.content
   const element = content ? elementAt(content, address) : null
-  const remove = useRemoveNode(element, deselect)
+  const removeNode = useRemoveNode(element, deselect)
+  const removeLink = useRemoveLink(element, content?.links, deselect)
+  const remove = removeNode ?? removeLink
   const pick = usePickNode(element)
   useRemoveKey(remove)
 

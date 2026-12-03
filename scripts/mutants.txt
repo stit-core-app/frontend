@@ -3114,6 +3114,70 @@ src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.ts
 -     own.addEventListener('focusin', () => setAim(null), { signal: off.signal })
 +     own.addEventListener('focusin', () => undefined, { signal: off.signal })
 
+## CX01 element-edit — снятая линия остаётся в списке линий
+@ unit
+src/features/element-edit/lib/fields.ts
+-   const rest = links.filter((item) => item !== link)
++   const rest = [...links]
+
+## CX02 element-edit — без последней линии — пустой список, а не null
+@ unit
+src/features/element-edit/lib/fields.ts
+-     value: rest.length > 0 ? rest : null,
++     value: rest,
+
+## CX03 element-edit — линию снимают и на карте только для чтения
+@ unit
+src/features/element-edit/model/remove.ts
+-   if (!edit?.editable || element?.kind !== 'link' || !links) return null
++   if (!edit || element?.kind !== 'link' || !links) return null
+
+## CX04 element-page — у линии нет «Удалить» и Delete
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-   const remove = removeNode ?? removeLink
++   const remove = removeNode
+
+## CX05 apply-change — снятая линия стоит на карте до ответа сервера
+@ unit
+src/entities/xpm-map/lib/apply-change.ts
+-     return action === 'edit' && target.field === 'links' ? withLinks(map, value) : map
++     return map
+
+## CX06 apply-change — правка null оставляет линии на карте
+@ unit
+src/entities/xpm-map/lib/apply-change.ts
+-     delete rest.links
+
+## CX07 apply-change — правка другого поля карты меняет её линии
+@ unit
+src/entities/xpm-map/lib/apply-change.ts
+-     return action === 'edit' && target.field === 'links' ? withLinks(map, value) : map
++     return action === 'edit' ? withLinks(map, value) : map
+
+## CX08 apply-change — снятие линий повторяют и тогда, когда линии карты уже другие
+@ unit
+src/entities/xpm-map/lib/apply-change.ts
+-   if (MAP_REF.test(target.ref)) return JSON.stringify(before.links) === JSON.stringify(now.links)
++   if (MAP_REF.test(target.ref)) return true
+
+## CX09 mock-changes — карту целиком правят любым полем
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-     id === undefined &&
+-     change.target.field === 'links'
++     id === undefined
+
+## CX10 mock-changes — линии карты целиком мок-слой не правит
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-     change.target.field === 'links'
+-   )
+-     return planEdit(content, kind, id, change)
++     change.target.field === 'links'
++   )
++     throw refused('invalid')
+
 # --- Карта процесса-опыта: схема слоя, запрос, раскладка, линии, подписи и масштаб
 
 ## K39 schema — карта другой версии формата принимается как своя
