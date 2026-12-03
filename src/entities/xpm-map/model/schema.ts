@@ -11,6 +11,10 @@ const DATE = /^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/
 const ADDRESS = /^[a-z]+:[a-z][a-z0-9-]*(:\S+)?$/
 // Список — регулярным выражением, а не z.enum: noSecrets принимает слово «управляющее» в строке за ключ.
 const EVENT_ROLE = /^(?:старт|веха|управляющее|зарубка|внешний сигнал)$/
+// Те же назначения по порядку нотации — пункты выбора в панели.
+export const EVENT_ROLES: readonly string[] = EVENT_ROLE.source
+  .replace(/^\^\(\?:|\)\$$/g, '')
+  .split('|')
 
 const Text = z.string().min(1, { message: 'Пустой текст' })
 const Id = z

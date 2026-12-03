@@ -29,6 +29,9 @@
   --background-color-accent-hover: var(--color-accent-solid-hover);
   --background-color-accent-active: var(--color-accent-solid-active);
   --background-color-subtle: var(--color-bg-subtle);
+  /* Ползунок переключателя: выключенного — цветом рамки поля, включённого — цветом подписи на акценте. */
+  --background-color-knob: var(--color-border-strong);
+  --background-color-knob-on: var(--color-text-on-accent);
   --background-color-selected-hover: var(--color-bg-selected-hover);
   --background-color-sheet-hover: var(--color-bg-sheet-hover);
   --background-color-sheet-active: var(--color-bg-sheet-active);
@@ -57,6 +60,8 @@
   --border-color-sheet: var(--color-border-sheet);
   /* Дуга индикатора процесса — цветом иконки: кольцо Spinner ДС рисуется рамкой. */
   --border-color-icon: var(--color-icon-default);
+  /* Включённый переключатель: дорожка и её край — акцентом. */
+  --border-color-accent: var(--color-accent-solid);
   /* Кольцо загрузки на главной кнопке: по краю — цвет нажатия, дуга — цвет подписи. */
   --border-color-accent-active: var(--color-accent-solid-active);
   --border-color-on-accent: var(--color-text-on-accent);
@@ -109,6 +114,8 @@
   --radius-tag: var(--radius-sm);
   /* Только круглая точка-метка до 8 px: пилюль в ДС нет. */
   --radius-dot: var(--radius-full);
+  /* Дорожка и ползунок переключателя — круглые, как в ДС. */
+  --radius-switch: var(--radius-full);
 
   --shadow-raised: var(--elevation-raised);
   --shadow-overlay: var(--elevation-overlay);
@@ -131,6 +138,9 @@
   --spacing-control-sm: var(--size-control-sm);
   --spacing-icon-sm: var(--size-icon-sm);
   --spacing-icon-md: var(--size-icon-md);
+  /* Переключатель: дорожка — в иконку md и sm, ползунок — в дорожке с полем 2 px. */
+  --spacing-switch: calc(var(--size-icon-md) + var(--size-icon-sm));
+  --spacing-knob: calc(var(--size-icon-md) - var(--space-2xs) - var(--border-width-default) * 2);
   --spacing-target: var(--size-target-touch);
   --spacing-row-nav: var(--size-row-nav);
   --spacing-row-menu: var(--size-row-menu-shell);

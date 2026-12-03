@@ -16,6 +16,7 @@ export {
   linesOf,
   type MapElement,
   type NodeLines,
+  nameOf as nodeTitle,
   type Property,
   type PropertyKey,
   propertiesOf,
@@ -24,6 +25,7 @@ export {
 export { PASSPORT_LABEL, type PassportField, type PassportRow, passportRows } from './lib/passport'
 export { type Background, backgrounds, type SliceLink, sliceLink } from './lib/slice'
 export {
+  EVENT_ROLES,
   type XpmLane,
   type XpmLink,
   type XpmMap,

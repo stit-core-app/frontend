@@ -144,3 +144,28 @@ test('меню знака: правая кнопка мыши и Shift+F10 — �
   await expect(page.getByRole('button', { name: SIGN })).toHaveCount(0)
   await expect(page.locator('.xpm-sign:focus')).toHaveCount(1)
 })
+
+test('свойства выбором и переключателем: основание и «В разработке»; всё и после перезагрузки', async ({
+  page,
+}) => {
+  const props = page
+    .getByRole('complementary', { name: 'Элемент карты' })
+    .getByRole('region', { name: 'Свойства' })
+  const basis = props.getByRole('combobox', { name: 'Основание' })
+  await expect(basis).toHaveText('Решение')
+  await basis.click()
+  await expect(page.getByRole('listbox', { name: 'Основание' })).toBeVisible()
+  await expectAccessible(page, 'список «Основание» в свойствах')
+  await page.getByRole('option', { name: 'Контакт' }).click()
+  await expect(basis).toHaveText('Контакт')
+
+  await props.getByRole('button', { name: 'Включить: В разработке' }).click()
+  const wip = props.getByRole('switch', { name: 'В разработке' })
+  await expect(wip).toBeChecked()
+  await expect(wip).toBeFocused()
+  await expectAccessible(page, 'переключатель «В разработке» в свойствах')
+
+  await page.reload()
+  await expect(props.getByRole('combobox', { name: 'Основание' })).toHaveText('Контакт')
+  await expect(props.getByRole('switch', { name: 'В разработке' })).toBeChecked()
+})

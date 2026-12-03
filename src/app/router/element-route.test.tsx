@@ -83,6 +83,14 @@ const MAP = mapResponse({
 })
 
 const panel = () => within(screen.getByRole('complementary', { name: 'Элемент карты' }))
+// Значение свойства, как его видит человек: выбор — выбранным пунктом, признак — «да», остальное — текстом.
+const shownValue = (item: HTMLElement) => {
+  const control = within(item).queryByRole('combobox') ?? within(item).queryByRole('switch')
+  if (control?.getAttribute('role') === 'switch') {
+    return control.getAttribute('aria-checked') === 'true' ? 'да' : 'нет'
+  }
+  return (control ?? item).textContent
+}
 const labels = (scope: HTMLElement) =>
   within(scope)
     .getAllByRole('button')
@@ -134,7 +142,7 @@ describe('панель элемента', () => {
 
     const props = within(panel.getByRole('region', { name: 'Свойства' }))
     const terms = props.getAllByRole('term').map((term) => term.textContent)
-    const values = props.getAllByRole('definition').map((item) => item.textContent)
+    const values = props.getAllByRole('definition').map(shownValue)
     expect(Object.fromEntries(terms.map((term, index) => [term, values[index]]))).toEqual({
       Дорожка: 'Пациент',
       Опциональная: 'да',
@@ -176,8 +184,8 @@ describe('панель элемента', () => {
     const panel = within(screen.getByRole('complementary', { name: 'Элемент карты' }))
     expect(panel.getByText('Событие')).toBeVisible()
     const props = within(panel.getByRole('region', { name: 'Свойства' }))
-    expect(props.getAllByRole('definition').map((item) => item.textContent)).toEqual([
-      'веха',
+    expect(props.getAllByRole('definition').map(shownValue)).toEqual([
+      'Веха',
       'Регистратура',
       'Выбор врача, 1',
     ])
@@ -231,7 +239,7 @@ describe('панель элемента', () => {
     expect(panel.queryByRole('button', { name: /Связи с методами/ })).not.toBeInTheDocument()
     const props = within(panel.getByRole('region', { name: 'Свойства' }))
     const terms = props.getAllByRole('term').map((term) => term.textContent)
-    const values = props.getAllByRole('definition').map((item) => item.textContent)
+    const values = props.getAllByRole('definition').map(shownValue)
     expect(Object.fromEntries(terms.map((term, index) => [term, values[index]]))).toEqual({
       Откуда: 'Выбор врача, 1',
       Куда: 'Есть полис?, Т1',

@@ -1,11 +1,15 @@
-import type { XpmNode } from '@/entities/xpm-map'
+import type { XpmMap, XpmNode } from '@/entities/xpm-map'
 import {
+  choiceDraft,
+  choiceOptions,
   connectDraft,
   editDraft,
+  fieldsOf,
+  isSwitchProperty,
   isTextProperty,
   moveDraft,
   removeDraft,
-  textFieldsOf,
+  switchDraft,
 } from './fields'
 
 const node = (fields: Partial<XpmNode> & Pick<XpmNode, 'type'>): XpmNode => ({
@@ -15,41 +19,43 @@ const node = (fields: Partial<XpmNode> & Pick<XpmNode, 'type'>): XpmNode => ({
   ...fields,
 })
 
-describe('текстовые поля узла в панели', () => {
+const POINT = ['lane', 'basis', 'edge', 'optional', 'control', 'wip', 'note']
+
+describe('поля узла в панели', () => {
   it.each([
-    ['точка — только уточнение', node({ type: 'point' }), ['note']],
+    ['точка — дорожка, выборы, признаки и уточнение', node({ type: 'point' }), POINT],
     [
-      'опциональная — ещё «Когда бывает»',
+      'опциональная — ещё «Когда бывает» после признака',
       node({ type: 'point', optional: true }),
-      ['condition', 'note'],
+      ['lane', 'basis', 'edge', 'optional', 'condition', 'control', 'wip', 'note'],
     ],
     [
-      'вне контроля — ещё «Почему вне контроля»',
+      'вне контроля — ещё «Почему вне контроля» после признака',
       node({ type: 'point', control: 'вне контроля' }),
-      ['control-reason', 'note'],
+      ['lane', 'basis', 'edge', 'optional', 'control', 'control-reason', 'wip', 'note'],
     ],
     [
-      'под контролем — без причины',
+      'под контролем и не опциональная — без зависимых',
       node({ type: 'point', control: 'под контролем', optional: false }),
-      ['note'],
+      POINT,
+    ],
+    ['триггер — дорожка и уточнение', node({ type: 'trigger' }), ['lane', 'note']],
+    ['событие без назначения', node({ type: 'event' }), ['role', 'lane', 'note']],
+    [
+      'веха — ещё её точка',
+      node({ type: 'event', role: 'веха' }),
+      ['role', 'lane', 'attach', 'note'],
     ],
     [
-      'опциональная и вне контроля — по порядку панели',
-      node({ type: 'point', optional: true, control: 'вне контроля' }),
-      ['condition', 'control-reason', 'note'],
-    ],
-    ['триггер — уточнение', node({ type: 'trigger' }), ['note']],
-    ['событие-веха — уточнение', node({ type: 'event', role: 'веха' }), ['note']],
-    [
-      'внешний сигнал — источник, код и уточнение',
+      'внешний сигнал — источник и код',
       node({ type: 'event', role: 'внешний сигнал' }),
-      ['source', 'code', 'note'],
+      ['role', 'lane', 'source', 'code', 'note'],
     ],
   ])('%s', (_, item, fields) => {
-    expect(textFieldsOf(item)).toEqual(fields)
+    expect(fieldsOf(item)).toEqual(fields)
   })
 
-  it('текстовые свойства — только свободный текст, не выбор и не признак', () => {
+  it('текстовые свойства — только свободный текст, признаки — только флажки', () => {
     expect(
       (['source', 'code', 'condition', 'control-reason', 'note'] as const).every(isTextProperty),
     ).toBe(true)
@@ -58,6 +64,65 @@ describe('текстовые поля узла в панели', () => {
         isTextProperty,
       ),
     ).toBe(false)
+    expect((['optional', 'control', 'wip'] as const).every(isSwitchProperty)).toBe(true)
+    expect(
+      (['lane', 'basis', 'edge', 'role', 'attach', 'note', 'lane-external'] as const).some(
+        isSwitchProperty,
+      ),
+    ).toBe(false)
+  })
+})
+
+describe('пункты выбора', () => {
+  const map: XpmMap = {
+    xpm: 4,
+    map: { name: 'Запись к врачу', modality: 'как есть', status: 'draft' },
+    lanes: [
+      { id: 'b', name: 'Врач', kind: 'агент' },
+      { id: 'a', name: 'Пациент', kind: 'актор' },
+    ],
+    nodes: [
+      node({ id: '1', type: 'point', name: 'Запись' }),
+      node({ id: 'С1', type: 'event', name: 'Пришёл' }),
+      node({ id: '2', type: 'point', name: 'Приём' }),
+    ],
+  }
+
+  it('дорожка — дорожки карты по порядку, без «Не указано»', () => {
+    expect(choiceOptions('lane', map, [], 'Не указано')).toEqual([
+      { value: 'b', label: 'Врач' },
+      { value: 'a', label: 'Пациент' },
+    ])
+  })
+
+  it('значения нотации — с прописной, первым «Не указано» с пустым значением', () => {
+    expect(choiceOptions('role', map, [], 'Не указано')).toEqual([
+      { value: '', label: 'Не указано' },
+      { value: 'старт', label: 'Старт' },
+      { value: 'веха', label: 'Веха' },
+      { value: 'управляющее', label: 'Управляющее' },
+      { value: 'зарубка', label: 'Зарубка' },
+      { value: 'внешний сигнал', label: 'Внешний сигнал' },
+    ])
+    expect(choiceOptions('basis', map, [], '—').map(({ label }) => label)).toEqual([
+      '—',
+      'Решение',
+      'Изменение',
+      'Контакт',
+    ])
+    expect(choiceOptions('edge', map, [], '—').map(({ value }) => value)).toEqual([
+      '',
+      'начало',
+      'продолжение',
+    ])
+  })
+
+  it('точка вехи — только точки, в порядке карты, именем и номером', () => {
+    expect(choiceOptions('attach', map, ['2', 'С1', '1', 'нет'], 'Не указано')).toEqual([
+      { value: '', label: 'Не указано' },
+      { value: '2', label: 'Приём, 2' },
+      { value: '1', label: 'Запись, 1' },
+    ])
   })
 })
 
@@ -96,6 +161,39 @@ describe('правки панели', () => {
       action: 'move',
       target: { ref: 'xpm:event:m/С1' },
       value: { lane: 'b', at: 3 },
+    })
+  })
+
+  it('признак: включённый пишет значение признака, выключенный снимает поле', () => {
+    expect(switchDraft('m', 'point', '2', 'control', true)).toEqual({
+      action: 'edit',
+      target: { ref: 'xpm:point:m/2', field: 'control' },
+      value: 'вне контроля',
+    })
+    expect(switchDraft('m', 'point', '2', 'optional', true).value).toBe(true)
+    expect(switchDraft('m', 'point', '2', 'wip', true).value).toBe(true)
+    expect(switchDraft('m', 'point', '2', 'wip', false)).toEqual({
+      action: 'edit',
+      target: { ref: 'xpm:point:m/2', field: 'wip' },
+      value: null,
+    })
+  })
+
+  it('выбор: дорожка — перенос только дорожкой, остальное — поле; «Не указано» снимает поле', () => {
+    expect(choiceDraft('m', 'trigger', 'Т1', 'lane', 'b')).toEqual({
+      action: 'move',
+      target: { ref: 'xpm:trigger:m/Т1' },
+      value: { lane: 'b' },
+    })
+    expect(choiceDraft('m', 'event', 'С1', 'attach', '2')).toEqual({
+      action: 'edit',
+      target: { ref: 'xpm:event:m/С1', field: 'attach' },
+      value: '2',
+    })
+    expect(choiceDraft('m', 'point', '2', 'basis', '')).toEqual({
+      action: 'edit',
+      target: { ref: 'xpm:point:m/2', field: 'basis' },
+      value: null,
     })
   })
 })

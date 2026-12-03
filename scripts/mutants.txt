@@ -1735,7 +1735,9 @@ src/shared/ui/select/select.tsx
 ## KA46 shared-ui — уход фокуса оставляет список поля выбора открытым
 @ unit
 src/shared/ui/select/select.tsx
--         onBlur={close}
+-         onBlur={() => {
+-           close()
++         onBlur={() => {
 
 ## KA47 shared-ui — нажатие на пункт уводит фокус из поля выбора
 @ unit
@@ -2384,13 +2386,8 @@ src/entities/xpm-map/lib/element.ts
 ## EP01 page — включённый признак в свойствах — «true», а не «да»
 @ unit
 src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
--       ) : value === true ? (
--         t('karta.podrobnosti-elementa.flag-on.caption')
--       ) : (
--         value
--       ),
-+       ) : (
-+         String(value)
+-       return value === true ? t('karta.podrobnosti-elementa.flag-on.caption') : value
++       return String(value)
 +       ),
 
 ## EP02 page — переход к разделу его не раскрывает
@@ -2679,8 +2676,8 @@ src/features/element-edit/lib/fields.ts
 ## ED11 element-edit — источник и код у любого события, не только у внешнего сигнала
 @ unit
 src/features/element-edit/lib/fields.ts
--   if (node.type === 'event' && node.role === 'внешний сигнал') return ['source', 'code', 'note']
-+   if (node.type === 'event') return ['source', 'code', 'note']
+-       ...(node.role === 'внешний сигнал' ? (['source', 'code'] as const) : []),
++       ...(['source', 'code'] as const),
 
 ## ED12 element-edit — пустое поле пишется пустой строкой, а не снимается
 @ unit
@@ -2795,7 +2792,9 @@ src/features/element-edit/ui/inline-field.tsx
 ## ED30 element-page — открытое плашкой поле, из которого ушли ни с чем, не становится плашкой
 @ unit
 src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
--           onLeave={() => close(key)}
+-           focus={value === ''}
+-           onLeave={() => close(field)}
++           focus={value === ''}
 
 ## ED31 element-page — плашка открытого поля остаётся в «Не заполнено»
 @ unit
@@ -2811,8 +2810,8 @@ src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.ts
 ## ED33 element-page — у карты только для чтения свойства — полями и «Не заполнено»
 @ unit
 src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
--   const node = edit?.editable && 'node' in element ? element : null
-+   const node = edit && 'node' in element ? element : null
+-   const editing = edit?.editable && 'node' in element ? { edit, node: element } : null
++   const editing = edit && 'node' in element ? { edit, node: element } : null
 
 ## ED34 element-page — поле, открытое плашкой, без курсора
 @ unit
@@ -2973,6 +2972,147 @@ src/shared/lib/use-menu.ts
 src/widgets/xpm-canvas/lib/view.ts
 -     else if (event.key === 'Escape' && !event.defaultPrevented && !escapesBefore('selection')) {
 +     else if (event.key === 'Escape' && !escapesBefore('selection')) {
+
+## EF01 element-edit — точка вехи у любого события, не только у вехи
+@ unit
+src/features/element-edit/lib/fields.ts
+-       ...(node.role === 'веха' ? (['attach'] as const) : []),
++       ...(['attach'] as const),
+
+## EF02 element-edit — «Вне контроля» пишется флажком, а не значением нотации
+@ unit
+src/features/element-edit/lib/fields.ts
+-   control: 'вне контроля',
++   control: true,
+
+## EF03 element-edit — выключенный признак пишет «нет», а не снимает поле
+@ unit
+src/features/element-edit/lib/fields.ts
+-   value: on ? SWITCH_VALUE[key] : null,
++   value: on ? SWITCH_VALUE[key] : false,
+
+## EF04 element-edit — дорожку правят полем узла, а не переносом
+@ unit
+src/features/element-edit/lib/fields.ts
+-   key === 'lane' ? moveDraft(map, kind, id, { lane: value }) : editDraft(map, kind, id, key, value)
++   editDraft(map, kind, id, key, value)
+
+## EF05 element-edit — у дорожки «Не указано», хотя узел всегда на дорожке
+@ unit
+src/features/element-edit/lib/fields.ts
+-   if (key === 'lane') return map.lanes.map((lane) => ({ value: lane.id, label: lane.name }))
++   if (key === 'lane') return [{ value: '', label: none }, ...map.lanes.map((lane) => ({ value: lane.id, label: lane.name }))]
+
+## EF06 element-edit — точка вехи — любой узел, не только точка
+@ unit
+src/features/element-edit/lib/fields.ts
+-           .filter((id) => map.nodes.some((node) => node.id === id && node.type === 'point'))
++           .filter((id) => map.nodes.some((node) => node.id === id))
+
+## EF07 element-edit — точки вехи в порядке файла, а не карты
+@ unit
+src/features/element-edit/lib/fields.ts
+-       ? order
++       ? map.nodes.map(({ id }) => id)
+
+## EF08 element-edit — значения нотации в списке со строчной
+@ unit
+src/features/element-edit/lib/fields.ts
+-       : CHOICES[key].map((value) => ({ value, label: capital(value) }))
++       : CHOICES[key].map((value) => ({ value, label: value }))
+
+## EF09 schema — назначения события с обрывком выражения в последнем
+@ unit
+src/entities/xpm-map/model/schema.ts
+-   .replace(/^\^\(\?:|\)\$$/g, '')
++   .replace(/^\^\(\?:/, '')
+
+## EF10 element-edit — тот же пункт выбора пишется ещё раз
+@ unit
+src/features/element-edit/ui/property-select.tsx
+-         if (next === value) return
+
+## EF11 element-edit — плашка открывает поле выбора, но не его список
+@ unit
+src/features/element-edit/ui/property-select.tsx
+-     if (open) ref.current?.click()
+
+## EF12 element-edit — открытое плашкой поле выбора, из которого ушли ни с чем, не становится плашкой
+@ unit
+src/features/element-edit/ui/property-select.tsx
+-       onBlur={onLeave}
+
+## EF13 shared-ui — уход из поля выбора не слышен его владельцу
+@ unit
+src/shared/ui/select/select.tsx
+-           onBlur?.()
+
+## EF14 element-edit — переключатель признака выключением включает
+@ unit
+src/features/element-edit/ui/property-switch.tsx
+-         void edit.record(switchDraft(edit.map, element.kind, element.node.id, field, false))
++         void edit.record(switchDraft(edit.map, element.kind, element.node.id, field, true))
+
+## EF15 element-edit — включённый плашкой признак без фокуса
+@ unit
+src/features/element-edit/ui/property-switch.tsx
+-     if (focus) ref.current?.focus()
+
+## EF16 element-edit — плашка выключенного признака или снятого выбора без фокуса
+@ unit
+src/features/element-edit/ui/unfilled.tsx
+-     if (focus) ref.current?.focus()
+
+## EF17 element-edit — плашка признака зовёт заполнить, а не включить
+@ unit
+src/features/element-edit/ui/unfilled.tsx
+-     item.toggle
+-       ? 'karta.podrobnosti-elementa.switch-on.tooltip'
+-       : 'karta.podrobnosti-elementa.fill.tooltip',
++     'karta.podrobnosti-elementa.fill.tooltip',
+
+## EF18 element-page — плашка признака открывает поле, а не включает признак
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-             if (!isSwitchProperty(key)) {
++             if (true) {
+
+## EF19 element-page — плашка включает признак выключением
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-             void editing.edit.record(switchDraft(editing.edit.map, kind, own.id, key, true))
++             void editing.edit.record(switchDraft(editing.edit.map, kind, own.id, key, false))
+
+## EF20 element-page — выключенный признак не отдаёт фокус своей плашке
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-           onOff={() => setAim({ key: field, at: 'chip' })}
++           onOff={() => setAim(null)}
+
+## EF21 element-page — снятый выбор не отдаёт фокус своей плашке
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-           if (next === '') setAim({ key: field, at: 'chip' })
++           if (next === '') setAim(null)
+
+## EF22 element-page — выбор из открытого плашкой поля не возвращает фокус в поле на его месте
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-           else if (value === '') setAim({ key: field, at: 'row' })
++           else if (value === '') setAim(null)
+
+## EF23 element-page — плашка ловит фокус, пока строка не переехала: цель одна на поле и плашку
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-           focus={aim?.at === 'chip' ? aim.key : null}
++           focus={aim?.key ?? null}
+
+## EF24 element-page — фокус в разделе не снимает цель: строка, вернувшаяся позже, забирает фокус
+@ unit
+= цель снимает её же фокус; без снятия она ждёт нового выбора, а строку в тестах на место возвращает только новый выбор
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-     own.addEventListener('focusin', () => setAim(null), { signal: off.signal })
++     own.addEventListener('focusin', () => undefined, { signal: off.signal })
 
 # --- Карта процесса-опыта: схема слоя, запрос, раскладка, линии, подписи и масштаб
 

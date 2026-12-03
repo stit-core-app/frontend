@@ -97,7 +97,7 @@ describe('правка в панели элемента', () => {
     const { user } = await open('point-2')
     const note = props().getByRole('textbox', { name: 'Уточнение' })
     expect(note).toHaveValue('по телефону')
-    expect(props().queryByText('Не заполнено')).not.toBeInTheDocument()
+    expect(props().queryByRole('button', { name: 'Заполнить: Уточнение' })).not.toBeInTheDocument()
 
     await user.clear(note)
     await user.tab()
@@ -124,7 +124,7 @@ describe('правка в панели элемента', () => {
         .map((chip) => chip.textContent)
 
     await open('point-1')
-    expect(chips()).toEqual(['Когда бывает', 'Уточнение'])
+    expect(chips()).toEqual(['Основание', 'Граница', 'Когда бывает', 'Уточнение'])
   })
 
   it('событие — внешний сигнал: источник и код сигнала', async () => {
@@ -215,11 +215,131 @@ describe('правка в панели элемента', () => {
 
     expect(panel().getByRole('heading', { level: 2, name: 'Запись, 2' })).toBeVisible()
     expect(panel().queryByRole('textbox')).not.toBeInTheDocument()
+    expect(panel().queryByRole('combobox')).not.toBeInTheDocument()
     expect(panel().queryByRole('button', { name: 'Ещё' })).not.toBeInTheDocument()
     expect(props().getByText('по телефону')).toBeVisible()
+    expect(props().getByText('Пациент')).toBeVisible()
 
     await user.keyboard('{Delete}')
     expect(path()).toBe(`${CLINIC}/elements/point-2`)
+  })
+})
+
+describe('выборы и признаки в свойствах', () => {
+  const chips = () =>
+    props()
+      .queryAllByRole('button', { name: /^(Заполнить|Включить): / })
+      .map((chip) => chip.getAttribute('aria-label'))
+  const options = (name: string) =>
+    within(screen.getByRole('listbox', { name }))
+      .getAllByRole('option')
+      .map((option) => option.textContent)
+
+  it('признак — переключателем: выключенный уходит плашкой «Включить», плашка включает; фокус идёт за ним', async () => {
+    const { user, container } = await open('point-1')
+    const optional = props().getByRole('switch', { name: 'Опциональная' })
+    expect(optional).toBeChecked()
+    expect(chips()).toEqual([
+      'Заполнить: Основание',
+      'Заполнить: Граница',
+      'Заполнить: Когда бывает',
+      'Включить: Вне контроля',
+      'Включить: В разработке',
+      'Заполнить: Уточнение',
+    ])
+    await expectNoA11yViolations(container)
+
+    await user.click(optional)
+    await waitFor(() => expect(written().nodes[0]).not.toHaveProperty('optional'))
+    expect(props().getByRole('button', { name: 'Включить: Опциональная' })).toHaveFocus()
+    expect(props().queryByRole('switch')).not.toBeInTheDocument()
+    expect(chips()).not.toContain('Заполнить: Когда бывает')
+
+    await user.keyboard('{Enter}')
+    await waitFor(() => expect(written().nodes[0]).toMatchObject({ optional: true }))
+    expect(props().getByRole('switch', { name: 'Опциональная' })).toHaveFocus()
+    expect(chips()).toContain('Заполнить: Когда бывает')
+  })
+
+  it('«Вне контроля» пишет «вне контроля» и открывает «Почему вне контроля»; «В разработке» — флажок', async () => {
+    const { user } = await open('point-2')
+    await user.click(props().getByRole('button', { name: 'Включить: Вне контроля' }))
+    await waitFor(() => expect(written().nodes[1]).toMatchObject({ control: 'вне контроля' }))
+    expect(props().getByRole('switch', { name: 'Вне контроля' })).toHaveFocus()
+    expect(chips()).toContain('Заполнить: Почему вне контроля')
+
+    await user.click(props().getByRole('button', { name: 'Включить: В разработке' }))
+    await waitFor(() => expect(written().nodes[1]).toMatchObject({ wip: true }))
+    expect(props().getByRole('switch', { name: 'В разработке' })).toBeChecked()
+  })
+
+  it('выбор — списком: плашка его раскрывает, пункт пишется и встаёт на место; «Не указано» снимает поле', async () => {
+    const { user, container } = await open('point-2')
+    await user.click(props().getByRole('button', { name: 'Заполнить: Основание' }))
+    const opened = props().getByRole('combobox', { name: 'Основание' })
+    expect(opened).toHaveFocus()
+    expect(opened).toHaveAttribute('aria-expanded', 'true')
+    expect(options('Основание')).toEqual(['Не указано', 'Решение', 'Изменение', 'Контакт'])
+    await expectNoA11yViolations(container)
+
+    await user.click(screen.getByRole('option', { name: 'Изменение' }))
+    await waitFor(() => expect(written().nodes[1]).toMatchObject({ basis: 'изменение' }))
+    const placed = props().getByRole('combobox', { name: 'Основание' })
+    expect(placed).toHaveTextContent('Изменение')
+    expect(placed).toHaveFocus()
+    expect(chips()).not.toContain('Заполнить: Основание')
+
+    await user.keyboard('{Enter}{ArrowUp}{ArrowUp}{Enter}')
+    await waitFor(() => expect(written().nodes[1]).not.toHaveProperty('basis'))
+    expect(props().getByRole('button', { name: 'Заполнить: Основание' })).toHaveFocus()
+  })
+
+  it('выбор, открытый плашкой, из которого ушли ни с чем, снова плашка; тот же пункт не пишется', async () => {
+    const { user } = await open('point-2')
+    const writes = vi.fn()
+    server.events.on('request:start', ({ request }) => {
+      if (request.method === 'POST' && request.url.endsWith('/changes')) writes()
+    })
+    await user.click(props().getByRole('button', { name: 'Заполнить: Граница' }))
+    expect(options('Граница')).toEqual(['Не указано', 'Начало', 'Продолжение'])
+    await user.click(screen.getByRole('option', { name: 'Не указано' }))
+    await user.tab()
+    expect(props().queryByRole('combobox', { name: 'Граница' })).not.toBeInTheDocument()
+    expect(chips()).toContain('Заполнить: Граница')
+
+    const lane = props().getByRole('combobox', { name: 'Дорожка' })
+    await user.click(lane)
+    await user.click(screen.getByRole('option', { name: 'Пациент' }))
+    server.events.removeAllListeners('request:start')
+    expect(writes).not.toHaveBeenCalled()
+  })
+
+  it('дорожка — выбором: узел переезжает на неё одной дорожкой, без столбца', async () => {
+    const { user } = await open('point-2')
+    const lane = props().getByRole('combobox', { name: 'Дорожка' })
+    expect(lane).toHaveTextContent('Пациент')
+    await user.click(lane)
+    expect(options('Дорожка')).toEqual(['Пациент', 'Клиника'])
+    await user.click(screen.getByRole('option', { name: 'Клиника' }))
+    await waitFor(() => expect(written().nodes[1]).toMatchObject({ lane: 'b' }))
+    expect(written().nodes[1]).not.toHaveProperty('at')
+    expect(props().getByRole('combobox', { name: 'Дорожка' })).toHaveTextContent('Клиника')
+  })
+
+  it('назначение события — выбором; у вехи — точка вехи из точек карты', async () => {
+    const { user } = await open('event-С1')
+    const role = props().getByRole('combobox', { name: 'Назначение' })
+    expect(role).toHaveTextContent('Внешний сигнал')
+    await user.click(role)
+    await user.click(screen.getByRole('option', { name: 'Веха' }))
+    await waitFor(() => expect(written().nodes[2]).toMatchObject({ role: 'веха' }))
+    expect(chips()).toEqual(['Заполнить: Точка вехи', 'Заполнить: Уточнение'])
+
+    await user.click(props().getByRole('button', { name: 'Заполнить: Точка вехи' }))
+    expect(options('Точка вехи')).toEqual(['Не указано', 'Выбор, 1', 'Запись, 2'])
+    await user.click(screen.getByRole('option', { name: 'Запись, 2' }))
+    await waitFor(() => expect(written().nodes[2]).toMatchObject({ attach: '2' }))
+    expect(props().getByRole('combobox', { name: 'Точка вехи' })).toHaveTextContent('Запись, 2')
   })
 })
 

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { createLazyFileRoute, useNavigate } from '@tanstack/react-router'
-import { type ReactNode, useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import {
   type BlockGroup,
@@ -24,12 +24,17 @@ import {
   xpmMapQueryOptions,
 } from '@/entities/xpm-map'
 import {
+  choiceOptions,
+  type EditableProperty,
   ElementMenu,
+  fieldsOf,
+  isSwitchProperty,
   isTextProperty,
   NameField,
   PropertyField,
-  type TextProperty,
-  textFieldsOf,
+  PropertySelect,
+  PropertySwitch,
+  switchDraft,
   Unfilled,
   useMapEdit,
   usePickNode,
@@ -37,7 +42,7 @@ import {
   useRemoveNode,
 } from '@/features/element-edit'
 import { type TextKey, t } from '@/shared/i18n'
-import { cn, keyed, useEscape } from '@/shared/lib'
+import { cn, invariant, keyed, useEscape } from '@/shared/lib'
 import { Accordion } from '@/shared/ui/accordion'
 import { DescriptionList } from '@/shared/ui/description-list'
 import { SidePanel } from '@/shared/ui/side-panel'
@@ -652,44 +657,100 @@ function Table({ table }: { table: DecisionTable }) {
 function Properties({ element, map }: { element: MapElement; map: XpmMap }) {
   const edit = useMapEdit()
   // Пустые поля, открытые плашкой «Не заполнено»: стоят в конце, пока из них не ушли.
-  const [opened, setOpened] = useState<readonly TextProperty[]>([])
-  const node = edit?.editable && 'node' in element ? element : null
-  const fields = node ? textFieldsOf(node.node) : []
+  const [opened, setOpened] = useState<readonly EditableProperty[]>([])
+  // Куда отдать фокус, когда строка свойства переедет: в её поле или на её плашку в «Не заполнено». Строка переезжает,
+  // когда придёт правка, а не сразу: цель ждёт её. Фокус в разделе снимает цель — дальше фокус ведёт человек.
+  const [aim, setAim] = useState<{ key: EditableProperty; at: 'row' | 'chip' } | null>(null)
+  const aimed = (key: EditableProperty) => aim?.at === 'row' && aim.key === key
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const own = box.current
+    invariant(own, 'раздел «Свойства» на месте')
+    const off = new AbortController()
+    own.addEventListener('focusin', () => setAim(null), { signal: off.signal })
+    return () => off.abort()
+  }, [])
+  const editing = edit?.editable && 'node' in element ? { edit, node: element } : null
+  const node = editing?.node ?? null
+  const fields = node ? fieldsOf(node.node) : []
   const shown = propertiesOf(element, map)
   const empty = fields.filter((key) => !shown.some((pair) => pair.key === key))
-  const close = (key: TextProperty) => setOpened(opened.filter((item) => item !== key))
+  const close = (key: EditableProperty) => setOpened((now) => now.filter((item) => item !== key))
   const open = empty.filter((key) => opened.includes(key)).map((key) => ({ key, value: '' }))
-  const pairs = [...shown, ...open].map(({ key, value }) => ({
-    label: t(PROPERTY[key]),
-    value:
-      node && isTextProperty(key) && fields.includes(key) ? (
+  const control = (key: PropertyKey, value: string | true): ReactNode => {
+    const field = fields.find((item) => item === key)
+    if (node === null || field === undefined) {
+      return value === true ? t('karta.podrobnosti-elementa.flag-on.caption') : value
+    }
+    const label = t(PROPERTY[field])
+    if (isTextProperty(field)) {
+      return (
         <PropertyField
           element={node}
-          field={key}
-          label={t(PROPERTY[key])}
+          field={field}
+          label={label}
           value={value === true ? '' : value}
           focus={value === ''}
-          onLeave={() => close(key)}
+          onLeave={() => close(field)}
         />
-      ) : value === true ? (
-        t('karta.podrobnosti-elementa.flag-on.caption')
-      ) : (
-        value
-      ),
+      )
+    }
+    if (isSwitchProperty(field)) {
+      return (
+        <PropertySwitch
+          element={node}
+          field={field}
+          label={label}
+          focus={aimed(field)}
+          onOff={() => setAim({ key: field, at: 'chip' })}
+        />
+      )
+    }
+    return (
+      <PropertySelect
+        element={node}
+        field={field}
+        label={label}
+        options={choiceOptions(field, map, nodeOrder(map), t('karta.pravka-karty.not-set.label'))}
+        value={node.node[field] ?? ''}
+        open={value === ''}
+        focus={aimed(field)}
+        onPick={(next) => {
+          // Снятый выбор уходит в «Не заполнено», выбор из открытого плашкой поля встаёт на своё место.
+          if (next === '') setAim({ key: field, at: 'chip' })
+          else if (value === '') setAim({ key: field, at: 'row' })
+          if (next !== '') close(field)
+        }}
+        onLeave={() => close(field)}
+      />
+    )
+  }
+  const pairs = [...shown, ...open].map(({ key, value }) => ({
+    label: t(PROPERTY[key]),
+    value: control(key, value),
   }))
   const table =
     element.kind === 'trigger'
       ? blockGroups(element.node, map).find((group) => group.key === 'table')
       : undefined
   return (
-    <div className="flex flex-col gap-4">
+    <div ref={box} className="flex flex-col gap-4">
       <DescriptionList layout="row" items={pairs} />
-      {node && (
+      {editing && (
         <Unfilled
           items={empty
             .filter((key) => !opened.includes(key))
-            .map((key) => ({ key, label: t(PROPERTY[key]) }))}
-          onFill={(key) => setOpened([...opened, key])}
+            .map((key) => ({ key, label: t(PROPERTY[key]), toggle: isSwitchProperty(key) }))}
+          focus={aim?.at === 'chip' ? aim.key : null}
+          onFill={(key) => {
+            if (!isSwitchProperty(key)) {
+              setOpened([...opened, key])
+              return
+            }
+            setAim({ key, at: 'row' })
+            const { kind, node: own } = editing.node
+            void editing.edit.record(switchDraft(editing.edit.map, kind, own.id, key, true))
+          }}
         />
       )}
       {table?.key === 'table' && (

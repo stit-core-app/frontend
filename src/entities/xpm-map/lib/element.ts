@@ -231,7 +231,7 @@ function linkProperties(link: XpmLink, map: XpmMap): [PropertyKey, string | bool
 }
 
 // Узел словами — «имя, номер», как у знака на карте; узла нет — его id.
-function nameOf(map: XpmMap, id: string): string {
+export function nameOf(map: XpmMap, id: string): string {
   const node = map.nodes.find((item) => item.id === id)
   return node ? `${node.name}, ${node.id}` : id
 }

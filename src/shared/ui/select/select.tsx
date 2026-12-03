@@ -1,4 +1,4 @@
-import { type KeyboardEvent, useId, useState } from 'react'
+import { type KeyboardEvent, type Ref, useId, useState } from 'react'
 import { cn } from '@/shared/lib'
 import { ChevronIcon } from '@/shared/ui/icon'
 import { type ListboxOption, listSteps, OptionSheet, optionId } from '@/shared/ui/listbox'
@@ -8,6 +8,9 @@ interface SelectProps<T extends string> {
   id?: string
   'aria-invalid'?: boolean
   'aria-describedby'?: string | undefined
+  // Имя поля без <label>: подпись стоит рядом, например в строке свойств.
+  'aria-label'?: string
+  ref?: Ref<HTMLButtonElement>
   // Имя списка — та же подпись, что у поля: поле её берёт из <label> Field, список — отсюда.
   label: string
   options: readonly ListboxOption<T>[]
@@ -15,6 +18,8 @@ interface SelectProps<T extends string> {
   onChange: (value: T) => void
   placeholder?: string
   disabled?: boolean
+  // Фокус ушёл из поля: список закрывается, а владелец поля узнаёт, что из него ушли.
+  onBlur?: () => void
 }
 
 // Поле выбора без ввода — combobox: фокус остаётся в поле, пункт под стрелками назван в aria-activedescendant.
@@ -26,6 +31,8 @@ export function Select<T extends string>({
   onChange,
   placeholder,
   disabled = false,
+  ref,
+  onBlur,
   ...field
 }: SelectProps<T>) {
   const sheet = useId()
@@ -81,6 +88,7 @@ export function Select<T extends string>({
   return (
     <div className="relative flex items-center w-full">
       <button
+        ref={ref}
         type="button"
         {...field}
         role="combobox"
@@ -95,7 +103,10 @@ export function Select<T extends string>({
         onKeyUp={(event) => {
           if (event.key === ' ') event.preventDefault()
         }}
-        onBlur={close}
+        onBlur={() => {
+          close()
+          onBlur?.()
+        }}
         className={cn(
           'flex items-center h-control pr-10 text-left cursor-pointer disabled:cursor-default',
           fieldLine({ disabled, 'aria-invalid': field['aria-invalid'] }),
