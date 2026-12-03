@@ -48,6 +48,22 @@ export const ChangeResultSchema = z.object({
 
 export type ChangeResult = z.infer<typeof ChangeResultSchema>['data']
 
+// Разбор столкновения: confirm — взять пришедшее, reject — оставить действующее.
+export type Decision = 'confirm' | 'reject'
+
+// Ответ на разбор столкновения: правка разбора (у confirm — пришедшее на месте действующего, у reject — след
+// отклонённого) и разобранное столкновение — номер и статус после разбора.
+export const DecisionResultSchema = z.object({
+  data: ChangeResultSchema.shape.data.extend({
+    decided: z.object({
+      n: z.number().int().min(1),
+      state: z.enum(['подтверждено', 'отклонено']),
+    }),
+  }),
+})
+
+export type DecisionResult = z.infer<typeof DecisionResultSchema>['data']
+
 // Почему правку не записали — по коду отказа бэкенда:
 // stale — у сервера другая версия карты, чем видел кабинет: её изменили после того, как открыли, или такой версии не
 // было; reloaded — её перезагрузили из файлов; locked — место держит
@@ -57,7 +73,9 @@ export type ChangeResult = z.infer<typeof ChangeResultSchema>['data']
 // действия или карта после неё не по схеме; check-failed — проверка карты после правки нашла ошибку; files-invalid —
 // файлы карты не по схемам слоя; changed — отменяемое изменили после правки; undo-unavailable — отменить можно только
 // свою последнюю правку; link-exists — такая линия уже есть; nothing — правка ничего не меняет; forbidden — правку не
-// принимают; failed — нет ответа, сбой сервера или отказ без известного кода.
+// принимают; change-missing — правки с этим номером в журнале нет; decided — столкновение уже разобрали;
+// not-collision — правка с этим номером — не столкновение; failed — нет ответа, сбой сервера или отказ без известного
+// кода.
 export type ChangeFailure =
   | 'stale'
   | 'reloaded'
@@ -78,6 +96,9 @@ export type ChangeFailure =
   | 'link-exists'
   | 'nothing'
   | 'forbidden'
+  | 'change-missing'
+  | 'decided'
+  | 'not-collision'
   | 'failed'
 
 const CODES: Readonly<Record<string, ChangeFailure>> = {
@@ -102,6 +123,11 @@ const CODES: Readonly<Record<string, ChangeFailure>> = {
   EXCHANGE_LINK_EXISTS: 'link-exists',
   EXCHANGE_NOTHING_CHANGED: 'nothing',
   EXCHANGE_AGENT_EDITS_DISABLED: 'forbidden',
+  EXCHANGE_CHANGE_NOT_FOUND: 'change-missing',
+  EXCHANGE_CHANGE_DECIDED: 'decided',
+  EXCHANGE_CHANGE_NOT_PENDING: 'not-collision',
+  EXCHANGE_CHANGE_NOT_COLLISION: 'not-collision',
+  EXCHANGE_AGENT_CANNOT_DECIDE: 'forbidden',
 }
 
 export function failureOf(error: unknown): ChangeFailure {

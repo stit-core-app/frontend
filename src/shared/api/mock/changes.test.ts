@@ -940,3 +940,146 @@ describe('правка с устаревшего вида', () => {
     expect(await node('1')).toMatchObject({ name: 'А' })
   })
 })
+
+describe('разбор столкновения', () => {
+  const rename = (id: string, value: string, seen: number) =>
+    change({
+      action: 'edit',
+      target: { ref: `xpm:point:zapis-k-vrachu/${id}`, field: 'name' },
+      value,
+      expected_version: seen,
+    })
+  const decide = (n: number, decision: string, key = crypto.randomUUID(), load = LOAD) =>
+    fetch(`${CLINIC()}/changes/${n}/decision`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ decision, seen_load: load, request_id: key }),
+    })
+  const ViewSchema = z.object({
+    data: z.object({
+      version: z.number(),
+      pending: z.array(z.looseObject({ n: z.number() })),
+      locked: z.array(z.string()),
+    }),
+  })
+  const view = async () => {
+    const response = await fetch(CLINIC(), { credentials: 'include' })
+    return ViewSchema.parse(await response.json()).data
+  }
+  const ref = 'xpm:point:zapis-k-vrachu/1'
+  // Столкновение 10: «А» (8) и «В» (9) на карте, пришедшая «Б» — с вида 7.
+  async function collide() {
+    await rename('1', 'А', 7)
+    await rename('1', 'В', 8)
+    await rename('1', 'Б', 7)
+  }
+
+  it('подтвердить пришедшее: оно встаёт на место действующего, столкновение разобрано и снято с карты', async () => {
+    await collide()
+
+    const response = await decide(10, 'confirm')
+
+    expect(await json(response)).toEqual({
+      data: {
+        n: 11,
+        version: 11,
+        state: null,
+        items: [{ ref, field: 'name', op: 'изменение', before: 'В', after: 'Б' }],
+        decided: { n: 10, state: 'подтверждено' },
+      },
+    })
+    expect(await node('1')).toMatchObject({ name: 'Б' })
+    const map = await view()
+    expect(map.version).toBe(11)
+    expect(map.pending.map(({ n }) => n)).not.toContain(10)
+    expect(map.locked).not.toContain(ref)
+  })
+
+  it('оставить действующее: карта прежняя, элементы — столкновения как есть; повтор ключа — тот же разбор', async () => {
+    await collide()
+    const key = crypto.randomUUID()
+
+    const response = await decide(10, 'reject', key)
+    const again = await decide(10, 'reject', key)
+
+    const answer = {
+      data: {
+        n: 11,
+        version: 11,
+        state: null,
+        items: [{ ref, field: 'name', op: 'изменение', before: 'Хочу к врачу!', after: 'Б' }],
+        decided: { n: 10, state: 'отклонено' },
+      },
+    }
+    expect(await json(response)).toEqual(answer)
+    expect(await json(again)).toEqual(answer)
+    expect(await node('1')).toMatchObject({ name: 'В' })
+    expect((await view()).version).toBe(11)
+  })
+
+  it('пришедшее уже на месте: подтверждение карту не меняет, элементы — как у отклонения', async () => {
+    await collide()
+    const row = db.map.findFirst({ where: { map: { equals: 'zapis-k-vrachu' } } })
+    db.map.update({
+      where: { map: { equals: 'zapis-k-vrachu' } },
+      data: { content: (row?.content ?? '').replace('"name":"В"', '"name":"Б"') },
+    })
+
+    const response = await decide(10, 'confirm')
+
+    expect(await json(response)).toMatchObject({
+      data: {
+        n: 11,
+        items: [{ ref, before: 'Хочу к врачу!', after: 'Б' }],
+        decided: { n: 10, state: 'подтверждено' },
+      },
+    })
+    expect(await node('1')).toMatchObject({ name: 'Б' })
+  })
+
+  it('отказы: разобранное — 409 DECIDED, не столкновение — 409 NOT_PENDING, номера нет — 404, вид устарел — 409', async () => {
+    await collide()
+    await decide(10, 'reject')
+
+    const code = async (response: Response) => ProblemSchema.parse(await json(response))
+    expect(await code(await decide(10, 'confirm'))).toMatchObject({
+      status: 409,
+      code: 'EXCHANGE_CHANGE_DECIDED',
+    })
+    expect(await code(await decide(8, 'confirm'))).toMatchObject({
+      status: 409,
+      code: 'EXCHANGE_CHANGE_NOT_PENDING',
+    })
+    expect(await code(await decide(1, 'confirm'))).toMatchObject({
+      code: 'EXCHANGE_CHANGE_NOT_PENDING',
+    })
+    expect(await code(await decide(99, 'confirm'))).toMatchObject({
+      status: 404,
+      code: 'EXCHANGE_CHANGE_NOT_FOUND',
+    })
+    await rename('2', 'Г', 11)
+    await rename('2', 'Д', 7)
+    expect(
+      await code(await decide(13, 'confirm', crypto.randomUUID(), '2026-11-28T10:00:00Z')),
+    ).toMatchObject({ status: 409, code: 'EXCHANGE_MAP_VIEW_STALE' })
+  })
+
+  it('подтверждение, после которого карта не по схеме, — 422; столкновение ждёт выбора', async () => {
+    const place = (value: unknown, seen: number) =>
+      change({
+        action: 'edit',
+        target: { ref, field: 'at' },
+        value,
+        expected_version: seen,
+      })
+    await place(5, 7)
+    await place('x', 7)
+
+    const response = await decide(9, 'confirm')
+
+    expect(await json(response)).toMatchObject({ status: 422, code: 'EXCHANGE_INVALID_RESULT' })
+    expect((await view()).pending.map(({ n }) => n)).toContain(9)
+    expect(await node('1')).toMatchObject({ at: 5 })
+  })
+})

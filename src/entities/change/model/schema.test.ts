@@ -1,5 +1,5 @@
 import { ApiError } from '@/shared/api'
-import { ChangeResultSchema, failureOf } from './schema'
+import { ChangeResultSchema, DecisionResultSchema, failureOf } from './schema'
 
 describe('ответ на правку', () => {
   it('номер, версия, статус и элементы правки; у правки человека статус пустой или его нет', () => {
@@ -68,6 +68,11 @@ describe('почему правку не записали', () => {
     [422, 'EXCHANGE_LINK_EXISTS', 'link-exists'],
     [422, 'EXCHANGE_NOTHING_CHANGED', 'nothing'],
     [403, 'EXCHANGE_AGENT_EDITS_DISABLED', 'forbidden'],
+    [404, 'EXCHANGE_CHANGE_NOT_FOUND', 'change-missing'],
+    [409, 'EXCHANGE_CHANGE_DECIDED', 'decided'],
+    [409, 'EXCHANGE_CHANGE_NOT_PENDING', 'not-collision'],
+    [409, 'EXCHANGE_CHANGE_NOT_COLLISION', 'not-collision'],
+    [403, 'EXCHANGE_AGENT_CANNOT_DECIDE', 'forbidden'],
     [403, 'FORBIDDEN', 'forbidden'],
     [409, 'STALE_VERSION', 'failed'],
     [404, 'EXCHANGE_PROJECT_NOT_FOUND', 'failed'],
@@ -83,5 +88,23 @@ describe('почему правку не записали', () => {
 
   it('нет связи — причина неизвестна', () => {
     expect(failureOf(new TypeError('Failed to fetch'))).toBe('failed')
+  })
+})
+
+describe('ответ на разбор столкновения', () => {
+  it('правка разбора и разобранное столкновение — его номер и статус после разбора', () => {
+    const data = {
+      n: 10,
+      version: 10,
+      state: null,
+      items: [{ ref: 'xpm:point:m/3', field: 'name', op: 'изменение', before: 'В', after: 'Б' }],
+      decided: { n: 9, state: 'подтверждено' },
+    }
+
+    expect(DecisionResultSchema.parse({ data }).data).toEqual(data)
+    expect(() =>
+      DecisionResultSchema.parse({ data: { ...data, decided: { n: 9, state: 'принято' } } }),
+    ).toThrow()
+    expect(() => DecisionResultSchema.parse({ data: { ...data, decided: undefined } })).toThrow()
   })
 })

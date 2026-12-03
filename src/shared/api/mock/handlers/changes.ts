@@ -29,6 +29,13 @@ const ChangeSchema = z.strictObject({
   request_id: z.uuid(),
 })
 
+// Разбор столкновения — как у бэкенда: что выбрал человек, отметка загрузки, с которой он видел карту, и ключ запроса.
+const DecisionSchema = z.strictObject({
+  decision: z.enum(['confirm', 'reject']),
+  seen_load: ChangeSchema.shape.seen_load,
+  request_id: ChangeSchema.shape.request_id,
+})
+
 const Kind = z.enum(['point', 'trigger', 'event'])
 type Kind = z.infer<typeof Kind>
 const Fields = z.record(z.string(), z.unknown())
@@ -147,6 +154,21 @@ const REFUSALS = {
     409,
     'EXCHANGE_ELEMENT_CHANGED',
     'Элемент изменили после вашей правки: отмена затёрла бы это изменение. Поправьте элемент новой правкой.',
+  ],
+  changeMissing: [
+    404,
+    'EXCHANGE_CHANGE_NOT_FOUND',
+    'Правки с этим номером в журнале карты нет. Обновите карту и выберите столкновение среди неразобранных правок.',
+  ],
+  decided: [
+    409,
+    'EXCHANGE_CHANGE_DECIDED',
+    'Столкновение уже разобрали. Обновите карту — разбор уже на ней.',
+  ],
+  notPending: [
+    409,
+    'EXCHANGE_CHANGE_NOT_PENDING',
+    'Правка с этим номером — не столкновение: разбирать в ней нечего. Обновите карту и выберите столкновение среди неразобранных правок.',
   ],
   requestId: [
     422,
@@ -387,6 +409,27 @@ function colliding(content: Content, map: string, change: Change, entries: Entry
   return wanted
 }
 
+// Подтверждение: пришедшее встаёт на место действующего — только там, где они расходятся, вид элемента — по
+// действующему. Всё пришедшее уже на месте — карта не меняется, элементы — как у отклонения.
+function confirm(content: Content, collision: Entry): { items: Item[]; placed: boolean } {
+  const moved = collision.items
+    .filter((item) => !arrived(content, item))
+    .map(({ ref, field, after }) => {
+      const current = valueAt(content, { ref, field, op: 'изменение' })
+      const item: Item =
+        after === undefined
+          ? { ref, field, op: 'удаление', before: current }
+          : current === undefined
+            ? { ref, field, op: 'добавление', after }
+            : { ref, field, op: 'изменение', before: current, after }
+      put(content, item)
+      return item
+    })
+  return moved.length > 0
+    ? { items: moved, placed: true }
+    : { items: collision.items, placed: false }
+}
+
 function checkResult(content: Content) {
   const result = ResultSchema.safeParse(content).data
   if (!result) throw refused('invalidResult')
@@ -474,5 +517,79 @@ export function changeHandlers(db: DB, journal: Journal) {
       done.set(key, result)
       return HttpResponse.json(result)
     }),
+
+    http.post(
+      '/api/projects/:id/maps/:map/changes/:n/decision',
+      async ({ params, request, cookies }) => {
+        const user = signedIn(db, cookies)
+        if (!user) return unauthorized()
+        const asked = DecisionSchema.safeParse(await request.json().catch(() => null))
+        if (!asked.success) return unprocessable()
+        const body = asked.data
+        if (body.request_id !== body.request_id.toLowerCase()) return answer(refused('requestId'))
+        const key = `${String(params.id)}/${String(params.map)}:${body.request_id}`
+        const again = done.get(key)
+        if (again !== undefined) return HttpResponse.json(again)
+        if (!db.project.findFirst({ where: { id: { equals: String(params.id) } } })) {
+          return answer(refused('projectMissing'))
+        }
+        const row = mapOf(db, String(params.id), String(params.map))
+        if (!row) return answer(refused('mapMissing'))
+        if (row.readOnly) return answer(refused('readOnly'))
+        if (body.seen_load !== row.loadedAt) return answer(refused('viewStale'))
+
+        const n = Number(params.n)
+        const entries = journal.get(row.id) ?? []
+        const collision = entries.find((entry) => entry.n === n)
+        // Правки до журнала мока — по описи и семенам: столкновений среди них нет.
+        if (!collision && !(n >= 1 && n <= row.version)) return answer(refused('changeMissing'))
+        if (collision?.decided) return answer(refused('decided'))
+        if (collision?.state !== 'столкновение') return answer(refused('notPending'))
+        const content = ContentSchema.parse(contentOf(db, row))
+        let decision: { items: Item[]; placed: boolean }
+        try {
+          decision =
+            body.decision === 'confirm'
+              ? confirm(content, collision)
+              : { items: collision.items, placed: false }
+          if (decision.placed) checkResult(content)
+        } catch (error) {
+          return answer(error instanceof Refused ? error : refused('invalid'))
+        }
+        const at = new Date().toISOString().slice(0, 16).replace('T', ' ')
+        const entry: Entry = {
+          n: row.version + 1,
+          by: user.name,
+          at,
+          action: body.decision,
+          seen: row.version,
+          state: null,
+          ...decision,
+        }
+        const state: Entry['state'] = body.decision === 'confirm' ? 'подтверждено' : 'отклонено'
+        db.map.update({
+          where: { id: { equals: row.id } },
+          data: {
+            ...(decision.placed && { content: JSON.stringify(content) }),
+            version: entry.n,
+            lastChangeAt: at,
+            lastChangeBy: user.name,
+          },
+        })
+        const decided = { ...collision, state, decided: { by: user.name, at, n: entry.n } }
+        journal.set(row.id, [...entries.map((old) => (old === collision ? decided : old)), entry])
+        const result = {
+          data: {
+            n: entry.n,
+            version: entry.n,
+            state: null,
+            items: decision.items,
+            decided: { n: collision.n, state },
+          },
+        }
+        done.set(key, result)
+        return HttpResponse.json(result)
+      },
+    ),
   ]
 }

@@ -8,6 +8,9 @@ import {
   type ChangeResult,
   ChangeResultSchema,
   COLLISION,
+  type Decision,
+  type DecisionResult,
+  DecisionResultSchema,
   failureOf,
 } from '../model/schema'
 
@@ -34,6 +37,20 @@ export async function recordChange(
   return ChangeResultSchema.parse(await apiClient.post(`${path}/changes`, { body })).data
 }
 
+// Разбор столкновения уходит с отметкой загрузки, которую видел кабинет, и ключом запроса: повтор с тем же ключом
+// отдаёт записанный разбор.
+export async function decideChange(
+  path: string,
+  n: number,
+  decision: Decision,
+  load: string | null,
+  requestId: string,
+): Promise<DecisionResult> {
+  const body = { decision, seen_load: load, request_id: requestId }
+  const response = await apiClient.post(`${path}/changes/${n}/decision`, { body })
+  return DecisionResultSchema.parse(response).data
+}
+
 // Документ, который правят: его ключ в кеше, адрес у API, что видел кабинет, как правка ложится на документ до ответа
 // и тот ли в свежем документе элемент, который правят.
 export interface ChangeTarget<Data> {
@@ -52,6 +69,13 @@ interface Attempt {
   again: boolean
   // Повтор, который кабинет сделал сам после обновления карты: второй раз он его не делает.
   auto: boolean
+}
+
+// Разбор столкновения n: что выбрал человек и ключ запроса.
+interface Choice {
+  n: number
+  choice: Decision
+  requestId: string
 }
 
 // Незаписанная правка и документ сервера под ней: к нему возвращает «Отменить правку».
@@ -98,6 +122,8 @@ export function useRecordChange<Data>({
   const [last, setLast] = useState<number | null>(null)
   const [collided, setCollided] = useState<ChangeResult | null>(null)
   const hash = hashKey(queryKey)
+  // Очередь записи документа: правки и разборы уходят по одному, в порядке нажатий.
+  const scope = { id: JSON.stringify(queryKey) }
 
   const keep = (next: Unwritten<Data> | null) => {
     kept.current = next
@@ -132,7 +158,7 @@ export function useRecordChange<Data>({
   }
 
   const mutation = useMutation({
-    scope: { id: JSON.stringify(queryKey) },
+    scope,
     mutationFn: async ({ draft, requestId }: Attempt) => {
       const data = client.getQueryData<Data>(queryKey)
       if (data === undefined) throw new Error('Документа правки нет в кеше')
@@ -199,6 +225,33 @@ export function useRecordChange<Data>({
     },
   })
 
+  // Разбор — в той же очереди, что правки документа: правка, ушедшая раньше, записывается первой. Карта после разбора
+  // приходит с сервера заново: подтверждение меняет её там, а не в кеше.
+  const decision = useMutation({
+    scope,
+    mutationFn: async ({ n, choice, requestId }: Choice) => {
+      const data = client.getQueryData<Data>(queryKey)
+      if (data === undefined) throw new Error('Документа правки нет в кеше')
+      return decideChange(await path(), n, choice, seenOf(data).load, requestId)
+    },
+    onMutate: () => {
+      setStatus({ kind: 'saving' })
+      setFailed(null)
+    },
+    onSuccess: (result) => {
+      // Отмены у разбора нет: отмена выбора — своя операция.
+      setLast(null)
+      setCollided((now) => (now?.n === result.decided.n ? null : now))
+      setStatus({ kind: 'written', at: new Date() })
+      void client.invalidateQueries({ queryKey, refetchType: 'all' })
+    },
+    onError: (error) => {
+      const reason = failureOf(error)
+      setStatus({ kind: 'failed', failure: reason })
+      if (!KEEP_VIEW.has(reason)) void refresh()
+    },
+  })
+
   const send = async (attempt: Attempt): Promise<ChangeResult | null> => {
     try {
       return await mutation.mutateAsync(attempt)
@@ -252,6 +305,12 @@ export function useRecordChange<Data>({
         return failureOf(error)
       }
     },
+    // Разбор столкновения n: confirm — взять пришедшее, reject — оставить действующее. Разобрали — null, отказ — его
+    // причина: кабинет говорит её у выбора.
+    decide: (n: number, choice: Decision): Promise<ChangeFailure | null> =>
+      decision
+        .mutateAsync({ n, choice, requestId: crypto.randomUUID() })
+        .then(() => null, failureOf),
     // Карта заново с сервера; незаписанная правка остаётся поверх неё.
     refresh: async () => {
       await refresh()

@@ -592,11 +592,6 @@ src/entities/change/api/record.ts
 -         data === undefined ? data : withVersion(data, result.version),
 +         data === undefined ? data : withVersion(data, result.version - 1),
 
-## CH10 change — правки уходят разом: вторая несёт версию до первой и получает 409
-@ unit
-src/entities/change/api/record.ts
--     scope: { id: JSON.stringify(queryKey) },
-
 ## CH11 xpm-change — новый узел до ответа получает номер, который уже есть: два знака с одним номером
 @ unit
 src/entities/xpm-map/lib/apply-change.ts
@@ -5069,3 +5064,115 @@ src/shared/api/mock/handlers/index.ts
 +     ...mapHandlers(db, journal),
 +     ...changeHandlers(db, journal),
 +     ...faultHandlers(scenario),
+
+# --- Разбор столкновения: confirm и reject, ключ запроса, мок как у бэкенда
+
+## CH10 change — правки уходят разом: вторая несёт версию до первой и получает 409
+@ unit
+src/entities/change/api/record.ts
+-   const mutation = useMutation({
+-     scope,
++   const mutation = useMutation({
+
+## RZ01 change — статус разобранного столкновения любой: «принято» проходит
+@ unit
+src/entities/change/model/schema.ts
+-       state: z.enum(['подтверждено', 'отклонено']),
++       state: z.string(),
+
+## RZ02 change — «уже разобрали» не узнаётся: вместо карты заново — сбой
+@ unit
+src/entities/change/model/schema.ts
+-   EXCHANGE_CHANGE_DECIDED: 'decided',
+
+## RZ03 change — «не столкновение» не узнаётся: вместо карты заново — сбой
+@ unit
+src/entities/change/model/schema.ts
+-   EXCHANGE_CHANGE_NOT_PENDING: 'not-collision',
+
+## RZ04 change — разбор уходит без отметки загрузки: сервер считает вид устаревшим
+@ unit
+src/entities/change/api/record.ts
+-   const body = { decision, seen_load: load, request_id: requestId }
++   const body = { decision, seen_load: null, request_id: requestId }
+
+## RZ05 change — после разбора отменять есть что: отмена уходит на правку до разбора
+@ unit
+src/entities/change/api/record.ts
+-       setLast(null)
+
+## RZ06 change — разобранное столкновение держится в хуке: выбор не уходит
+@ unit
+src/entities/change/api/record.ts
+-       setCollided((now) => (now?.n === result.decided.n ? null : now))
++       setCollided((now) => now)
+
+## RZ07 change — разбор другого столкновения снимает столкновение последней правки
+@ unit
+src/entities/change/api/record.ts
+-       setCollided((now) => (now?.n === result.decided.n ? null : now))
++       setCollided(null)
+
+## RZ08 change — после разбора карта не приходит заново: подтверждённое не видно
+@ unit
+src/entities/change/api/record.ts
+-       setCollided((now) => (now?.n === result.decided.n ? null : now))
+-       setStatus({ kind: 'written', at: new Date() })
+-       void client.invalidateQueries({ queryKey, refetchType: 'all' })
++       setCollided((now) => (now?.n === result.decided.n ? null : now))
++       setStatus({ kind: 'written', at: new Date() })
+
+## RZ09 change — отказ разбора не виден в шапке: строка записи прежняя
+@ unit
+src/entities/change/api/record.ts
+-       const reason = failureOf(error)
+-       setStatus({ kind: 'failed', failure: reason })
++       const reason = failureOf(error)
+
+## RZ10 mock-changes — разбор с устаревшего вида принимается
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-         if (body.seen_load !== row.loadedAt) return answer(refused('viewStale'))
+
+## RZ11 mock-changes — разбор правки, которой нет, — «не столкновение», а не 404
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-         if (!collision && !(n >= 1 && n <= row.version)) return answer(refused('changeMissing'))
+
+## RZ12 mock-changes — разобранное столкновение разбирается второй раз
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-         if (collision?.decided) return answer(refused('decided'))
+
+## RZ13 mock-changes — разбирается правка, которая не столкновение
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-         if (collision?.state !== 'столкновение') return answer(refused('notPending'))
+
+## RZ14 mock-changes — подтверждение меняет и то, что уже на месте
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-     .filter((item) => !arrived(content, item))
+
+## RZ15 mock-changes — у подтверждения нет действующего значения: before пропадает
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-             : { ref, field, op: 'изменение', before: current, after }
++             : { ref, field, op: 'изменение', after }
+
+## RZ16 mock-changes — подтверждение, после которого карта не по схеме, записывается
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-           if (decision.placed) checkResult(content)
+
+## RZ17 mock-changes — разобранное столкновение остаётся неразобранным
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-         const decided = { ...collision, state, decided: { by: user.name, at, n: entry.n } }
++         const decided = { ...collision, decided: { by: user.name, at, n: entry.n } }
+
+## RZ18 mock-changes — подтверждённое не встаёт на карту
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-             ...(decision.placed && { content: JSON.stringify(content) }),
++             ...(false && { content: JSON.stringify(content) }),

@@ -547,3 +547,101 @@ describe('столкновение', () => {
     expect(result.current.failed?.reason).toBe('stable')
   })
 })
+
+describe('разбор столкновения', () => {
+  interface Decided {
+    n: string
+    decision: string
+    seen_load: string | null
+    request_id: string
+  }
+
+  function decisions(respond: (body: Decided, count: number) => Response) {
+    const bodies: Decided[] = []
+    server.use(
+      http.post('/api/docs/1/changes/:n/decision', async ({ request, params }) => {
+        const body = { ...((await request.json()) as Omit<Decided, 'n'>), n: String(params.n) }
+        bodies.push(body)
+        return respond(body, bodies.length)
+      }),
+    )
+    return bodies
+  }
+
+  const decided = (state: 'подтверждено' | 'отклонено') => (body: Decided) =>
+    HttpResponse.json({
+      data: { n: 4, version: 4, state: null, items: [], decided: { n: Number(body.n), state } },
+    })
+
+  const collided = (sent: Sent) =>
+    HttpResponse.json({
+      data: {
+        n: sent.expected_version + 2,
+        version: sent.expected_version + 2,
+        state: 'столкновение',
+        items: [],
+      },
+    })
+
+  it('уходит с отметкой загрузки и ключом запроса; записан — «Записано», отменять нечего, карта — с сервера заново', async () => {
+    const { result, served, doc } = setup(written)
+    const bodies = decisions(decided('подтверждено'))
+    await act(async () => {
+      await result.current.record(DRAFT)
+    })
+    expect(result.current.last).toBe(2)
+    served.doc = { ...served.doc, version: 4, words: ['раз', 'пришедшее'] }
+
+    let outcome: unknown
+    await act(async () => {
+      outcome = await result.current.decide(3, 'confirm')
+    })
+
+    expect(outcome).toBeNull()
+    expect(bodies).toHaveLength(1)
+    expect(bodies[0]).toMatchObject({ n: '3', decision: 'confirm', seen_load: LOAD })
+    expect(bodies[0]?.request_id).toMatch(/^[\da-f-]{36}$/)
+    expect(status()).toMatchObject({ kind: 'written' })
+    expect(result.current.last).toBeNull()
+    await waitFor(() =>
+      expect(doc()).toEqual({ ...START, version: 4, words: ['раз', 'пришедшее'] }),
+    )
+  })
+
+  it('разобранное столкновение последней правки снимается с хука; отказ — причина и «Правка не записана»', async () => {
+    const { result } = setup(collided)
+    decisions((body, count) =>
+      count === 1 ? decided('отклонено')(body) : refusal(409, 'EXCHANGE_CHANGE_DECIDED'),
+    )
+    await act(async () => {
+      await result.current.record(DRAFT)
+    })
+    expect(result.current.collided).toMatchObject({ n: 3 })
+
+    await act(async () => {
+      await result.current.decide(3, 'reject')
+    })
+    expect(result.current.collided).toBeNull()
+
+    let again: unknown
+    await act(async () => {
+      again = await result.current.decide(3, 'reject')
+    })
+    expect(again).toBe('decided')
+    expect(status()).toEqual({ kind: 'failed', failure: 'decided' })
+  })
+
+  it('разбор другого столкновения не снимает столкновение последней правки', async () => {
+    const { result } = setup(collided)
+    decisions(decided('подтверждено'))
+    await act(async () => {
+      await result.current.record(DRAFT)
+    })
+
+    await act(async () => {
+      await result.current.decide(7, 'confirm')
+    })
+
+    expect(result.current.collided).toMatchObject({ n: 3 })
+  })
+})
