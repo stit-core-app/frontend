@@ -77,9 +77,9 @@
 
 .xpm-card .xpm-section-title {
   color: var(--color-counter-bg);
-  font-size: var(--type-overline-size);
-  line-height: var(--type-overline-leading);
-  font-weight: var(--type-overline-weight);
-  letter-spacing: var(--type-overline-tracking);
+  font-size: var(--type-overline-sm-size);
+  line-height: var(--type-overline-sm-leading);
+  font-weight: var(--type-overline-sm-weight);
+  letter-spacing: var(--type-overline-sm-tracking);
   text-transform: uppercase;
 }
