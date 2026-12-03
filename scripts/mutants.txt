@@ -8744,12 +8744,6 @@ src/widgets/xpm-canvas/ui/map-preview.tsx
 src/widgets/xpm-canvas/ui/map-preview.tsx
 -     sizes.observe(canvas)
 
-## PV16 map-preview — запоздалый ответ для прежней карты стирает миниатюру новой
-@ unit
-src/widgets/xpm-canvas/ui/map-preview.tsx
--         if (alive && answer && 'layout' in answer) put(answer.layout)
-+         if (answer && 'layout' in answer) put(answer.layout)
-
 ## PV17 map-preview — слой замера остаётся в карточке: тысячи скрытых узлов на миниатюру
 @ unit
 src/widgets/xpm-canvas/ui/map-preview.tsx

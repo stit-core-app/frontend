@@ -52,8 +52,9 @@ export function MapPreview({ map }: { map: XpmMap }) {
         put(kept)
         return
       }
+      // Ответ прежней карты тоже ложится в память вкладки: на холст он не встанет — показ сверяет laid.map с картой.
       void previewLayout(request, () => alive).then((answer) => {
-        if (alive && answer && 'layout' in answer) put(answer.layout)
+        if (answer && 'layout' in answer) put(answer.layout)
       })
     }
     // начертания текстов карты — до замера, как у окна карты
