@@ -64,14 +64,12 @@ describe('initObservability', () => {
     info.mockRestore()
   })
 
-  it('в prod-сборке значение метрики в консоль не печатается', async () => {
+  it('в prod-сборке web-vitals не грузится: метрики отправлять некуда', async () => {
     vi.stubEnv('DEV', false)
-    const info = vi.spyOn(console, 'info').mockImplementation(() => undefined)
 
-    const report = await lcpReport()
-    report({ name: 'LCP', value: 1234.567 })
+    initObservability()
+    await vi.dynamicImportSettled()
 
-    expect(info).not.toHaveBeenCalled()
-    info.mockRestore()
+    for (const subscribe of Object.values(vitals)) expect(subscribe).not.toHaveBeenCalled()
   })
 })

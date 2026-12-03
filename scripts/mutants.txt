@@ -4927,3 +4927,27 @@ src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
 src/shared/lib/time/idle.ts
 -   const id = window.setTimeout(work, 0)
 +   const id = window.setTimeout(() => {}, 0)
+
+# --- Скорость: старт без очереди — каталог и MSW рядом, сессия сразу, шрифты с запуска
+
+## IN01 init — сессию спрашивает только экран после отрисовки
+@ unit
+src/app/init.ts
+-   void api.then(() => queryClient.prefetchQuery(sessionQueryOptions)).catch(() => undefined)
+
+## IN02 init — каталог строк ждёт старта MSW: запуск идёт по очереди
+@ unit
+src/app/init.ts
+-   await Promise.all([initI18n(), api])
++   await api.then(initI18n)
+
+## IN03 init — шрифты грузятся только когда на экране появился текст
+@ unit
+src/app/init.ts
+-   for (const font of FONTS) void document.fonts.load(font, FONT_SAMPLE).catch(() => undefined)
+
+## OB01 observability — web-vitals грузится и в проде, где метрики некуда отправлять
+@ unit
+src/shared/observability/index.ts
+-   if (import.meta.env.DEV) void initWebVitals()
++   void initWebVitals()

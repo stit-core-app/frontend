@@ -1,12 +1,13 @@
 import { runtimeConfig } from '@/shared/config'
 
 // Sentry + web-vitals. Подключение условное: dynamic import только при наличии DSN —
-// в проде без DSN ни байта Sentry в бандл не попадает.
+// в проде без DSN ни байта Sentry в бандл не попадает. Метрики web-vitals только печатаются в dev: отправлять их
+// некуда, поэтому в проде их код не грузится.
 export function initObservability(): void {
   if (runtimeConfig.SENTRY_DSN) {
     void initSentry()
   }
-  void initWebVitals()
+  if (import.meta.env.DEV) void initWebVitals()
 }
 
 async function initSentry(): Promise<void> {
@@ -22,9 +23,7 @@ async function initSentry(): Promise<void> {
 async function initWebVitals(): Promise<void> {
   const { onCLS, onINP, onLCP, onFCP, onTTFB } = await import('web-vitals')
   const report = (metric: { name: string; value: number }) => {
-    if (import.meta.env.DEV) {
-      console.info(`[web-vitals] ${metric.name}: ${metric.value.toFixed(2)}`)
-    }
+    console.info(`[web-vitals] ${metric.name}: ${metric.value.toFixed(2)}`)
   }
   onCLS(report)
   onINP(report)
