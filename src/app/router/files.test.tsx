@@ -1,6 +1,5 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { delay } from 'msw'
 import { mapResponse, renderApp, setupSmallMap } from '@/app/testing'
 import {
   db,
@@ -29,7 +28,9 @@ function open(path = `${MAP}/files`) {
 
 const tree = () => within(screen.getByRole('tree', { name: 'Файлы карты' }))
 const preview = () => within(screen.getByRole('region', { name: 'Просмотр файла' }))
-const findTree = () => screen.findByRole('tree', { name: 'Файлы карты' })
+// Ожидания — явные: под нагрузкой лист и дерево открываются дольше секунды по умолчанию.
+const WAIT = { timeout: 5_000 }
+const findTree = () => screen.findByRole('tree', { name: 'Файлы карты' }, WAIT)
 const details = () =>
   Object.fromEntries(
     preview()
@@ -304,40 +305,41 @@ describe('«Файлы карты»', () => {
 
     expect(preview().getByText('Файл открывается')).toBeInTheDocument()
     answer.now()
-    const alert = await preview().findByRole('alert')
+    const alert = await preview().findByRole('alert', {}, WAIT)
     expect(alert).toHaveTextContent(
       'Кабинет не открыл файл: сервис ответил ошибкой. Сам файл на месте',
     )
     fail = false
     await user.click(within(alert).getByRole('button', { name: 'Повторить' }))
     expect(
-      await preview().findByRole('region', { name: 'Карта «Запись к врачу»' }),
+      await preview().findByRole('region', { name: 'Карта «Запись к врачу»' }, WAIT),
     ).toBeInTheDocument()
   })
 
   it('лист не открылся — причина у места и «Повторить»; пока открывается — заготовка', async () => {
     let fail = true
+    // Отказ держится, пока тест не увидел заготовку: отпускает его сам тест, а не таймер.
+    const answer = Promise.withResolvers<void>()
     server.use(
       http.get(FILES, async () => {
-        await delay(50)
-        if (fail) {
-          return HttpResponse.json(
-            {
-              status: 503,
-              title: 'x',
-              code: 'EXCHANGE_STRATEGY_UNAVAILABLE',
-              detail: 'Стратегия недоступна.',
-            },
-            { status: 503 },
-          )
-        }
-        return undefined
+        if (!fail) return undefined
+        await answer.promise
+        return HttpResponse.json(
+          {
+            status: 503,
+            title: 'x',
+            code: 'EXCHANGE_STRATEGY_UNAVAILABLE',
+            detail: 'Стратегия недоступна.',
+          },
+          { status: 503 },
+        )
       }),
     )
     const { user } = open()
 
-    expect(await screen.findByText('Файлы открываются')).toBeInTheDocument()
-    const alert = await screen.findByRole('alert')
+    expect(await screen.findByText('Файлы открываются', {}, WAIT)).toBeInTheDocument()
+    answer.resolve()
+    const alert = await screen.findByRole('alert', {}, WAIT)
     expect(alert).toHaveTextContent(
       'Кабинет не открыл файлы карты: стратегия недоступна. Карта на месте',
     )
@@ -358,19 +360,20 @@ describe('«Файлы карты»', () => {
   it('пока лист обновляется — слово статуса у заголовка, дерево на месте', async () => {
     const { queryClient } = open()
     await findTree()
-    server.use(
-      http.get(FILES, async () => {
-        await delay(100)
-        return undefined
-      }),
-    )
+    // Ответ держится, пока тест не увидел слово статуса.
+    const answer = Promise.withResolvers<void>()
+    server.use(http.get(FILES, () => answer.promise.then(() => undefined), { once: true }))
 
     act(() => {
       void queryClient.invalidateQueries({ queryKey: ['map-files'] })
     })
-    expect(await screen.findByText('Лист обновляется')).toBeInTheDocument()
+    expect(await screen.findByText('Лист обновляется', {}, WAIT)).toBeInTheDocument()
     expect(tree().getByRole('treeitem', { name: 'map.yaml' })).toBeInTheDocument()
-    await waitFor(() => expect(screen.queryByText('Лист обновляется')).not.toBeInTheDocument())
+    answer.resolve()
+    await waitFor(
+      () => expect(screen.queryByText('Лист обновляется')).not.toBeInTheDocument(),
+      WAIT,
+    )
   })
 
   it('карты на сервере нет — «Карта не найдена» и выход к картам проекта', async () => {
