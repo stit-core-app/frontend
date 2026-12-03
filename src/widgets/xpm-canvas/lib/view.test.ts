@@ -1,5 +1,6 @@
 import { addEscape } from '@/shared/lib'
-import { MapView } from './view'
+import type { FoldPlan } from './aim'
+import { MapView, type Room } from './view'
 import { FIELD_X, FIELD_Y } from './zoom'
 
 const WINDOW = { width: 1000, height: 600 }
@@ -8,7 +9,7 @@ const CENTER = { x: 500, y: 300 }
 const part = () => document.createElement('div')
 
 // Окно 1000 × 600 стоит на странице в точке (100, 50), карта — 4000 × 2000 на 100 %.
-function setup(width = 4000, height = 2000) {
+function setup(width = 4000, height = 2000, room?: () => Room) {
   const root = part()
   const toolbar = document.createElement('button')
   const frame = part()
@@ -30,7 +31,10 @@ function setup(width = 4000, height = 2000) {
   const onZoom = vi.fn<(zoom: number) => void>()
   const onClear = vi.fn<() => void>()
   const onLine = vi.fn<(id: string) => void>()
-  const view = new MapView({ root, frame, sizer, stage }, { onZoom, onClear, onLine })
+  const view = new MapView(
+    { root, frame, sizer, stage },
+    { onZoom, onClear, onLine, ...(room && { room }) },
+  )
   view.resize(width, height)
 
   const zoom = () => Number(/scale\((.+)\)/.exec(stage.style.transform)?.[1])
@@ -233,6 +237,18 @@ describe('«Вся карта»', () => {
     expect(under(CENTER)).toEqual([2000, 500])
   })
 
+  it('островок занимает низ окна, имён дорожек не прочитать — карта выше островка, слева место под ярлычки', () => {
+    const tags = { w: 120, px: 14, col: 180 }
+    const { view, frame, zoom } = setup(4000, 2000, () => ({ low: 120, tags }))
+
+    view.whole()
+    vi.advanceTimersByTime(250)
+    // ярлычок шириной 120 px у края окна не заходит дальше столбца имён: до его края — 4 px
+    expect(FIELD_X - frame.scrollLeft).toBeGreaterThanOrEqual(120 - 180 * zoom() + 4 - 0.5)
+    expect(FIELD_Y - frame.scrollTop + 2000 * zoom()).toBeLessThanOrEqual(600 - 120 + 0.5)
+    expect(zoom()).toBeLessThan(0.228)
+  })
+
   it('не помещается и на 10 % — видно начало карты', () => {
     const { view, frame, zoom } = setup(20_000, 9000)
 
@@ -241,6 +257,55 @@ describe('«Вся карта»', () => {
 
     expect(zoom()).toBe(0.1)
     expect([frame.scrollLeft, frame.scrollTop]).toEqual([FIELD_X - 24, FIELD_Y - 24])
+  })
+})
+
+describe('смена вида', () => {
+  // Знак «a» в прежнем виде — в (600, 368) px карты, на экране — в (474, 300); в новом — в (1500, 944), в шестой из
+  // десяти дорожек по 160 px.
+  const plan = (moves: boolean, more: Partial<FoldPlan> = {}): FoldPlan => ({
+    level: 'overview',
+    moves,
+    size: { width: 3000, height: 1700 },
+    lanes: Array.from({ length: 10 }, (_, index) => ({
+      top: 64 + 160 * index,
+      bottom: 224 + 160 * index,
+    })),
+    nodes: [{ id: 'a', from: { x: 600, y: 368 }, to: { x: 1500, y: 944 }, lane: 5 }],
+    ...more,
+  })
+
+  it('без плавного переезда — сразу к месту и масштабу другого вида: на экране шесть дорожек', () => {
+    const { view, zoom, onZoom } = setup(3000, 1700)
+
+    view.fold(plan(false), null)
+    expect(zoom()).toBeCloseTo(552 / 960)
+    expect(onZoom).toHaveBeenCalledExactlyOnceWith(zoom())
+  })
+
+  it('подробности вернули, масштаб не меняли — он прежний, знак на месте; вид едет вместе с картой', () => {
+    const { view, frame, zoom, onZoom } = setup(3000, 1700)
+    view.fold(plan(false), null)
+    const screen = (x: number) => FIELD_X + x * zoom() - frame.scrollLeft
+    const seen = screen(1500)
+
+    const back = { id: 'a', from: { x: 1500, y: 944 }, to: { x: 600, y: 368 }, lane: 0 }
+    view.fold(plan(true, { level: 'details', nodes: [back] }), null)
+    vi.advanceTimersByTime(140)
+    expect(zoom()).toBeGreaterThan(552 / 960)
+    expect(zoom()).toBeLessThan(0.75)
+    vi.advanceTimersByTime(200)
+    expect(zoom()).toBe(0.75)
+    expect(screen(600)).toBeCloseTo(seen, 0)
+    expect(onZoom).toHaveBeenLastCalledWith(0.75)
+  })
+
+  it('знаков нет — вид остаётся', () => {
+    const { view, zoom, onZoom } = setup(3000, 1700)
+
+    view.fold(plan(false, { nodes: [] }), null)
+    expect(zoom()).toBe(0.75)
+    expect(onZoom).not.toHaveBeenCalled()
   })
 })
 

@@ -2,9 +2,11 @@ import { type ReactNode, useEffect, useEffectEvent, useLayoutEffect, useRef, use
 import { motionOf, subscribeOnlyMap, useOnlyMapStep } from '@/shared/lib'
 import { useSidePanelShow } from '@/shared/ui/side-panel'
 import { need } from '../lib/access'
+import type { FoldTurn } from '../lib/aim'
 import { UNIT } from '../lib/geometry'
-import { MapView } from '../lib/view'
-import { FIELD_X, FIELD_Y, ZOOM_START } from '../lib/zoom'
+import { TAG } from '../lib/role-tags'
+import { MapView, type Room } from '../lib/view'
+import { FIELD_X, FIELD_Y, VIEW_PAD, ZOOM_START } from '../lib/zoom'
 import type { MomentSlice } from '../model/slice'
 import type { StageMarks } from '../model/stages'
 import { nudge } from '../model/zone-spot'
@@ -35,6 +37,8 @@ interface MapWindowProps {
   spot?: MapSpot | null | undefined
   // Выбранный знак: панель справа его не закрывает, карта отъезжает влево.
   aim?: string | null | undefined
+  // Смена вида: вид идёт к месту и масштабу другого вида вместе с переездом карты.
+  turn?: FoldTurn | null | undefined
   onClear: () => void
   onLine: (id: string) => void
   children: ReactNode
@@ -62,6 +66,7 @@ export function MapWindow({
   spot,
   aim,
   beside,
+  turn,
   onClear,
   onLine,
   children,
@@ -93,7 +98,12 @@ export function MapWindow({
         sizer: need(sizer.current),
         stage: need(stage.current),
       },
-      { onZoom: setZoom, onClear: () => clear(), onLine: (id) => pick(id) },
+      {
+        onZoom: setZoom,
+        onClear: () => clear(),
+        onLine: (id) => pick(id),
+        room: () => roomOf(need(root.current), need(frame.current)),
+      },
     )
     view.current = opened
     return () => opened.close()
@@ -102,6 +112,11 @@ export function MapWindow({
   useLayoutEffect(() => {
     need(view.current).resize(width, height)
   }, [width, height])
+
+  // после размера карты другого вида: смена вида считается от него
+  useLayoutEffect(() => {
+    if (turn) need(view.current).fold(turn.plan, turn.chosen)
+  }, [turn])
 
   useLayoutEffect(() => {
     need(view.current).cover(covered)
@@ -256,4 +271,25 @@ export function MapWindow({
       />
     </div>
   )
+}
+
+// Что поверх карты у краёв окна: у низа — островок и просвет над ним; слева — ярлычки дорожек, кегль имени дорожки и
+// ширина столбца имён на 100 %.
+function roomOf(root: HTMLElement, frame: HTMLElement): Room {
+  const island = need(root.querySelector('[role="toolbar"]')).getBoundingClientRect()
+  const low = frame.getBoundingClientRect().bottom - island.top + TAG.free
+  const name = frame.querySelector<HTMLElement>('.xpm-lane .xpm-role')
+  const tags = [...frame.querySelectorAll<HTMLElement>('.xpm-lane-tag')].map(
+    (tag) => tag.offsetWidth,
+  )
+  return {
+    low: Math.max(low, VIEW_PAD),
+    tags: name
+      ? {
+          w: Math.max(0, ...tags),
+          px: Number.parseFloat(getComputedStyle(name).fontSize),
+          col: need(name.closest<HTMLElement>('.xpm-lane')).offsetWidth,
+        }
+      : { w: 0, px: 0, col: 0 },
+  }
 }

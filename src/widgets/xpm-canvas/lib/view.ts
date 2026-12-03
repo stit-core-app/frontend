@@ -1,9 +1,10 @@
 import { escapeOpen } from '@/shared/lib'
+import { type FoldPlan, foldAim, heldNode, type Seen, type Tags, wholeAim } from './aim'
+import { FOLD, foldEase } from './fold'
 import {
   easeOut,
   FIELD_X,
   FIELD_Y,
-  fitZoom,
   mapPointAt,
   type Point,
   scrollFor,
@@ -47,7 +48,18 @@ export interface ViewEvents {
   onClear: () => void
   // Нажатие по полосе или подписи линии: адрес линии из её data-line.
   onLine: (id: string) => void
+  // Что поверх карты у краёв окна: его обходят «Вся карта» и смена вида.
+  room?: () => Room
 }
+
+// Что поверх карты у краёв окна: сколько у низа занимает островок с просветом над ним, ярлычки дорожек слева.
+export interface Room {
+  low: number
+  tags: Tags
+}
+
+// Островка и ярлычков нет: у низа — поле, как у других краёв.
+const NO_ROOM: Room = { low: VIEW_PAD, tags: { w: 0, px: 0, col: 0 } }
 
 interface Drag {
   pointer: number
@@ -78,6 +90,8 @@ export class MapView {
   #rollBy = 0
   #rollAt: Point = { x: 0, y: 0 }
   #opened = false
+  // Масштаб до и после прошлой смены вида: подробности вернули, а масштаб с тех пор не меняли — он прежний.
+  #folded: { from: number; to: number } | null = null
   #drag: Drag | null = null
   // Перетаскивание кончилось: следующий за ним click ничего не выбирает.
   #dragged = false
@@ -127,14 +141,48 @@ export class MapView {
     this.#glideTo(zoomStep(this.#goal, direction))
   }
 
-  // «Вся карта»: посередине видимой части, а если не помещается и в самом мелком масштабе, видно её начало.
+  // «Вся карта» — посередине видимой части левее панели и выше островка, слева — место под ярлычки дорожек; не
+  // помещается и в самом мелком масштабе — видно её начало.
   whole() {
-    const { width, height } = this.#seen()
-    const zoom = fitZoom({ width, height }, { width: this.#width, height: this.#height })
-    this.#glide(zoom, {
-      x: FIELD_X - Math.max((width - this.#width * zoom) / 2, VIEW_PAD),
-      y: FIELD_Y - Math.max((height - this.#height * zoom) / 2, VIEW_PAD),
+    const { seen, tags } = this.#room()
+    const { zoom, edge } = wholeAim(seen, { width: this.#width, height: this.#height }, tags)
+    this.#glide(zoom, { x: FIELD_X - edge.x, y: FIELD_Y - edge.y })
+  }
+
+  // Смена вида: карта переезжает к местам другой раскладки (переходы листа, FOLD мс), вид — к её месту и масштабу за
+  // то же время и по той же кривой. Держится знак chosen, если он на экране, иначе ближайший к середине видимой части;
+  // где он встанет и какой будет масштаб — foldAim. Знак на экране стоит — вид держит его, едет — ровно ведёт край карты.
+  fold(plan: FoldPlan, chosen: string | null) {
+    const zoom = this.#zoom
+    const scroll = this.#scroll()
+    const { seen, tags } = this.#room()
+    const screen = ({ x, y }: Point): Point => ({
+      x: FIELD_X + x * zoom - scroll.x,
+      y: FIELD_Y + y * zoom - scroll.y,
     })
+    const held = heldNode(plan, seen, chosen, screen)
+    if (!held) return
+    const p = screen(held.from)
+    const was = this.#folded
+    const back = was !== null && Math.abs(zoom / was.to - 1) < 1e-3 ? was.from : null
+    const aim = foldAim(seen, tags, { p, zoom, back }, { ...plan, at: held.to, lane: held.lane })
+    this.#folded = { from: zoom, to: aim.zoom }
+    const end = { x: FIELD_X - aim.edge.x, y: FIELD_Y - aim.edge.y }
+    cancelAnimationFrame(this.#frame)
+    if (!plan.moves) {
+      this.#land(aim.zoom, end)
+      return
+    }
+    const axis = (key: 'x' | 'y', field: number) => {
+      const stays = Math.abs(aim.edge[key] + held.to[key] * aim.zoom - p[key]) < 1
+      return (eased: number, at: number) =>
+        stays
+          ? field + (held.from[key] + (held.to[key] - held.from[key]) * eased) * at - p[key]
+          : scroll[key] + (end[key] - scroll[key]) * eased
+    }
+    const x = axis('x', FIELD_X)
+    const y = axis('y', FIELD_Y)
+    this.#fly(aim.zoom, (eased, at) => ({ x: x(eased, at), y: y(eased, at) }))
   }
 
   #listen<Type extends keyof HTMLElementEventMap>(
@@ -145,6 +193,12 @@ export class MapView {
   ) {
     target.addEventListener(type, listener, options)
     this.#listeners.push(() => target.removeEventListener(type, listener, options))
+  }
+
+  #room(): { seen: Seen; tags: Tags } {
+    const { width, height } = this.#seen()
+    const { low, tags } = this.#events.room?.() ?? NO_ROOM
+    return { seen: { width, height, low }, tags }
   }
 
   #seen() {
@@ -238,6 +292,26 @@ export class MapView {
         x: start.x + (end.x - start.x) * way,
         y: start.y + (end.y - start.y) * way,
       })
+      this.#frame = requestAnimationFrame(tick)
+    }
+    this.#frame = requestAnimationFrame(tick)
+  }
+
+  // Переход смены вида — FOLD мс по кривой переезда листа: масштаб — по геометрии, место — по path.
+  #fly(goal: number, path: (eased: number, zoom: number) => Point) {
+    clearTimeout(this.#quiet)
+    this.#goal = goal
+    const from = this.#zoom
+    const began = performance.now()
+    const tick = (now: number) => {
+      const share = Math.max(0, (now - began) / FOLD)
+      if (share >= 1) {
+        this.#land(goal, path(1, goal))
+        return
+      }
+      const eased = foldEase(share)
+      const zoom = from * (goal / from) ** eased
+      this.#show(zoom, path(eased, zoom))
       this.#frame = requestAnimationFrame(tick)
     }
     this.#frame = requestAnimationFrame(tick)

@@ -139,6 +139,29 @@ test('смена вида плавная: знаки переезжают, пр�
   await expect(page.locator('.xpm-ghost > *')).toHaveCount(0)
 })
 
+test('смена вида: общий вид встаёт выше островка; подробности вернули — масштаб прежний', async ({
+  page,
+}) => {
+  const tools = page.getByRole('toolbar', { name: 'Инструменты карты' })
+  const scale = tools.getByRole('status')
+  const details = page.getByRole('button', { name: 'Подробности' })
+  await expect(scale).toHaveText('75 %')
+
+  await details.click()
+  await expect(details).toHaveAttribute('aria-pressed', 'false')
+  const island = await boxOf(tools)
+  await expect
+    .poll(async () => {
+      const map = await boxOf(page.locator('.xpm-stage'))
+      return map.y + map.height <= island.y
+    })
+    .toBe(true)
+
+  await details.click()
+  await expect(details).toHaveAttribute('aria-pressed', 'true')
+  await expect(scale).toHaveText('75 %')
+})
+
 test('ярлычки дорожек: столбец имён ушёл за левый край — имена дорожек у края окна; нажатие выбирает дорожку', async ({
   page,
 }) => {
@@ -245,10 +268,11 @@ test('карта: с панелью справа «Вся карта» и ост
   await expect.poll(async () => (await boxOf(panel.locator('> div'))).x).toBe(edge)
 
   await page.getByRole('button', { name: 'Вся карта' }).click()
+  const island = await boxOf(page.getByRole('toolbar', { name: 'Инструменты карты' }))
   await expect
     .poll(async () => {
       const map = await boxOf(page.locator('.xpm-stage'))
-      return map.x >= view.x && map.x + map.width <= edge
+      return map.x >= view.x && map.x + map.width <= edge && map.y + map.height <= island.y
     })
     .toBe(true)
   await expect

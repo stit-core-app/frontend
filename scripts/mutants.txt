@@ -6870,8 +6870,8 @@ src/widgets/xpm-canvas/ui/map-canvas.tsx
 ## VS10 map-canvas — сбой раскладки при смене вида оставляет лист в смене вида
 @ unit
 src/widgets/xpm-canvas/ui/map-canvas.tsx
--       if (!smooth || next.layout === null || !viewMoves()) {
-+       if (!smooth || !viewMoves()) {
+-       const moves = smooth && next.layout !== null && viewMoves()
++       const moves = smooth && viewMoves()
 
 ## VS11 map-canvas — плавно встаёт любая раскладка, а не только смена вида: первая так и остаётся в смене вида
 @ unit
@@ -8815,8 +8815,8 @@ src/widgets/xpm-canvas/ui/stage-band.tsx
 ## SB19 stage-band — смена масштаба окна пересобирает полосу: слушатели и замеры имён заново
 @ unit
 src/widgets/xpm-canvas/ui/stage-band.tsx
--   }, [marks, cover, frame, sheet])
-+   }, [marks, cover, frame, sheet, zoom])
+-   }, [marks, cover, taken, frame, sheet])
++   }, [marks, cover, taken, frame, sheet, zoom])
 
 ## SB20 stage-band — пока на листе нет своего масштаба, полоса считает его стопроцентным, а не масштабом окна
 @ unit
@@ -8824,12 +8824,12 @@ src/widgets/xpm-canvas/ui/stage-band.tsx
 -     let shown = fallback()
 +     let shown = 1
 
-## IL01 map-island — высота островка сменилась, а уведомления стоят по прежней
+## IW01 map-island — высота островка сменилась, а уведомления стоят по прежней
 @ unit
 src/widgets/xpm-canvas/ui/map-island.tsx
 -     sizes.observe(node)
 
-## IL02 map-island — кнопка с остановкой Tab ушла, а новая остановка не встала: Tab островок пропускает
+## IW02 map-island — кнопка с остановкой Tab ушла, а новая остановка не встала: Tab островок пропускает
 @ unit
 src/widgets/xpm-canvas/ui/map-island.tsx
 -     buttons.observe(sheet, { childList: true, subtree: true })
@@ -8847,3 +8847,88 @@ src/widgets/xpm-canvas/lib/layout.ts
 src/widgets/xpm-canvas/lib/layout.ts
 -     this.#widest = this.#columns.map((here) => Math.max(...here.map(half)))
 +     this.#widest = this.#columns.map(() => 0)
+
+# --- Подгонка вида: «Вся карта» выше островка и с местом под ярлычки; смена вида — шесть дорожек, имена не мельче 10 px
+
+## AI01 aim — места под ярлычки просит и дорожка, чьё имя в столбце читается
+@ unit
+src/widgets/xpm-canvas/lib/aim.ts
+-   tags.w > 0 && tags.px * zoom < TAG.px - 0.01 ? tags.w - tags.col * zoom + TAG_EDGE : 0
++   tags.w > 0 ? tags.w - tags.col * zoom + TAG_EDGE : 0
+
+## AI02 aim — места под ярлычки не хватает, а поле остаётся прежним: ярлычки заходят на карту
+@ unit
+src/widgets/xpm-canvas/lib/aim.ts
+-     if (field + (right - field - width * zoom) / 2 >= want - 0.25) break
++     break
+
+## AI03 aim — «Вся карта» не обходит островок: низ карты под ним
+@ unit
+src/widgets/xpm-canvas/lib/aim.ts
+-   const high = seen.height - VIEW_PAD - seen.low
++   const high = seen.height - VIEW_PAD - VIEW_PAD
+
+## AI04 aim — «Вся карта» встаёт у поля 24, а не правее места под ярлычки
+@ unit
+src/widgets/xpm-canvas/lib/aim.ts
+-       x: field + Math.max(wide - size.width * zoom, 0) / 2,
++       x: VIEW_PAD + Math.max(wide - size.width * zoom, 0) / 2,
+
+## AI05 aim — подробности вернули, а масштаб остаётся общего вида
+@ unit
+src/widgets/xpm-canvas/lib/aim.ts
+-     const zoom = from.back ?? from.zoom
++     const zoom = from.zoom
+
+## AI06 aim — у карты меньше шести дорожек масштаб крупнее, чем у карты с шестью
+@ unit
+src/widgets/xpm-canvas/lib/aim.ts
+-       const zoom = Math.min(most, (low - top) / (b - a + (count - real) * tall))
++       const zoom = Math.min(most, (low - top) / (b - a))
+
+## AI07 aim — шесть дорожек на экране, хотя их имена мельче 10 px
+@ unit
+src/widgets/xpm-canvas/lib/aim.ts
+-     if (best.zoom >= small - 1e-9) break
++     break
+
+## AI08 aim — карта, которой до целой не хватает десятой масштаба, встаёт дорожками, а не целиком
+@ unit
+src/widgets/xpm-canvas/lib/aim.ts
+-   if (fit >= best.zoom || (fit >= best.zoom * NEAR && fit * tags.px >= TAG.px)) {
++   if (fit >= best.zoom) {
+
+## AI09 aim — знак с именем помещается и со столбцом имён, а карта сдвинута и имена дорожек за краем
+@ unit
+src/widgets/xpm-canvas/lib/aim.ts
+-   if (x + named + TAG.free + field <= room) left = Math.max(field, left)
+
+## AI10 aim — смена вида держит выбранный знак, даже когда его нет на экране
+@ unit
+src/widgets/xpm-canvas/lib/aim.ts
+-   if (picked && inside(screen(picked.from))) return picked
++   if (picked) return picked
+
+## AI11 view — подробности вернули, а масштаб общего вида остаётся
+@ unit
+src/widgets/xpm-canvas/lib/view.ts
+-     const back = was !== null && Math.abs(zoom / was.to - 1) < 1e-3 ? was.from : null
++     const back = null
+
+## AI12 view — смена вида прыгает к другому виду, а не едет с картой
+@ unit
+src/widgets/xpm-canvas/lib/view.ts
+-     if (!plan.moves) {
++     if (plan.moves || !plan.moves) {
+
+## AI13 map-window — смена вида не держит выбранный знак
+@ unit
+src/widgets/xpm-canvas/ui/map-window.tsx
+-     if (turn) need(view.current).fold(turn.plan, turn.chosen)
++     if (turn) need(view.current).fold(turn.plan, null)
+
+## AI14 map-canvas — холст не говорит окну, какой знак выбран
+@ unit
+src/widgets/xpm-canvas/ui/map-canvas.tsx
+-               chosen: selected?.kind === 'node' ? selected.id : null,
++               chosen: null,

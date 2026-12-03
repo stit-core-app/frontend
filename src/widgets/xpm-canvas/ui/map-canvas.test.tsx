@@ -5,6 +5,7 @@ import type { XpmMap } from '@/entities/xpm-map'
 import { expectNoA11yViolations } from '@/shared/lib/testing'
 import { Layout } from '../lib/layout'
 import { type LayoutRequest, layOutJob } from '../lib/layout-job'
+import { MapView } from '../lib/view'
 import type { MapSelection } from '../model/selection'
 import { event, flow, lane, makeMap, point, stubTextSizes, touch, trigger } from '../testing'
 import { MapCanvas } from './map-canvas'
@@ -293,6 +294,18 @@ describe('подробности', () => {
     await user.click(details())
     expect(sheet().queryByText(', 1')).not.toBeInTheDocument()
     expect(sheet().getByText('с телефона')).toBeInTheDocument()
+  })
+
+  it('смена вида ведёт вид окна к месту и масштабу другого вида и держит выбранный знак', async () => {
+    const fold = vi.spyOn(MapView.prototype, 'fold')
+    const { user } = setup(NOTED)
+
+    await user.click(details())
+    expect(fold).toHaveBeenLastCalledWith(expect.objectContaining({ level: 'overview' }), null)
+
+    await user.click(sheet().getByRole('button', { name: 'Запись, 1' }))
+    await user.click(details())
+    expect(fold).toHaveBeenLastCalledWith(expect.objectContaining({ level: 'details' }), '1')
   })
 
   it('Ctrl+Q и Alt+Q меняют вид со знака и с островка; повтор клавиши вид не меняет, а клавиша браузеру не уходит', async () => {

@@ -13,6 +13,7 @@ import type { NewNode, ZoneSpan } from '@/features/xpm-add-element'
 import { t } from '@/shared/i18n'
 import { Button } from '@/shared/ui/button'
 import { need } from '../lib/access'
+import { type FoldTurn, foldPlan } from '../lib/aim'
 import { CHANNEL_ICONS, channelChip } from '../lib/channels'
 import { Fold, viewMoves } from '../lib/fold'
 import { type Size, UNIT } from '../lib/geometry'
@@ -161,6 +162,7 @@ export function MapCanvas({
   const runner = useRef<LayoutRunner | null>(null)
   const asked = useRef(0)
   const [fold] = useState(() => new Fold())
+  const [turn, setTurn] = useState<FoldTurn | null>(null)
   const show = (
     source: XpmMap,
     measured: ReadonlyMap<string, Size>,
@@ -177,13 +179,27 @@ export function MapCanvas({
       level: view,
     }
     const put = (next: Laid) => {
-      if (!smooth || next.layout === null || !viewMoves()) {
+      const moves = smooth && next.layout !== null && viewMoves()
+      // смена вида: окно ведёт вид к месту и масштабу другого вида
+      const was = laid?.layout
+      const turned =
+        smooth && was && next.layout
+          ? {
+              plan: foldPlan(was, next.layout, moves),
+              chosen: selected?.kind === 'node' ? selected.id : null,
+            }
+          : null
+      if (!moves) {
         setLaid(next)
+        setTurn(turned)
         return
       }
       // тень снимается с прежнего вида, и новый встаёт в том же кадре
       fold.start(need(root.current))
-      flushSync(() => setLaid(next))
+      flushSync(() => {
+        setLaid(next)
+        setTurn(turned)
+      })
     }
     const kept = remembered(request.key)
     if (kept) {
@@ -361,6 +377,7 @@ export function MapCanvas({
               : null
           }
           aim={selected?.kind === 'node' ? selected.id : null}
+          turn={turn}
           onClear={() => onSelect(null)}
           onLine={(id) => onSelect({ kind: 'link', id })}
         >
