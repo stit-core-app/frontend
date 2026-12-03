@@ -49,6 +49,9 @@ test('серая зона и белое пятно нажимаются: зон�
 
   await grey.click()
   await expect(page).toHaveURL(`${CLINIC}/elements/zone-z1`)
+  // Esc по шагам: первый прячет разбор — зона выбрана, второй снимает выбор.
+  await page.keyboard.press('Escape')
+  await expect(page).toHaveURL(`${CLINIC}/elements/zone-z1`)
   await page.keyboard.press('Escape')
   await expect(page).toHaveURL(CLINIC)
   await expect(grey).toHaveAttribute('aria-pressed', 'false')

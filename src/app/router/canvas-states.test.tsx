@@ -292,7 +292,7 @@ describe('элементы неразобранной правки агента'
     await expectNoA11yViolations(container)
 
     const canvas = within(screen.getByRole('region', { name: 'Запись к врачу' }))
-    await user.click(canvas.getByRole('button', { name: 'Запись, 2' }))
+    await user.click(canvas.getByRole('button', { name: 'Точка «Запись»' }))
     expect(await panel().findByRole('textbox', { name: 'Имя точки' })).toBeInTheDocument()
     expect(screen.queryByText(LOCKED)).toBeNull()
     expect(screen.queryByText(LOCKED_PANEL)).toBeNull()

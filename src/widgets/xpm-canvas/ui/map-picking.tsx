@@ -1,7 +1,6 @@
 import { type RefObject, useLayoutEffect, useState } from 'react'
 import type { XpmMap } from '@/entities/xpm-map'
 import { t } from '@/shared/i18n'
-import { useSidePanelCover } from '@/shared/ui/side-panel'
 import type { MapLayout } from '../lib/layout'
 import type { Model } from '../lib/model'
 import { type Cell, freeCells, movedTo } from '../lib/place'
@@ -48,7 +47,6 @@ export function useMapPicking({
   onCancel,
   sheet,
 }: MapPickingProps) {
-  const cover = useSidePanelCover()
   const [place, setPlace] = useState<{ cell: Cell | null; byKey: boolean }>({
     cell: null,
     byKey: false,
@@ -107,7 +105,6 @@ export function useMapPicking({
         cell={place.cell}
         byKey={place.byKey}
         label={text}
-        cover={cover}
         onCell={(cell, byKey) => setPlace({ cell, byKey })}
         onPick={drop}
         onCancel={onCancel}

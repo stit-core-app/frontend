@@ -2,7 +2,7 @@ import { expectAccessible } from './a11y'
 import { expect, test } from './fixtures'
 
 const CLINIC = '/projects/clinic/maps/zapis-k-vrachu'
-const SIGN = 'Выбор врача и времени, 2'
+const SIGN = 'Точка «Выбор врача и времени»'
 
 test.beforeEach(async ({ page, api }) => {
   await api.scenario('populated')
@@ -25,7 +25,7 @@ test('имя и уточнение — полями панели: Enter и ух�
 
   await name.fill('Выбор врача')
   await name.press('Enter')
-  await expect(page.getByRole('button', { name: 'Выбор врача, 2' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Точка «Выбор врача»' })).toBeVisible()
   await expect(page.getByRole('banner').getByText(/^Записано в \d\d:\d\d$/)).toBeVisible()
 
   const props = panel.getByRole('region', { name: 'Свойства' })
@@ -75,7 +75,7 @@ test('Delete удаляет выбранную точку без окна; по�
   await expect(page.getByRole('button', { name: SIGN })).toHaveCount(0)
   await expect(page.getByRole('listitem').filter({ hasText: 'Точка удалена' })).toBeVisible()
   await page.reload()
-  await expect(page.getByRole('button', { name: 'Хочу к врачу!, 1' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Точка «Хочу к врачу!»$/ }).first()).toBeVisible()
   await expect(page.getByRole('button', { name: SIGN })).toHaveCount(0)
 })
 
@@ -90,13 +90,13 @@ test('соединение: второй узел нажатием, новая �
   await expect(page.getByRole('button', { name: SIGN })).toBeFocused()
   await expectAccessible(page, 'выбор второго узла')
 
-  await page.getByRole('button', { name: 'Дозвон в клинику, 3' }).click()
+  await page.getByRole('button', { name: 'Точка «Дозвон в клинику»' }).first().click()
   await expect(mode).toHaveCount(0)
   const lines = panel.getByRole('region', { name: /^Линии/ })
-  await expect(lines.getByRole('button', { name: 'Дозвон в клинику, 3' })).toBeVisible()
+  await expect(lines.getByRole('button', { name: 'Точка «Дозвон в клинику»' })).toBeVisible()
 
   await page.reload()
-  await expect(lines.getByRole('button', { name: 'Дозвон в клинику, 3' })).toBeVisible()
+  await expect(lines.getByRole('button', { name: 'Точка «Дозвон в клинику»' })).toBeVisible()
 })
 
 test('перенос с клавиатуры: дорожка ниже и Enter, точка у администратора и после перезагрузки', async ({
@@ -125,7 +125,10 @@ test('перенос с клавиатуры: дорожка ниже и Enter, 
 test('меню знака: правая кнопка мыши и Shift+F10 — те же пункты; «Удалить» у знака, фокус — на знак карты', async ({
   page,
 }) => {
-  await page.getByRole('button', { name: 'Хочу к врачу!, 1' }).click({ button: 'right' })
+  await page
+    .getByRole('button', { name: /^Точка «Хочу к врачу!»$/ })
+    .first()
+    .click({ button: 'right' })
   const first = page.getByRole('menu', { name: 'Хочу к врачу!' })
   await expect(first).toBeVisible()
   await expect(first.getByRole('menuitem')).toHaveText(['Соединить', 'Перенести', 'Удалить'])
@@ -234,7 +237,7 @@ test('снять линию: «Ещё» → «Удалить» в панели �
   await page.getByRole('menuitem', { name: 'Удалить' }).click()
   await expect(page).toHaveURL(CLINIC)
   await expect(page.getByRole('listitem').filter({ hasText: 'Линия удалена' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Хочу к врачу!, 1' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Точка «Хочу к врачу!»$/ }).first()).toBeVisible()
 
   await page.goto(address)
   await expect(

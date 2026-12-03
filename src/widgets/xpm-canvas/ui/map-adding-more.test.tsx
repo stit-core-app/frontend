@@ -150,7 +150,9 @@ describe('«Добавить»: барьер, этап, серая зона, к�
       value: [{ text: 'Долго ждать' }, { text: 'Нет окон' }],
     })
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
-    await waitFor(() => expect(sheet().getByRole('button', { name: /^Точка 3/ })).toHaveFocus())
+    await waitFor(() =>
+      expect(sheet().getByRole('button', { name: 'Точка «Точка 3»' })).toHaveFocus(),
+    )
     expect(selection()).toHaveTextContent('node 3')
   })
 
@@ -214,7 +216,7 @@ describe('«Добавить»: барьер, этап, серая зона, к�
     })
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
     await waitFor(() =>
-      expect(sheet().getByRole('button', { name: /^Запись создана/ })).toHaveFocus(),
+      expect(sheet().getByRole('button', { name: 'Событие «Запись создана»' })).toHaveFocus(),
     )
     expect(selection()).toHaveTextContent('node С1')
   })

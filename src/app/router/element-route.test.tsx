@@ -162,7 +162,7 @@ describe('блок под событием и триггером', () => {
 
   it('событие без входа и выхода — без блока', async () => {
     await open('event-С6')
-    expect(panel().getByText('Отзыв')).toBeVisible()
+    expect(panel().getByRole('heading', { level: 2, name: 'Отзыв' })).toBeInTheDocument()
     expect(panel().queryByRole('button', { name: /^Блок под/ })).not.toBeInTheDocument()
   })
 })
@@ -244,10 +244,11 @@ describe('панель элемента', () => {
     const panel = within(screen.getByRole('complementary', { name: 'Элемент карты' }))
     expect(panel.getByText('Событие')).toBeVisible()
     const props = within(panel.getByRole('region', { name: 'Свойства' }))
+    // Черновик правят: точка вехи — выбором, его пункт — «имя, номер», как в списке выбора.
     expect(props.getAllByRole('definition').map(shownValue)).toEqual([
       'Веха',
       'Регистратура',
-      'Выбор врача',
+      'Выбор врача, 1',
     ])
     expect(
       panel.getByText('Здесь появятся связи элемента с другими методами и частями стратегии'),

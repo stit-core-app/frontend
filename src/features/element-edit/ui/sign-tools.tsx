@@ -23,7 +23,7 @@ export function SignTools({ element, menu, onLeave }: SignToolsProps) {
   return (
     <div
       role="toolbar"
-      aria-label={`${node.name}, ${node.id}`}
+      aria-label={t('karta.karta-processa.node.aria', { kind: node.type, name: node.name })}
       className="flex gap-0.5 p-1 rounded-control border border-strong bg-raised shadow-overlay"
     >
       <IconButton label={t('karta.pravka-karty.remove.tooltip')} onClick={() => void remove()}>

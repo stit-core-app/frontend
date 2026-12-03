@@ -7867,13 +7867,13 @@ src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.ts
 -   if (element.startsWith('zone-')) return <ZonePage key={element} address={element} />
 +   if (element.startsWith('zone_')) return <ZonePage key={element} address={element} />
 
-## ZN01 map — место за правым или нижним краем окна: карта к нему не едет
+## ZW01 map — место за правым или нижним краем окна: карта к нему не едет
 @ unit
 src/widgets/xpm-canvas/model/zone-spot.ts
 -     if (end + margin > to) return end + margin - to
 +     if (end + margin > to) return 0
 
-## ZN02 map — место левее или выше окна: карта едет не к его началу
+## ZW02 map — место левее или выше окна: карта едет не к его началу
 @ unit
 src/widgets/xpm-canvas/model/zone-spot.ts
 -     if (end - start + 2 * margin > to - from || start - margin < from) return start - margin - from
@@ -8079,12 +8079,6 @@ src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.ts
 src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
 -         corridor.to === undefined ? (
 +         corridor.to === '' ? (
-
-## KR12 page — строка уточнения и у коридора без уточнения
-@ unit
-src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
--     ...(corridor.note
-+     ...(corridor.from
 
 # --- Столкновение правок в панели элемента: выбор между действующей и пришедшей
 

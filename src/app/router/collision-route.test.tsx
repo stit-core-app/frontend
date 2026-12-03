@@ -39,6 +39,8 @@ async function collide() {
 const panel = () =>
   screen.findByRole('complementary', { name: 'Элемент карты' }, { timeout: 10_000 })
 
+const KEPT = 'Оставлена действующая, пришедшая отклонена'
+
 const region = async () =>
   within(await panel()).findByRole('region', { name: 'Две правки в одном месте' })
 
@@ -58,6 +60,8 @@ describe('столкновение в панели элемента', () => {
     await user.click(collision.getByRole('button', { name: 'Подтвердить пришедшую' }))
 
     expect(await collision.findByText('Оставлена пришедшая')).toBeInTheDocument()
+    // Уведомление — только об отклонённой: пришедшая встала на карту, её видно и так.
+    expect(screen.queryByText(KEPT)).not.toBeInTheDocument()
     expect(
       await within(await panel()).findByRole('heading', { level: 2, name: 'Б' }),
     ).toBeInTheDocument()
@@ -77,12 +81,11 @@ describe('столкновение в панели элемента', () => {
     renderApp(`${CLINIC}/elements/point-1`)
     const collision = within(await region())
 
+    expect(screen.queryByText(KEPT)).not.toBeInTheDocument()
     await user.click(collision.getByRole('button', { name: 'Подтвердить действующую' }))
 
     expect(await collision.findByText('Оставлена действующая')).toBeInTheDocument()
-    expect(
-      await screen.findByText('Оставлена действующая, пришедшая отклонена'),
-    ).toBeInTheDocument()
+    expect(await screen.findByText(KEPT)).toBeInTheDocument()
     expect(within(await panel()).getByRole('heading', { level: 2, name: 'В' })).toBeInTheDocument()
   })
 

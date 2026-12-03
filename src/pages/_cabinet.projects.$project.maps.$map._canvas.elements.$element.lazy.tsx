@@ -206,9 +206,7 @@ function CorridorPanel({ map: content, found }: { map: XpmMap; found: MapCorrido
           event(found.to, corridor.to)
         ),
     },
-    ...(corridor.note
-      ? [{ label: t('karta.pravka-karty.corridor-note.label'), value: corridor.note }]
-      : []),
+    { label: t('karta.pravka-karty.corridor-note.label'), value: corridor.note },
   ]
   return (
     <SidePanel
