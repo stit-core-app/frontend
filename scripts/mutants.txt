@@ -863,22 +863,22 @@ src/entities/xpm-map/lib/apply-change.ts
 src/entities/change/api/record.ts
 -       if (attempt.draft.action === 'undo') {
 -         fail(reason, error, attempt)
--         if (reason === 'undo-unavailable' && context) setStatus(context.shown)
+-         if (context) setStatus(context.shown)
 -         if (!KEEP_VIEW.has(reason)) void refresh()
 -         return
 -       }
 
-## CZ04 change — отменять нечего, а в шапке «Не записано»
+## CZ04 change — после отказа отмены в шапке «Не записано», а не то, что было до неё
 @ unit
 src/entities/change/api/record.ts
--         if (reason === 'undo-unavailable' && context) setStatus(context.shown)
+-         if (context) setStatus(context.shown)
 
 ## CZ05 change — отмену не записали, карта старая: следующая отмена упрётся в ту же версию
 @ unit
 src/entities/change/api/record.ts
--         if (reason === 'undo-unavailable' && context) setStatus(context.shown)
+-         if (context) setStatus(context.shown)
 -         if (!KEEP_VIEW.has(reason)) void refresh()
-+         if (reason === 'undo-unavailable' && context) setStatus(context.shown)
++         if (context) setStatus(context.shown)
 
 ## CZ06 change — отмена до ответа ложится на карту, как правка
 @ unit
@@ -938,14 +938,44 @@ src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
 ## CZ15 page — правку уже не отменить, а уведомления нет: Ctrl+Z молчит
 @ unit
 src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
--       if (failure === 'undo-unavailable') showToast(t('karta.holst.undo-unavailable.toast'))
-+       if (failure === 'stale') showToast(t('karta.holst.undo-unavailable.toast'))
+-       if (failure === 'undo-unavailable') {
++       if (failure === 'stale') {
 
 ## CZ16 change — отказ отмены не доходит до кабинета: уведомления о нём нет
 @ unit
 src/entities/change/api/record.ts
--         return failureOf(error)
-+         return error === null ? failureOf(error) : null
+-         return failure === 'nothing' ? null : failure
++         return null
+
+## CZ17 page — карту изменили, а уведомление говорит о другой причине
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-   failure === 'stale' || failure === 'reloaded' ? failure : 'other'
++   failure === 'locked' || failure === 'reloaded' ? failure : 'other'
+
+## CZ18 page — карту перезагрузили из файлов, а уведомление говорит о другой причине
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-   failure === 'stale' || failure === 'reloaded' ? failure : 'other'
++   failure === 'stale' || failure === 'files' ? failure : 'other'
+
+## CZ19 page — «Повторить» в уведомлении об отказе отмены ничего не делает
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-         run: undo,
++         run: () => undefined,
+
+## CZ20 change — после отказа отмены в шапке «Не записано», и уход с карты переспрашивает
+@ unit
+src/entities/change/api/record.ts
+-         if (context) setStatus(context.shown)
++         if (context && reason === 'undo-unavailable') setStatus(context.shown)
+
+## CZ21 change — отмена, которая ничего не меняет, доходит до кабинета отказом
+@ unit
+src/entities/change/api/record.ts
+-         return failure === 'nothing' ? null : failure
++         return failure
 
 # --- Добавление на холсте: меню «Добавить», место нового узла, поле имени, сообщение у знака
 

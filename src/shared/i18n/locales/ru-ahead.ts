@@ -10,6 +10,30 @@ export const ahead = {
   ],
   'app.shell.leave-unsaved-stay.action': ['Остаться'],
   'app.shell.leave-unsaved-leave.action': ['Уйти без правки'],
+  'karta.holst.undo-failed.toast': [
+    [
+      'cause',
+      'select',
+      {
+        stale: ['Кабинет не отменил правку: карту успели изменить — повторите'],
+        reloaded: ['Кабинет не отменил правку: карту перезагрузили из файлов — повторите'],
+        other: ['Кабинет не отменил правку — повторите'],
+      },
+    ],
+  ],
+  'karta.holst.undo-failed-retry.action': ['Повторить'],
+  'karta.element.undo-failed.toast': [
+    [
+      'cause',
+      'select',
+      {
+        stale: ['Кабинет не отменил правку: карту успели изменить — повторите'],
+        reloaded: ['Кабинет не отменил правку: карту перезагрузили из файлов — повторите'],
+        other: ['Кабинет не отменил правку — повторите'],
+      },
+    ],
+  ],
+  'karta.element.undo-failed-retry.action': ['Повторить'],
   'app.shell.alert-error.label': ['Ошибка'],
   'app.shell.alert-info.label': ['К сведению'],
   'app.shell.reason-server-error.label': ['сервис ответил ошибкой'],

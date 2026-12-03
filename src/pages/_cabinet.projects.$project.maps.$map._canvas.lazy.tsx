@@ -9,7 +9,7 @@ import {
   useRouter,
 } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useEffectEvent, useState } from 'react'
-import { type ChangeFailed, writtenTime } from '@/entities/change'
+import { type ChangeFailed, type ChangeFailure, writtenTime } from '@/entities/change'
 import {
   addressOf,
   elementAt,
@@ -163,6 +163,10 @@ function samplesOf(content: XpmMap): LegendChannel[] {
   })
 }
 
+// Почему кабинет не отменил правку — ветка уведомления: карту изменили, перезагрузили из файлов или другое.
+const undoCause = (failure: ChangeFailure) =>
+  failure === 'stale' || failure === 'reloaded' ? failure : 'other'
+
 // Что выбрано, говорит адрес: нажатие на карте меняет его, и по нему же экран элемента открывает панель справа.
 function OpenedMap({ data }: { data: XpmMapResponse }) {
   const { content } = data
@@ -233,8 +237,9 @@ function OpenedMap({ data }: { data: XpmMapResponse }) {
   const held = chosen !== null && data.locked.includes(refOf(map, chosen))
   const undoable = change.unwritten || change.last !== null
 
-  // Незаписанную правку снимает, как «Отменить правку», иначе отменяет последнюю записанную.
-  const undo = () => {
+  // Отмена: незаписанную правку снимает, как «Отменить правку», иначе отменяет последнюю записанную. Отказ кабинет
+  // говорит уведомлением, и «Повторить» в нём отменяет снова.
+  function undo() {
     if (change.unwritten) {
       change.discard()
       return
@@ -242,7 +247,15 @@ function OpenedMap({ data }: { data: XpmMapResponse }) {
     // Удалили ветку комментариев позже последней правки — Ctrl+Z возвращает ветку.
     if (restoreRemoved(client, project, map)) return
     void change.undo().then((failure) => {
-      if (failure === 'undo-unavailable') showToast(t('karta.holst.undo-unavailable.toast'))
+      if (failure === null) return
+      if (failure === 'undo-unavailable') {
+        showToast(t('karta.holst.undo-unavailable.toast'))
+        return
+      }
+      showToast(t('karta.holst.undo-failed.toast', { cause: undoCause(failure) }), {
+        label: t('karta.holst.undo-failed-retry.action'),
+        run: undo,
+      })
     })
   }
 

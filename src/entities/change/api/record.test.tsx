@@ -453,7 +453,7 @@ describe('отмена записанной правки', () => {
     expect(sent).toHaveLength(3)
   })
 
-  it('отмену не записали — её не держат и сами не повторяют: в шапке «Не записано», карта с сервера', async () => {
+  it('отмену не записали — её не держат и сами не повторяют: в шапке то, что было до отмены, карта с сервера', async () => {
     const { sent, client, result, served, doc } = setup((body, count) =>
       count === 2 ? refusal(409, 'EXCHANGE_STALE_VERSION') : written(body),
     )
@@ -462,15 +462,31 @@ describe('отмена записанной правки', () => {
     })
     await waitFor(() => expect(client.isFetching()).toBe(0))
     served.doc = { ...served.doc, version: 7, words: ['раз', 'два', 'три', 'четыре'] }
+    const shown = status()
 
     await act(async () => {
-      await result.current.record(UNDO)
+      expect(await result.current.undo({ ref: 'doc' })).toBe('stale')
     })
 
     expect(result.current.unwritten).toBe(false)
-    expect(status()).toEqual({ kind: 'failed', failure: 'stale' })
+    expect(status()).toBe(shown)
     await waitFor(() => expect(doc()).toEqual(served.doc))
     expect(sent).toHaveLength(2)
+  })
+
+  it('отмена ничего не меняет — она закрыта как записанная: отказа нет', async () => {
+    const { result } = setup((body, count) =>
+      count === 2 ? refusal(422, 'EXCHANGE_NOTHING_CHANGED') : written(body),
+    )
+    await act(async () => {
+      await result.current.record(DRAFT)
+    })
+
+    await act(async () => {
+      expect(await result.current.undo({ ref: 'doc' })).toBeNull()
+    })
+
+    expect(status()).toMatchObject({ kind: 'written' })
   })
 })
 

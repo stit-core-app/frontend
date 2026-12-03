@@ -441,6 +441,50 @@ describe('Ctrl+Z', () => {
     expect(written()).toEqual(['1', '2', '3'])
   })
 
+  it.each([
+    [409, 'EXCHANGE_STALE_VERSION', 'Кабинет не отменил правку: карту успели изменить — повторите'],
+    [
+      409,
+      'EXCHANGE_MAP_VIEW_STALE',
+      'Кабинет не отменил правку: карту перезагрузили из файлов — повторите',
+    ],
+    [500, 'INTERNAL', 'Кабинет не отменил правку — повторите'],
+  ])(
+    'отмену не записали (%i %s) — уведомление, в шапке «Записано»; «Повторить» отменяет снова',
+    async (status, code, text) => {
+      const { user } = await open()
+      await addCall(user)
+      await waitFor(() => expect(written()).toEqual(['1', '2', '3']))
+      refuse(status, code, 'Причина.', 1)
+
+      await user.keyboard('{Control>}z{/Control}')
+
+      expect(await screen.findByText(text)).toBeInTheDocument()
+      expect(header().getByText(/^Записано в \d\d:\d\d$/)).toBeInTheDocument()
+      expect(written()).toEqual(['1', '2', '3'])
+
+      await user.click(screen.getByRole('button', { name: 'Повторить' }))
+
+      await waitFor(() => expect(written()).toEqual(['1', '2']))
+    },
+  )
+
+  it('после отказа отмены теряться нечему: уход с карты — без вопроса', async () => {
+    const { user, path } = await open()
+    await addCall(user)
+    await waitFor(() => expect(written()).toEqual(['1', '2', '3']))
+    refuse(409, 'EXCHANGE_STALE_VERSION', 'Причина.', 1)
+    await user.keyboard('{Control>}z{/Control}')
+    await screen.findByText('Кабинет не отменил правку: карту успели изменить — повторите')
+
+    const sections = within(screen.getByRole('navigation', { name: 'Разделы' }))
+    await user.click(sections.getByRole('link', { name: 'Помощь' }))
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'База знаний' })).toBeVisible()
+    expect(path()).toBe('/learning')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
   it('незаписанную правку Ctrl+Z снимает, как «Отменить правку»', async () => {
     server.use(http.post(CHANGES, () => HttpResponse.error()))
     const { user } = await open()

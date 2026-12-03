@@ -206,11 +206,10 @@ export function useRecordChange<Data>({
         void client.invalidateQueries({ queryKey, refetchType: 'all' })
         return
       }
-      // Отмену на карте не держат: её там и нет. Отменять нечего — карта записана, как была: в шапке то, что было до
-      // отмены.
+      // Отмену на карте не держат: её там и нет, и после отказа теряться нечему — в шапке то, что было до отмены.
       if (attempt.draft.action === 'undo') {
         fail(reason, error, attempt)
-        if (reason === 'undo-unavailable' && context) setStatus(context.shown)
+        if (context) setStatus(context.shown)
         if (!KEEP_VIEW.has(reason)) void refresh()
         return
       }
@@ -288,8 +287,8 @@ export function useRecordChange<Data>({
       kept.current
         ? send({ ...kept.current.attempt, again: true, auto: false })
         : Promise.resolve(null),
-    // Отмена своей последней записанной правки — действием над документом целиком. Отменили или отменять нечего —
-    // null, отказ — его причина: кабинет говорит её уведомлением.
+    // Отмена своей последней записанной правки — действием над документом целиком. Отменили, отменять нечего или
+    // отмена ничего не меняет — null, отказ — его причина: кабинет говорит её уведомлением.
     undo: async (target: ChangeDraft['target']): Promise<ChangeFailure | null> => {
       if (last === null || kept.current) return null
       const draft: ChangeDraft = { action: 'undo', target, value: last }
@@ -302,7 +301,8 @@ export function useRecordChange<Data>({
         })
         return null
       } catch (error) {
-        return failureOf(error)
+        const failure = failureOf(error)
+        return failure === 'nothing' ? null : failure
       }
     },
     // Ответ на неразобранную правку n: у столкновения confirm — взять пришедшее, reject — оставить действующее; у
