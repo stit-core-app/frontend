@@ -1,6 +1,8 @@
 import { event, flow, lane, makeMap, point, sizeOf, touch, trigger } from '../testing'
+import { channelChip } from './channels'
 import { layoutMap, type MapLayout } from './layout'
-import { drawPreview } from './preview'
+import { buildModel } from './model'
+import { drawPreview, previewFrame, previewWords } from './preview'
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -44,8 +46,20 @@ function canvasOf(width: number, height: number) {
         'closePath',
         'fill',
         'stroke',
+        'save',
+        'restore',
+        'scale',
+        'fillText',
       ].map((name) => [name, log(name)]),
     ),
+    // ширина текста — по 10 px на знак
+    measureText: (value: string) => ({ width: value.length * 10 }),
+    set font(value: string) {
+      calls.push(`font ${value}`)
+    },
+    set textBaseline(value: string) {
+      calls.push(`textBaseline ${value}`)
+    },
     set fillStyle(value: string) {
       calls.push(`fillStyle ${value}`)
     },
@@ -70,25 +84,23 @@ function canvasOf(width: number, height: number) {
 }
 
 // Ток 1 → Т1 и С1 → 2 — сплошной, Т1 → 2 — штриховой, 1 → 2 — взаимодействие; точка 2 — вне контроля.
-const BASE = layoutMap(
-  makeMap({
-    lanes: [lane('a'), lane('b')],
-    nodes: [
-      point('1', 'a'),
-      trigger('Т1', 'a'),
-      point('2', 'b', { control: 'вне контроля' }),
-      event('С1', 'b'),
-    ],
-    links: [
-      flow('1', 'Т1'),
-      flow('Т1', '2', { style: 'штриховая' }),
-      touch('1', '2'),
-      flow('С1', '2'),
-    ],
-  }),
-  (key) => sizeOf(key),
-  'overview',
-)
+const MAP = makeMap({
+  lanes: [lane('a'), lane('b')],
+  nodes: [
+    point('1', 'a'),
+    trigger('Т1', 'a'),
+    point('2', 'b', { control: 'вне контроля' }),
+    event('С1', 'b'),
+  ],
+  links: [
+    flow('1', 'Т1'),
+    flow('Т1', '2', { style: 'штриховая' }),
+    touch('1', '2'),
+    flow('С1', '2'),
+  ],
+})
+const BASE = layoutMap(MAP, (key) => sizeOf(key), 'overview')
+const WORDS = previewWords(buildModel(MAP))
 
 // Раскладка, в которой есть только названное.
 const only = (parts: Partial<MapLayout>): MapLayout => ({
@@ -118,17 +130,18 @@ function byDash(calls: string[]) {
 const count = (calls: string[], name: string) => calls.filter((call) => call === name).length
 
 describe('миниатюра карты', () => {
-  it('вся карта по центру холста, в пикселях экрана; полосы дорожек — их тонами во всю ширину', () => {
+  it('первый вид по центру кадра, в пикселях экрана; полосы дорожек — их тонами во всю ширину карты', () => {
     vi.stubGlobal('devicePixelRatio', 2)
     const { canvas, calls } = canvasOf(400, 300)
-    drawPreview(canvas, only({}))
-    const scale = Math.min(400 / BASE.width, 300 / BASE.height)
+    drawPreview(canvas, only({}), WORDS)
+    const frame = previewFrame(BASE, 400 / 300)
+    const scale = Math.min(400 / frame.width, 300 / frame.height)
     const round = (value: number) => Math.round(value * 100) / 100
 
     expect([canvas.width, canvas.height]).toEqual([800, 600])
     expect(calls[0]).toBe('setTransform 2 0 0 2 0 0')
     expect(calls).toContain(
-      `translate ${round((400 - BASE.width * scale) / 2)} ${round((300 - BASE.height * scale) / 2)}`,
+      `translate ${round((400 - frame.width * scale) / 2)} ${round((300 - frame.height * scale) / 2)}`,
     )
     expect(calls.filter((call) => call.startsWith('fillStyle тон'))).toEqual([
       'fillStyle тон-1',
@@ -156,6 +169,7 @@ describe('миниатюра карты', () => {
           { id: 'к2', x0: 5, x1: 7, y: 3, open: true },
         ],
       }),
+      WORDS,
     )
     const zones = calls.slice(calls.indexOf('fillStyle зона'), calls.indexOf('fillStyle коридор'))
 
@@ -193,6 +207,7 @@ describe('миниатюра карты', () => {
           ],
         ],
       }),
+      WORDS,
     )
 
     expect(BASE.lines).toHaveLength(4)
@@ -200,7 +215,8 @@ describe('миниатюра карты', () => {
       { dash: '', moves: 2, strokes: 1 },
       { dash: '3,2', moves: 1, strokes: 1 },
       { dash: '1,2', moves: 2, strokes: 1 },
-      { dash: '', moves: 0, strokes: 0 },
+      // острия трёх линий тока
+      { dash: '', moves: 3, strokes: 0 },
     ])
     expect(calls).toContain('strokeStyle тушь')
     expect(calls).toContain('lineWidth 1')
@@ -208,9 +224,10 @@ describe('миниатюра карты', () => {
 
   it('знаки: точка — кругом тушью; вне контроля, триггер и событие — бумагой с контуром', () => {
     const { canvas, calls } = canvasOf(400, 300)
-    drawPreview(canvas, only({ nodes: BASE.nodes }))
-    const signs = calls.slice(calls.lastIndexOf('setLineDash '))
-    const scale = Math.min(400 / BASE.width, 300 / BASE.height)
+    drawPreview(canvas, only({ nodes: BASE.nodes }), WORDS)
+    const signs = calls.slice(calls.lastIndexOf('setLineDash '), calls.indexOf('save'))
+    const frame = previewFrame(BASE, 400 / 300)
+    const scale = Math.min(400 / frame.width, 300 / frame.height)
 
     expect(signs.filter((call) => call.startsWith('arc'))).toHaveLength(2)
     expect(count(signs, 'closePath')).toBe(2)
@@ -223,23 +240,72 @@ describe('миниатюра карты', () => {
     )
   })
 
+  it('карта шире кадра — кадр от её левого края: начало карты у левого края холста, правее — обрез', () => {
+    const { canvas, calls } = canvasOf(400, 300)
+    drawPreview(canvas, { ...BASE, width: BASE.width * 10 }, WORDS)
+
+    expect(calls).toContain('translate 0 0')
+  })
+
+  it('кадр — первый вид: по высоте этапы и дорожки до шести с первой, по ширине — от левого края в пропорции холста; узкая карта — целиком', () => {
+    const lanes = Array.from({ length: 8 }, (_, index) => ({
+      id: `d${index}`,
+      top: 2 + 4 * index,
+      bottom: 6 + 4 * index,
+    }))
+    const wide = { ...BASE, width: 300, height: 34, lanes }
+
+    expect(previewFrame(wide, 1.5)).toEqual({ width: 39, height: 26 })
+    expect(previewFrame({ ...wide, width: 20 }, 1.5)).toEqual({ width: 20, height: 26 })
+    expect(previewFrame({ ...wide, lanes: lanes.slice(0, 2) }, 1.5)).toEqual({
+      width: 15,
+      height: 10,
+    })
+  })
+
+  it('подписи — как на общем виде: имя дорожки, этап прописными, имя точки и плашка канала словом в рамке', () => {
+    const map = makeMap({
+      lanes: [lane('a', { name: 'Пациент' })],
+      stages: [{ id: 'э1', name: 'Выбор', from: '1' }],
+      nodes: [point('1', 'a', { channels: ['mail'] })],
+      channels: [{ id: 'mail', name: 'Почта' }],
+    })
+    const { canvas, calls } = canvasOf(400, 300)
+    drawPreview(
+      canvas,
+      layoutMap(map, (key) => sizeOf(key), 'overview'),
+      previewWords(buildModel(map)),
+    )
+    const texts = calls
+      .filter((call) => call.startsWith('fillText '))
+      .map((call) => call.split(' ')[1])
+
+    expect(texts).toEqual([
+      'Пациент',
+      'ВЫБОР',
+      'Точка',
+      channelChip({ id: 'mail', name: 'Почта' }).word.split(' ')[0],
+    ])
+    expect(calls.filter((call) => call.startsWith('strokeRect'))).toHaveLength(1)
+  })
+
   it('в маленьком холсте знак не мельче 1,5 px', () => {
     const { canvas, calls } = canvasOf(30, 20)
-    drawPreview(canvas, only({ nodes: BASE.nodes }))
+    drawPreview(canvas, only({ nodes: BASE.nodes }), WORDS)
 
     expect(calls.find((call) => call.startsWith('arc'))).toContain(' 1.5 0 6.28')
   })
 
   it('холст без размера или без рисования — ничего не рисуется', () => {
     const empty = canvasOf(0, 300)
-    drawPreview(empty.canvas, BASE)
+    drawPreview(empty.canvas, BASE, WORDS)
     expect(empty.calls).toEqual([])
 
     const blind = document.createElement('canvas')
     Object.defineProperty(blind, 'clientWidth', { value: 400 })
     Object.defineProperty(blind, 'clientHeight', { value: 300 })
     vi.spyOn(blind, 'getContext').mockReturnValue(null)
-    drawPreview(blind, BASE)
+    drawPreview(blind, BASE, WORDS)
     expect(blind.width).not.toBe(400)
   })
 })

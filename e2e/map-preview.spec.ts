@@ -12,7 +12,7 @@ function colors(canvas: HTMLCanvasElement): number {
   return seen.size
 }
 
-test('карточка карты — миниатюра «Всей карты»: дорожки, линии и знаки на холсте', async ({
+test('карточка карты — миниатюра первым видом: дорожки, линии, знаки и подписи на холсте', async ({
   page,
   api,
 }) => {

@@ -5,7 +5,7 @@ import type { MapLayout } from '../lib/layout'
 import { layoutKey, type PackedLayout, remembered, unpack } from '../lib/layout-memory'
 import { loadFonts, measureTexts } from '../lib/measure'
 import { buildModel } from '../lib/model'
-import { drawPreview } from '../lib/preview'
+import { drawPreview, previewWords } from '../lib/preview'
 import { previewLayout } from '../lib/preview-queue'
 import { MeasureLayer } from './measure-layer'
 import './map-canvas.css'
@@ -14,7 +14,7 @@ import './map-preview.css'
 // Раскладки миниатюр этой вкладки — по самой карте: та же карта снова в карточке — без замера и расчёта.
 const drawn = new WeakMap<XpmMap, MapLayout>()
 
-// Карта в миниатюре — общий вид, как «Вся карта», неподвижно и без текста: рисунок на холсте. Тексты меряются так
+// Карта в миниатюре — первый вид общим видом, как карта откроется, неподвижно: рисунок на холсте. Тексты меряются так
 // же, как в окне карты, поэтому и раскладка та же — из памяти вкладки или браузера, а нет её там — из воркера. Пока
 // её нет — бумага карты. Миниатюра — картинка: ни фокуса, ни нажатий.
 export function MapPreview({ map }: { map: XpmMap }) {
@@ -69,12 +69,13 @@ export function MapPreview({ map }: { map: XpmMap }) {
   useLayoutEffect(() => {
     if (!layout) return
     const canvas = need(paper.current)
-    const draw = () => drawPreview(canvas, layout)
+    const words = previewWords(buildModel(map))
+    const draw = () => drawPreview(canvas, layout, words)
     draw()
     const sizes = new ResizeObserver(draw)
     sizes.observe(canvas)
     return () => sizes.disconnect()
-  }, [layout])
+  }, [layout, map])
 
   return (
     <div className="xpm-preview" aria-hidden="true">

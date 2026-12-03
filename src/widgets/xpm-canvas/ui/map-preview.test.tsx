@@ -40,8 +40,12 @@ function drawing() {
   const context = new Proxy(
     {},
     {
-      get: (_, name) =>
-        name === 'arc' || name === 'closePath' ? () => signs.push(name) : () => undefined,
+      get: (_, name) => {
+        if (name === 'arc' || name === 'closePath') return () => signs.push(name)
+        // ширина подписи — для переноса имён точек
+        if (name === 'measureText') return () => ({ width: 0 })
+        return () => undefined
+      },
       set: () => true,
     },
   )

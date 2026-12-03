@@ -8746,16 +8746,16 @@ src/widgets/xpm-canvas/ui/measure-layer.tsx
 
 # --- Миниатюра карты в карточке: общий вид рисунком на холсте, раскладка — из памяти окна карты
 
-## PV01 preview — карта не вписана в холст: масштаб по большей стороне, часть карты за краем
+## PV01 preview — кадр не вписан в холст: масштаб по большей стороне, часть кадра за краем
 @ unit
 src/widgets/xpm-canvas/lib/preview.ts
--   const scale = Math.min(width / layout.width, height / layout.height)
-+   const scale = Math.max(width / layout.width, height / layout.height)
+-   const scale = Math.min(width / frame.width, height / frame.height)
++   const scale = Math.max(width / frame.width, height / frame.height)
 
-## PV02 preview — карта не по центру холста, а в левом верхнем углу
+## PV02 preview — кадр не по центру холста, а в левом верхнем углу
 @ unit
 src/widgets/xpm-canvas/lib/preview.ts
--   context.translate((width - at(layout.width)) / 2, (height - at(layout.height)) / 2)
+-   context.translate((width - at(frame.width)) / 2, (height - at(frame.height)) / 2)
 +   context.translate(0, 0)
 
 ## PV03 preview — на экране с плотными пикселями миниатюра размыта: холст в пикселях CSS
@@ -9790,3 +9790,47 @@ src/pages/_cabinet.index.lazy.tsx
 src/pages/_cabinet.index.lazy.tsx
 -     enabled: near && !empty,
 +     enabled: !empty,
+
+# --- Превью карт первым видом: кадр от начала карты и подписи общего вида
+
+## VP01 preview — миниатюра — вся карта, а не первый вид от её начала
+@ unit
+src/widgets/xpm-canvas/lib/preview.ts
+-   const frame = previewFrame(layout, width / height)
++   const frame = { width: layout.width, height: layout.height }
+
+## VP02 preview — кадр по ширине — вся карта, а не от левого края в пропорции холста
+@ unit
+src/widgets/xpm-canvas/lib/preview.ts
+-   return { width: Math.min(layout.width, height * aspect), height }
++   return { width: Math.max(layout.width, height * aspect), height }
+
+## VP03 preview — в кадре все дорожки, а не до шести с первой
+@ unit
+src/widgets/xpm-canvas/lib/preview.ts
+-   const last = layout.lanes.slice(0, LANES).at(-1)
++   const last = layout.lanes.slice(0, LANES + 100).at(-1)
+
+## VP04 preview — имён дорожек в миниатюре нет
+@ unit
+src/widgets/xpm-canvas/lib/preview.ts
+-     if (name) context.fillText(name, ROLE.left, top * UNIT + ROLE.top)
++     if (name === '') context.fillText(name, ROLE.left, top * UNIT + ROLE.top)
+
+## VP05 preview — у линий тока нет острия
+@ unit
+src/widgets/xpm-canvas/lib/preview.ts
+-   for (const { points } of flows) {
++   for (const { points } of flows.slice(0, 0)) {
+
+## VP06 preview — плашек каналов под именем нет
+@ unit
+src/widgets/xpm-canvas/lib/preview.ts
+-     for (const word of words.chips.get(node.id) ?? []) {
++     for (const word of words.chips.get('') ?? []) {
+
+## VP07 preview — кадр от середины карты, а не от её левого края
+@ unit
+src/widgets/xpm-canvas/lib/preview.ts
+-   context.translate((width - at(frame.width)) / 2, (height - at(frame.height)) / 2)
++   context.translate((width - at(layout.width)) / 2, (height - at(frame.height)) / 2)
