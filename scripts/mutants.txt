@@ -7014,11 +7014,11 @@ src/entities/project/api/queries.ts
 -             lastChange: last_change?.at,
 +             lastChange: undefined,
 
-## PJ02 route — у проекта без карт «0 карт» вместо «Карт пока нет»
+## PJ02 route — у проекта без карт «0 карт» в сведениях, хотя на месте снимка — «Карт пока нет»
 @ unit
 src/pages/_cabinet.index.lazy.tsx
--       maps > 0
-+       maps >= 0
+-   if (maps !== undefined && maps > 0) {
++   if (maps !== undefined && maps >= 0) {
 
 ## PJ03 route — «Неразобранные правки: 0» и там, где разбирать нечего
 @ unit
@@ -9758,3 +9758,35 @@ src/widgets/xpm-canvas/model/start-hint.ts
 src/widgets/xpm-canvas/ui/map-window.tsx
 -     above: hint ? hint.offsetHeight + HINT_GAP : 0,
 +     above: hint ? hint.offsetHeight : 0,
+
+# --- «Проекты» плитками: снимок карты, правленной последней, и карты ссылками
+
+## PT01 route — карты в плитке — первой давно правленная, а не последняя
+@ unit
+src/pages/_cabinet.index.lazy.tsx
+-   maps.toSorted((a, b) => (b.lastChange?.at ?? '').localeCompare(a.lastChange?.at ?? ''))
++   maps.toSorted((a, b) => (a.lastChange?.at ?? '').localeCompare(b.lastChange?.at ?? ''))
+
+## PT02 route — в плитке четыре карты ссылками, а не три
+@ unit
+src/pages/_cabinet.index.lazy.tsx
+-             {maps.slice(0, LINKS).map((map) => (
++             {maps.slice(0, LINKS + 1).map((map) => (
+
+## PT03 route — «Все карты» и у проекта с тремя картами
+@ unit
+src/pages/_cabinet.index.lazy.tsx
+-         {maps.length > LINKS && (
++         {maps.length >= LINKS && (
+
+## PT04 route — снимок в плитке — не карта, правленная последней
+@ unit
+src/pages/_cabinet.index.lazy.tsx
+-   const latest = maps[0]
++   const latest = maps.at(-1)
+
+## PT05 route — карты запрашиваются у всех плиток, а не только у видимых
+@ unit
+src/pages/_cabinet.index.lazy.tsx
+-     enabled: near && !empty,
++     enabled: !empty,

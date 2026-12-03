@@ -226,7 +226,7 @@ describe('экраны кабинета', () => {
     },
   )
 
-  it('проекты: встроенные первыми, за ними заказчики; в строке имя и сведения, без служебного адреса; строка открывает карты', async () => {
+  it('проекты: встроенные первыми, за ними заказчики; в плитке имя и сведения, без служебного адреса; плитка открывает карты', async () => {
     db.project.create({
       id: 'id-apteka',
       org: 'apteka',
@@ -237,19 +237,18 @@ describe('экраны кабинета', () => {
     const user = userEvent.setup()
     const { container } = renderApp('/')
 
-    const row = await screen.findByRole('link', { name: /^Сеть клиник/ })
+    const row = await screen.findByRole('link', { name: 'Сеть клиник' })
     expect(row).toHaveAttribute('href', '/projects/clinic')
-    // Сведения — через «·»: число карт, последняя правка, неразобранные правки; карт нет — так и сказано.
+    const tile = (name: string) => within(screen.getByRole('article', { name }))
+    // Сведения — через «·»: число карт, последняя правка, неразобранные правки; карт нет — так сказано на месте снимка.
     expect(
-      within(row).getByText('3 карты · Последняя правка: 30 ноября · Неразобранные правки: 2'),
+      tile('Сеть клиник').getByText(
+        '3 карты · Последняя правка: 30 ноября · Неразобранные правки: 2',
+      ),
     ).toBeInTheDocument()
-    expect(within(row).queryByText('clinic')).not.toBeInTheDocument()
-    expect(
-      within(screen.getByRole('link', { name: /^stit-core/ })).getByText('1 карта'),
-    ).toBeInTheDocument()
-    expect(
-      within(screen.getByRole('link', { name: /^Аптека/ })).getByText('Карт пока нет'),
-    ).toBeInTheDocument()
+    expect(tile('Сеть клиник').queryByText('clinic')).not.toBeInTheDocument()
+    expect(tile('stit-core').getByText('1 карта')).toBeInTheDocument()
+    expect(tile('Аптека').getByText('Карт пока нет')).toBeInTheDocument()
     expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
     expect(
       within(screen.getByRole('main'))
@@ -347,7 +346,7 @@ describe('экраны кабинета', () => {
     expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
   })
 
-  it('строка проекта: описание одной строкой — целиком в подсказке; сведения через «·»; без сведений — одно имя', async () => {
+  it('плитка проекта: описание до двух строк — целиком в подсказке; сведения через «·»; без сведений — одно имя', async () => {
     const description = 'Карта процесса записи к врачу в сети клиник и её подготовка к встрече'
     server.use(
       listed([
@@ -367,13 +366,16 @@ describe('экраны кабинета', () => {
     )
     renderApp('/')
 
-    const builtin = await screen.findByRole('link', { name: /^stit-core/ })
-    expect(within(builtin).getByText(description)).toHaveAttribute('data-tip', description)
-    expect(within(builtin).getByText('1 карта')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /^Аптека/ })).toHaveTextContent(/^АптекаКарт пока нет$/)
-    expect(screen.getByRole('link', { name: /^Икс/ })).toHaveTextContent(/^Икс$/)
+    const builtin = within(await screen.findByRole('article', { name: 'stit-core' }))
+    expect(builtin.getByText(description)).toHaveAttribute('data-tip', description)
+    expect(builtin.getByText('1 карта')).toBeInTheDocument()
+    // Меню архива — в плитке проекта заказчика: его пункт в разметке и у закрытого меню.
+    expect(screen.getByRole('article', { name: 'Аптека' })).toHaveTextContent(
+      /^АптекаАрхивироватьКарт пока нет$/,
+    )
+    expect(screen.getByRole('article', { name: 'Икс' })).toHaveTextContent(/^ИксАрхивировать$/)
     expect(
-      within(screen.getByRole('link', { name: /^Игрек/ })).getByText(
+      within(screen.getByRole('article', { name: 'Игрек' })).getByText(
         '4 карты · Последняя правка: 2 декабря · Неразобранные правки: 3',
       ),
     ).toBeInTheDocument()

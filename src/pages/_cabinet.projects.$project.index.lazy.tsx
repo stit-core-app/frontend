@@ -7,6 +7,7 @@ import { changeDay, cn, invariant } from '@/shared/lib'
 import { Alert } from '@/shared/ui/alert'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
+import { CardGrid } from '@/shared/ui/card-grid'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { SearchIcon } from '@/shared/ui/icon'
 import { TextLink } from '@/shared/ui/link'
@@ -17,14 +18,6 @@ const projectRoute = getRouteApi('/_cabinet/projects/$project')
 export const Route = createLazyFileRoute('/_cabinet/projects/$project/')({
   component: ProjectMapsPage,
 })
-
-// Карточки делят ширину листа: в ряд — все карты, если каждой хватает 360; три (две) в ряд и на узком листе, но не
-// у́же 216. Лишний 1 px — запас на округление долей: без него последняя карточка ушла бы в следующий ряд.
-function columns(count: number): string {
-  const share = `calc((100% - ${count - 1} * var(--space-lg) - 1px) / ${count})`
-  const three = 'min(var(--size-card-min), calc((100% - 2 * var(--space-lg) - 1px) / 3))'
-  return `repeat(auto-fill, minmax(min(100%, max(216px, ${three}, ${share})), 1fr))`
-}
 
 // Фокус — кольцом внутрь по краю карточки: снаружи его срезал бы край заготовки превью.
 const STRETCHED =
@@ -110,16 +103,13 @@ function ProjectMapsPage() {
             </EmptyState>
           ) : (
             // Число карт для ширины — по всем картам, а не по найденным: при поиске карточки не меняют размер.
-            <ul
-              className="grid gap-6 m-0 p-0 list-none"
-              style={{ gridTemplateColumns: columns(maps.length) }}
-            >
+            <CardGrid count={maps.length}>
               {found.map((map) => (
                 <li key={map.slug} className="flex min-w-0">
                   <MapCard project={slug} map={map} />
                 </li>
               ))}
-            </ul>
+            </CardGrid>
           )}
           {mapsTotal > maps.length && (
             <p className="m-0 text-caption text-secondary">

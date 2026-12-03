@@ -13,10 +13,35 @@ for (const [path, heading] of [
   })
 }
 
-test('проекты: строка заказчика открывает его карты', async ({ page, api }) => {
+test('проекты: плитки в ряд — со снимком и картами; плитка открывает карты проекта, ссылка карты — карту', async ({
+  page,
+  api,
+}) => {
   await api.scenario('populated')
   await page.goto('/')
-  await page.getByRole('link', { name: /^Сеть клиник/ }).click()
+  const clinic = page.getByRole('article', { name: 'Сеть клиник' })
+  // две встроенные плитки и пунктирная — в одном ряду
+  const tops = await Promise.all(
+    [page.getByRole('article', { name: 'stit-core' }), clinic].map(
+      async (tile) => (await tile.boundingBox())?.y,
+    ),
+  )
+  expect(tops[0]).toBe(tops[1])
+  await expect(page.getByText(/^Здесь появятся проекты заказчиков/)).toBeVisible()
+  const maps = clinic.getByRole('list', { name: 'Карты проекта «Сеть клиник»' })
+  await expect(maps.getByRole('link')).toHaveText([
+    'Запись к врачу',
+    'Дозвон в клинику',
+    'Забор биоматериала',
+  ])
+  await expect(clinic.locator('canvas')).toBeVisible()
+
+  await maps.getByRole('link', { name: 'Запись к врачу' }).click()
+  await expect(page).toHaveURL('/projects/clinic/maps/zapis-k-vrachu')
+  await expect(page.getByRole('region', { name: 'Запись к врачу' })).toBeVisible()
+
+  await page.goBack()
+  await clinic.getByRole('link', { name: 'Сеть клиник' }).click()
   await expect(page).toHaveURL('/projects/clinic')
   await expect(
     page.getByRole('heading', { level: 1, name: 'Карты проекта «Сеть клиник»' }),
