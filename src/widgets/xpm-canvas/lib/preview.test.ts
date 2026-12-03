@@ -113,6 +113,16 @@ const only = (parts: Partial<MapLayout>): MapLayout => ({
   ...parts,
 })
 
+// Короткая карта 10 × 8 d: две дорожки по 4 d, без знаков и линий.
+const SHORT = only({
+  width: 10,
+  height: 8,
+  lanes: [
+    { id: 'a', top: 0, bottom: 4 },
+    { id: 'b', top: 4, bottom: 8 },
+  ],
+})
+
 // Что нарисовано между сменами штриха: штрих, сколько начато линий и сколько раз проведено.
 function byDash(calls: string[]) {
   const groups: { dash: string; moves: number; strokes: number }[] = []
@@ -130,29 +140,35 @@ function byDash(calls: string[]) {
 const count = (calls: string[], name: string) => calls.filter((call) => call === name).length
 
 describe('миниатюра карты', () => {
-  it('первый вид по центру кадра, в пикселях экрана; полосы дорожек — их тонами во всю ширину карты', () => {
+  it('короткая карта — не крупнее, чем открывается, по центру холста, в пикселях экрана; полосы дорожек — их тонами во всю ширину карты', () => {
     vi.stubGlobal('devicePixelRatio', 2)
     const { canvas, calls } = canvasOf(400, 300)
-    drawPreview(canvas, only({}), WORDS)
-    const frame = previewFrame(BASE, 400 / 300)
-    const scale = Math.min(400 / frame.width, 300 / frame.height)
-    const round = (value: number) => Math.round(value * 100) / 100
+    drawPreview(canvas, SHORT, WORDS)
 
     expect([canvas.width, canvas.height]).toEqual([800, 600])
     expect(calls[0]).toBe('setTransform 2 0 0 2 0 0')
-    expect(calls).toContain(
-      `translate ${round((400 - frame.width * scale) / 2)} ${round((300 - frame.height * scale) / 2)}`,
-    )
+    // 75 % — 24 px на d: карта 240 × 192 посреди холста 400 × 300
+    expect(calls).toContain('translate 80 54')
     expect(calls.filter((call) => call.startsWith('fillStyle тон'))).toEqual([
       'fillStyle тон-1',
       'fillStyle тон-2',
     ])
-    expect(calls.filter((call) => call.startsWith('fillRect'))).toEqual(
-      BASE.lanes.map(
-        ({ top, bottom }) =>
-          `fillRect 0 ${round(top * scale)} ${round(BASE.width * scale)} ${round((bottom - top) * scale)}`,
-      ),
-    )
+    expect(calls.filter((call) => call.startsWith('fillRect'))).toEqual([
+      'fillRect 0 0 240 96',
+      'fillRect 0 96 240 96',
+    ])
+  })
+
+  it('кадр — во весь холст по высоте; карта у́же кадра — целиком, по центру', () => {
+    const { canvas, calls } = canvasOf(40, 30)
+    drawPreview(canvas, { ...SHORT, width: 2 }, WORDS)
+
+    // кадр 2 × 8 d в холсте 40 × 30 — 3,75 px на d
+    expect(calls).toContain('translate 16.25 0')
+    expect(calls.filter((call) => call.startsWith('fillRect'))).toEqual([
+      'fillRect 0 0 7.5 15',
+      'fillRect 0 15 7.5 15',
+    ])
   })
 
   it('зоны: серая — заливкой, белое пятно — бумагой со штриховым контуром; у открытого коридора — острие', () => {
@@ -227,7 +243,8 @@ describe('миниатюра карты', () => {
     drawPreview(canvas, only({ nodes: BASE.nodes }), WORDS)
     const signs = calls.slice(calls.lastIndexOf('setLineDash '), calls.indexOf('save'))
     const frame = previewFrame(BASE, 400 / 300)
-    const scale = Math.min(400 / frame.width, 300 / frame.height)
+    // не крупнее 75 % — 24 px на d
+    const scale = Math.min(400 / frame.width, 300 / frame.height, 24)
 
     expect(signs.filter((call) => call.startsWith('arc'))).toHaveLength(2)
     expect(count(signs, 'closePath')).toBe(2)
@@ -240,11 +257,11 @@ describe('миниатюра карты', () => {
     )
   })
 
-  it('карта шире кадра — кадр от её левого края: начало карты у левого края холста, правее — обрез', () => {
+  it('карта шире холста — от её левого края: начало карты у левого края холста, правее — обрез', () => {
     const { canvas, calls } = canvasOf(400, 300)
-    drawPreview(canvas, { ...BASE, width: BASE.width * 10 }, WORDS)
+    drawPreview(canvas, { ...SHORT, width: 100 }, WORDS)
 
-    expect(calls).toContain('translate 0 0')
+    expect(calls).toContain('translate 0 54')
   })
 
   it('кадр — первый вид: по высоте этапы и дорожки до шести с первой, по ширине — от левого края в пропорции холста; узкая карта — целиком', () => {

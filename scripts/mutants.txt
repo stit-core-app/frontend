@@ -8749,13 +8749,13 @@ src/widgets/xpm-canvas/ui/measure-layer.tsx
 ## PV01 preview — кадр не вписан в холст: масштаб по большей стороне, часть кадра за краем
 @ unit
 src/widgets/xpm-canvas/lib/preview.ts
--   const scale = Math.min(width / frame.width, height / frame.height)
-+   const scale = Math.max(width / frame.width, height / frame.height)
+-   const scale = Math.min(width / frame.width, height / frame.height, ZOOM_START * UNIT)
++   const scale = Math.min(Math.max(width / frame.width, height / frame.height), ZOOM_START * UNIT)
 
 ## PV02 preview — кадр не по центру холста, а в левом верхнем углу
 @ unit
 src/widgets/xpm-canvas/lib/preview.ts
--   context.translate((width - at(frame.width)) / 2, (height - at(frame.height)) / 2)
+-   context.translate((width - at(shown.width)) / 2, (height - at(shown.height)) / 2)
 +   context.translate(0, 0)
 
 ## PV03 preview — на экране с плотными пикселями миниатюра размыта: холст в пикселях CSS
@@ -9832,5 +9832,20 @@ src/widgets/xpm-canvas/lib/preview.ts
 ## VP07 preview — кадр от середины карты, а не от её левого края
 @ unit
 src/widgets/xpm-canvas/lib/preview.ts
--   context.translate((width - at(frame.width)) / 2, (height - at(frame.height)) / 2)
-+   context.translate((width - at(layout.width)) / 2, (height - at(frame.height)) / 2)
+-   context.translate((width - at(shown.width)) / 2, (height - at(shown.height)) / 2)
++   context.translate((width - at(layout.width)) / 2, (height - at(shown.height)) / 2)
+
+## VP08 preview — короткая карта в миниатюре крупнее, чем открывается
+@ unit
+src/widgets/xpm-canvas/lib/preview.ts
+-   const scale = Math.min(width / frame.width, height / frame.height, ZOOM_START * UNIT)
++   const scale = Math.min(width / frame.width, height / frame.height)
+
+## VP09 preview — в холсте только кадр, а не карта, сколько войдёт
+@ unit
+src/widgets/xpm-canvas/lib/preview.ts
+-   const shown = {
+-     width: Math.min(layout.width, width / scale),
+-     height: Math.min(layout.height, height / scale),
+-   }
++   const shown = { width: frame.width, height: frame.height }

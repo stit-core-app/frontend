@@ -2,6 +2,7 @@ import { channelChip, channelsOf } from './channels'
 import { ARROW, ARROW_HALF, GAP, half, type Point, UNIT } from './geometry'
 import type { MapLayout } from './layout'
 import type { Model } from './model'
+import { ZOOM_START } from './zoom'
 
 // На экране не мельче этого, px: в миниатюре карта мелкая, и тонкое иначе пропадает.
 const DOT = 1.5
@@ -71,11 +72,17 @@ export function drawPreview(canvas: HTMLCanvasElement, layout: MapLayout, words:
   const style = getComputedStyle(canvas)
   const color = (name: string) => style.getPropertyValue(name).trim()
   const frame = previewFrame(layout, width / height)
-  const scale = Math.min(width / frame.width, height / frame.height)
+  // Не крупнее, чем карта открывается: кадр короткой карты мал, и в холсте она вышла бы крупнее, чем на экране.
+  const scale = Math.min(width / frame.width, height / frame.height, ZOOM_START * UNIT)
+  // В холсте — карта от левого верхнего угла, сколько войдёт; меньше холста — по центру.
+  const shown = {
+    width: Math.min(layout.width, width / scale),
+    height: Math.min(layout.height, height / scale),
+  }
   const at = (value: number) => value * scale
   context.setTransform(ratio, 0, 0, ratio, 0, 0)
   context.clearRect(0, 0, width, height)
-  context.translate((width - at(frame.width)) / 2, (height - at(frame.height)) / 2)
+  context.translate((width - at(shown.width)) / 2, (height - at(shown.height)) / 2)
   const paper = color('--map-paper')
   const ink = color('--map-ink')
   context.lineWidth = LINE
