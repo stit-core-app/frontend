@@ -19,6 +19,7 @@ interface AccordionProps {
 }
 
 // Раздел панели справа. Свёрнутое тело не в порядке Tab и не у чтеца: inert, а видимость гаснет в конце перехода.
+// Раскрытое видно сразу, без перехода видимости: фокус в него ставят тем же действием, что его раскрыло.
 export function Accordion({
   title,
   icon,
@@ -105,8 +106,10 @@ export function Accordion({
         aria-labelledby={headId}
         inert={!expanded}
         className={cn(
-          'grid [transition:grid-template-rows_var(--motion-transition-expand),visibility_var(--motion-transition-expand)] motion-reduce:transition-none',
-          expanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr] invisible',
+          'grid motion-reduce:transition-none',
+          expanded
+            ? 'grid-rows-[1fr] [transition:grid-template-rows_var(--motion-transition-expand)]'
+            : 'grid-rows-[0fr] invisible [transition:grid-template-rows_var(--motion-transition-expand),visibility_var(--motion-transition-expand)]',
         )}
       >
         <div className="min-h-0 overflow-hidden">

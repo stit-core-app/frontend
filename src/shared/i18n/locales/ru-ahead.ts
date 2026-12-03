@@ -64,6 +64,13 @@ export const ahead = {
     '»',
   ],
   'karta.karta-processa.slice-mark.caption': ['одновременно — веха по итогу «', ['of'], '»'],
+  'karta.kommentarii-elementa.error-action.inline-message': [
+    'Кабинет не записал комментарий, но текст не пропал — повторите',
+  ],
+  'karta.kommentarii-elementa.retry.action': ['Повторить'],
+  'karta.element.comment-restore-failed.inline-message': [
+    'Комментарий уже не вернуть: карту перенесли из файлов',
+  ],
   'karta.karta-processa.slice-flow.caption': [
     'тот же столбец — по порядку: «',
     ['from'],

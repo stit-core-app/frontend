@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { searchMap, type XpmMap } from '@/entities/xpm-map'
 import { t } from '@/shared/i18n'
 import { Counter } from '@/shared/ui/badge'
@@ -19,6 +20,8 @@ interface MapSideViewsProps {
   onOpen?: (target: SearchTarget) => void
   // Куда вернуть фокус при закрытии; без него — на иконку вида на островке.
   back?: HTMLElement | null
+  // Виды со своими данными — комментарии и «Что разобрать»: тело и число в шапке даёт страница.
+  views?: Partial<Record<SideView, { body: ReactNode; count?: number }>>
   onClose: () => void
 }
 
@@ -32,9 +35,11 @@ export function MapSideViews({
   onQuery,
   onOpen,
   back = null,
+  views = {},
   onClose,
 }: MapSideViewsProps) {
   const title = t(VIEWS[view].title)
+  const own = views[view]
   const rows = view === 'search' ? searchMap(map, query) : null
   const close = () => {
     const target = back?.isConnected
@@ -66,6 +71,7 @@ export function MapSideViews({
           </svg>
           <h2 className="m-0 min-w-0 truncate text-section">{title}</h2>
           {rows !== null && <Counter count={rows.length} />}
+          {own?.count !== undefined && <Counter count={own.count} />}
         </div>
       }
       bodyFocus={view !== 'search'}
@@ -79,7 +85,9 @@ export function MapSideViews({
       }}
       onEscape={close}
     >
-      {view === 'search' ? (
+      {own ? (
+        own.body
+      ) : view === 'search' ? (
         <MapSearch
           query={query}
           rows={rows}

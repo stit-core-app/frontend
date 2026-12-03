@@ -267,6 +267,11 @@ export const XpmMapResponseSchema = z.object({
       // устарел. Загрузки не было — поля нет.
       loaded: z.object({ at: z.iso.datetime({ offset: true }), by: z.string() }).optional(),
     }),
+    // Ветки комментариев карты: сколько открытых и когда менялась любая из них (веток нет — null). Версию карты они
+    // не двигают — сменилось время, кабинет перечитывает ветки.
+    comments: z
+      .object({ open: z.number().int().min(0), changed_at: z.string().nullable() })
+      .optional(),
   }),
 })
 

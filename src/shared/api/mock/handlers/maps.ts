@@ -2,6 +2,7 @@ import { HttpResponse, http } from 'msw'
 import { z } from 'zod'
 import type { DB } from '../db'
 import clinicMap from '../seeds/clinic-map.json' with { type: 'json' }
+import type { CommentStore } from './comments'
 import { entriesOf, type Journal, pendingOf, takenOf, unresolved } from './journal'
 import { page } from './projects'
 import { notFound, problem, signedIn, unauthorized } from './session'
@@ -133,7 +134,7 @@ const slugOf = (name: string) =>
 export const mapOf = (db: DB, project: string, map: string) =>
   db.map.findFirst({ where: { projectId: { equals: project }, map: { equals: map } } })
 
-export function mapHandlers(db: DB, journal: Journal) {
+export function mapHandlers(db: DB, journal: Journal, comments: CommentStore) {
   // Повтор request_id: то же тело — та же карта, другое — отказ.
   const created = new Map<string, { body: string; row: MapRow }>()
   return [
@@ -219,6 +220,7 @@ export function mapHandlers(db: DB, journal: Journal) {
           order: { stages: [], channels: [], nodes: [], zones: [], corridors: [] },
           pending: pendingOf(content, entries),
           locked: [...takenOf(entries)],
+          comments: comments.summary(map),
         },
       })
     }),

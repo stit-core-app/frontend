@@ -242,7 +242,7 @@ test('островок: правка, сведения, движение; луп
       .getByRole('button')
       .evaluateAll((list) => list.map((button) => button.getAttribute('aria-label')))
   expect(await names(0)).toEqual(['Добавить', 'Отменить'])
-  expect(await names(1)).toEqual(['Описание карты', 'Легенда'])
+  expect(await names(1)).toEqual(['Открытые комментарии: 3', 'Описание карты', 'Легенда'])
   expect(await names(2)).toEqual(['Поиск по карте', 'Подробности', 'Вся карта', 'Только карта'])
   await expect(island.getByRole('button', { name: 'Отменить' })).toHaveAttribute(
     'aria-disabled',

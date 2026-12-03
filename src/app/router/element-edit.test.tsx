@@ -214,7 +214,10 @@ describe('правка в панели элемента', () => {
     const { user, path } = await open('point-2')
 
     expect(panel().getByRole('heading', { level: 2, name: 'Запись' })).toBeVisible()
-    expect(panel().queryByRole('textbox')).not.toBeInTheDocument()
+    // Комментируют и устойчивую карту: поле комментария — не правка.
+    expect(
+      panel().queryByRole('textbox', { name: (name) => name !== 'Комментарий' }),
+    ).not.toBeInTheDocument()
     expect(panel().queryByRole('combobox')).not.toBeInTheDocument()
     expect(panel().queryByRole('button', { name: 'Ещё' })).not.toBeInTheDocument()
     expect(props().getByText('по телефону')).toBeVisible()

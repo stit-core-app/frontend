@@ -3054,8 +3054,8 @@ src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.ts
 ## EP03 page — связи с методами раскрыты сразу: второстепенное не свёрнуто
 @ unit
 src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
--   const [shut, setShut] = useState<ReadonlySet<Section>>(new Set(['links']))
-+   const [shut, setShut] = useState<ReadonlySet<Section>>(new Set([]))
+-     return new Set(here ? ['links'] : ['links', 'notes'])
++     return new Set(here ? [] : ['notes'])
 
 ## EP04 page — у линии в панели раздел «Связи с методами», которых у линии нет
 @ unit
@@ -6113,6 +6113,107 @@ src/widgets/xpm-canvas/ui/stage-band.tsx
 -         return (names.current[index]?.scrollWidth ?? 0) <= room + 0.5
 +         return (names.current[index]?.scrollWidth ?? 0) <= room + 1000
 
+# --- Комментарии карты: ветки, запись с воротами правки, список карты, панель элемента
+
+## KC01 comment-schema — «удалённую уже не вернуть» не узнаётся: вместо сообщения у элемента — «Повторить»
+@ unit
+src/entities/comment/model/schema.ts
+-   COMMENT_RESTORE_UNAVAILABLE: 'restore-unavailable',
++   COMMENT_RESTORE_UNAVAILABLE: 'failed',
+
+## KC02 comment-threads — решённые ветки идут перед открытыми
+@ unit
+src/entities/comment/lib/threads.ts
+-   return [...threads].sort((a, b) => (isOpen(a) === isOpen(b) ? a.id - b.id : isOpen(a) ? -1 : 1))
++   return [...threads].sort((a, b) => (isOpen(a) === isOpen(b) ? a.id - b.id : isOpen(a) ? 1 : -1))
+
+## KC03 comment-threads — после записи решённые считаются вместе с открытыми
+@ unit
+src/entities/comment/lib/threads.ts
+-     counts: { open, resolved: threads.length - open },
++     counts: { open, resolved: threads.length },
+
+## KC04 comment-threads — время не по форме роняет панель
+@ unit
+src/entities/comment/lib/threads.ts
+-   if (Number.isNaN(date.getTime())) return at
++   if (date.getTime() < 0) return at
+
+## KC05 comment-api — удаление уходит без отметки загрузки: сервер его не примет
+@ unit
+src/entities/comment/api/requests.ts
+-     const query = seen === null ? '' : `?seen_load=${encodeURIComponent(seen)}`
++     const query = seen === null ? '' : ''
+
+## KC06 comment-actions — карту загрузили из файлов, а запись не повторяется
+@ unit
+src/features/map-comments/api/actions.ts
+-       if (commentFailureOf(error) !== 'reloaded') throw error
++       throw error
+
+## KC07 comment-actions — ветка уже в этом состоянии, а у элемента — сообщение об ошибке
+@ unit
+src/features/map-comments/api/actions.ts
+-       if (failure === 'gone' || failure === 'same') {
++       if (failure === 'gone') {
+
+## KC08 comment-actions — Ctrl+Z возвращает ветку и после правки карты, записанной позже удаления
+@ unit
+src/features/map-comments/api/actions.ts
+-   if (status.kind === 'written' && status.at.getTime() > removed.at) return false
++   if (status.kind === 'written' && status.at.getTime() < removed.at) return false
+
+## KC09 comment-home — ветки линии — у знака, в который она приходит
+@ unit
+src/features/map-comments/lib/home.ts
+-     content.nodes.find(({ id }) => id === from) ?? content.nodes.find(({ id }) => id === to)
++     content.nodes.find(({ id }) => id === to) ?? content.nodes.find(({ id }) => id === from)
+
+## KC10 element-comments — у удалённого элемента начинают новую ветку
+@ unit
+src/features/map-comments/ui/element-comments.tsx
+-   const canWrite = !readOnly && (!removed || asking !== null)
++   const canWrite = !readOnly
+
+## KC11 map-comments — решённые ветки сразу раскрыты
+@ unit
+src/features/map-comments/ui/map-comments.tsx
+-           defaultOpen={false}
+
+## KC12 map-comments — вопрос агента виден только через полминуты
+@ unit
+src/features/map-comments/api/use-map-comments.ts
+- const POLL = 5_000
++ const POLL = 30_000
+
+## KC13 canvas — Ctrl+Z после удаления ветки отменяет правку карты, а ветку не возвращает
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-     if (restoreRemoved(client, project, map)) return
+
+## KC14 element-page — строка списка карты открывает панель со свёрнутыми комментариями
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-       target?.where === `${project}/${map}` && target.home === addressHome(map, address)?.ref
++       target?.where === `${project}/${map}` && target.home === address
+
+## KC15 mock-comments — удалённую ветку возвращают и после загрузки карты из файлов
+@ unit
+src/shared/api/mock/handlers/comments.ts
+-         if (removed.load !== row.loadedAt) {
++         if (removed.load === 'никогда') {
+
+## KC16 comments-actions — сообщение «уже не вернуть» не уходит и после новой записи у элемента
+@ unit
+src/features/map-comments/api/actions.ts
+-       if (lost?.where === where && lost.home === home) useCommentsUi.setState({ lost: null })
+
+## KC17 comments-actions — «уже не вернуть» уведомлением: оно исчезает раньше, чем его прочтут
+@ unit
+src/features/map-comments/api/actions.ts
+-         useCommentsUi.setState({ lost: { where, home } })
++         showToast(t('karta.element.comment-restore-failed.inline-message'))
+
 # --- Срез момента: связь знаков одного столбца, фон коридора, кольца и подписи у выбранного знака
 
 ## SL01 entity — взаимодействие с задержкой — тоже «одновременно»
@@ -6953,11 +7054,11 @@ src/shared/api/mock/handlers/index.ts
 -     ...faultHandlers(scenario),
 -     ...authHandlers(db),
 -     ...projectHandlers(db, journal),
--     ...mapHandlers(db, journal),
+-     ...mapHandlers(db, journal, comments),
 -     ...changeHandlers(db, journal),
 +     ...authHandlers(db),
 +     ...projectHandlers(db, journal),
-+     ...mapHandlers(db, journal),
++     ...mapHandlers(db, journal, comments),
 +     ...changeHandlers(db, journal),
 +     ...faultHandlers(scenario),
 

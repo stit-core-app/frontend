@@ -2,6 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import { createLazyFileRoute, useNavigate } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { mapCommentsQueryOptions, openCount, threadsAt } from '@/entities/comment'
+import { projectQueryOptions } from '@/entities/project'
 import {
   type BlockGroup,
   type BlockItem,
@@ -49,6 +51,13 @@ import {
   useRemoveLink,
   useRemoveNode,
 } from '@/features/element-edit'
+import {
+  type CommentHome,
+  commentHome,
+  ElementComments,
+  focusCommentField,
+  useCommentsUi,
+} from '@/features/map-comments'
 import { type TextKey, t } from '@/shared/i18n'
 import { cn, invariant, keyed, useEscape } from '@/shared/lib'
 import { Accordion } from '@/shared/ui/accordion'
@@ -108,11 +117,13 @@ const ICON = {
     'M5 6a1 1 0 1 0 2 0a1 1 0 1 0 -2 0M5 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0M5 18a1 1 0 1 0 2 0a1 1 0 1 0 -2 0M10 6h9M10 12h9M10 18h9',
   delay: 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M12 7v5l3 3',
   person: 'M9 7a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M5 21c0-3.87 3.13-7 7-7s7 3.13 7 7',
+  notes:
+    'M8 9h8M8 13h6M18 4a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-5l-5 3v-3h-2a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3h12z',
   machine:
     'M3 6a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v7a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2zM12 15v5M8 20h8',
 } as const
 
-type Section = 'block' | 'lines' | 'props' | 'points' | 'links'
+type Section = 'block' | 'lines' | 'props' | 'points' | 'links' | 'notes'
 
 const BLOCK_TITLE: Record<'point' | 'event' | 'trigger', TextKey> = {
   point: 'karta.blok-pod-tochkoj.title.section-title',
@@ -261,12 +272,19 @@ function ZonePage({ address }: { address: string }) {
 
 function ElementPanel({ address }: { address: string }) {
   const [open, setOpen] = useState(true)
-  // Второстепенное сначала свёрнуто: связи с методами.
-  const [shut, setShut] = useState<ReadonlySet<Section>>(new Set(['links']))
   const { project, map } = Route.useParams()
+  // Второстепенное сначала свёрнуто: связи с методами и комментарии — их раскрывает строка списка комментариев карты.
+  const [shut, setShut] = useState<ReadonlySet<Section>>(() => {
+    const { target } = useCommentsUi.getState()
+    const here =
+      target?.where === `${project}/${map}` && target.home === addressHome(map, address)?.ref
+    return new Set(here ? ['links'] : ['links', 'notes'])
+  })
   const navigate = useNavigate()
   const { data } = useQuery({ ...xpmMapQueryOptions(project, map), enabled: false })
   const edit = useMapEdit()
+  const { data: place } = useQuery(projectQueryOptions(project))
+  const { data: comments } = useQuery(mapCommentsQueryOptions(project, map))
   // Esc по шагам: первый прячет панель — выбор и срез у знака остаются, второй снимает выбор, как на карте, и фокус
   // возвращается к знаку.
   const deselect = () =>
@@ -304,6 +322,23 @@ function ElementPanel({ address }: { address: string }) {
     setAnswered(next)
     if (result === 'kept') showToast(t('karta.element.collision-kept.toast'))
   }
+  // Ветки только читают в архивном проекте и в папке только для чтения.
+  const readOnly = place?.archived === true || data?.folder.access === 'read-only'
+  const home = content && element ? commentHome(map, content, element) : addressHome(map, address)
+  const threads = home && comments ? threadsAt(comments.threads, home.ref) : []
+  // Карту только читают — раздел есть, только если у элемента уже есть ветки.
+  const talk = home !== null && (!readOnly || threads.length > 0)
+  const notes = (removed: boolean) =>
+    home && (
+      <ElementComments
+        project={project}
+        map={map}
+        home={home}
+        threads={threads}
+        removed={removed}
+        readOnly={readOnly}
+      />
+    )
 
   const panel = (title: string, head: ReactNode, body: ReactNode) => (
     <SidePanel
@@ -325,12 +360,16 @@ function ElementPanel({ address }: { address: string }) {
 
   if (!content || !element) {
     const title = t('karta.element.not-found.section-title')
+    // Элемента нет, а ветки у него остались: панель показывает только их — в них отвечают и их решают.
     return panel(
       title,
       <Head>
         <h2 className="m-0 text-section">{title}</h2>
       </Head>,
-      <p className="m-0 px-4 text-body text-secondary">{t('karta.element.not-found.body')}</p>,
+      <>
+        <p className="m-0 px-4 text-body text-secondary">{t('karta.element.not-found.body')}</p>
+        {threads.length > 0 && <div className="px-4 pt-4">{notes(true)}</div>}
+      </>,
     )
   }
 
@@ -492,6 +531,17 @@ function ElementPanel({ address }: { address: string }) {
             onClick={() => jump('links')}
           />
         )}
+        {talk && (
+          <Jump
+            icon={ICON.notes}
+            count={openCount(threads)}
+            label={t('karta.element.comment.action')}
+            onClick={() => {
+              jump('notes')
+              focusCommentField()
+            }}
+          />
+        )}
       </div>
     </Head>
   )
@@ -550,8 +600,21 @@ function ElementPanel({ address }: { address: string }) {
           ICON.links,
           <Links element={element} />,
         )}
+      {talk &&
+        section(
+          'notes',
+          t('karta.kommentarii-elementa.title.section-title', { count: threads.length }),
+          ICON.notes,
+          notes(false),
+        )}
     </>,
   )
+}
+
+// Адрес веток по адресу панели — и у элемента, которого на карте уже нет. У линии своих веток нет.
+function addressHome(map: string, address: string): CommentHome | null {
+  const [, kind, id] = /^(lane|point|trigger|event)-(.+)$/.exec(address) ?? []
+  return kind && id ? { ref: `xpm:${kind}:${map}/${id}` } : null
 }
 
 const LINK =

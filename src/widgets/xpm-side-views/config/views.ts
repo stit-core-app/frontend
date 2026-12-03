@@ -1,7 +1,7 @@
 import type { TextKey } from '@/shared/i18n'
 
 // Порядок — как в группе «Сведения» островка. Поиск открывает лупа в «Движении по карте».
-export const SIDE_VIEWS = ['summary', 'legend'] as const
+export const SIDE_VIEWS = ['comments', 'findings', 'summary', 'legend'] as const
 
 export type SideView = (typeof SIDE_VIEWS)[number] | 'search'
 
@@ -22,6 +22,24 @@ interface ViewTool {
 }
 
 export const VIEWS: Record<SideView, ViewTool> = {
+  comments: {
+    tool: 'karta.kommentarii-karty.title.section-title',
+    title: 'karta.kommentarii-karty.title.section-title',
+    icon: [
+      'M8 9h8',
+      'M8 13h6',
+      'M18 4a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-5l-5 3v-3h-2a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3h12z',
+    ],
+  },
+  findings: {
+    tool: 'karta.holst.findings-open.action',
+    title: 'karta.nakhodki-i-probely.title.section-title',
+    icon: [
+      'M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2',
+      'M9 5a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2',
+      'M9 14l2 2l4 -4',
+    ],
+  },
   summary: {
     tool: 'karta.holst.summary-open.tooltip',
     title: 'karta.holst.summary-open.tooltip',

@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   createLazyFileRoute,
   getRouteApi,
@@ -30,6 +30,7 @@ import {
   SignTools,
   spanDrafts,
 } from '@/features/element-edit'
+import { MapCommentsView, restoreRemoved, useMapComments } from '@/features/map-comments'
 import { SignatureDialog } from '@/features/signature'
 import { addedNodeId, type NewNode, newNodeDraft, type ZoneSpan } from '@/features/xpm-add-element'
 import { RelationRetry } from '@/features/xpm-add-map'
@@ -172,6 +173,11 @@ function OpenedMap({ data }: { data: XpmMapResponse }) {
   const change = useMapChange(project, map)
   const live = useMapLive(project, map, change.unwritten)
   const { archived } = projectRoute.useLoaderData()
+  const client = useQueryClient()
+  const comments = useMapComments(project, map, data.comments?.changed_at)
+  const talks = comments.data?.counts.open ?? data.comments?.open ?? 0
+  // Комментариев нет на карте, которую только читают: в архиве и в папке только для чтения.
+  const readOnly = archived || data.folder.access === 'read-only'
   // Правку не записали без подписи — окно подписи; подпись задана — правка уходит снова. Окно закрыли — правка ждёт
   // у знака, и её повтор без подписи откроет окно снова.
   const [unsigned, setUnsigned] = useState<ChangeFailed | null>(null)
@@ -211,6 +217,8 @@ function OpenedMap({ data }: { data: XpmMapResponse }) {
       change.discard()
       return
     }
+    // Удалили ветку комментариев позже последней правки — Ctrl+Z возвращает ветку.
+    if (restoreRemoved(client, project, map)) return
     void change.undo().then((failure) => {
       if (failure === 'undo-unavailable') showToast(t('karta.holst.undo-unavailable.toast'))
     })
@@ -303,7 +311,18 @@ function OpenedMap({ data }: { data: XpmMapResponse }) {
             </IconButton>
           )
         }
-        tools={sideViewTools(view, open)}
+        tools={sideViewTools(
+          view,
+          open,
+          readOnly
+            ? {}
+            : {
+                comments: {
+                  label: t('karta.holst.comments-open.tooltip', { count: talks }),
+                  count: talks,
+                },
+              },
+        )}
         onPassport={() => open('summary')}
         onAdd={editable ? add : undefined}
         onRecord={editable ? change.record : undefined}
@@ -363,6 +382,26 @@ function OpenedMap({ data }: { data: XpmMapResponse }) {
           onQuery={setQuery}
           onOpen={select}
           back={back}
+          views={{
+            comments: {
+              count: talks,
+              body: (
+                <MapCommentsView
+                  project={project}
+                  map={map}
+                  content={content}
+                  comments={comments.data}
+                  onOpen={(address) => {
+                    open(null)
+                    void navigate({
+                      to: '/projects/$project/maps/$map/elements/$element',
+                      params: { project, map, element: address },
+                    })
+                  }}
+                />
+              ),
+            },
+          }}
           onClose={() => open(null)}
         />
       )}

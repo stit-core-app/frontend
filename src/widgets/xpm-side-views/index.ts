@@ -3,5 +3,5 @@ export { ChangeCollision, type Collision, type CollisionResult } from './ui/chan
 export type { LegendChannel } from './ui/map-legend'
 export type { SearchTarget } from './ui/map-search'
 export { MapSideViews } from './ui/map-side-views'
-export { sideViewTools } from './ui/side-view-tools'
+export { type SideViewMark, sideViewTools } from './ui/side-view-tools'
 export { ZonePanel, ZoneReview, zoneTitle } from './ui/zone-review'
