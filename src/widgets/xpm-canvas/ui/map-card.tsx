@@ -6,9 +6,9 @@ import { type Model, nodeOf } from '../lib/model'
 import { NodeCardBody } from './texts'
 import './map-card.css'
 
-// Через столько мс карточка встаёт; столько ждёт указатель, который идёт со знака на неё.
+// Через столько мс карточка встаёт; столько ждёт указатель, который ушёл и со знака, и с карточки.
 const SHOW = 400
-const LEAVE = 250
+const LEAVE = 400
 // От знака с подписью до карточки и от краёв видимой части карты, px.
 const GAP = 12
 const EDGE = 8
@@ -22,9 +22,12 @@ interface NodeCardsProps {
 }
 
 // Карточка знака без подробностей: навели на знак или его подпись или пришли на знак с клавиатуры — через 400 мс рядом
-// встаёт то, что с подробностями стоит под именем. На карточку можно перевести указатель; гаснет, когда указатель или
-// фокус ушёл, по Esc, нажатию, прокрутке и колесу (WCAG 1.4.13). Слушатели — на окне карты: движение карты React не
-// трогает. Указатель — по его движению, а не по входу в элемент: после прокрутки карточку даёт любой сдвиг указателя.
+// встаёт то, что с подробностями стоит под именем. Карточка стоит, пока указатель на знаке, его подписи или на ней
+// самой; ушёл и со знака, и с карточки и за 400 мс не вернулся — гаснет. По пути на карточку соседний знак её не
+// сменит: своя карточка у него встаёт, только когда указатель пробыл на нём 400 мс, а эта к тому времени погасла бы
+// сама. Ещё гаснет, когда ушёл фокус, по Esc, нажатию, прокрутке и колесу (WCAG 1.4.13). Слушатели — на окне карты:
+// движение карты React не трогает. Указатель — по его движению, а не по входу в элемент: после прокрутки карточку даёт
+// любой сдвиг указателя.
 export function NodeCards({ model, on, chosen }: NodeCardsProps) {
   const anchor = useRef<HTMLSpanElement>(null)
   const sheet = useRef<HTMLDivElement>(null)
@@ -45,19 +48,29 @@ export function NodeCards({ model, on, chosen }: NodeCardsProps) {
     let leaving = 0
     let shown: string | null = null
     let by: 'pointer' | 'key' | null = null
+    // Указатель на карточке. Окно карты отпускает его уже на ней: вход на карточку React зовёт на выходе указателя из
+    // листа, а уход с окна приходит следом.
+    let onCard = false
 
     const signOf = (node: string) =>
       ownerOf(frame, node)?.querySelector<HTMLElement>('.xpm-sign') ?? null
     const ok = (node: string) =>
       node !== chosen && cardWorthy(nodeOf(model, node), model.channels) && signOf(node) !== null
-    const hide = () => {
-      clearTimeout(showing)
+    // Гасит карточку; карточка знака, на который указатель уже перешёл, встаёт в свой срок.
+    const fade = () => {
       clearTimeout(leaving)
       leaving = 0
+      // карточка гаснет и под указателем — по Esc: ухода с неё уже не будет
+      onCard = false
       if (shown) signOf(shown)?.removeAttribute('aria-describedby')
       shown = null
       by = null
       setCard(null)
+    }
+    // Гасит и карточку, и ту, что готовится.
+    const hide = () => {
+      clearTimeout(showing)
+      fade()
     }
     const aim = (node: string | null, how: 'pointer' | 'key') => {
       clearTimeout(showing)
@@ -66,7 +79,7 @@ export function NodeCards({ model, on, chosen }: NodeCardsProps) {
         leaving = 0
         return
       }
-      if (shown !== null && leaving === 0) leaving = window.setTimeout(() => hide(), LEAVE)
+      if (shown !== null && leaving === 0 && !onCard) leaving = window.setTimeout(fade, LEAVE)
       if (node === null) return
       showing = window.setTimeout(() => {
         // карту тянули — следующий сдвиг указателя спросит снова
@@ -83,6 +96,7 @@ export function NodeCards({ model, on, chosen }: NodeCardsProps) {
       }, SHOW)
     }
     over.current = (inside) => {
+      onCard = inside
       if (inside) {
         clearTimeout(leaving)
         leaving = 0

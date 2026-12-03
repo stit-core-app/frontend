@@ -635,7 +635,7 @@ test('карта: подсказка обозначения — у знака н
   await expect(region).toHaveAttribute('data-tip-mute', '')
 })
 
-test('общий вид: наведение на знак — карточка с блоком знака рядом с ним, в видимой части; Esc её гасит', async ({
+test('общий вид: наведение на знак — карточка с блоком знака рядом с ним, в видимой части; под указателем стоит, Esc её гасит', async ({
   page,
 }) => {
   await page.getByRole('button', { name: 'Подробности' }).click()
@@ -669,6 +669,13 @@ test('общий вид: наведение на знак — карточка �
   expect(sheet.x).toBeGreaterThanOrEqual(view.x)
   expect(sheet.x + sheet.width).toBeLessThanOrEqual(view.x + view.width)
   await expectAccessible(page)
+
+  // Указатель перевели со знака на карточку: окно карты он покинул уже на ней, а карточка стоит, пока он на ней, —
+  // дольше 400 мс, через которые она гаснет без указателя.
+  const text = (await card.textContent()) ?? '—'
+  await page.mouse.move(sheet.x + sheet.width / 2, sheet.y + 16, { steps: 12 })
+  await page.waitForTimeout(800)
+  await expect(card).toHaveText(text)
   await page.keyboard.press('Escape')
   await expect(card).toBeHidden()
 })

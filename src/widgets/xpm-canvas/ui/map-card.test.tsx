@@ -6,7 +6,7 @@ import { lane, makeMap, point, stubTextSizes } from '../testing'
 import { MapCanvas } from './map-canvas'
 import { cardPlace } from './map-card'
 
-// Запись — с уточнением и блоком, Приём — без них.
+// Запись и Оплата — с уточнением, у Записи ещё и блок; Приём — без них.
 const MAP = makeMap({
   lanes: [lane('a', { name: 'Пациент' })],
   nodes: [
@@ -18,6 +18,7 @@ const MAP = makeMap({
       channels: ['phone'],
     }),
     point('2', 'a', { name: 'Приём' }),
+    point('3', 'a', { name: 'Оплата', note: 'в кассе' }),
   ],
   channels: [{ id: 'phone', name: 'Телефон регистратуры' }],
 })
@@ -87,7 +88,7 @@ describe('карточка знака без подробностей', () => {
     expect(sign(/Запись/)).not.toHaveAttribute('data-tip')
 
     fireEvent.pointerMove(sheet.getByRole('list', { name: 'Дорожки' }))
-    wait(249)
+    wait(399)
     expect(card()).not.toBeNull()
     wait(1)
     expect(card()).toBeNull()
@@ -110,7 +111,84 @@ describe('карточка знака без подробностей', () => {
     wait(500)
     expect(card()).not.toBeNull()
     fireEvent.pointerLeave(card() ?? document.body)
+    wait(399)
+    expect(card()).not.toBeNull()
+    wait(1)
+    expect(card()).toBeNull()
+  })
+
+  it('окно карты отпускает указатель, когда он уже на карточке, — карточка под ним стоит', async () => {
+    const { sheet, sign } = await setup()
+    const region = screen.getByRole('region', { name: 'Карта' })
+    fireEvent.pointerMove(sign(/Запись/))
+    wait(400)
+    fireEvent.pointerMove(sheet.getByRole('list', { name: 'Дорожки' }))
+    wait(200)
+    // порядок браузера: вход на карточку React зовёт на выходе указателя из листа, уход с окна карты — следом
+    fireEvent.pointerEnter(card() ?? document.body)
+    fireEvent.pointerLeave(region)
+    wait(1000)
+    expect(card()).toHaveTextContent('с телефона')
+    fireEvent.pointerLeave(card() ?? document.body)
+    wait(399)
+    expect(card()).not.toBeNull()
+    wait(1)
+    expect(card()).toBeNull()
+  })
+
+  it('по пути на карточку указатель прошёл над соседним знаком — карточка та же и не гаснет', async () => {
+    const { sheet, sign } = await setup()
+    const between = sheet.getByRole('list', { name: 'Дорожки' })
+    fireEvent.pointerMove(sign(/Запись/))
+    wait(400)
+    fireEvent.pointerMove(between)
+    wait(100)
+    fireEvent.pointerMove(sign(/Оплата/))
     wait(250)
+    fireEvent.pointerMove(between)
+    wait(40)
+    fireEvent.pointerEnter(card() ?? document.body)
+    fireEvent.pointerLeave(screen.getByRole('region', { name: 'Карта' }))
+    wait(1000)
+    expect(card()).toHaveTextContent('с телефона')
+    expect(card()).not.toHaveTextContent('в кассе')
+  })
+
+  it('указатель вернулся на знак за 400 мс — карточка стоит; остался на соседнем — она гаснет, встаёт его', async () => {
+    const { sheet, sign } = await setup()
+    fireEvent.pointerMove(sign(/Запись/))
+    wait(400)
+    fireEvent.pointerMove(sheet.getByRole('list', { name: 'Дорожки' }))
+    wait(399)
+    fireEvent.pointerMove(sheet.getByText('Запись'))
+    wait(1000)
+    expect(card()).toHaveTextContent('с телефона')
+
+    fireEvent.pointerMove(sign(/Оплата/))
+    wait(399)
+    expect(card()).toHaveTextContent('с телефона')
+    wait(1)
+    expect(card()).toHaveTextContent('в кассе')
+    expect(sign(/Оплата/)).toHaveAttribute('aria-describedby', card()?.id)
+    expect(sign(/Запись/)).not.toHaveAttribute('aria-describedby')
+  })
+
+  it('карточку погасили по Esc под указателем — следующая гаснет, когда указатель ушёл со знака', async () => {
+    const { sheet, sign } = await setup()
+    const between = sheet.getByRole('list', { name: 'Дорожки' })
+    fireEvent.pointerMove(sign(/Запись/))
+    wait(400)
+    fireEvent.pointerMove(between)
+    fireEvent.pointerEnter(card() ?? document.body)
+    fireEvent.pointerLeave(screen.getByRole('region', { name: 'Карта' }))
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(card()).toBeNull()
+
+    fireEvent.pointerMove(sign(/Оплата/))
+    wait(400)
+    expect(card()).toHaveTextContent('в кассе')
+    fireEvent.pointerMove(between)
+    wait(400)
     expect(card()).toBeNull()
   })
 

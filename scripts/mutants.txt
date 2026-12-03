@@ -9325,7 +9325,7 @@ src/widgets/xpm-canvas/ui/map-card.tsx
 ## NC05 map-card — указатель ушёл со знака — карточка гаснет сразу: на неё указатель не перевести
 @ unit
 src/widgets/xpm-canvas/ui/map-card.tsx
-- const LEAVE = 250
+- const LEAVE = 400
 + const LEAVE = 0
 
 ## NC06 map-card — у выбранного знака карточка поверх панели о нём
@@ -9465,6 +9465,28 @@ src/widgets/xpm-canvas/ui/map-canvas.tsx
 src/widgets/xpm-canvas/ui/map-sheet.tsx
 -           pressed || (brief && cardWorthy(node, model.channels)) ? undefined : t(nodeTip(node))
 +           pressed || (brief && !cardWorthy(node, model.channels)) ? undefined : t(nodeTip(node))
+
+## NC29 map-card — окно карты отпускает указатель уже на карточке — она гаснет под указателем
+@ unit
+src/widgets/xpm-canvas/ui/map-card.tsx
+-       if (shown !== null && leaving === 0 && !onCard) leaving = window.setTimeout(fade, LEAVE)
++       if (shown !== null && leaving === 0) leaving = window.setTimeout(fade, LEAVE)
+
+## NC30 map-card — указатель на карточке её не держит: гаснет, как только окно карты его отпустило
+@ unit
+src/widgets/xpm-canvas/ui/map-card.tsx
+-       onCard = inside
+
+## NC31 map-card — карточку погасили по Esc под указателем — следующая не гаснет, когда указатель ушёл со знака
+@ unit
+src/widgets/xpm-canvas/ui/map-card.tsx
+-       onCard = false
+
+## NC32 map-card — указатель перешёл на соседний знак — карточка гаснет, а его так и не встаёт
+@ unit
+src/widgets/xpm-canvas/ui/map-card.tsx
+-       if (shown !== null && leaving === 0 && !onCard) leaving = window.setTimeout(fade, LEAVE)
++       if (shown !== null && leaving === 0 && !onCard) leaving = window.setTimeout(hide, LEAVE)
 
 # --- Наведение листа карты — в хранилище листа, а не в его состоянии
 
