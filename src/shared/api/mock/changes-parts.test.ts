@@ -178,4 +178,57 @@ describe('правка карты: этап, серая зона и коридо
     })
     expect((await content()).zones?.map(({ id }) => id)).toEqual(['z1', 'z2'])
   })
+
+  it('участок зоны правят полем: до и после — в элементе правки, отмена возвращает прежнее', async () => {
+    const response = await change({
+      action: 'edit',
+      target: { ref: 'xpm:zone:zapis-k-vrachu/z1', field: 'from' },
+      value: '4',
+    })
+
+    expect(await json(response)).toMatchObject({
+      data: {
+        items: [
+          {
+            ref: 'xpm:zone:zapis-k-vrachu/z1',
+            field: 'from',
+            op: 'изменение',
+            before: '14',
+            after: '4',
+          },
+        ],
+      },
+    })
+    expect((await content()).zones?.[0]).toMatchObject({ from: '4', to: '15' })
+
+    await change({
+      action: 'undo',
+      target: { ref: 'xpm:map:zapis-k-vrachu' },
+      value: 8,
+      expected_version: 8,
+    })
+    expect((await content()).zones?.[0]).toMatchObject({ from: '14', to: '15' })
+  })
+
+  it('участок, который ссылается на узел или дорожку, которых нет, — 422; зона прежняя', async () => {
+    for (const [field, value] of [
+      ['to', 'нет'],
+      ['lanes', ['admin', 'нет']],
+    ] as const) {
+      const response = await change({
+        action: 'edit',
+        target: { ref: 'xpm:zone:zapis-k-vrachu/z1', field },
+        value,
+      })
+      expect(response.status).toBe(422)
+      expect(await json(response)).toMatchObject({ code: 'EXCHANGE_CHANGE_INVALID' })
+    }
+    const missing = await change({
+      action: 'edit',
+      target: { ref: 'xpm:zone:zapis-k-vrachu/z9', field: 'from' },
+      value: '4',
+    })
+    expect(missing.status).toBe(404)
+    expect((await content()).zones?.[0]).toMatchObject({ to: '15', lanes: ['admin', 'doctor'] })
+  })
 })

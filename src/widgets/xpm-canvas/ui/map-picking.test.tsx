@@ -1,7 +1,9 @@
 import { act, render, renderHook, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { createRef, type RefObject } from 'react'
 import { layoutMap, type MapLayout } from '../lib/layout'
-import { flow, makeMap, point, sizeOf } from '../testing'
+import { buildModel } from '../lib/model'
+import { flow, lane, makeMap, point, sizeOf } from '../testing'
 import { useMapPicking } from './map-picking'
 
 // Точки 1, 2 и 3 в дорожке a, ток из 1 в 2.
@@ -23,6 +25,7 @@ function connecting(onConnect: (from: string, to: string) => void) {
       pick: PICK,
       onConnect,
       onMove: undefined,
+      onSpan: undefined,
       onCancel,
       sheet: SHEET,
     }),
@@ -87,6 +90,7 @@ describe('«Соединить»: фокус на знаке, от которо�
           pick: PICK,
           onConnect: vi.fn(),
           onMove: undefined,
+          onSpan: undefined,
           onCancel: vi.fn(),
           sheet,
         }),
@@ -115,5 +119,63 @@ describe('«Соединить»: фокус на знаке, от которо�
     act(() => sign('2').focus())
     rerender({ next: laid() })
     expect(sign('2')).toHaveFocus()
+  })
+})
+
+describe('«Изменить участок»: точки серой зоны на карте', () => {
+  // Одна дорожка, в ней точки 1, 2 и 3 по столбцам.
+  const ZONED = makeMap({ lanes: [lane('a')], nodes: [point('1'), point('2'), point('3')] })
+  const MODEL = buildModel(ZONED)
+  const LAYOUT = layoutMap(ZONED, (key) => sizeOf(key))
+  const SPAN = { kind: 'span', node: 'z1' } as const
+
+  function Respan({ onSpan, onCancel }: { onSpan: () => void; onCancel: () => void }) {
+    const { mode, layers } = useMapPicking({
+      map: ZONED,
+      model: MODEL,
+      layout: LAYOUT,
+      pick: SPAN,
+      onConnect: undefined,
+      onMove: undefined,
+      onSpan,
+      onCancel,
+      sheet: SHEET,
+    })
+    return (
+      <div className="xpm-window">
+        <p>{mode?.text}</p>
+        {layers}
+      </div>
+    )
+  }
+  const FIRST = 'Выберите первую точку участка: нажатием или стрелками и Enter'
+  const LAST = 'Выберите последнюю точку участка: нажатием или стрелками и Enter'
+
+  it('первая точка, повтор по ней снимает её; последняя левее первой — местами', async () => {
+    const user = userEvent.setup()
+    const onSpan = vi.fn()
+    render(<Respan onSpan={onSpan} onCancel={vi.fn()} />)
+
+    expect(screen.getByText(FIRST)).toBeInTheDocument()
+    // Сначала место — у середины карты: точка 2.
+    await user.keyboard('{Enter}')
+    expect(screen.getByText(LAST)).toBeInTheDocument()
+    await user.keyboard('{Enter}')
+    expect(screen.getByText(FIRST)).toBeInTheDocument()
+    await user.keyboard('{Enter}{ArrowLeft}{Enter}')
+
+    expect(onSpan).toHaveBeenCalledExactlyOnceWith('z1', { from: '1', to: '2', lanes: ['a'] })
+  })
+
+  it('Esc выходит из режима, участок не меняется', async () => {
+    const user = userEvent.setup()
+    const onSpan = vi.fn()
+    const onCancel = vi.fn()
+    render(<Respan onSpan={onSpan} onCancel={onCancel} />)
+
+    await user.keyboard('{Escape}')
+
+    expect(onCancel).toHaveBeenCalledOnce()
+    expect(onSpan).not.toHaveBeenCalled()
   })
 })

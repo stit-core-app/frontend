@@ -7,6 +7,7 @@ import {
   zoneLanes,
   zoneSpan,
 } from '@/entities/xpm-map'
+import { type MapEdit, useMapEdit } from '@/features/element-edit'
 import { t } from '@/shared/i18n'
 import { useEscape } from '@/shared/lib'
 import { Button } from '@/shared/ui/button'
@@ -39,6 +40,32 @@ export function spanWords(zone: MapZone['zone'], map: XpmMap): string {
   })
 }
 
+// Поле «Участок» серой зоны: от первой до последней точки, у одного узла — как в разборе.
+function spanValue(zone: MapZone['zone'], map: XpmMap): string {
+  const span = zoneSpan(zone, map)
+  return span.kind === 'span'
+    ? t('karta.pravka-karty.zone-span.caption', { from: nameOf(span.from), to: nameOf(span.to) })
+    : spanWords(zone, map)
+}
+
+// Участок серой зоны правят на карте, которую можно править: «Изменить участок» включает выбор точек на карте.
+function spanItems(zone: MapZone, map: XpmMap, edit: MapEdit | null) {
+  if (zone.kind !== 'zone' || !edit?.editable || edit.held) return []
+  return [
+    {
+      label: t('karta.pravka-karty.zone-span.label'),
+      value: (
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="[overflow-wrap:anywhere]">{spanValue(zone.zone, map)}</span>
+          <Button onClick={() => edit.begin('span', zone.zone.id)}>
+            {t('karta.pravka-karty.zone-span-change.action')}
+          </Button>
+        </span>
+      ),
+    },
+  ]
+}
+
 // Вид зоны и её участок — через запятую: так её называют шапка разбора и строка «Что разобрать».
 export function zoneTitle({ zone, kind }: MapZone, map: XpmMap): string {
   return `${t('karta.element.kind.caption', { kind })}, ${spanWords(zone, map)}`
@@ -51,10 +78,12 @@ interface ZoneReviewProps {
   onOpen: (address: string) => void
 }
 
-// Разбор зоны: что это, «Что неясно», дорожки и «Как закрыть». Поля правки зоны — у правки карты.
+// Разбор зоны: что это, участок на карте, которую правят, «Что неясно», дорожки и «Как закрыть».
 export function ZoneReview({ map, zone, onOpen }: ZoneReviewProps) {
   const lanes = zoneLanes(zone.zone, map)
+  const edit = useMapEdit()
   const items = [
+    ...spanItems(zone, map, edit),
     ...(zone.zone.note
       ? [{ label: t('karta.pravka-karty.zone-note.label'), value: zone.zone.note }]
       : []),

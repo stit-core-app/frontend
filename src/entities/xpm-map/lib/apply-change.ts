@@ -6,6 +6,8 @@ import {
   type XpmMap,
   type XpmNode,
   XpmNodeSchema,
+  type XpmZone,
+  XpmZoneSchema,
 } from '../model/schema'
 
 // Адрес элемента карты — xpm:<вид>:<карта>/<id>; у карты целиком id нет.
@@ -84,6 +86,12 @@ export function applyChange(map: XpmMap, { action, target, value }: ChangeDraft)
       ),
     }
   }
+  if (kind === 'zone' && map.zones) {
+    return {
+      ...map,
+      zones: map.zones.map((zone) => (zone.id === id ? zoned(map, zone, change) : zone)),
+    }
+  }
   return {
     ...map,
     nodes: map.nodes.map((node) =>
@@ -108,6 +116,7 @@ export function sameTarget(before: XpmMap, now: XpmMap, { action, target, value 
 
 function elementOf(map: XpmMap, kind: string | undefined, id: string | undefined) {
   if (kind === 'lane') return map.lanes.find((lane) => lane.id === id)
+  if (kind === 'zone') return map.zones?.find((zone) => zone.id === id)
   return map.nodes.find((node) => node.id === id && node.type === kind)
 }
 
@@ -140,6 +149,13 @@ function moved(node: XpmNode, place: z.infer<typeof PlaceSchema>): XpmNode {
   const lane = place.lane !== undefined && place.lane !== node.lane && !('row' in place)
   const fields = present({ ...node, ...place, ...(lane && { row: null }) })
   return XpmNodeSchema.safeParse(fields).data ?? node
+}
+
+// Поле зоны — как у сервера; участок, который ссылается на узел или дорожку, которых нет, зону не меняет.
+function zoned(map: XpmMap, zone: XpmZone, change: Record<string, unknown>): XpmZone {
+  const next = XpmZoneSchema.safeParse(present({ ...zone, ...change })).data
+  if (!next || !hasNode(map, next.from) || !hasNode(map, next.to)) return zone
+  return (next.lanes ?? []).every((lane) => hasLane(map, lane)) ? next : zone
 }
 
 // Правка одного поля: id и вид элемента не меняют.

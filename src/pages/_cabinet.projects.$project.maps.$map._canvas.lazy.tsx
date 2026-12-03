@@ -23,9 +23,15 @@ import {
   type XpmMapResponse,
   xpmMapQueryOptions,
 } from '@/entities/xpm-map'
-import { connectDraft, MapEditProvider, moveDraft, SignTools } from '@/features/element-edit'
+import {
+  connectDraft,
+  MapEditProvider,
+  moveDraft,
+  SignTools,
+  spanDrafts,
+} from '@/features/element-edit'
 import { SignatureDialog } from '@/features/signature'
-import { addedNodeId, type NewNode, newNodeDraft } from '@/features/xpm-add-element'
+import { addedNodeId, type NewNode, newNodeDraft, type ZoneSpan } from '@/features/xpm-add-element'
 import { RelationRetry } from '@/features/xpm-add-map'
 import { ApiError } from '@/shared/api'
 import { t } from '@/shared/i18n'
@@ -180,6 +186,13 @@ function OpenedMap({ data }: { data: XpmMapResponse }) {
     data.folder.files_write !== 'unavailable'
   const editable = writable && !change.unwritten && !live.offline
   const add = async (node: NewNode) => addedNodeId(await change.record(newNodeDraft(map, node)))
+  // Новый участок серой зоны — правками её полей по одной: следующую пишут, когда записана предыдущая.
+  const respan = async (id: string, span: ZoneSpan) => {
+    const zone = content.zones?.find((item) => item.id === id)
+    for (const draft of zone ? spanDrafts(map, zone, span) : []) {
+      if ((await change.record(draft)) === null) return
+    }
+  }
   // «Соединить» и «Перенести» — у выбранного знака: выбор сменили или сняли — режима нет.
   const [pick, setPick] = useState<(MapPick & { at: string | undefined }) | null>(null)
   const picking = editable && pick?.at === element ? pick : null
@@ -304,6 +317,10 @@ function OpenedMap({ data }: { data: XpmMapResponse }) {
           setPick(null)
           const kind = kindOf(node)
           if (kind) void change.record(moveDraft(map, kind, node, place))
+        }}
+        onSpan={(zone, span) => {
+          setPick(null)
+          void respan(zone, span)
         }}
         onPickCancel={() => setPick(null)}
         near={

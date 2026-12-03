@@ -11,6 +11,7 @@ export {
   moveDraft,
   NAME_FIELD,
   removeDraft,
+  spanDrafts,
   switchDraft,
   TEXT_FIELD,
   type TextProperty,

@@ -192,7 +192,7 @@ const LinkSchema = z.object({
   delay: z.object({ time: z.string().optional(), reason: z.string().optional() }).optional(),
 })
 
-const ZoneSchema = z.object({
+export const XpmZoneSchema = z.object({
   id: Id,
   kind: z.enum(['серая зона', 'белое пятно']),
   from: Id,
@@ -217,7 +217,7 @@ export const XpmMapSchema = z.object({
   channels: z.array(ChannelSchema).optional(),
   nodes: z.array(NodeSchema),
   links: z.array(LinkSchema).optional(),
-  zones: z.array(ZoneSchema).optional(),
+  zones: z.array(XpmZoneSchema).optional(),
   corridors: z.array(CorridorSchema).optional(),
   legend: z.array(z.object({ sign: Text, meaning: Text })).optional(),
 })

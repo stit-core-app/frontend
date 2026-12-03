@@ -418,10 +418,12 @@ function planMove(content: Content, kind: string, id: string | undefined, change
 function planEdit(content: Content, kind: string, id: string | undefined, change: Change) {
   const { field, ref } = change.target
   if (field === undefined || field === 'id' || field === 'type') throw refused('invalid')
-  const lane = kind === 'lane' ? content.lanes.find((item) => item.id === id) : undefined
-  if (kind === 'lane' && !lane) throw refused('notFound')
+  const list = kind === 'lane' ? content.lanes : kind === 'zone' ? listOf(content, 'zone') : null
+  const own = list?.find((item) => item.id === id)
+  if (list && !own) throw refused('notFound')
+  if (kind === 'zone') checkSpan(content, field, change.value)
   const element: Record<string, unknown> =
-    kind === 'map' ? content : (lane ?? nodeOf(content, kind, id))
+    kind === 'map' ? content : (own ?? nodeOf(content, kind, id))
   const before = element[field]
   if (empty(change.value)) {
     if (before === undefined) throw refused('nothing')
@@ -435,6 +437,22 @@ function planEdit(content: Content, kind: string, id: string | undefined, change
       ? ({ ref, field, op: 'добавление', after: change.value } satisfies Item)
       : ({ ref, field, op: 'изменение', before, after: change.value } satisfies Item),
   ]
+}
+
+// Участок зоны ссылается на узлы и дорожки карты: ссылка на то, чего нет, рвёт карту.
+function checkSpan(content: Content, field: string, value: unknown) {
+  const nodes = new Set(content.nodes.map(({ id }) => id))
+  const lanes = new Set(content.lanes.map(({ id }) => id))
+  const fine =
+    field === 'lanes'
+      ? z
+          .array(z.string())
+          .safeParse(value)
+          .data?.every((lane) => lanes.has(lane))
+      : field !== 'from' && field !== 'to'
+        ? true
+        : typeof value === 'string' && nodes.has(value)
+  if (!fine) throw refused('invalid')
 }
 
 // Удаление узла — вместе с его линиями: поле links карты до и после, как у соединения, и сам узел. Отмена кладёт
@@ -518,7 +536,7 @@ function plan(content: Content, map: string, change: Change, own: Entry | undefi
   const part = Part.safeParse(kind).data
   if (change.action === 'add' && part) return planAddPart(content, map, part, id, change)
   if (change.action === 'move' && node) return planMove(content, kind, id, change)
-  if (change.action === 'edit' && (node || kind === 'lane'))
+  if (change.action === 'edit' && (node || kind === 'lane' || kind === 'zone'))
     return planEdit(content, kind, id, change)
   // Карту целиком правят только линиями: «Снять линию» пишет их список без неё.
   if (

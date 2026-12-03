@@ -259,6 +259,41 @@ describe('правку можно повторить на свежей карт�
   })
 })
 
+describe('участок серой зоны до ответа сервера', () => {
+  const ZONED: XpmMap = {
+    ...MAP,
+    zones: [{ id: 'z1', kind: 'серая зона', from: '1', to: '11.1', lanes: ['a'] }],
+  }
+  const edit = (field: string, value: unknown) =>
+    ({ action: 'edit', target: { ref: 'xpm:zone:m/z1', field }, value }) as const
+
+  it('поле зоны меняется, как у сервера; остальные зоны и узлы — прежние', () => {
+    expect(applyChange(ZONED, edit('to', 'Т1')).zones).toEqual([
+      { id: 'z1', kind: 'серая зона', from: '1', to: 'Т1', lanes: ['a'] },
+    ])
+    expect(applyChange(ZONED, edit('lanes', ['a', 'b'])).zones?.[0]?.lanes).toEqual(['a', 'b'])
+    expect(applyChange(ZONED, edit('to', 'Т1')).nodes).toBe(ZONED.nodes)
+  })
+
+  it('участок с узлом или дорожкой, которых нет, и карта без зон — без изменений', () => {
+    expect(applyChange(ZONED, edit('from', '9')).zones).toEqual(ZONED.zones)
+    expect(applyChange(ZONED, edit('to', '9')).zones).toEqual(ZONED.zones)
+    expect(applyChange(ZONED, edit('lanes', ['a', 'нет'])).zones).toEqual(ZONED.zones)
+    expect(applyChange(MAP, edit('to', 'Т1'))).toEqual(MAP)
+  })
+
+  it('повторить можно, пока зона та же', () => {
+    const moved: XpmMap = {
+      ...ZONED,
+      zones: [{ id: 'z1', kind: 'серая зона', from: 'Т1', to: '11.1' }],
+    }
+
+    expect(sameTarget(ZONED, ZONED, edit('to', 'Т1'))).toBe(true)
+    expect(sameTarget(ZONED, moved, edit('to', 'Т1'))).toBe(false)
+    expect(sameTarget(ZONED, MAP, edit('to', 'Т1'))).toBe(false)
+  })
+})
+
 describe('номер нового узла', () => {
   it.each([
     ['point', '12'],

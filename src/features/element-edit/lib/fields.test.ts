@@ -1,4 +1,4 @@
-import type { XpmMap, XpmNode } from '@/entities/xpm-map'
+import type { XpmMap, XpmNode, XpmZone } from '@/entities/xpm-map'
 import {
   choiceDraft,
   choiceOptions,
@@ -10,6 +10,7 @@ import {
   isTextProperty,
   moveDraft,
   removeDraft,
+  spanDrafts,
   switchDraft,
 } from './fields'
 
@@ -208,5 +209,35 @@ describe('правки панели', () => {
       target: { ref: 'xpm:point:m/2', field: 'basis' },
       value: null,
     })
+  })
+})
+
+describe('участок серой зоны', () => {
+  const ZONE: XpmZone = { id: 'z1', kind: 'серая зона', from: '1', to: '3', lanes: ['a'] }
+
+  it('правка — на каждое поле, которое стало другим; дорожки — своим списком', () => {
+    const lanes = ['a', 'b']
+    const drafts = spanDrafts('m', ZONE, { from: '1', to: '5', lanes })
+
+    expect(drafts).toEqual([
+      { action: 'edit', target: { ref: 'xpm:zone:m/z1', field: 'to' }, value: '5' },
+      { action: 'edit', target: { ref: 'xpm:zone:m/z1', field: 'lanes' }, value: ['a', 'b'] },
+    ])
+    expect(drafts[1]?.value).not.toBe(lanes)
+  })
+
+  it('тот же участок — правок нет; у зоны без дорожек они — пустой список', () => {
+    expect(spanDrafts('m', ZONE, { from: '1', to: '3', lanes: ['a'] })).toEqual([])
+    expect(
+      spanDrafts(
+        'm',
+        { id: 'z2', kind: 'серая зона', from: '2', to: '4' },
+        {
+          from: '1',
+          to: '4',
+          lanes: [],
+        },
+      ),
+    ).toEqual([{ action: 'edit', target: { ref: 'xpm:zone:m/z2', field: 'from' }, value: '1' }])
   })
 })

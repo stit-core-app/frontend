@@ -1,7 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { z } from 'zod'
 import { renderApp } from '@/app/testing'
-import { setupMockApi } from '@/shared/lib/testing'
+import { db, setupMockApi } from '@/shared/lib/testing'
 
 setupMockApi('populated')
 
@@ -25,6 +26,7 @@ describe('разбор зоны по адресу', () => {
     ).toBeVisible()
     expect(panel.getByText(/^Как результат попадает в карту пациента/)).toBeVisible()
     expect(panel.getByRole('status')).toHaveTextContent('Зона 1 из 2')
+    expect(panel.getByRole('button', { name: 'Изменить участок' })).toBeVisible()
     expect(screen.queryByRole('complementary', { name: 'Элемент карты' })).not.toBeInTheDocument()
   })
 
@@ -44,6 +46,8 @@ describe('разбор зоны по адресу', () => {
       }),
     ).toBeVisible()
     expect(next.getByRole('status')).toHaveTextContent('Зона 2 из 2')
+    // Участок правят у серой зоны: у белого пятна поля нет.
+    expect(next.queryByRole('button', { name: 'Изменить участок' })).not.toBeInTheDocument()
 
     await user.click(next.getByRole('button', { name: 'Пациент' }))
     await waitFor(() =>
@@ -97,5 +101,70 @@ describe('разбор зоны по адресу', () => {
       await screen.findByRole('complementary', { name: 'Элемент карты' }, { timeout: 10_000 }),
     )
     expect(panel.getByRole('heading', { name: 'Элемента нет на карте' })).toBeVisible()
+  })
+})
+
+describe('участок серой зоны в её разборе', () => {
+  // Пациент — две точки по току, клиника — одна; зона — от первой точки пациента до второй.
+  const content = (status: 'draft' | 'stable') => ({
+    xpm: 4,
+    map: { name: 'Запись к врачу', modality: 'как есть', status },
+    lanes: [
+      { id: 'a', name: 'Пациент', kind: 'актор' },
+      { id: 'b', name: 'Клиника', kind: 'агент' },
+    ],
+    nodes: [
+      { id: '1', type: 'point', lane: 'a', name: 'Выбор' },
+      { id: '2', type: 'point', lane: 'a', name: 'Запись' },
+      { id: '3', type: 'point', lane: 'b', name: 'Звонок' },
+    ],
+    links: [{ from: '1', to: '2', type: 'ток' }],
+    zones: [{ id: 'z1', kind: 'серая зона', from: '1', to: '2', lanes: ['a'] }],
+  })
+  const setContent = (status: 'draft' | 'stable') =>
+    db.map.update({
+      where: { map: { equals: 'zapis-k-vrachu' } },
+      data: { status, content: JSON.stringify(content(status)) },
+    })
+  const Zones = z.object({ zones: z.array(z.looseObject({ id: z.string() })) })
+  const written = () =>
+    Zones.parse(
+      JSON.parse(db.map.findFirst({ where: { map: { equals: 'zapis-k-vrachu' } } })?.content ?? ''),
+    ).zones
+
+  it('«Изменить участок» — точки на карте; новый участок записан и стоит в поле', {
+    timeout: 20_000,
+  }, async () => {
+    setContent('draft')
+    const user = userEvent.setup()
+    renderApp(`${CLINIC}/elements/zone-z1`)
+    const panel = within(await review())
+
+    expect(panel.getByText('от «Выбор» до «Запись»')).toBeVisible()
+    await user.click(panel.getByRole('button', { name: 'Изменить участок' }))
+    expect(
+      screen.getByText('Выберите первую точку участка: нажатием или стрелками и Enter'),
+    ).toBeInTheDocument()
+    await user.keyboard('{ArrowUp}{ArrowLeft}{Enter}{ArrowDown}{Enter}')
+
+    await waitFor(() =>
+      expect(written()).toEqual([
+        { id: 'z1', kind: 'серая зона', from: '1', to: '3', lanes: ['a', 'b'] },
+      ]),
+    )
+    expect(await panel.findByText('от «Выбор» до «Звонок»')).toBeVisible()
+    expect(screen.queryByText(/^Выберите последнюю точку участка/)).not.toBeInTheDocument()
+  })
+
+  it('на карте, которую только читают, поля «Участок» и «Изменить участок» нет', {
+    timeout: 20_000,
+  }, async () => {
+    setContent('stable')
+    renderApp(`${CLINIC}/elements/zone-z1`)
+    const panel = within(await review())
+
+    expect(panel.getByRole('heading', { level: 3 })).toHaveTextContent('от «Выбор» до «Запись»')
+    expect(panel.queryByRole('button', { name: 'Изменить участок' })).not.toBeInTheDocument()
+    expect(panel.queryByText('Участок')).not.toBeInTheDocument()
   })
 })

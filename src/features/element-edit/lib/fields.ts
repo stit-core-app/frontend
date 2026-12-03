@@ -8,6 +8,7 @@ import {
   type XpmLink,
   type XpmMap,
   type XpmNode,
+  type XpmZone,
 } from '@/entities/xpm-map'
 import type { TextKey } from '@/shared/i18n'
 
@@ -174,6 +175,25 @@ export const moveDraft = (
   target: { ref: elementRef(map, kind, id) },
   value: place,
 })
+
+const SPAN_FIELDS = ['from', 'to', 'lanes'] as const
+
+// Участок серой зоны — правками её полей: сервер правит поле за правкой, поле с тем же значением не трогают.
+export function spanDrafts(
+  map: string,
+  zone: XpmZone,
+  span: { from: string; to: string; lanes: readonly string[] },
+): ChangeDraft[] {
+  const ref = elementRef(map, 'zone', zone.id)
+  const now = { from: zone.from, to: zone.to, lanes: zone.lanes ?? [] }
+  return SPAN_FIELDS.filter(
+    (field) => JSON.stringify(now[field]) !== JSON.stringify(span[field]),
+  ).map((field) => ({
+    action: 'edit',
+    target: { ref, field },
+    value: field === 'lanes' ? [...span.lanes] : span[field],
+  }))
+}
 
 // Признак: включённый — значение признака, выключенный — поле снимается.
 export const switchDraft = (

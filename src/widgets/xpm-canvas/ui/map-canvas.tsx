@@ -9,7 +9,7 @@ import {
   type MapChannel,
   useChannelFilter,
 } from '@/features/channel-filter'
-import type { NewNode } from '@/features/xpm-add-element'
+import type { NewNode, ZoneSpan } from '@/features/xpm-add-element'
 import { t } from '@/shared/i18n'
 import { Button } from '@/shared/ui/button'
 import { need } from '../lib/access'
@@ -62,10 +62,11 @@ interface MapCanvasProps {
   onRecord?: ((draft: ChangeDraft) => Promise<ChangeResult | null>) | undefined
   // Сообщение у знака нового узла, правку которого не записали.
   notice?: SignNotice | null | undefined
-  // «Соединить» и «Перенести» у знака: что выбирают на карте; правку пишет страница.
+  // «Соединить» и «Перенести» у знака и «Изменить участок» у серой зоны: что выбирают на карте; правку пишет страница.
   pick?: MapPick | null | undefined
   onConnect?: ((from: string, to: string) => void) | undefined
   onMove?: ((node: string, place: MapPlace) => void) | undefined
+  onSpan?: ((zone: string, span: ZoneSpan) => void) | undefined
   onPickCancel?: (() => void) | undefined
   // Кнопки у выбранного узла и его меню — правой кнопкой мыши, Shift+F10 и клавишей меню: что в них, решает страница.
   near?: ReactNode
@@ -101,6 +102,7 @@ export function MapCanvas({
   pick,
   onConnect,
   onMove,
+  onSpan,
   onPickCancel,
   near,
   onSignMenu,
@@ -130,6 +132,7 @@ export function MapCanvas({
     pick,
     onConnect,
     onMove,
+    onSpan,
     onCancel: onPickCancel,
     sheet: root,
   })

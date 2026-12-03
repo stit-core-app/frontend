@@ -188,6 +188,8 @@ export const ahead = {
     ],
   ],
   'karta.nakhodki-i-probely.zone-span.caption': ['от «', ['from'], '» до «', ['to'], '»'],
+  'karta.pravka-karty.zone-span.caption': ['от «', ['from'], '» до «', ['to'], '»'],
+  'karta.pravka-karty.zone-span-change.action': ['Изменить участок'],
   'karta.nakhodki-i-probely.zone-point.caption': [
     'у ',
     ['kind', 'select', { trigger: ['триггера'], event: ['события'], other: ['точки'] }],

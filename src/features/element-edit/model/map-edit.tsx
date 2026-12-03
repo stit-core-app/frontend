@@ -15,9 +15,11 @@ export interface MapEdit {
   // Отмена правки номер n — та же, что у островка и Ctrl+Z. Отменить можно только последнюю свою: после неё
   // записали другую — undo-unavailable.
   undo: (n: number) => Promise<ChangeFailure | null>
-  // «Соединить» и «Перенести» у узла: что выбрать, говорит строка режима окна карты.
-  begin: (kind: 'connect' | 'move', node: string) => void
+  // «Соединить» и «Перенести» у узла и «Изменить участок» у серой зоны: что выбрать, говорит строка режима окна карты.
+  begin: (kind: MapPickKind, id: string) => void
 }
+
+export type MapPickKind = 'connect' | 'move' | 'span'
 
 const MapEditContext = createContext<MapEdit | null>(null)
 
@@ -27,7 +29,7 @@ interface MapEditProviderProps {
   held?: boolean
   // Запись правок окна карты — одна на холст и панель: отмена знает и правки из панели.
   change: MapChange
-  begin: (kind: 'connect' | 'move', node: string) => void
+  begin: (kind: MapPickKind, id: string) => void
   children: ReactNode
 }
 

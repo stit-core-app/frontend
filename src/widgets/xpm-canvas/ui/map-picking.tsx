@@ -1,16 +1,20 @@
 import { type RefObject, useLayoutEffect, useState } from 'react'
 import type { XpmMap } from '@/entities/xpm-map'
+import type { ZoneSpan } from '@/features/xpm-add-element'
 import { t } from '@/shared/i18n'
+import { zoneSpan } from '../lib/add-rules'
 import type { MapLayout } from '../lib/layout'
 import type { Model } from '../lib/model'
 import { type Cell, freeCells, movedTo } from '../lib/place'
 import type { Select } from '../model/selection'
+import { ZonePick } from './map-adding-more'
 import type { IslandMode } from './map-island'
 import { PlaceLayer } from './map-place'
 
-// Выбор на карте для правки узла: второй узел линии или новое место — дорожка и столбец.
+// Выбор на карте для правки: второй узел линии, новое место узла — дорожка и столбец — или новый участок серой зоны.
+// node — узел правки, у участка — id зоны.
 export interface MapPick {
-  kind: 'connect' | 'move'
+  kind: 'connect' | 'move' | 'span'
   node: string
 }
 
@@ -27,6 +31,7 @@ interface MapPickingProps {
   pick: MapPick | null | undefined
   onConnect: ((from: string, to: string) => void) | undefined
   onMove: ((node: string, place: MapPlace) => void) | undefined
+  onSpan: ((zone: string, span: ZoneSpan) => void) | undefined
   onCancel: (() => void) | undefined
   // Холст: в режиме «Соединить» фокус — на знаке, от которого ведут линию.
   sheet: RefObject<HTMLElement | null>
@@ -35,8 +40,9 @@ interface MapPickingProps {
 const linked = (map: XpmMap, from: string, to: string) =>
   (map.links ?? []).some((link) => link.from === from && link.to === to)
 
-// «Соединить» и «Перенести» у знака: строка режима называет, что выбрать, выбирают нажатием или стрелками и Enter,
-// Esc и «Отмена» выходят. mode — в строку режима, select — вместо выбора знака на карте, layers — на лист карты.
+// «Соединить» и «Перенести» у знака и «Изменить участок» у серой зоны: строка режима называет, что выбрать, выбирают
+// нажатием или стрелками и Enter, Esc и «Отмена» выходят. mode — в строку режима, select — вместо выбора знака на
+// карте, layers — на лист карты.
 export function useMapPicking({
   map,
   model,
@@ -44,6 +50,7 @@ export function useMapPicking({
   pick,
   onConnect,
   onMove,
+  onSpan,
   onCancel,
   sheet,
 }: MapPickingProps) {
@@ -53,10 +60,13 @@ export function useMapPicking({
   })
   // Второй узел, с которым такая линия уже есть: режим остаётся и говорит выбрать другой.
   const [taken, setTaken] = useState<string | null>(null)
+  // Первая точка нового участка: её место отмечено, второе нажатие по ней снимает выбор.
+  const [first, setFirst] = useState<string | null>(null)
   const [shown, setShown] = useState(pick)
   if (pick !== shown) {
     setShown(pick)
     setTaken(null)
+    setFirst(null)
     setPlace({ cell: null, byKey: true })
   }
 
@@ -88,6 +98,34 @@ export function useMapPicking({
         : 'karta.pravka-karty.link-exists.status',
     )
     return { mode: { text, onCancel } satisfies IslandMode, select, layers: null }
+  }
+
+  if (pick.kind === 'span') {
+    const text = t(
+      first === null
+        ? 'karta.pravka-karty.mode-zone-first.status'
+        : 'karta.pravka-karty.mode-zone.status',
+    )
+    const choose = (point: string) => {
+      if (first === null || first === point) setFirst(first === null ? point : null)
+      else if (model && layout) onSpan?.(pick.node, zoneSpan(model, layout, first, point))
+    }
+    return {
+      mode: { text, onCancel } satisfies IslandMode,
+      select: null,
+      layers: layout && (
+        <ZonePick
+          layout={layout}
+          first={first}
+          cell={place.cell}
+          byKey={place.byKey}
+          label={text}
+          onCell={(cell, byKey) => setPlace({ cell, byKey })}
+          onPick={choose}
+          onCancel={onCancel}
+        />
+      ),
+    }
   }
 
   const own = map.nodes.find(({ id }) => id === pick.node)

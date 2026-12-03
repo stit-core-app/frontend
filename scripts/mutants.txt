@@ -8160,3 +8160,89 @@ src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.ts
 @ unit
 src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
 -       setRefused(next)
+
+# --- Участок серой зоны: «Изменить участок» в разборе зоны, точки на карте, правки полей зоны
+
+## US01 entity — участок с узлом, которого нет, меняет зону до ответа сервера
+@ unit
+src/entities/xpm-map/lib/apply-change.ts
+-   if (!next || !hasNode(map, next.from) || !hasNode(map, next.to)) return zone
++   if (!next || !hasNode(map, next.from)) return zone
+
+## US02 entity — участок с дорожкой, которой нет, меняет зону до ответа сервера
+@ unit
+src/entities/xpm-map/lib/apply-change.ts
+-   return (next.lanes ?? []).every((lane) => hasLane(map, lane)) ? next : zone
++   return next
+
+## US03 entity — правку зоны не повторяют и на той же зоне
+@ unit
+src/entities/xpm-map/lib/apply-change.ts
+-   if (kind === 'zone') return map.zones?.find((zone) => zone.id === id)
++   if (kind === 'zone') return undefined
+
+## US04 entity — поле зоны до ответа сервера не меняется
+@ unit
+src/entities/xpm-map/lib/apply-change.ts
+-       zones: map.zones.map((zone) => (zone.id === id ? zoned(map, zone, change) : zone)),
++       zones: map.zones,
+
+## US05 element-edit — участок пишет и поля, которые не изменились
+@ unit
+src/features/element-edit/lib/fields.ts
+-     (field) => JSON.stringify(now[field]) !== JSON.stringify(span[field]),
++     (field) => field.length > 0,
+
+## US06 element-edit — дорожки правки — тот же список, что у выбора точек
+@ unit
+src/features/element-edit/lib/fields.ts
+-     value: field === 'lanes' ? [...span.lanes] : span[field],
++     value: span[field],
+
+## US07 map — повтор по первой точке участка не снимает её
+@ unit
+src/widgets/xpm-canvas/ui/map-picking.tsx
+-       if (first === null || first === point) setFirst(first === null ? point : null)
++       if (first === null) setFirst(point)
+
+## US08 map — после первой точки строка режима просит её же
+@ unit
+src/widgets/xpm-canvas/ui/map-picking.tsx
+-       first === null
++       true
+
+## US09 map — последняя точка участок не меняет
+@ unit
+src/widgets/xpm-canvas/ui/map-picking.tsx
+-       else if (model && layout) onSpan?.(pick.node, zoneSpan(model, layout, first, point))
++       else if (model && layout) onSpan?.(pick.node, zoneSpan(model, layout, first, first))
+
+## US10 side-views — «Изменить участок» и у белого пятна
+@ unit
+src/widgets/xpm-side-views/ui/zone-review.tsx
+-   if (zone.kind !== 'zone' || !edit?.editable || edit.held) return []
++   if (!edit?.editable || edit.held) return []
+
+## US11 side-views — «Изменить участок» на карте, которую только читают
+@ unit
+src/widgets/xpm-side-views/ui/zone-review.tsx
+-   if (zone.kind !== 'zone' || !edit?.editable || edit.held) return []
++   if (zone.kind !== 'zone' || !edit || edit.held) return []
+
+## US12 mock — участок с узлом, которого нет, мок записывает
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-         : typeof value === 'string' && nodes.has(value)
++         : typeof value === 'string'
+
+## US13 mock — участок с дорожкой, которой нет, мок записывает
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-           .data?.every((lane) => lanes.has(lane))
++           .data?.every((lane) => lane.length > 0)
+
+## US14 mock — правку поля зоны мок отклоняет
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-   if (change.action === 'edit' && (node || kind === 'lane' || kind === 'zone'))
++   if (change.action === 'edit' && (node || kind === 'lane'))
