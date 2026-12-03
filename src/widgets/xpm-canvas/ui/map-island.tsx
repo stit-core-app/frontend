@@ -128,15 +128,29 @@ export function MapIsland({
     setHeld({ cover: shown, room: right - need(bar.current).getBoundingClientRect().right })
   })
 
-  // Уведомления встают над островком и строкой режима: островок говорит, сколько он занимает у низа листа. Высота
-  // меняется со строкой режима — замер после каждой отрисовки.
+  // Уведомления встают над островком и строкой режима: островок говорит, сколько он занимает у низа листа, — и снова,
+  // когда его высота меняется вместе со строкой режима.
   useLayoutEffect(() => {
-    liftToasts(need(dock.current).offsetHeight)
-  })
-  useEffect(() => () => liftToasts(0), [])
+    const node = need(dock.current)
+    const lift = () => liftToasts(node.offsetHeight)
+    lift()
+    const sizes = new ResizeObserver(lift)
+    sizes.observe(node)
+    return () => {
+      sizes.disconnect()
+      liftToasts(0)
+    }
+  }, [])
 
-  // Остановку Tab ставит DOM, а не состояние: кнопки группы правки рисует страница.
-  useLayoutEffect(() => settle(need(bar.current), last.current))
+  // Остановку Tab ставит DOM, а не состояние: кнопки группы правки рисует страница. Набор кнопок сменился — остановка
+  // встаёт заново.
+  useLayoutEffect(() => {
+    const sheet = need(bar.current)
+    settle(sheet, last.current)
+    const buttons = new MutationObserver(() => settle(sheet, last.current))
+    buttons.observe(sheet, { childList: true, subtree: true })
+    return () => buttons.disconnect()
+  }, [])
 
   // Лист меряется после каждой отрисовки — панель справа её вызывает — и при смене размера окна.
   useLayoutEffect(() => {

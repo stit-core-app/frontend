@@ -1,4 +1,4 @@
-import { type RefObject, useLayoutEffect, useRef, useState } from 'react'
+import { type RefObject, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { FIELD_X, FIELD_Y } from '../lib/zoom'
 import { bandCuts, type StageMarks, stageBand } from '../model/stages'
 import { followZoom } from './follow-zoom'
@@ -54,6 +54,8 @@ export function StageBand({
   const names = useRef<(HTMLElement | null)[]>([])
   const [seen, setSeen] = useState<Seen>({ on: false, show: [], fit: [] })
   const cuts = bandCuts(marks, { x: 0, y: 0, zoom: 1 })
+  // Масштаб окна — запасной, пока на листе нет своего: его смена полосу не пересобирает.
+  const fallback = useEffectEvent(() => zoom)
 
   useLayoutEffect(() => {
     const own = layer.current
@@ -61,7 +63,10 @@ export function StageBand({
     const node = frame.current ?? own?.parentElement
     const paper = sheet.current
     if (!node || !own || !paper) return
-    let shown = zoom
+    let shown = fallback()
+    // Ширины имён мерятся при сборке полосы: шрифт полосы — 12 px экрана при любом масштабе, и в прокрутке и масштабе
+    // место имени считается без чтения раскладки.
+    const widths = names.current.map((name) => name?.scrollWidth ?? 0)
     const look = () => {
       const view = {
         left: node.scrollLeft,
@@ -73,16 +78,17 @@ export function StageBand({
       const band = stageBand(marks, at, view)
       const fit = bandCuts(marks, at).map(({ x0, x1 }, index) => {
         const room = Math.min(x1, view.right - taken) - Math.max(x0, view.left) - 2 * PAD
-        return (names.current[index]?.scrollWidth ?? 0) <= room + 0.5
+        return (widths[index] ?? 0) <= room + 0.5
       })
       const next = { on: band.on, show: band.show, fit }
       setSeen((old) => (same(old, next) ? old : next))
     }
-    // полоса и границы идут с картой и в плавном переходе
-    const stop = followZoom(paper, zoom, (value) => {
+    // Полоса и границы идут с картой и в плавном переходе. Сначала чтения окна, потом запись: раскладка между ними не
+    // пересчитывается.
+    const stop = followZoom(paper, shown, (value) => {
       shown = value
-      own.style.setProperty('--band-z', String(value))
       look()
+      own.style.setProperty('--band-z', String(value))
     })
     const off = new AbortController()
     node.addEventListener('scroll', look, { passive: true, signal: off.signal })
@@ -91,7 +97,7 @@ export function StageBand({
       off.abort()
       stop()
     }
-  }, [marks, zoom, cover, taken, frame, sheet])
+  }, [marks, cover, taken, frame, sheet])
 
   if (cuts.length === 0) return null
   return (

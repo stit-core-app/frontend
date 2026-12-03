@@ -1,4 +1,4 @@
-import { fireEvent, render, renderHook, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { addEscape, useOnlyMap } from '@/shared/lib'
@@ -333,6 +333,48 @@ describe('островок', () => {
 
     fireEvent.pointerLeave(tools())
     expect(shift()).toBe('-180px 0')
+  })
+
+  it('высота островка сменилась — уведомления встают по новой', () => {
+    const observed = new Map<Element, () => void>()
+    class Observer {
+      readonly #update: () => void
+      readonly unobserve = vi.fn()
+      readonly disconnect = vi.fn()
+      constructor(update: () => void) {
+        this.#update = update
+      }
+      observe(element: Element) {
+        observed.set(element, this.#update)
+      }
+    }
+    vi.stubGlobal('ResizeObserver', Observer)
+    onTestFinished(() => {
+      vi.unstubAllGlobals()
+    })
+    const height = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(88)
+    const { result } = renderHook(() => useToastFloor())
+    render(island())
+    expect(result.current).toBe(88)
+
+    height.mockReturnValue(120)
+    act(() => {
+      for (const update of observed.values()) update()
+    })
+    expect(result.current).toBe(120)
+    height.mockRestore()
+  })
+
+  it('кнопка с остановкой Tab ушла — остановка встаёт на первую', async () => {
+    const user = userEvent.setup()
+    const { rerender } = render(island({ info: [legend] }))
+    await user.click(screen.getByRole('button', { name: 'Легенда' }))
+    expect(screen.getByRole('button', { name: 'Вся карта' })).toHaveAttribute('tabindex', '-1')
+
+    rerender(island())
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Вся карта' })).toHaveAttribute('tabindex', '0'),
+    )
   })
 
   it('уведомления встают над ним и строкой режима, пока он на листе', () => {

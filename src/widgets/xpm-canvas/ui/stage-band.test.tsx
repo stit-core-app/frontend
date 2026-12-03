@@ -158,6 +158,35 @@ describe('полоса этапов', () => {
     expect(screen.getByRole('region', { name: 'окно' }).innerHTML).toContain('data-on="true"')
   })
 
+  it('ширина имён мерится раз на этапы: прокрутка и масштаб её не читают', async () => {
+    const read = vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(50)
+    const { html, scrollTo, zoomTo } = band([1560, 950])
+    const measured = read.mock.calls.length
+
+    scrollTo(1560, 1100)
+    zoomTo(0.5)
+    await waitFor(() => expect(html()).toContain('--band-z: 0.5;'))
+    expect(measured).toBe(2)
+    expect(read.mock.calls).toHaveLength(measured)
+  })
+
+  it('смена масштаба окна полосу не пересобирает: слушатель прокрутки тот же', () => {
+    const frame = document.createElement('section')
+    const listen = vi.spyOn(frame, 'addEventListener')
+    const props = {
+      marks: MARKS,
+      frame: { current: frame },
+      sheet: { current: document.createElement('div') },
+      cover: 0,
+      width: 800,
+      height: 480,
+    }
+    const { rerender } = render(<StageBand {...props} zoom={1} />)
+    rerender(<StageBand {...props} zoom={0.5} />)
+
+    expect(listen.mock.calls.filter(([type]) => type === 'scroll')).toHaveLength(1)
+  })
+
   it('без этапов полосы нет', () => {
     const { container } = band([0, 0], { marks: { ...MARKS, list: [] } })
 

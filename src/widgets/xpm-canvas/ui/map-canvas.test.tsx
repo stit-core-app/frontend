@@ -366,16 +366,24 @@ describe('подробности', () => {
 })
 
 describe('раскладка и замер', () => {
-  // Наблюдатель размеров, который срабатывает по команде теста.
+  // Наблюдатель размеров текстов замера, который срабатывает по команде теста; у островка — свой наблюдатель.
   function observer() {
     const fired: (() => void)[] = []
     const closed = vi.fn()
     class Observer {
-      readonly observe = vi.fn()
+      readonly #update: () => void
+      #texts = false
       readonly unobserve = vi.fn()
-      readonly disconnect = closed
       constructor(update: () => void) {
-        fired.push(update)
+        this.#update = update
+      }
+      observe(target: Element) {
+        if (this.#texts || !target.hasAttribute('data-size')) return
+        this.#texts = true
+        fired.push(this.#update)
+      }
+      disconnect() {
+        if (this.#texts) closed()
       }
     }
     vi.stubGlobal('ResizeObserver', Observer)

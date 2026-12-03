@@ -4766,8 +4766,8 @@ src/widgets/xpm-canvas/lib/view.ts
 ## K65 map-view — колесо с Ctrl меняет масштаб вокруг края окна, а не вокруг указателя
 @ unit
 src/widgets/xpm-canvas/lib/view.ts
--     this.#show(zoom, this.#held(zoom, this.#at(event)))
-+     this.#show(zoom, this.#held(zoom, { ...this.#at(event), x: 0 }))
+-     this.#show(zoom, this.#held(zoom, this.#rollAt))
++     this.#show(zoom, this.#held(zoom, { ...this.#rollAt, x: 0 }))
 
 ## K66 map-view — колесо с Ctrl вместе с картой увеличивает страницу браузера
 @ unit
@@ -5580,13 +5580,13 @@ src/widgets/app-shell/ui/app-shell.tsx
 ## TO08 map-canvas — уведомления встают поверх островка: он не говорит свою высоту
 @ unit
 src/widgets/xpm-canvas/ui/map-island.tsx
--     liftToasts(need(dock.current).offsetHeight)
-+     liftToasts(need(dock.current).offsetHeight * 0)
+-     const lift = () => liftToasts(node.offsetHeight)
++     const lift = () => liftToasts(node.offsetHeight * 0)
 
 ## TO09 map-canvas — островок ушёл, а уведомления висят на его высоте
 @ unit
 src/widgets/xpm-canvas/ui/map-island.tsx
--   useEffect(() => () => liftToasts(0), [])
+-       liftToasts(0)
 
 # --- Подсказки data-tip: 400 мс, с клавиатуры сразу, причина у недоступной, место у элемента
 
@@ -6099,8 +6099,8 @@ src/widgets/xpm-canvas/ui/stage-band.tsx
 ## SB14 map — имя, которому мало места, стоит обрезанным
 @ unit
 src/widgets/xpm-canvas/ui/stage-band.tsx
--         return (names.current[index]?.scrollWidth ?? 0) <= room + 0.5
-+         return (names.current[index]?.scrollWidth ?? 0) <= room + 1000
+-         return (widths[index] ?? 0) <= room + 0.5
++         return (widths[index] ?? 0) <= room + 1000
 
 # --- Комментарии карты: ветки, запись с воротами правки, список карты, панель элемента
 
@@ -8780,3 +8780,56 @@ src/widgets/xpm-canvas/ui/map-preview.tsx
 src/widgets/xpm-canvas/ui/map-canvas.tsx
 -     let primed = false
 +     let primed = true
+
+# --- Масштаб без React: колесо — раз в кадр, странице масштаб — в конце жеста, полоса этапов без чтения раскладки
+
+## VW01 view — странице масштаб уходит с каждым кадром колеса, а не после тишины
+@ unit
+src/widgets/xpm-canvas/lib/view.ts
+-     this.#quiet = window.setTimeout(() => this.#tell(), QUIET)
++     this.#quiet = window.setTimeout(() => this.#tell(), QUIET - QUIET)
+
+## VW02 view — колесо меняет масштаб на каждом событии, а не раз в кадр
+@ unit
+src/widgets/xpm-canvas/lib/view.ts
+-     this.#roll ||= requestAnimationFrame(() => this.#rollOn())
++     this.#rollOn()
+
+## VW03 view — переход пришёл, а страница масштаба не узнаёт
+@ unit
+src/widgets/xpm-canvas/lib/view.ts
+-     this.#tell()
+
+## SB17 stage-band — ширины имён этапов не мерятся: любое имя считается влезшим
+@ unit
+src/widgets/xpm-canvas/ui/stage-band.tsx
+-     const widths = names.current.map((name) => name?.scrollWidth ?? 0)
++     const widths = names.current.map(() => 0)
+
+## SB18 stage-band — в прокрутке и масштабе полоса читает ширину каждого имени: пересчёт раскладки на кадр
+@ unit
+src/widgets/xpm-canvas/ui/stage-band.tsx
+-         return (widths[index] ?? 0) <= room + 0.5
++         return (names.current[index]?.scrollWidth ?? 0) <= room + 0.5
+
+## SB19 stage-band — смена масштаба окна пересобирает полосу: слушатели и замеры имён заново
+@ unit
+src/widgets/xpm-canvas/ui/stage-band.tsx
+-   }, [marks, cover, frame, sheet])
++   }, [marks, cover, frame, sheet, zoom])
+
+## SB20 stage-band — пока на листе нет своего масштаба, полоса считает его стопроцентным, а не масштабом окна
+@ unit
+src/widgets/xpm-canvas/ui/stage-band.tsx
+-     let shown = fallback()
++     let shown = 1
+
+## IL01 map-island — высота островка сменилась, а уведомления стоят по прежней
+@ unit
+src/widgets/xpm-canvas/ui/map-island.tsx
+-     sizes.observe(node)
+
+## IL02 map-island — кнопка с остановкой Tab ушла, а новая остановка не встала: Tab островок пропускает
+@ unit
+src/widgets/xpm-canvas/ui/map-island.tsx
+-     buttons.observe(sheet, { childList: true, subtree: true })

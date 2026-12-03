@@ -324,7 +324,8 @@ describe('выбор на карте и адрес', () => {
     const point = sign(POINT)
     await user.click(canvas)
     await user.keyboard('+')
-    expect(scale()).toHaveTextContent('100 %')
+    // масштаб страница узнаёт в конце плавного перехода
+    await waitFor(() => expect(scale()).toHaveTextContent('100 %'))
 
     const same = () => {
       expect(screen.getByRole('region', { name: 'Запись к врачу' })).toBe(canvas)
@@ -355,7 +356,7 @@ describe('выбор на карте и адрес', () => {
     const canvas = await go(CLINIC, 'Запись к врачу')
     await user.click(canvas)
     await user.keyboard('+')
-    expect(scale()).toHaveTextContent('100 %')
+    await waitFor(() => expect(scale()).toHaveTextContent('100 %'))
 
     const other = await go('/projects/clinic/maps/zabor-biomateriala', 'Забор биоматериала')
     expect(other).not.toBe(canvas)

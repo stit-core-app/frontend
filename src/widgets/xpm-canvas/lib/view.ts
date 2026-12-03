@@ -15,6 +15,8 @@ import {
 
 // Сколько длится переход к новому масштабу, мс.
 const GLIDE = 200
+// Сколько тишины после колеса — и масштаб уходит странице: строка для чтеца и слои окна узнают его раз за жест, мс.
+const QUIET = 150
 // С какого сдвига указателя в пикселях нажатие — перетаскивание карты, а не выбор знака.
 const DRAG = 4
 // На сколько пикселей карту сдвигает Shift со стрелкой.
@@ -39,7 +41,7 @@ export interface ViewParts {
 }
 
 export interface ViewEvents {
-  // Новый масштаб; при плавном переходе — сразу тот, к которому он идёт.
+  // Новый масштаб — в конце плавного перехода и после тишины колеса; кадры движения идут мимо страницы.
   onZoom: (zoom: number) => void
   // Нажатие на пустое место или Esc.
   onClear: () => void
@@ -65,9 +67,16 @@ export class MapView {
   // Сколько пикселей окна справа закрывает панель: видимая часть карты — левее неё.
   #cover = 0
   #zoom = ZOOM_START
-  // Масштаб, к которому идёт переход: его показывает панель, от него считается следующий шаг.
+  // Масштаб, к которому идёт переход: от него считается следующий шаг.
   #goal = ZOOM_START
+  // Масштаб, который знает страница.
+  #told = ZOOM_START
   #frame = 0
+  #quiet = 0
+  // Колесо за кадр: сдвиг в px и точка окна под указателем — масштаб меняется раз в кадр.
+  #roll = 0
+  #rollBy = 0
+  #rollAt: Point = { x: 0, y: 0 }
   #opened = false
   #drag: Drag | null = null
   // Перетаскивание кончилось: следующий за ним click ничего не выбирает.
@@ -88,6 +97,8 @@ export class MapView {
 
   close() {
     this.#halt()
+    cancelAnimationFrame(this.#roll)
+    clearTimeout(this.#quiet)
     for (const remove of this.#listeners) remove()
   }
 
@@ -164,10 +175,25 @@ export class MapView {
     frame.scrollTop = scroll.y
   }
 
+  // Масштаб, к которому идёт вид: странице он уходит после тишины.
   #aim(zoom: number) {
-    if (zoom === this.#goal) return
     this.#goal = zoom
-    this.#events.onZoom(zoom)
+    clearTimeout(this.#quiet)
+    this.#quiet = window.setTimeout(() => this.#tell(), QUIET)
+  }
+
+  #tell() {
+    clearTimeout(this.#quiet)
+    if (this.#goal === this.#told) return
+    this.#told = this.#goal
+    this.#events.onZoom(this.#goal)
+  }
+
+  // Переход пришёл: масштаб и место — конечные, страница узнаёт масштаб сразу.
+  #land(goal: number, end: Point) {
+    this.#show(goal, end)
+    this.#goal = goal
+    this.#tell()
   }
 
   // Прокрутка, при которой в новом масштабе точка карты под at остаётся на месте.
@@ -189,9 +215,10 @@ export class MapView {
   // Плавный переход к масштабу и месту; при сокращённом движении — сразу.
   #glide(goal: number, end: Point) {
     cancelAnimationFrame(this.#frame)
-    this.#aim(goal)
+    clearTimeout(this.#quiet)
+    this.#goal = goal
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      this.#show(goal, end)
+      this.#land(goal, end)
       return
     }
     const from = this.#zoom
@@ -200,7 +227,7 @@ export class MapView {
     const tick = (now: number) => {
       const share = Math.max(0, (now - began) / GLIDE)
       if (share >= 1) {
-        this.#show(goal, end)
+        this.#land(goal, end)
         return
       }
       const eased = easeOut(share)
@@ -217,14 +244,22 @@ export class MapView {
   }
 
   // Колесо с Ctrl или Cmd (его же присылает щипок тачпада) меняет масштаб вокруг указателя, без них окно
-  // прокручивается само.
+  // прокручивается само. События за кадр копятся: в браузере их бывает по нескольку на кадр.
   #wheel(event: WheelEvent) {
     this.#halt()
     if (!event.ctrlKey && !event.metaKey) return
     event.preventDefault()
     const step = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? LINE : 1
-    const zoom = wheelZoom(this.#zoom, event.deltaY * step)
-    this.#show(zoom, this.#held(zoom, this.#at(event)))
+    this.#rollBy += event.deltaY * step
+    this.#rollAt = this.#at(event)
+    this.#roll ||= requestAnimationFrame(() => this.#rollOn())
+  }
+
+  #rollOn() {
+    this.#roll = 0
+    const zoom = wheelZoom(this.#zoom, this.#rollBy)
+    this.#rollBy = 0
+    this.#show(zoom, this.#held(zoom, this.#rollAt))
     this.#aim(zoom)
   }
 

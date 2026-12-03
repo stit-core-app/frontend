@@ -77,7 +77,15 @@ function setup(width = 4000, height = 2000) {
 }
 
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] })
+  vi.useFakeTimers({
+    toFake: [
+      'requestAnimationFrame',
+      'cancelAnimationFrame',
+      'performance',
+      'setTimeout',
+      'clearTimeout',
+    ],
+  })
 })
 
 afterEach(() => {
@@ -110,22 +118,22 @@ describe('первый показ', () => {
 })
 
 describe('кнопки масштаба', () => {
-  it('ступень — плавно за 200 мс вокруг середины окна; панель узнаёт её сразу', () => {
+  it('ступень — плавно за 200 мс вокруг середины окна; страница узнаёт её в конце перехода', () => {
     const { view, zoom, under, onZoom } = setup()
     const before = under(CENTER)
 
     view.step(1)
     expect(zoom()).toBe(0.75)
-    expect(onZoom).toHaveBeenCalledExactlyOnceWith(1)
     vi.advanceTimersByTime(100)
     expect(zoom()).toBeGreaterThan(0.9)
     expect(zoom()).toBeLessThan(1)
     expect(under(CENTER)).toEqual(before)
+    expect(onZoom).not.toHaveBeenCalled()
 
     vi.advanceTimersByTime(150)
     expect(zoom()).toBe(1)
     expect(under(CENTER)).toEqual(before)
-    expect(onZoom).toHaveBeenCalledOnce()
+    expect(onZoom).toHaveBeenCalledExactlyOnceWith(1)
     expect(vi.getTimerCount()).toBe(0)
   })
 
@@ -144,7 +152,7 @@ describe('кнопки масштаба', () => {
   })
 
   it('при сокращённом движении масштаб меняется сразу', () => {
-    const { view, zoom } = setup()
+    const { view, zoom, onZoom } = setup()
     const query = window.matchMedia('(prefers-reduced-motion: reduce)')
     vi.spyOn(query, 'matches', 'get').mockReturnValue(true)
     const media = vi.spyOn(window, 'matchMedia').mockReturnValue(query)
@@ -152,6 +160,7 @@ describe('кнопки масштаба', () => {
     view.step(1)
 
     expect(zoom()).toBe(1)
+    expect(onZoom).toHaveBeenCalledExactlyOnceWith(1)
     expect(media).toHaveBeenLastCalledWith('(prefers-reduced-motion: reduce)')
   })
 })
@@ -237,25 +246,46 @@ describe('«Вся карта»', () => {
 
 describe('колесо', () => {
   it('с Ctrl или Cmd меняет масштаб вокруг указателя, страницу не увеличивает', () => {
-    const { wheel, zoom, under, onZoom } = setup()
+    const { wheel, zoom, under } = setup()
     const at = { x: 300, y: 200 }
     const before = under(at)
 
     expect(wheel({ deltaY: -100, ctrlKey: true, clientX: 400, clientY: 250 })).toBe(true)
-    const closer = zoom()
-    expect(closer).toBeGreaterThan(0.75)
-    expect(onZoom).toHaveBeenLastCalledWith(closer)
+    vi.advanceTimersByTime(16)
+    expect(zoom()).toBeGreaterThan(0.75)
     expect(under(at)).toEqual(before)
 
     expect(wheel({ deltaY: 200, metaKey: true, clientX: 400, clientY: 250 })).toBe(true)
+    vi.advanceTimersByTime(16)
     expect(zoom()).toBeLessThan(0.75)
     expect(under(at)).toEqual(before)
+  })
+
+  it('колесо за кадр — один шаг масштаба; страница узнаёт масштаб после тишины, раз за жест', () => {
+    const many = setup()
+    const one = setup()
+
+    many.wheel({ deltaY: -40, ctrlKey: true })
+    many.wheel({ deltaY: -60, ctrlKey: true })
+    expect(many.zoom()).toBe(0.75)
+    one.wheel({ deltaY: -100, ctrlKey: true })
+    vi.advanceTimersByTime(16)
+    expect(many.zoom()).toBe(one.zoom())
+    expect(many.zoom()).toBeGreaterThan(0.75)
+
+    vi.advanceTimersByTime(100)
+    many.wheel({ deltaY: -100, ctrlKey: true })
+    vi.advanceTimersByTime(100)
+    expect(many.onZoom).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(100)
+    expect(many.onZoom).toHaveBeenCalledExactlyOnceWith(many.zoom())
   })
 
   it('над панелью вида Ctrl и колесо тоже меняют масштаб карты, а не страницы', () => {
     const { wheel, toolbar, zoom } = setup()
 
     expect(wheel({ deltaY: -100, ctrlKey: true }, toolbar)).toBe(true)
+    vi.advanceTimersByTime(16)
     expect(zoom()).toBeGreaterThan(0.75)
   })
 
@@ -265,6 +295,7 @@ describe('колесо', () => {
 
     lines.wheel({ deltaY: -3, deltaMode: 1, ctrlKey: true })
     pixels.wheel({ deltaY: -48, ctrlKey: true })
+    vi.advanceTimersByTime(16)
 
     expect(lines.zoom()).toBe(pixels.zoom())
     expect(lines.zoom()).toBeGreaterThan(0.75)
