@@ -6431,19 +6431,19 @@ src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.ts
 
 ## OM01 shared — «Только карта» включают снова — движение начинается заново
 @ unit
-src/shared/lib/only-map.ts
+src/shared/lib/only-map/only-map.ts
 -     if (on) return { step: step === 'on' ? 'on' : 'in' }
 +     if (on) return { step: 'in' }
 
 ## OM02 shared — выход из «Только карта» не возвращает обычную раскладку
 @ unit
-src/shared/lib/only-map.ts
+src/shared/lib/only-map/only-map.ts
 -     if (step === 'out') return { step: 'off' }
 +     if (step === 'out') return { step: 'on' }
 
 ## OM03 shared — пока лист раскрывается, режим считается выключенным
 @ unit
-src/shared/lib/only-map.ts
+src/shared/lib/only-map/only-map.ts
 -   useOnlyMapState((state) => state.step === 'in' || state.step === 'on')
 +   useOnlyMapState((state) => state.step === 'on')
 
