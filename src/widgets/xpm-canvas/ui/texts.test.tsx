@@ -143,6 +143,29 @@ describe('подпись узла', () => {
     expect(screen.getByText('Бот')).toHaveTextContent(/^Чат в Telegram: Ботесть$/)
   })
 
+  it('пункты «Действий» — нумерованным списком по порядку; в остальных разделах списка нет', () => {
+    label(
+      point('1', 'a', {
+        in: ['Паспорт'],
+        actions: ['Найти врача', 'Выбрать время'],
+        means: [{ text: 'Сайт', status: 'есть' }],
+        out: ['Талон'],
+      }),
+    )
+
+    const lists = screen.getAllByRole('list')
+    expect(lists).toHaveLength(1)
+    const steps = need(lists[0])
+    // нумерованный: чтец называет номер пункта
+    expect(steps.tagName).toBe('OL')
+    expect(
+      within(steps)
+        .getAllByRole('listitem')
+        .map(({ textContent }) => textContent),
+    ).toEqual(['Найти врача', 'Выбрать время'])
+    expect(screen.getByText('Действия')).toHaveClass('xpm-section-title')
+  })
+
   it('барьер — с основанием и средствами снятия; одинаковые пункты видны все', () => {
     label(
       point('1', 'a', {

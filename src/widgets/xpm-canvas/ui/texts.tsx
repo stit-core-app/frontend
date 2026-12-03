@@ -301,11 +301,19 @@ interface Plates {
 
 const SIDE_OF: Readonly<Record<string, 'in' | 'out'>> = { [PLATED.in]: 'in', [PLATED.out]: 'out' }
 
+// Пункты «Действий» идут по порядку — с номерами, а чтецу нумерованным списком; в остальных разделах номеров нет.
 function Section({ section, plates }: { section: BlockSection; plates: Plates }) {
   const { title, items = [], barriers = [], table } = section
   const side = SIDE_OF[title]
-  const words = title === PLATED.actions ? plates.words : []
+  const steps = title === PLATED.actions
+  const words = steps ? plates.words : []
   const tip = sectionTip(title)
+  const Item = steps ? 'li' : 'div'
+  const lines = keyed(items, ({ text }) => text).map(({ key, item }) => (
+    <Item key={key} className="xpm-item">
+      <ItemText item={item} side={side} known={plates.known} words={words} />
+    </Item>
+  ))
   return (
     <div className="xpm-section">
       {/* подсказка — у слова заголовка, а не над всей шириной блока */}
@@ -314,11 +322,7 @@ function Section({ section, plates }: { section: BlockSection; plates: Plates })
           {title}
         </span>
       </div>
-      {keyed(items, ({ text }) => text).map(({ key, item }) => (
-        <div key={key} className="xpm-item">
-          <ItemText item={item} side={side} known={plates.known} words={words} />
-        </div>
-      ))}
+      {steps ? <ol className="xpm-steps">{lines}</ol> : lines}
       {keyed(barriers, ({ text }) => text).map(({ key, item: { text, basis, remedies } }) => (
         <div key={key} className="xpm-barrier">
           {text}

@@ -275,14 +275,36 @@
   gap: 4px;
 }
 
+/* заголовок раздела — янтарём, как в карточке знака и в панели: сразу видно, где начинается раздел */
 .xpm-section-title {
-  color: var(--map-note);
+  color: var(--color-counter-bg);
   font-weight: 600;
 }
 
 .xpm-item {
   padding-left: 0.5em;
   text-indent: -0.5em;
+}
+
+/* «Действия» по порядку: номер — в начале пункта, висячий отступ прежний; чтецу порядок даёт сам список */
+.xpm-steps {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.xpm-steps > .xpm-item {
+  counter-increment: step;
+}
+
+.xpm-steps > .xpm-item::before {
+  color: var(--map-note);
+  font-variant-numeric: tabular-nums;
+  content: counter(step) ". " / "";
 }
 
 .xpm-mark {

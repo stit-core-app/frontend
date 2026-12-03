@@ -6005,7 +6005,7 @@ src/widgets/xpm-canvas/ui/texts.tsx
 ## TX02 map — в «Действиях» каналов-плашек нет
 @ unit
 src/widgets/xpm-canvas/ui/texts.tsx
--   const words = title === PLATED.actions ? plates.words : []
+-   const words = steps ? plates.words : []
 +   const words = title === PLATED.out ? plates.words : []
 
 ## TX03 map — у плашки выхода подсказка входа
@@ -6013,6 +6013,30 @@ src/widgets/xpm-canvas/ui/texts.tsx
 src/widgets/xpm-canvas/ui/texts.tsx
 -   out: 'karta.karta-processa.node-channel-out.tooltip',
 +   out: 'karta.karta-processa.node-channel-in.tooltip',
+
+## TX04 map — пункты «Действий» не списком: номеров нет, чтец не слышит порядка
+@ unit
+src/widgets/xpm-canvas/ui/texts.tsx
+-       {steps ? <ol className="xpm-steps">{lines}</ol> : lines}
++       {lines}
+
+## TX05 map — номера и у пунктов остальных разделов
+@ unit
+src/widgets/xpm-canvas/ui/texts.tsx
+-   const steps = title === PLATED.actions
++   const steps = title !== ''
+
+## TX06 map — «Действия» — списком без номеров
+@ unit
+src/widgets/xpm-canvas/ui/texts.tsx
+-       {steps ? <ol className="xpm-steps">{lines}</ol> : lines}
++       {steps ? <ul className="xpm-steps">{lines}</ul> : lines}
+
+## TX07 map — пункты «Действий» — не пункты списка: чтец не называет номер пункта
+@ unit
+src/widgets/xpm-canvas/ui/texts.tsx
+-   const Item = steps ? 'li' : 'div'
++   const Item = 'div'
 
 ## TN01 map — у вопроса триггера с таблицей решений на карте снова код
 @ unit
