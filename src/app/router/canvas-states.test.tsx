@@ -35,6 +35,7 @@ const OFFLINE =
 const FILES =
   'Файлы в стратегии изменили в обход кабинета. Перенести изменения или перезаписать файлы можно на листе версии'
 const LOCKED = 'Чтобы изменить это место, сначала подтвердите или отклоните правку агента'
+const LOCKED_PANEL = 'Чтобы изменить это поле, сначала подтвердите или отклоните правку агента'
 
 const setMap = (data: Record<string, unknown>) =>
   db.map.update({ where: { map: { equals: 'zapis-k-vrachu' } }, data })
@@ -255,6 +256,11 @@ describe('элементы неразобранной правки агента'
       await open(`${CLINIC}/elements/${element}`)
 
       expect(control()).toBeNull()
+      expect(panel().getByText(LOCKED_PANEL)).toBeInTheDocument()
+      expect(panel().getByRole('link', { name: 'Открыть правку' })).toHaveAttribute(
+        'href',
+        `${CLINIC}/changes`,
+      )
       expect(adding()).toBeInTheDocument()
     },
   )
@@ -266,6 +272,7 @@ describe('элементы неразобранной правки агента'
       await open(`${CLINIC}/elements/${element}`)
 
       expect(control()).toBeInTheDocument()
+      expect(panel().queryByText(LOCKED_PANEL)).toBeNull()
     },
   )
 
@@ -274,10 +281,12 @@ describe('элементы неразобранной правки агента'
     const { user, container } = await open(`${CLINIC}/elements/point-1`)
 
     expect(await screen.findByText(LOCKED)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Открыть правку' })).toHaveAttribute(
-      'href',
-      `${CLINIC}/changes`,
-    )
+    expect(
+      screen
+        .getAllByRole('link', { name: 'Открыть правку' })
+        .map((link) => link.getAttribute('href')),
+    ).toEqual([`${CLINIC}/changes`, `${CLINIC}/changes`])
+    expect(panel().getByText(LOCKED_PANEL)).toBeInTheDocument()
     expect(panel().queryByRole('textbox', { name: 'Имя точки' })).toBeNull()
     expect(adding()).toBeInTheDocument()
     await expectNoA11yViolations(container)
@@ -286,5 +295,6 @@ describe('элементы неразобранной правки агента'
     await user.click(canvas.getByRole('button', { name: 'Запись, 2' }))
     expect(await panel().findByRole('textbox', { name: 'Имя точки' })).toBeInTheDocument()
     expect(screen.queryByText(LOCKED)).toBeNull()
+    expect(screen.queryByText(LOCKED_PANEL)).toBeNull()
   })
 })

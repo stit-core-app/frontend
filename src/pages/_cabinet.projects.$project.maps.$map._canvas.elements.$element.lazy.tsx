@@ -47,7 +47,9 @@ import {
 import { type TextKey, t } from '@/shared/i18n'
 import { cn, invariant, keyed, useEscape } from '@/shared/lib'
 import { Accordion } from '@/shared/ui/accordion'
+import { Alert } from '@/shared/ui/alert'
 import { DescriptionList } from '@/shared/ui/description-list'
+import { TextLink } from '@/shared/ui/link'
 import { SidePanel } from '@/shared/ui/side-panel'
 import { lightLine, nodeOrder } from '@/widgets/xpm-canvas'
 
@@ -285,6 +287,16 @@ function ElementPanel({ address }: { address: string }) {
       </div>
       {element.kind === 'lane' && element.lane.note && (
         <p className="m-0 text-body text-secondary [overflow-wrap:anywhere]">{element.lane.note}</p>
+      )}
+      {edit?.held && (
+        <Alert tone="info" title={t('app.shell.alert-info.label')} role="status">
+          <p>{t('karta.element.locked-panel.inline-message')}</p>
+          <p>
+            <TextLink to="/projects/$project/maps/$map/changes" params={{ project, map }}>
+              {t('karta.element.locked-panel-open.link')}
+            </TextLink>
+          </p>
+        </Alert>
       )}
       <div className="flex items-center gap-1 min-w-0">
         {'node' in element && element.lane && (

@@ -221,6 +221,7 @@ function OpenedMap({ data }: { data: XpmMapResponse }) {
     <MapEditProvider
       map={map}
       editable={editable && !held}
+      held={held}
       change={change}
       begin={(kind, node) => setPick({ kind, node, at: element })}
     >

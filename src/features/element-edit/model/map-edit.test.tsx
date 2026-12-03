@@ -38,10 +38,22 @@ describe('правка карты из окна карты', () => {
 
   it('адрес карты, можно ли править и режимы «Соединить» и «Перенести» — от окна карты', () => {
     const { result, begin } = setup(changeWith(null), false)
-    expect(result.current).toMatchObject({ map: 'm', editable: false })
+    expect(result.current).toMatchObject({ map: 'm', editable: false, held: false })
 
     result.current?.begin('move', '7')
     expect(begin).toHaveBeenCalledExactlyOnceWith('move', '7')
+  })
+
+  it('выбранный элемент держит правка агента — панели это видно', () => {
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <MapEditProvider map="m" editable={false} held change={changeWith(null)} begin={vi.fn()}>
+        {children}
+      </MapEditProvider>
+    )
+    expect(renderHook(() => useMapEdit(), { wrapper }).result.current).toMatchObject({
+      editable: false,
+      held: true,
+    })
   })
 
   it('запись и отмена — у записи правок окна на момент вызова', async () => {

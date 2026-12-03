@@ -425,6 +425,14 @@ test('карта только для чтения: строка над холс�
     'href',
     `${CLINIC}/changes`,
   )
+  const panel = page.getByRole('complementary', { name: 'Элемент карты' })
+  await expect(
+    panel.getByText('Чтобы изменить это поле, сначала подтвердите или отклоните правку агента'),
+  ).toBeVisible()
+  await expect(panel.getByRole('link', { name: 'Открыть правку' })).toHaveAttribute(
+    'href',
+    `${CLINIC}/changes`,
+  )
   await expectAccessible(page)
 })
 

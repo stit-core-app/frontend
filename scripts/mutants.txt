@@ -6649,3 +6649,21 @@ src/shared/api/mock/handlers/files.ts
 src/entities/map-file/model/schema.ts
 -     files_write: z.enum(['open', 'closed', 'unavailable']).optional(),
 +     files_write: z.enum(['open', 'closed']).optional(),
+
+# --- Панель элемента под неразобранной правкой агента: строка о причине и путь к правке
+## HS42 map-edit — окно карты не говорит панели, что элемент держит правка агента
+@ unit
+src/features/element-edit/model/map-edit.tsx
+-     held,
++     held: false,
+
+## HS43 canvas-page — панель не знает, что выбранный элемент заперт
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-       held={held}
+
+## HS44 element-page — запертый элемент в панели без причины и пути к правке
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-       {edit?.held && (
++       {edit?.held === undefined && (

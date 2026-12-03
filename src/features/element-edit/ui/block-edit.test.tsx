@@ -38,6 +38,7 @@ function setup(fields: Partial<XpmNode>, { table = null, rest = [], map = MAP }:
   const edit: MapEdit = {
     map: 'zapis-k-vrachu',
     editable: true,
+    held: false,
     record,
     undo: vi.fn(),
     begin: vi.fn(),
