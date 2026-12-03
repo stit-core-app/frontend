@@ -1,7 +1,8 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderApp, setupSmallMap } from '@/app/testing'
 import {
+  db,
   expectNoA11yViolations,
   HttpResponse,
   http,
@@ -131,12 +132,35 @@ describe('База знаний', () => {
     const { router } = renderApp('/learning')
     await article()
 
-    await user.click(screen.getByRole('button', { name: 'Открыть тестовую карту' }))
+    await user.click(await screen.findByRole('button', { name: 'Открыть тестовую карту' }))
 
     expect(
       await screen.findByRole('region', { name: 'Как работать со stit-core' }, { timeout: 5000 }),
     ).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/projects/stit-core/maps/kak-rabotat')
+  })
+
+  it.each([
+    [
+      'в установке нет встроенного проекта «stit-core»',
+      () => db.project.delete({ where: { org: { equals: 'stit-core' } } }),
+    ],
+    [
+      'в проекте «stit-core» нет карты «Как работать со stit-core»',
+      () => db.map.update({ where: { map: { equals: 'kak-rabotat' } }, data: { map: 'drugaya' } }),
+    ],
+  ])('%s — кнопки «Открыть тестовую карту» нет совсем, отказа тоже', async (_, change) => {
+    change()
+    const { queryClient } = renderApp('/learning')
+    await article()
+    await waitFor(() =>
+      expect(queryClient.getQueryState(['project', 'stit-core'])?.status).toBe('success'),
+    )
+
+    await expect(
+      screen.findByRole('button', { name: 'Открыть тестовую карту' }, { timeout: 300 }),
+    ).rejects.toThrow()
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 
   it('тестовая карта не открылась — База знаний на месте, над ней причина и «Повторить»', async () => {
@@ -151,7 +175,7 @@ describe('База знаний', () => {
     const { router } = renderApp('/learning')
     await article()
 
-    await user.click(screen.getByRole('button', { name: 'Открыть тестовую карту' }))
+    await user.click(await screen.findByRole('button', { name: 'Открыть тестовую карту' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Кабинет не открыл тестовую карту: сервер недоступен. База знаний доступна и без неё',
@@ -171,7 +195,7 @@ describe('База знаний', () => {
     renderApp('/learning')
     await article()
 
-    await user.click(screen.getByRole('button', { name: 'Открыть тестовую карту' }))
+    await user.click(await screen.findByRole('button', { name: 'Открыть тестовую карту' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Кабинет не открыл тестовую карту: сервис ответил ошибкой',

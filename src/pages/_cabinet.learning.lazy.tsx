@@ -1,6 +1,7 @@
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { createLazyFileRoute, getRouteApi, Link } from '@tanstack/react-router'
 import { type MouseEvent, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { projectQueryOptions } from '@/entities/project'
 import {
   ArticleBody,
   type Guide,
@@ -93,6 +94,9 @@ function LearningPage() {
   const { panel } = route.useSearch()
   const navigate = route.useNavigate()
   const queryClient = useQueryClient()
+  // Тестовая карта — по списку проектов: в установке без встроенного проекта с ней кнопки нет совсем.
+  const { data: home } = useQuery(projectQueryOptions(TEST_MAP.project))
+  const hasTestMap = home?.maps.some(({ slug }) => slug === TEST_MAP.map) === true
   const title = useId()
   const articleTitle = useId()
   const inArticle = useId()
@@ -256,9 +260,11 @@ function LearningPage() {
           <h1 id={title} className="m-0 text-title-lg">
             {t('obuchenie.obuchenie-metodu.title.title')}
           </h1>
-          <Button variant="primary" loading={opening} onClick={() => void openTestMap()}>
-            {t('obuchenie.obuchenie-metodu.test-map.action')}
-          </Button>
+          {hasTestMap && (
+            <Button variant="primary" loading={opening} onClick={() => void openTestMap()}>
+              {t('obuchenie.obuchenie-metodu.test-map.action')}
+            </Button>
+          )}
         </div>
         {failed && (
           <Alert tone="error" title={t('app.shell.alert-error.label')} role="alert">

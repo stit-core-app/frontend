@@ -9656,3 +9656,17 @@ src/widgets/xpm-canvas/lib/labels.ts
 @ unit
 src/widgets/xpm-canvas/lib/layout.ts
 -     left += this.#room(this.#count, false)[1]
+
+# --- База знаний: кнопка тестовой карты по списку проектов
+
+## KB17 route — «Открыть тестовую карту» есть и в установке без встроенного проекта
+@ unit
+src/pages/_cabinet.learning.lazy.tsx
+-   const hasTestMap = home?.maps.some(({ slug }) => slug === TEST_MAP.map) === true
++   const hasTestMap = home?.maps.some(({ slug }) => slug === TEST_MAP.map) !== false
+
+## KB18 route — «Открыть тестовую карту» есть у проекта «stit-core» и без его тестовой карты
+@ unit
+src/pages/_cabinet.learning.lazy.tsx
+-   const hasTestMap = home?.maps.some(({ slug }) => slug === TEST_MAP.map) === true
++   const hasTestMap = home?.maps.some(({ slug }) => slug !== '') === true
