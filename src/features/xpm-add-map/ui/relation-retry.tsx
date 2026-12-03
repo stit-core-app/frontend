@@ -3,15 +3,13 @@ import { useState } from 'react'
 import { t } from '@/shared/i18n'
 import { Alert } from '@/shared/ui/alert'
 import { Button } from '@/shared/ui/button'
-import { useSidePanelCover } from '@/shared/ui/side-panel'
 import { linkPoint, useUnlinked } from '../model/relation'
 
-// Над холстом новой карты, пока связь точки другой карты с ней не записана: карта есть, точка её ещё не раскрывает.
-// Слоем поверх холста, по середине видимой части — левее панели справа: карту оно не сдвигает.
+// Под шапкой холста новой карты, пока связь точки другой карты с ней не записана: карта есть, точка её ещё не раскрывает.
+// Полосой в потоке, как другие сообщения о карте целиком.
 export function RelationRetry({ project, map }: { project: string; map: string }) {
   const unlinked = useUnlinked((state) => state.unlinked)
   const client = useQueryClient()
-  const cover = useSidePanelCover()
   const [busy, setBusy] = useState(false)
   if (unlinked === null || unlinked.project !== project || unlinked.map !== map) return null
   const retry = async () => {
@@ -20,11 +18,8 @@ export function RelationRetry({ project, map }: { project: string; map: string }
     setBusy(false)
   }
   return (
-    <div
-      style={{ right: `calc(${cover}px + var(--space-md))` }}
-      className="absolute top-4 left-4 z-raised flex justify-center pointer-events-none"
-    >
-      <div className="w-toast max-w-full pointer-events-auto">
+    <div className="flex-none py-2 px-4">
+      <div className="max-w-text-max">
         <Alert tone="error" title={t('app.shell.alert-error.label')} role="alert">
           <p>
             {t('proekty.karty-proekta.relation-failed.inline-message', {
