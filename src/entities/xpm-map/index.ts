@@ -30,6 +30,16 @@ export { addressOf, refName } from './lib/ref'
 export { type SearchPart, type SearchRow, type SearchSign, searchMap } from './lib/search'
 export { type Background, backgrounds, type SliceLink, sliceLink } from './lib/slice'
 export {
+  type MapZone,
+  nextZone,
+  type ZoneKind,
+  type ZoneSpan,
+  zoneAt,
+  zoneKind,
+  zoneLanes,
+  zoneSpan,
+} from './lib/zone'
+export {
   EVENT_ROLES,
   type XpmLane,
   type XpmLink,
@@ -38,5 +48,6 @@ export {
   XpmMapResponseSchema,
   XpmMapSchema,
   type XpmNode,
+  type XpmZone,
 } from './model/schema'
 export { ChannelPlate, DIRECTION_SIGNS } from './ui/channel-plate'

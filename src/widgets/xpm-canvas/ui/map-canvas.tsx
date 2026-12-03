@@ -37,6 +37,7 @@ import { MapPlate } from './map-plate'
 import { MapSheet } from './map-sheet'
 import { MapWindow } from './map-window'
 import { MeasureLayer } from './measure-layer'
+import { zoneSpot } from './zone-spot'
 import './map-canvas.css'
 
 interface MapCanvasProps {
@@ -328,6 +329,11 @@ export function MapCanvas({
                   stageMarks(laid.layout, laid.model.stages),
                   selected.id,
                 )
+              : null
+          }
+          spot={
+            selected?.kind === 'zone' && !(add.mode ?? mode)
+              ? zoneSpot(map, laid.layout, selected.id)
               : null
           }
           onClear={() => onSelect(null)}

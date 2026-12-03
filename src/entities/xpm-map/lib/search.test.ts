@@ -35,6 +35,10 @@ const MAP: XpmMap = XpmMapSchema.parse({
     { from: '1', to: 'Т1', type: 'ток', label: 'если записан' },
     { from: '1', to: 'нет', type: 'ток', label: 'если записан' },
   ],
+  zones: [
+    { id: 'z1', kind: 'серая зона', from: '1', to: '2', lanes: ['r'], note: 'кто сверяет полис' },
+    { id: 'z2', kind: 'белое пятно', from: 'Т1', to: 'Т1' },
+  ],
 })
 
 const keys = (query: string) => searchMap(MAP, query)?.map((row) => row.key)
@@ -53,10 +57,10 @@ describe('searchMap', () => {
     expect(searchMap(MAP, ' в ')).toBeNull()
   })
 
-  it('по имени и полям: совпадение отмечено, порядок — дорожки, знаки, линии', () => {
+  it('по имени и полям: совпадение отмечено, порядок — дорожки, знаки, линии, зоны', () => {
     const rows = searchMap(MAP, 'рег') ?? []
-    // Событие — по дорожке, триггер — по уточнению.
-    expect(rows.map((row) => row.key)).toEqual(['lane-r', 'trigger-Т1', 'event-С1'])
+    // Событие — по дорожке, триггер — по уточнению, зона — по своей дорожке.
+    expect(rows.map((row) => row.key)).toEqual(['lane-r', 'trigger-Т1', 'event-С1', 'zone-z1'])
     expect(text(rows[0]?.name ?? [])).toBe('[Рег]истратура')
     expect(rows[0]?.target).toEqual({ kind: 'lane', id: 'r' })
     expect(rows[1]?.target).toEqual({ kind: 'node', id: 'Т1' })
@@ -107,6 +111,21 @@ describe('searchMap', () => {
     expect(rows.map((row) => row.key)).toEqual(['link-1>Т1'])
     expect(text(rows[0]?.name ?? [])).toBe('Выбор врача → Есть полис?')
     expect(keys('выбор')).toEqual(['point-1'])
+  })
+
+  it('зоны — после линий: имя — вид зоны, поля — что неясно и дорожки; строка ведёт к зоне', () => {
+    const rows = searchMap(MAP, 'полис') ?? []
+    expect(rows.map((row) => row.key)).toEqual(['point-1', 'trigger-Т1', 'zone-z1'])
+    const zone = rows.at(-1)
+    expect(zone).toMatchObject({ target: { kind: 'zone', id: 'z1' }, sign: 'zone' })
+    expect(text(zone?.name ?? [])).toBe('Серая зона')
+    expect(zone?.hits.map(({ label, parts }) => `${label}: ${text(parts)}`)).toEqual([
+      'Что неясно: кто сверяет [полис]',
+    ])
+
+    expect(keys('пятно')).toEqual(['zone-z2'])
+    expect(searchMap(MAP, 'белое пятно')?.[0]?.sign).toBe('blank')
+    expect(keys('зона регистратура')).toEqual(['zone-z1'])
   })
 
   it('признак со словом «да» не ищется', () => {

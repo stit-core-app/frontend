@@ -22,6 +22,7 @@ import {
   type XpmMap,
   type XpmNode,
   xpmMapQueryOptions,
+  zoneAt,
 } from '@/entities/xpm-map'
 import {
   BlockEdit,
@@ -52,6 +53,7 @@ import { DescriptionList } from '@/shared/ui/description-list'
 import { TextLink } from '@/shared/ui/link'
 import { SidePanel } from '@/shared/ui/side-panel'
 import { lightLine, nodeOrder } from '@/widgets/xpm-canvas'
+import { ZonePanel } from '@/widgets/xpm-side-views'
 
 export const Route = createLazyFileRoute(
   '/_cabinet/projects/$project/maps/$map/_canvas/elements/$element',
@@ -117,8 +119,33 @@ type Open = (address: string) => void
 
 function ElementPage() {
   const { element } = Route.useParams()
-  // Другой элемент всегда открывает панель, даже если прежнюю скрыли.
+  // Другой элемент всегда открывает панель, даже если прежнюю скрыли. У зоны своей панели элемента нет: её адрес
+  // открывает разбор зоны.
+  if (element.startsWith('zone-')) return <ZonePage key={element} address={element} />
   return <ElementPanel key={element} address={element} />
+}
+
+function ZonePage({ address }: { address: string }) {
+  const { project, map } = Route.useParams()
+  const navigate = useNavigate()
+  const { data } = useQuery({ ...xpmMapQueryOptions(project, map), enabled: false })
+  const zone = data ? zoneAt(data.content, address) : null
+  if (!data || !zone) return <ElementPanel address={address} />
+  return (
+    <ZonePanel
+      map={data.content}
+      zone={zone}
+      onOpen={(next) =>
+        void navigate({
+          to: '/projects/$project/maps/$map/elements/$element',
+          params: { project, map, element: next },
+        })
+      }
+      onClose={() =>
+        void navigate({ to: '/projects/$project/maps/$map', params: { project, map } })
+      }
+    />
+  )
 }
 
 function ElementPanel({ address }: { address: string }) {

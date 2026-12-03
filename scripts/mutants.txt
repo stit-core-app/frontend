@@ -4681,8 +4681,8 @@ src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.ts
 ## EB04 route — у события без входа и выхода — пустой блок
 @ unit
 src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
--         (element.kind === 'point' || block.length > 0) &&
-+         (element.kind === 'point' || block.length >= 0) &&
+-         block.length > 0 &&
++         block.length >= 0 &&
 
 ## NA01 map-sheet — знак события и триггера чтец слышит как точку
 @ unit
@@ -4711,8 +4711,8 @@ src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.ts
 ## NA05 entity — точка вехи и концы линии в «Свойствах» — номером, а не именем
 @ unit
 src/entities/xpm-map/lib/element.ts
-- const nameOf = (map: XpmMap, id: string) => map.nodes.find((item) => item.id === id)?.name ?? id
-+ const nameOf = (map: XpmMap, id: string) => map.nodes.find((item) => item.id === id)?.id ?? id
+- const titleOf = (map: XpmMap, id: string) => map.nodes.find((item) => item.id === id)?.name ?? id
++ const titleOf = (map: XpmMap, id: string) => map.nodes.find((item) => item.id === id)?.id ?? id
 
 ## KM10 component — замер без места под временные плашки: при выборе точки карта прыгает
 @ unit
@@ -6010,7 +6010,7 @@ src/widgets/xpm-canvas/ui/texts.tsx
 ## TN02 entity — цель строки таблицы решений в панели — номером узла, а не именем
 @ unit
 src/entities/xpm-map/lib/element.ts
--     last === 'to' ? (row.to === undefined ? '' : nameOf(map, row.to)) : (row.verdict ?? '')
+-     last === 'to' ? (row.to === undefined ? '' : titleOf(map, row.to)) : (row.verdict ?? '')
 +     last === 'to' ? (row.to === undefined ? '' : row.to) : (row.verdict ?? '')
 
 ## TN03 page — в шапке панели элемента на экране снова номер рядом с именем
@@ -6345,25 +6345,25 @@ src/entities/xpm-map/lib/search.ts
 -   if (from > 0) add('… ', false)
 +   if (from < 0) add('… ', false)
 
-## SK01 map — «/» — по символу, а не по месту клавиши
+## SQ01 map — «/» — по символу, а не по месту клавиши
 @ unit
 src/widgets/xpm-canvas/lib/keys.ts
 -   if (event.code !== 'Slash' || event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) {
 +   if (event.key !== '/' || event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) {
 
-## SK02 map — повтор «/» открывает поиск снова
+## SQ02 map — повтор «/» открывает поиск снова
 @ unit
 src/widgets/xpm-canvas/lib/keys.ts
 -   if (event.repeat || event.defaultPrevented || !(target instanceof HTMLElement)) return false
 +   if (event.defaultPrevented || !(target instanceof HTMLElement)) return false
 
-## SK03 map — «/» и вне окна карты
+## SQ03 map — «/» и вне окна карты
 @ unit
 src/widgets/xpm-canvas/lib/keys.ts
 -   return target.closest('.xpm-window') !== null && !escapesBefore('panel')
 +   return !escapesBefore('panel')
 
-## SK04 map — «/» и в режиме правки
+## SQ04 map — «/» и в режиме правки
 @ unit
 src/widgets/xpm-canvas/lib/keys.ts
 -   return target.closest('.xpm-window') !== null && !escapesBefore('panel')
@@ -7783,3 +7783,104 @@ src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
 src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
 -       {edit?.held && (
 +       {edit?.held === undefined && (
+## ZA01 entity — белое пятно названо серой зоной
+@ unit
+src/entities/xpm-map/lib/zone.ts
+-   zone.kind === 'белое пятно' ? 'blank' : 'zone'
++   zone.kind === 'серая зона' ? 'blank' : 'zone'
+
+## ZA02 entity — место зоны по ходу карты считается с нуля: «Зона 0 из 2»
+@ unit
+src/entities/xpm-map/lib/zone.ts
+-   return zone ? { zone, kind: zoneKind(zone), position: index + 1, count: zones.length } : null
++   return zone ? { zone, kind: zoneKind(zone), position: index, count: zones.length } : null
+
+## ZA03 entity — после последней зоны «К следующей зоне» никуда не ведёт
+@ unit
+src/entities/xpm-map/lib/zone.ts
+-   const next = zones[(index + 1) % zones.length]
++   const next = zones[index + 1]
+
+## ZA04 entity — зона одна, а «К следующей зоне» ведёт на неё же
+@ unit
+src/entities/xpm-map/lib/zone.ts
+-   return next && next.id !== id ? next : undefined
++   return next
+
+## ZA05 entity — зона у одного узла названа участком «от «А» до «А»»
+@ unit
+src/entities/xpm-map/lib/zone.ts
+-   if (zone.from === zone.to) return { kind: 'point', point: node(zone.from) }
++   if (zone.from === zone.to && zone.from === '') return { kind: 'point', point: node(zone.from) }
+
+## ZA06 entity — у зоны все дорожки карты, а не свои
+@ unit
+src/entities/xpm-map/lib/zone.ts
+-   return map.lanes.filter((lane) => ids.has(lane.id))
++   return map.lanes
+
+## ZS01 entity — поиск не находит зоны
+@ unit
+src/entities/xpm-map/lib/search.ts
+-   return [...lanes, ...nodes, ...links, ...zones]
++   return [...lanes, ...nodes, ...links]
+
+## ZR01 widget — в шапке разбора только вид зоны, без участка
+@ unit
+src/widgets/xpm-side-views/ui/zone-review.tsx
+-   return `${t('karta.element.kind.caption', { kind })}, ${spanWords(zone, map)}`
++   return t('karta.element.kind.caption', { kind })
+
+## ZR02 widget — зона одна, а «К следующей зоне» доступна и молчит о причине
+@ unit
+src/widgets/xpm-side-views/ui/zone-review.tsx
+-               disabled={next === undefined}
++               disabled={false}
+
+## ZR03 widget — дорожка зоны открывает дорожку по имени, а не по id: панели нет
+@ unit
+src/widgets/xpm-side-views/ui/zone-review.tsx
+-                     onClick={() => onOpen(`lane-${lane.id}`)}
++                     onClick={() => onOpen(`lane-${lane.name}`)}
+
+## ZR04 widget — второй Esc в разборе зоны выбор не снимает
+@ unit
+src/widgets/xpm-side-views/ui/zone-review.tsx
+-   useEscape('selection', onClose)
++   useEscape('selection', () => undefined)
+
+## ZE01 route — адрес зоны открывает панель элемента «Элемента нет на карте», а не разбор
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-   if (element.startsWith('zone-')) return <ZonePage key={element} address={element} />
++   if (element.startsWith('zone_')) return <ZonePage key={element} address={element} />
+
+## ZN01 map — место за правым или нижним краем окна: карта к нему не едет
+@ unit
+src/widgets/xpm-canvas/model/zone-spot.ts
+-     if (end + margin > to) return end + margin - to
++     if (end + margin > to) return 0
+
+## ZN02 map — место левее или выше окна: карта едет не к его началу
+@ unit
+src/widgets/xpm-canvas/model/zone-spot.ts
+-     if (end - start + 2 * margin > to - from || start - margin < from) return start - margin - from
++     if (end - start + 2 * margin > to - from) return start - margin - from
+
+## ZP01 map — выбранной зоны не видно целиком, а карта к ней не едет
+@ unit
+src/widgets/xpm-canvas/ui/map-window.tsx
+-     if (dx !== 0 || dy !== 0) need(view.current).bring(dx, dy)
++     if (dx !== 0 || dy !== 0) return
+
+## ZP03 map — вид едет к месту без перехода, рывком
+@ unit
+src/widgets/xpm-canvas/lib/view.ts
+-     this.#glide(this.#goal, { x: x + dx, y: y + dy })
++     this.#show(this.#goal, { x: x + dx, y: y + dy })
+
+## ZP02 map — в режиме правки у выбранной зоны остаются рамка и ярлык
+@ unit
+src/widgets/xpm-canvas/ui/map-canvas.tsx
+-             selected?.kind === 'zone' && !(add.mode ?? mode)
++             selected?.kind === 'zone'

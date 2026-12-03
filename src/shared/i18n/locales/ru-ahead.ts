@@ -187,4 +187,12 @@ export const ahead = {
       },
     ],
   ],
+  'karta.nakhodki-i-probely.zone-span.caption': ['от «', ['from'], '» до «', ['to'], '»'],
+  'karta.nakhodki-i-probely.zone-point.caption': [
+    'у ',
+    ['kind', 'select', { trigger: ['триггера'], event: ['события'], other: ['точки'] }],
+    ' «',
+    ['point'],
+    '»',
+  ],
 } satisfies Messages

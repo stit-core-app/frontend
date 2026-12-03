@@ -1,0 +1,39 @@
+/* Рамка места выбранной зоны и её ярлык — слой окна карты над листом, как срез момента: на картинку и в PDF не попадает. */
+
+.xpm-spot-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* рамка — тушью, толщиной выбора, как у выбранного знака */
+.xpm-spot {
+  position: absolute;
+  box-sizing: border-box;
+  border: var(--border-width-strong) solid var(--border-color-emphasis);
+  border-radius: var(--radius-sm);
+}
+
+/* ярлык — вплотную над рамкой у её левого края; нажимается только «×» */
+.xpm-spot-cap {
+  position: absolute;
+  display: inline-flex;
+  gap: var(--space-3xs);
+  align-items: center;
+  box-sizing: border-box;
+  height: var(--size-control-sm);
+  padding-left: var(--space-xs);
+  border-radius: var(--radius-sm);
+  background: var(--map-paper);
+  box-shadow: inset 0 0 0 var(--border-width-default) var(--border-color-emphasis);
+  color: var(--map-ink);
+  font-size: var(--text-caption);
+  line-height: var(--text-caption--line-height);
+  white-space: nowrap;
+}
+
+.xpm-spot-cap > button {
+  pointer-events: auto;
+}

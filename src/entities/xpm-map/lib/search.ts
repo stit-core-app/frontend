@@ -8,12 +8,13 @@ import {
   PROPERTY_LABEL,
   propertiesOf,
 } from './element'
+import { zoneKind, zoneLanes } from './zone'
 
 // Отрывок поля — не длиннее CUT знаков; у строки результата до LINES полей с отрывком, остальные — подписями.
 const CUT = 96
 const LINES = 2
 
-export type SearchSign = 'point' | 'event' | 'trigger' | 'lane' | 'link'
+export type SearchSign = 'point' | 'event' | 'trigger' | 'lane' | 'link' | 'zone' | 'blank'
 
 export interface SearchPart {
   text: string
@@ -22,7 +23,7 @@ export interface SearchPart {
 
 export interface SearchRow {
   key: string
-  target: { kind: 'node' | 'lane' | 'link'; id: string }
+  target: { kind: 'node' | 'lane' | 'link' | 'zone'; id: string }
   sign: SearchSign
   name: SearchPart[]
   hits: { label: string; parts: SearchPart[] }[]
@@ -158,7 +159,8 @@ function fieldsOf(element: MapElement, map: XpmMap): Field[] {
   return fields
 }
 
-// Всё, в чём ищут, по ходу карты: дорожки, знаки, нарисованные линии — у обоих концов есть узлы.
+// Всё, в чём ищут, по ходу карты: дорожки, знаки, нарисованные линии — у обоих концов есть узлы, — и зоны: их имя — вид,
+// поля — что неясно и дорожки.
 function entriesOf(map: XpmMap): Entry[] {
   const nameOf = (id: string) => map.nodes.find((node) => node.id === id)?.name ?? id
   const lanes = map.lanes.map(
@@ -201,7 +203,25 @@ function entriesOf(map: XpmMap): Entry[] {
         fields: fieldsOf({ kind: 'link', link }, map),
       }
     })
-  return [...lanes, ...nodes, ...links]
+  const zones = (map.zones ?? []).map((zone): Entry => {
+    const kind = zoneKind(zone)
+    return {
+      key: `zone-${zone.id}`,
+      target: { kind: 'zone', id: zone.id },
+      sign: kind,
+      name: t('karta.element.kind.caption', { kind }),
+      named: true,
+      number: '',
+      fields: [
+        ...(zone.note ? [{ label: t('karta.pravka-karty.zone-note.label'), text: zone.note }] : []),
+        ...zoneLanes(zone, map).map(({ name }) => ({
+          label: t('karta.pravka-karty.zone-lanes.label'),
+          text: name,
+        })),
+      ],
+    }
+  })
+  return [...lanes, ...nodes, ...links, ...zones]
 }
 
 // Элемент подходит, когда каждое слово есть в его имени, номере или поле. Поля с большим числом слов — первыми, у

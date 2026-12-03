@@ -157,6 +157,29 @@ test('срез момента: у выбранного знака столбец
   await expect(slice).toHaveCount(0)
 })
 
+test('разбор зоны по адресу: справа — «Что разобрать», на карте — рамка с ярлыком; «К следующей зоне», «×» снимает выбор', async ({
+  page,
+}) => {
+  await page.goto(`${CLINIC}/elements/zone-z1`)
+  const review = page.getByRole('complementary', { name: 'Что разобрать' })
+  await expect(
+    review.getByRole('heading', {
+      level: 3,
+      name: /^Серая зона, от «Сверка результатов» до «Разбор результатов»$/,
+    }),
+  ).toBeVisible()
+  const map = page.getByRole('region', { name: 'Запись к врачу' })
+  await expect(map.getByText('Серая зона · 1 из 2')).toBeInViewport()
+  await expectAccessible(page, 'разбор зоны')
+
+  await review.getByRole('button', { name: 'К следующей зоне' }).click()
+  await expect(page).toHaveURL(`${CLINIC}/elements/zone-z2`)
+  await expect(map.getByText('Белое пятно · 2 из 2')).toBeInViewport()
+  await map.getByRole('button', { name: 'Снять подсветку' }).click()
+  await expect(page).toHaveURL(CLINIC)
+  await expect(review).toHaveCount(0)
+})
+
 test('легенда справа: плашка канала и свои знаки на листе, клавиши; Esc закрывает, фокус — на иконке', async ({
   page,
 }) => {

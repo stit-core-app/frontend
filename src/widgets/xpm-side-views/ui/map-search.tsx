@@ -24,6 +24,8 @@ const SAMPLE = {
   event: 'sign-event',
   trigger: 'sign-trigger',
   link: 'line-flow-solid',
+  zone: 'area-grey-zone',
+  blank: 'area-blank',
 } as const satisfies Partial<Record<SearchSign, string>>
 
 const ROW =

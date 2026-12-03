@@ -155,6 +155,34 @@ describe('кнопки масштаба', () => {
   })
 })
 
+describe('сдвиг к месту', () => {
+  it('вид едет на dx и dy за 200 мс по ease-out cubic, масштаб прежний', () => {
+    const { view, frame, zoom } = setup()
+    const [x, y] = [frame.scrollLeft, frame.scrollTop]
+
+    view.bring(300, -20)
+    vi.advanceTimersByTime(100)
+    // Половина времени — 7/8 пути: быстрый старт, мягкая остановка.
+    expect(frame.scrollLeft - x).toBeCloseTo(300 * 0.875, -1)
+    expect(zoom()).toBe(0.75)
+
+    vi.advanceTimersByTime(150)
+    expect([frame.scrollLeft, frame.scrollTop]).toEqual([x + 300, y - 20])
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('при сокращённом движении — сразу', () => {
+    const { view, frame } = setup()
+    const query = window.matchMedia('(prefers-reduced-motion: reduce)')
+    vi.spyOn(query, 'matches', 'get').mockReturnValue(true)
+    vi.spyOn(window, 'matchMedia').mockReturnValue(query)
+    const x = frame.scrollLeft
+
+    view.bring(120, 0)
+    expect(frame.scrollLeft).toBe(x + 120)
+  })
+})
+
 describe('«Вся карта»', () => {
   it('карта целиком посередине окна; с того же масштаба карта только сдвигается', () => {
     const { view, frame, zoom, under } = setup(4000, 1000)

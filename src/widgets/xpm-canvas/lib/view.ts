@@ -105,6 +105,12 @@ export class MapView {
     this.#cover = width
   }
 
+  // Вид сдвигается на dx и dy тем же переходом, что и масштаб: место выходит в видимую часть.
+  bring(dx: number, dy: number) {
+    const { x, y } = this.#scroll()
+    this.#glide(this.#goal, { x: x + dx, y: y + dy })
+  }
+
   // Ступень мельче или крупнее вокруг середины видимой части.
   step(direction: 1 | -1) {
     this.#glideTo(zoomStep(this.#goal, direction))
