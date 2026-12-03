@@ -1,5 +1,12 @@
 import type { XpmNode } from '@/entities/xpm-map'
-import { editDraft, isTextProperty, removeDraft, textFieldsOf } from './fields'
+import {
+  connectDraft,
+  editDraft,
+  isTextProperty,
+  moveDraft,
+  removeDraft,
+  textFieldsOf,
+} from './fields'
 
 const node = (fields: Partial<XpmNode> & Pick<XpmNode, 'type'>): XpmNode => ({
   id: '1',
@@ -73,6 +80,22 @@ describe('правки панели', () => {
       action: 'remove',
       target: { ref: 'xpm:trigger:m/Т2' },
       value: null,
+    })
+  })
+
+  it('соединение — линия тока, правка карты целиком', () => {
+    expect(connectDraft('m', '2', 'С1')).toEqual({
+      action: 'connect',
+      target: { ref: 'xpm:map:m' },
+      value: { from: '2', to: 'С1', type: 'ток' },
+    })
+  })
+
+  it('перенос — по адресу узла: дорожка и столбец', () => {
+    expect(moveDraft('m', 'event', 'С1', { lane: 'b', at: 3 })).toEqual({
+      action: 'move',
+      target: { ref: 'xpm:event:m/С1' },
+      value: { lane: 'b', at: 3 },
     })
   })
 })

@@ -22,6 +22,7 @@ import { LaneColumn } from './lane-column'
 import { useMapAdding } from './map-adding'
 import { type IslandMode, IslandToggle, type IslandTool } from './map-island'
 import type { SignNotice } from './map-notice'
+import { type MapPick, type MapPlace, useMapPicking } from './map-picking'
 import { MapPlate } from './map-plate'
 import { MapSheet } from './map-sheet'
 import { MapWindow } from './map-window'
@@ -45,6 +46,11 @@ interface MapCanvasProps {
   onAdd?: ((node: NewNode) => Promise<string | null>) | undefined
   // Сообщение у знака нового узла, правку которого не записали.
   notice?: SignNotice | null | undefined
+  // «Соединить» и «Перенести» у знака: что выбирают на карте; правку пишет страница.
+  pick?: MapPick | null | undefined
+  onConnect?: ((from: string, to: string) => void) | undefined
+  onMove?: ((node: string, place: MapPlace) => void) | undefined
+  onPickCancel?: (() => void) | undefined
 }
 
 // Табличка — под дорожками, на полшага ниже.
@@ -71,6 +77,10 @@ export function MapCanvas({
   onPassport,
   onAdd,
   notice,
+  pick,
+  onConnect,
+  onMove,
+  onPickCancel,
 }: MapCanvasProps) {
   const root = useRef<HTMLDivElement>(null)
   const layer = useRef<HTMLDivElement>(null)
@@ -86,6 +96,16 @@ export function MapCanvas({
     onSelect,
     onAdd,
     notice,
+    sheet: root,
+  })
+  const picking = useMapPicking({
+    map,
+    model: laid?.model ?? null,
+    layout: laid?.layout ?? null,
+    pick,
+    onConnect,
+    onMove,
+    onCancel: onPickCancel,
     sheet: root,
   })
   const [plate, setPlate] = useState<readonly [number, number]>([0, 0])
@@ -251,7 +271,7 @@ export function MapCanvas({
               onToggle={flip}
             />
           }
-          mode={add.mode ?? mode}
+          mode={add.mode ?? picking.mode ?? mode}
           stages={stageMarks(laid.layout, laid.model.stages)}
           slice={
             selected?.kind === 'node' && !(add.mode ?? mode)
@@ -271,16 +291,17 @@ export function MapCanvas({
             model={laid.model}
             layout={laid.layout}
             selected={selected}
-            onSelect={onSelect}
+            onSelect={picking.select ?? onSelect}
           />
           <LaneColumn
             lanes={laid.model.lanes}
             places={laid.layout.lanes}
             selected={selected}
-            onSelect={onSelect}
+            onSelect={picking.select ?? onSelect}
             brief={laid.layout.level === 'overview'}
           />
           {add.layers}
+          {picking.layers}
           {passport && (
             <MapPlate
               passport={map.map}

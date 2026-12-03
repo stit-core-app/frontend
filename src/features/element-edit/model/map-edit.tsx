@@ -13,6 +13,8 @@ export interface MapEdit {
   // Отмена правки номер n — та же, что у островка и Ctrl+Z. Отменить можно только последнюю свою: после неё
   // записали другую — undo-unavailable.
   undo: (n: number) => Promise<ChangeFailure | null>
+  // «Соединить» и «Перенести» у узла: что выбрать, говорит строка режима окна карты.
+  begin: (kind: 'connect' | 'move', node: string) => void
 }
 
 const MapEditContext = createContext<MapEdit | null>(null)
@@ -22,10 +24,11 @@ interface MapEditProviderProps {
   editable: boolean
   // Запись правок окна карты — одна на холст и панель: отмена знает и правки из панели.
   change: MapChange
+  begin: (kind: 'connect' | 'move', node: string) => void
   children: ReactNode
 }
 
-export function MapEditProvider({ map, editable, change, children }: MapEditProviderProps) {
+export function MapEditProvider({ map, editable, change, begin, children }: MapEditProviderProps) {
   // Отмену зовут позже — из уведомления: она сверяет номер последней правки на момент нажатия, а не показа.
   const latest = useRef(change)
   useEffect(() => {
@@ -37,6 +40,7 @@ export function MapEditProvider({ map, editable, change, children }: MapEditProv
     record: (draft) => latest.current.record(draft),
     undo: (n) =>
       latest.current.last === n ? latest.current.undo() : Promise.resolve('undo-unavailable'),
+    begin,
   }
   return <MapEditContext value={value}>{children}</MapEditContext>
 }

@@ -121,3 +121,14 @@ export function atFor(map: XpmMap, draft: XpmNode, column: number): number {
   }
   return column
 }
+
+// Новое место узла при переносе: дорожка места и `at`, с которым узел встаёт в столбец места. `at` ищется по карте без
+// самого узла: его прежний столбец свободен.
+export function movedTo(
+  map: XpmMap,
+  node: XpmNode,
+  cell: Pick<Cell, 'lane' | 'column'>,
+): { lane: string; at: number } {
+  const rest = { ...map, nodes: map.nodes.filter((item) => item !== node) }
+  return { lane: cell.lane, at: atFor(rest, { ...node, lane: cell.lane }, cell.column) }
+}

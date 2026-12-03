@@ -17,7 +17,7 @@ import {
   type XpmMapResponse,
   xpmMapQueryOptions,
 } from '@/entities/xpm-map'
-import { MapEditProvider } from '@/features/element-edit'
+import { connectDraft, MapEditProvider, moveDraft } from '@/features/element-edit'
 import { addedNodeId, type NewNode, newNodeDraft } from '@/features/xpm-add-element'
 import { ApiError } from '@/shared/api'
 import { t } from '@/shared/i18n'
@@ -27,6 +27,7 @@ import {
   CHANNEL_ICONS,
   channelChip,
   MapCanvas,
+  type MapPick,
   type MapSelection,
   type SignNotice,
 } from '@/widgets/xpm-canvas'
@@ -135,6 +136,10 @@ function OpenedMap({ data }: { data: XpmMapResponse }) {
   // новой не начинают — сначала её повторяют или отменяют.
   const editable = data.folder.access === 'editable' && data.status === 'draft' && !change.unwritten
   const add = async (node: NewNode) => addedNodeId(await change.record(newNodeDraft(map, node)))
+  // «Соединить» и «Перенести» — у выбранного знака: выбор сменили или сняли — режима нет.
+  const [pick, setPick] = useState<(MapPick & { at: string | undefined }) | null>(null)
+  const picking = editable && pick?.at === element ? pick : null
+  const kindOf = (node: string) => content.nodes.find(({ id }) => id === node)?.type
 
   // Ctrl+Z (на Mac — Cmd+Z) — по коду клавиши, в любой раскладке; в поле ввода клавиша у поля. Незаписанную правку
   // снимает, как «Отменить правку», иначе отменяет последнюю записанную.
@@ -188,9 +193,25 @@ function OpenedMap({ data }: { data: XpmMapResponse }) {
         onPassport={() => setView('summary')}
         onAdd={editable ? add : undefined}
         notice={noticeOf(change, { project, map })}
+        pick={picking}
+        onConnect={(from, to) => {
+          setPick(null)
+          void change.record(connectDraft(map, from, to))
+        }}
+        onMove={(node, place) => {
+          setPick(null)
+          const kind = kindOf(node)
+          if (kind) void change.record(moveDraft(map, kind, node, place))
+        }}
+        onPickCancel={() => setPick(null)}
       />
       {view === null ? (
-        <MapEditProvider map={map} editable={editable} change={change}>
+        <MapEditProvider
+          map={map}
+          editable={editable}
+          change={change}
+          begin={(kind, node) => setPick({ kind, node, at: element })}
+        >
           <Outlet />
         </MapEditProvider>
       ) : (

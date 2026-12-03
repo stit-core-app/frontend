@@ -222,3 +222,103 @@ describe('правка в панели элемента', () => {
     expect(path()).toBe(`${CLINIC}/elements/point-2`)
   })
 })
+
+describe('«Соединить» и «Перенести» из «Ещё»', () => {
+  const CONNECT = 'Выберите второй узел: нажатием или стрелками и Enter'
+  const MOVE = 'Выберите дорожку и столбец: нажатием или стрелками и Enter'
+
+  async function menu(user: ReturnType<typeof userEvent.setup>, item: string) {
+    await user.click(panel().getByRole('button', { name: 'Ещё' }))
+    await user.click(screen.getByRole('menuitem', { name: item }))
+  }
+
+  it('«Соединить»: строка режима, фокус на знаке; нажатие на второй узел — линия тока, режим вышел', async () => {
+    const { user, container, path } = await open('event-С1')
+
+    await menu(user, 'Соединить')
+    expect(screen.getByText(CONNECT)).toHaveAttribute('role', 'status')
+    expect(canvas().getByRole('button', { name: 'Сигнал МИС, С1' })).toHaveFocus()
+    await expectNoA11yViolations(container)
+
+    // В узел 2 уже ведёт линия из 1 — это другая линия.
+    await user.click(canvas().getByRole('button', { name: 'Запись, 2' }))
+    await waitFor(() =>
+      expect(written().links).toEqual([...CONTENT.links, { from: 'С1', to: '2', type: 'ток' }]),
+    )
+    expect(screen.queryByText(CONNECT)).not.toBeInTheDocument()
+    expect(path()).toBe(`${CLINIC}/elements/event-С1`)
+  })
+
+  it('«Соединить» с клавиатуры: стрелка к узлу и Enter; из узла уже идёт другая линия', async () => {
+    const { user } = await open('point-1')
+    await menu(user, 'Соединить')
+
+    await user.keyboard('{ArrowDown}{Enter}')
+    await waitFor(() => expect(written().links).toHaveLength(2))
+    expect(written().links?.at(-1)).toEqual({ from: '1', to: 'С1', type: 'ток' })
+  })
+
+  it('такая линия уже есть — режим остаётся и просит другой узел; тот же узел не в счёт; Esc выходит, выбор остаётся', async () => {
+    const posted = vi.fn()
+    server.use(
+      http.post(CHANGES, () => {
+        posted()
+        return HttpResponse.error()
+      }),
+    )
+    const { user, path } = await open('point-1')
+    await menu(user, 'Соединить')
+
+    await user.click(canvas().getByRole('button', { name: 'Выбор, 1' }))
+    expect(screen.getByText(CONNECT)).toBeInTheDocument()
+    await user.click(canvas().getByRole('button', { name: 'Запись, 2' }))
+    expect(screen.getByText('Выберите другой узел: такая линия уже есть')).toHaveAttribute(
+      'role',
+      'status',
+    )
+    expect(path()).toBe(`${CLINIC}/elements/point-1`)
+
+    await user.keyboard('{Escape}')
+    expect(screen.queryByText(/^Выберите/)).not.toBeInTheDocument()
+    expect(path()).toBe(`${CLINIC}/elements/point-1`)
+    expect(posted).not.toHaveBeenCalled()
+  })
+
+  it('«Перенести»: место стрелками и Enter — узел на другой дорожке, режим вышел', async () => {
+    const { user, container } = await open('point-1')
+
+    await menu(user, 'Перенести')
+    expect(screen.getByText(MOVE)).toHaveAttribute('role', 'status')
+    expect(screen.getByRole('button', { name: MOVE })).toHaveFocus()
+    await expectNoA11yViolations(container)
+
+    await user.keyboard('{ArrowDown}{Enter}')
+    // Столбец — правее события: место ищется по карте без самого узла.
+    await waitFor(() => expect(written().nodes[0]).toMatchObject({ id: '1', lane: 'b', at: 2 }))
+    expect(screen.queryByText(MOVE)).not.toBeInTheDocument()
+  })
+
+  it('«Отмена» в строке режима выходит из «Перенести» без правки; выбрали другой элемент — режима нет', async () => {
+    const posted = vi.fn()
+    server.use(
+      http.post(CHANGES, () => {
+        posted()
+        return HttpResponse.error()
+      }),
+    )
+    const { user } = await open('point-1')
+
+    await menu(user, 'Перенести')
+    await user.click(screen.getByRole('button', { name: 'Отмена' }))
+    expect(screen.queryByText(MOVE)).not.toBeInTheDocument()
+
+    await menu(user, 'Соединить')
+    expect(screen.getByText(CONNECT)).toBeInTheDocument()
+    // Дорожка на карте в режиме не выбирается: выбрать нужно узел.
+    await user.click(canvas().getByRole('button', { name: 'Пациент' }))
+    expect(screen.getByText(CONNECT)).toBeInTheDocument()
+    await user.click(panel().getByRole('button', { name: 'Открыть дорожку: Пациент' }))
+    await waitFor(() => expect(screen.queryByText(CONNECT)).not.toBeInTheDocument())
+    expect(posted).not.toHaveBeenCalled()
+  })
+})

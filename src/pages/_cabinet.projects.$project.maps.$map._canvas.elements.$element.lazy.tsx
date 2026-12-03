@@ -32,6 +32,7 @@ import {
   textFieldsOf,
   Unfilled,
   useMapEdit,
+  usePickNode,
   useRemoveKey,
   useRemoveNode,
 } from '@/features/element-edit'
@@ -165,6 +166,7 @@ function ElementPanel({ address }: { address: string }) {
   const content = data?.content
   const element = content ? elementAt(content, address) : null
   const remove = useRemoveNode(element, deselect)
+  const pick = usePickNode(element)
   useRemoveKey(remove)
 
   const panel = (title: string, head: ReactNode, body: ReactNode) => (
@@ -237,7 +239,14 @@ function ElementPanel({ address }: { address: string }) {
         <p className="flex-1 m-0 text-caption text-secondary">
           {t('karta.element.kind.caption', { kind: element.kind })}
         </p>
-        {remove && <ElementMenu name={name} onRemove={() => void remove()} />}
+        {remove && (
+          <ElementMenu
+            name={name}
+            onConnect={pick?.connect}
+            onMove={pick?.move}
+            onRemove={() => void remove()}
+          />
+        )}
       </div>
       <div className="flex items-center gap-2 min-w-0">
         {element.kind === 'link' ? (

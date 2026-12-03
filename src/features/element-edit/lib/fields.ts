@@ -71,3 +71,22 @@ export const removeDraft = (map: string, kind: ElementKind, id: string): ChangeD
   target: { ref: elementRef(map, kind, id) },
   value: null,
 })
+
+// Новая линия — линия тока от первого узла ко второму.
+export const connectDraft = (map: string, from: string, to: string): ChangeDraft => ({
+  action: 'connect',
+  target: { ref: elementRef(map, 'map') },
+  value: { from, to, type: 'ток' },
+})
+
+// Перенос узла — дорожка и поле `at`; ряд на другой дорожке сервер снимает сам.
+export const moveDraft = (
+  map: string,
+  kind: ElementKind,
+  id: string,
+  place: { lane: string; at: number },
+): ChangeDraft => ({
+  action: 'move',
+  target: { ref: elementRef(map, kind, id) },
+  value: place,
+})

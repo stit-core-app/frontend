@@ -3,7 +3,7 @@ import { flow, lane, makeMap, point, sizeOf, touch } from '../testing'
 import { need } from './access'
 import { layoutMap } from './layout'
 import { buildModel } from './model'
-import { atFor, type Cell, cellAt, cellBeside, cellStep, freeCells } from './place'
+import { atFor, type Cell, cellAt, cellBeside, cellStep, freeCells, movedTo } from './place'
 
 // Три точки по току в дорожке a; дорожка b пустая, у c во втором ряду своя точка: её столбец в первом ряду c и в
 // дорожке a свободен.
@@ -129,5 +129,18 @@ describe('поле at нового узла', () => {
     expect(atFor(gap, draft, 1)).toBe(3)
     expect(atFor(gap, draft, 2)).toBe(4)
     expect(atFor(gap, draft, 0)).toBe(0)
+  })
+})
+
+describe('новое место узла при переносе', () => {
+  it('at ищется без самого узла: его столбец — не лишний столбец карты', () => {
+    // 1 и 2 в дорожке a, у 2 at 5; у 3 в дорожке b at 9 — он один в столбце 2. В столбец 1 дорожки b он встаёт с at 5:
+    // при at меньше он встал бы в столбец 1, а 2 — в столбец 2.
+    const map = makeMap({
+      nodes: [point('1', 'a'), point('2', 'a', { at: 5 }), point('3', 'b', { at: 9 })],
+    })
+    const own = need(map.nodes.find(({ id }) => id === '3'))
+
+    expect(movedTo(map, own, { lane: 'b', column: 1 })).toEqual({ lane: 'b', at: 5 })
   })
 })

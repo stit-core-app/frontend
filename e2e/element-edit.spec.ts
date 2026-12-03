@@ -78,3 +78,46 @@ test('Delete удаляет выбранную точку без окна; по�
   await expect(page.getByRole('button', { name: 'Хочу к врачу!, 1' })).toBeVisible()
   await expect(page.getByRole('button', { name: SIGN })).toHaveCount(0)
 })
+
+test('соединение: второй узел нажатием, новая линия в панели и после перезагрузки', async ({
+  page,
+}) => {
+  const panel = page.getByRole('complementary', { name: 'Элемент карты' })
+  await panel.getByRole('button', { name: 'Ещё' }).click()
+  await page.getByRole('menuitem', { name: 'Соединить' }).click()
+  const mode = page.getByRole('status').filter({ hasText: 'Выберите второй узел' })
+  await expect(mode).toBeVisible()
+  await expect(page.getByRole('button', { name: SIGN })).toBeFocused()
+  await expectAccessible(page, 'выбор второго узла')
+
+  await page.getByRole('button', { name: 'Дозвон в клинику, 3' }).click()
+  await expect(mode).toHaveCount(0)
+  const lines = panel.getByRole('region', { name: /^Линии/ })
+  await expect(lines.getByRole('button', { name: 'Дозвон в клинику, 3' })).toBeVisible()
+
+  await page.reload()
+  await expect(lines.getByRole('button', { name: 'Дозвон в клинику, 3' })).toBeVisible()
+})
+
+test('перенос с клавиатуры: дорожка ниже и Enter, точка у администратора и после перезагрузки', async ({
+  page,
+}) => {
+  const panel = page.getByRole('complementary', { name: 'Элемент карты' })
+  await panel.getByRole('button', { name: 'Ещё' }).click()
+  await page.getByRole('menuitem', { name: 'Перенести' }).press('Enter')
+  const move = 'Выберите дорожку и столбец: нажатием или стрелками и Enter'
+  await expect(page.getByRole('button', { name: move })).toBeFocused()
+  await expectAccessible(page, 'выбор нового места')
+
+  // Первое место — у середины окна, в любой дорожке: сначала к верхней, потом на одну ниже.
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('status').filter({ hasText: move })).toHaveCount(0)
+  await expect(panel.getByRole('button', { name: 'Открыть дорожку: Администратор' })).toBeVisible()
+
+  await page.reload()
+  await expect(panel.getByRole('button', { name: 'Открыть дорожку: Администратор' })).toBeVisible()
+})

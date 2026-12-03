@@ -14,14 +14,16 @@ const changeWith = (last: number | null) =>
 
 function setup(change: MapChange, editable = true) {
   let current = change
+  const begin = vi.fn()
   const wrapper = ({ children }: { children: ReactNode }) => (
-    <MapEditProvider map="m" editable={editable} change={current}>
+    <MapEditProvider map="m" editable={editable} change={current} begin={begin}>
       {children}
     </MapEditProvider>
   )
   const view = renderHook(() => useMapEdit(), { wrapper })
   return {
     ...view,
+    begin,
     swap: (next: MapChange) => {
       current = next
       view.rerender()
@@ -34,9 +36,12 @@ describe('правка карты из окна карты', () => {
     expect(renderHook(() => useMapEdit()).result.current).toBeNull()
   })
 
-  it('адрес карты и можно ли править — от окна карты', () => {
-    const { result } = setup(changeWith(null), false)
+  it('адрес карты, можно ли править и режимы «Соединить» и «Перенести» — от окна карты', () => {
+    const { result, begin } = setup(changeWith(null), false)
     expect(result.current).toMatchObject({ map: 'm', editable: false })
+
+    result.current?.begin('move', '7')
+    expect(begin).toHaveBeenCalledExactlyOnceWith('move', '7')
   })
 
   it('запись и отмена — у записи правок окна на момент вызова', async () => {

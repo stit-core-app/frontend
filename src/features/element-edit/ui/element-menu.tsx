@@ -7,16 +7,31 @@ import { Menu, menuRow } from '@/shared/ui/menu'
 interface ElementMenuProps {
   // Чьё это меню: имя элемента — имя листа для чтеца.
   name: string
+  // «Соединить» и «Перенести» — у узла; у других элементов их нет.
+  onConnect?: (() => void) | undefined
+  onMove?: (() => void) | undefined
   onRemove: () => void
 }
 
 // «Ещё» в шапке панели элемента: действия над элементом целиком.
-export function ElementMenu({ name, onRemove }: ElementMenuProps) {
+export function ElementMenu({ name, onConnect, onMove, onRemove }: ElementMenuProps) {
   const { open, boxRef, buttonRef, toggle, openOnArrow } = useMenu()
-  const remove = () => {
+  const run = (action: () => void) => () => {
     toggle()
-    onRemove()
+    action()
   }
+  const item = (label: string, action: () => void) => (
+    <button
+      type="button"
+      role="menuitem"
+      tabIndex={-1}
+      data-row=""
+      onClick={run(action)}
+      className={menuRow}
+    >
+      {label}
+    </button>
+  )
   return (
     <div ref={boxRef} className="relative flex-none">
       <IconButton
@@ -32,16 +47,9 @@ export function ElementMenu({ name, onRemove }: ElementMenuProps) {
         </Icon>
       </IconButton>
       <Menu open={open} placement="below-end" aria-label={name}>
-        <button
-          type="button"
-          role="menuitem"
-          tabIndex={-1}
-          data-row=""
-          onClick={remove}
-          className={menuRow}
-        >
-          {t('karta.pravka-karty.sign-remove.action')}
-        </button>
+        {onConnect && item(t('karta.pravka-karty.sign-connect.action'), onConnect)}
+        {onMove && item(t('karta.pravka-karty.sign-move.action'), onMove)}
+        {item(t('karta.pravka-karty.sign-remove.action'), onRemove)}
       </Menu>
     </div>
   )

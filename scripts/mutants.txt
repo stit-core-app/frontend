@@ -2615,7 +2615,7 @@ src/shared/ui/side-panel/side-panel.tsx
 -           tabIndex={bodyFocus ? 0 : undefined}
 +           tabIndex={undefined}
 
-# --- Правка в панели элемента: имя и свойства полями, «Не заполнено», «Удалить» и Delete, удаление узла
+# --- Правка элемента: имя и свойства полями, «Не заполнено», «Удалить» и Delete, «Соединить» и «Перенести»
 
 ## ED01 apply-change — удалённый узел стоит на карте до ответа сервера
 @ unit
@@ -2819,6 +2819,98 @@ src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.ts
 src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
 -           focus={value === ''}
 +           focus={false}
+
+## EC01 map-picking — «Соединить» ведёт линию из узла в него самого
+@ unit
+src/widgets/xpm-canvas/ui/map-picking.tsx
+-       if (selection?.kind !== 'node' || selection.id === pick.node) return
++       if (selection?.kind !== 'node') return
+
+## EC02 map-picking — вторая такая же линия уходит на сервер, режим не просит другой узел
+@ unit
+src/widgets/xpm-canvas/ui/map-picking.tsx
+-       if (linked(map, pick.node, selection.id)) {
+-         setTaken(selection.id)
+-         return
+-       }
+
+## EC03 map-picking — линия в тот же узел из другого узла считается уже проведённой
+@ unit
+src/widgets/xpm-canvas/ui/map-picking.tsx
+-   (map.links ?? []).some((link) => link.from === from && link.to === to)
++   (map.links ?? []).some((link) => link.to === to)
+
+## EC04 map-picking — линия из того же узла в другой считается уже проведённой
+@ unit
+src/widgets/xpm-canvas/ui/map-picking.tsx
+-   (map.links ?? []).some((link) => link.from === from && link.to === to)
++   (map.links ?? []).some((link) => link.from === from)
+
+## EC05 map-picking — нажатие на дорожку в режиме «Соединить» ведёт линию в дорожку
+@ unit
+src/widgets/xpm-canvas/ui/map-picking.tsx
+-       if (selection?.kind !== 'node' || selection.id === pick.node) return
++       if (selection === null || selection.id === pick.node) return
+
+## EC06 map-picking — строка режима не говорит, что такая линия уже есть
+@ unit
+src/widgets/xpm-canvas/ui/map-picking.tsx
+-         : 'karta.pravka-karty.link-exists.status',
++         : 'karta.pravka-karty.mode-connect.status',
+
+## EC07 map-picking — в режиме «Соединить» фокус не на знаке: стрелки и Enter не выбирают узел
+@ unit
+src/widgets/xpm-canvas/ui/map-picking.tsx
+-     node?.querySelector<HTMLElement>('.xpm-sign')?.focus()
+
+## EC08 place — новое место ищется по карте вместе с самим узлом: столбец съезжает
+@ unit
+src/widgets/xpm-canvas/lib/place.ts
+-   const rest = { ...map, nodes: map.nodes.filter((item) => item !== node) }
++   const rest = map
+
+## EC09 page — режим остаётся, когда выбрали другой элемент
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-   const picking = editable && pick?.at === element ? pick : null
++   const picking = editable ? pick : null
+
+## EC10 page — линия идёт в обратную сторону: из второго узла в первый
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-           void change.record(connectDraft(map, from, to))
++           void change.record(connectDraft(map, to, from))
+
+## EC11 page — после «Соединить» режим не выходит
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-           setPick(null)
+-           void change.record(connectDraft(map, from, to))
++           void change.record(connectDraft(map, from, to))
+
+## EC12 element-edit — новая линия — взаимодействие, а не линия тока
+@ unit
+src/features/element-edit/lib/fields.ts
+-   value: { from, to, type: 'ток' },
++   value: { from, to, type: 'взаимодействие' },
+
+## EC13 element-edit — «Соединить» в «Ещё» включает перенос
+@ unit
+src/features/element-edit/model/pick.ts
+-   return { connect: () => begin('connect', id), move: () => begin('move', id) }
++   return { connect: () => begin('move', id), move: () => begin('move', id) }
+
+## EC14 map-picking — раскладка, пришедшая позже режима «Соединить», не ставит фокус на знак
+@ unit
+src/widgets/xpm-canvas/ui/map-picking.tsx
+-   }, [from, sheet, layout])
++   }, [from, sheet])
+
+## EC15 map-picking — новая раскладка уводит фокус со знака, выбранного стрелками, на исходный
+@ unit
+src/widgets/xpm-canvas/ui/map-picking.tsx
+-     if (from === null || layout === null || document.activeElement?.closest('[data-node]')) return
++     if (from === null || layout === null) return
 
 # --- Карта процесса-опыта: схема слоя, запрос, раскладка, линии, подписи и масштаб
 
