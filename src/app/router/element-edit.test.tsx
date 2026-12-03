@@ -272,6 +272,27 @@ describe('блок под точкой', () => {
   })
 })
 
+describe('каналы точки', () => {
+  it('новое имя заводит канал карты — id латиницей из имени — и ставит его к точке', async () => {
+    const { user } = await open('point-2')
+    const block = within(panel().getByRole('region', { name: 'Блок под точкой' }))
+    await user.click(block.getByRole('button', { name: 'Заполнить: Каналы' }))
+    await user.keyboard('Телеграм{Enter}')
+
+    await waitFor(() =>
+      expect(
+        z
+          .object({ channels: z.array(z.unknown()), nodes: z.array(z.unknown()) })
+          .parse(JSON.parse(clinicMap()?.content ?? '')),
+      ).toMatchObject({
+        channels: [{ id: 'telegram', name: 'Телеграм' }],
+        nodes: [{ id: '1' }, { id: '2', channels: ['telegram'] }, { id: 'С1' }],
+      }),
+    )
+    expect(await block.findByText('Телеграм')).toBeVisible()
+  })
+})
+
 describe('снять линию', () => {
   it('«Ещё» → «Удалить» в панели линии: линии нет, панель ушла, узлы на месте; «Отменить» её возвращает', async () => {
     const { user, container, path } = await open('link-1>2')

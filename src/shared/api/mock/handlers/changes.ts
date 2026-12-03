@@ -235,6 +235,76 @@ function planAdd(
   return [{ ref: `xpm:${kind}:${map}/${number}`, op: 'добавление', after: node } satisfies Item]
 }
 
+// Имя латиницей, как у бэкенда и утилиты слоя: строчные, транслит, остальное — «_», не длиннее 24 знаков по границе
+// слова.
+const TRANSLIT: Record<string, string> = {
+  а: 'a',
+  б: 'b',
+  в: 'v',
+  г: 'g',
+  д: 'd',
+  е: 'e',
+  ё: 'e',
+  ж: 'zh',
+  з: 'z',
+  и: 'i',
+  й: 'y',
+  к: 'k',
+  л: 'l',
+  м: 'm',
+  н: 'n',
+  о: 'o',
+  п: 'p',
+  р: 'r',
+  с: 's',
+  т: 't',
+  у: 'u',
+  ф: 'f',
+  х: 'kh',
+  ц: 'ts',
+  ч: 'ch',
+  ш: 'sh',
+  щ: 'shch',
+  ъ: '',
+  ы: 'y',
+  ь: '',
+  э: 'e',
+  ю: 'yu',
+  я: 'ya',
+}
+
+function latin(name: string): string {
+  const id = [...name.toLowerCase()]
+    .map((char) => TRANSLIT[char] ?? char)
+    .join('')
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+  if (id.length <= 24) return id
+  const cut = id.slice(0, 24)
+  const word = cut.lastIndexOf('_')
+  return word > 0 ? cut.slice(0, word) : cut
+}
+
+const Channels = z.array(z.looseObject({ id: z.string(), name: z.string() }))
+
+// Новый канал — в конце каналов карты: id из адреса, а без него — латиницей из имени; занятый — с номером через «_».
+function planChannel(content: Content, map: string, id: string | undefined, change: Change) {
+  const value = Fields.safeParse(change.value).data
+  const name = typeof value?.name === 'string' ? value.name : ''
+  if (change.target.field !== undefined || !value || 'id' in value || name === '') {
+    throw refused('invalid')
+  }
+  const channels = Channels.parse(content.channels ?? [])
+  const taken = (own: string) => channels.some((channel) => channel.id === own)
+  if (id !== undefined && taken(id)) throw refused('idTaken')
+  const base = id ?? (latin(name) || 'channel')
+  let own = base
+  for (let n = 2; taken(own); n += 1) own = `${base}_${n}`
+  const channel = { id: own, ...value }
+  content.channels = [...channels, channel]
+  return [{ ref: `xpm:channel:${map}/${own}`, op: 'добавление', after: channel } satisfies Item]
+}
+
 // Соединение — правка поля links карты целиком: до и после — весь список. Между парой узлов линия одна: обратная
 // линия тока — возврат, остальное на той же паре — повтор.
 function planConnect(content: Content, map: string, change: Change) {
@@ -380,6 +450,7 @@ function plan(content: Content, map: string, change: Change, own: Entry | undefi
       ? planUndo(content, change, own)
       : planConnect(content, map, change)
   }
+  if (change.action === 'add' && kind === 'channel') return planChannel(content, map, id, change)
   const node = Kind.safeParse(kind).data
   if (change.action === 'add' && node) return planAdd(content, map, node, id, change)
   if (change.action === 'move' && node) return planMove(content, kind, id, change)

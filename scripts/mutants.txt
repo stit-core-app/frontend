@@ -3392,6 +3392,118 @@ src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.ts
 -   const table = groups.find((group) => group.key === 'table')
 +   const table = groups.find((group) => group.key === 'thoughts')
 
+# --- Каналы точки в блоке: плашки, поле с выбором канала карты, новый канал вводом имени, мок заводит канал
+
+## CT01 element-edit — в списке каналы, которые у точки уже есть
+@ unit
+src/features/element-edit/ui/channel-tags.tsx
+-     .filter((channel) => !value.includes(channel.id))
+
+## CT02 element-edit — ввод не отбирает каналы по имени
+@ unit
+src/features/element-edit/ui/channel-tags.tsx
+-     .filter((channel) => lower(channel.name).includes(lower(typed)))
+
+## CT03 element-edit — имя канала карты другими буквами заводит новый канал
+@ unit
+src/features/element-edit/ui/channel-tags.tsx
+-     const same = channels.find((channel) => lower(channel.name) === lower(name))
++     const same = channels.find((channel) => channel.name === name)
+
+## CT04 element-edit — канал, который у точки уже есть, ставится к ней второй раз
+@ unit
+src/features/element-edit/ui/channel-tags.tsx
+-     else if (!value.includes(same.id)) onPick([...value, same.id])
++     else onPick([...value, same.id])
+
+## CT05 element-edit — Backspace в непустом поле снимает канал вместо буквы
+@ unit
+src/features/element-edit/ui/channel-tags.tsx
+-     if (event.key === 'Backspace' && typed === '' && value.length > 0) {
++     if (event.key === 'Backspace' && value.length > 0) {
+
+## CT06 element-edit — Esc с текстом в поле выходит из него, текст не стирается
+@ unit
+src/features/element-edit/ui/channel-tags.tsx
+-     else if (typed !== '') setTyped('')
+
+## CT07 element-edit — сняли последний канал: фокус теряется вместо поля
+@ unit
+src/features/element-edit/ui/channel-tags.tsx
+-     if (at === value.length - 1) field.current?.focus()
+
+## CT08 element-edit — уход из поля теряет введённое имя
+@ unit
+src/features/element-edit/ui/channel-tags.tsx
+-           enter()
+-           close()
+-           onLeave('leave')
++           close()
++           onLeave('leave')
+
+## CT09 element-edit — Enter не берёт пункт под стрелками: заводит канал по введённому
+@ unit
+src/features/element-edit/ui/channel-tags.tsx
+-       if (shown && active !== undefined) pick(active)
+-       else enter()
++       enter()
+
+## BE14 element-edit — новый канал заводится у карты, но к точке не встаёт
+@ unit
+src/features/element-edit/ui/block-edit.tsx
+-     if (id !== undefined) write('channels', [...(node.channels ?? []), id])
+
+## BE15 element-edit — Esc в поле каналов теряет фокус вместо «+»
+@ unit
+src/features/element-edit/ui/block-edit.tsx
+-             if (kept(field)) plus(field)
+-             else setChip(field)
++             setChip(field)
+
+## BK15 element-edit — id нового канала берётся из изменённого элемента, а не из добавленного
+@ unit
+src/features/element-edit/lib/block.ts
+-     .filter((item) => item.op === 'добавление')
+
+## BK16 element-edit — новый канал уходит не по адресу канала
+@ unit
+src/features/element-edit/lib/block.ts
+-   target: { ref: elementRef(map, 'channel') },
++   target: { ref: elementRef(map, 'channels') },
+
+## MC01 mock-changes — id нового канала без транслита: кириллица уходит в «_»
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-     .map((char) => TRANSLIT[char] ?? char)
++     .map((char) => char)
+
+## MC02 mock-changes — длинный id нового канала режется посреди слова
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-   return word > 0 ? cut.slice(0, word) : cut
++   return cut
+
+## MC03 mock-changes — занятый id нового канала повторяется
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-   for (let n = 2; taken(own); n += 1) own = `${base}_${n}`
+
+## MC04 mock-changes — канал с занятым id из адреса получает другой id вместо отказа
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-   if (id !== undefined && taken(id)) throw refused('idTaken')
+
+## MC05 mock-changes — новый канал мок отвергает
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-   if (change.action === 'add' && kind === 'channel') return planChannel(content, map, id, change)
+
+## MC06 mock-changes — канал без имени заводится
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-   if (change.target.field !== undefined || !value || 'id' in value || name === '') {
++   if (change.target.field !== undefined || !value || 'id' in value) {
+
 # --- Карта процесса-опыта: схема слоя, запрос, раскладка, линии, подписи и масштаб
 
 ## K39 schema — карта другой версии формата принимается как своя

@@ -4,10 +4,14 @@ import type { TextKey } from '@/shared/i18n'
 
 // Подразделы блока под точкой, которые правят в панели, по порядку нотации; таблицу решений, мысли, чувства, инсайты
 // и идеи правит агент.
-export const BLOCK_FIELDS = ['in', 'actions', 'barriers', 'means', 'out'] as const
+export const BLOCK_FIELDS = ['channels', 'in', 'actions', 'barriers', 'means', 'out'] as const
 export type BlockField = (typeof BLOCK_FIELDS)[number]
 
 export const BLOCK_WORDS = {
+  channels: {
+    label: 'karta.blok-pod-tochkoj.channels.label',
+    add: 'karta.blok-pod-tochkoj.channels-add.action',
+  },
   in: { label: 'karta.blok-pod-tochkoj.in.label', add: 'karta.blok-pod-tochkoj.in-add.action' },
   actions: {
     label: 'karta.blok-pod-tochkoj.actions.label',
@@ -32,7 +36,7 @@ export const ITEM_LIMIT = {
   means: 160,
   out: 120,
   remedies: 160,
-} as const satisfies Record<BlockField | 'remedies', number>
+} as const satisfies Record<Exclude<BlockField, 'channels'> | 'remedies', number>
 
 export const MARKS = ['есть', 'строим', 'кандидат'] as const
 export type Mark = (typeof MARKS)[number]
@@ -141,3 +145,22 @@ export const listDraft = (
   target: { ref: elementRef(map, kind, id), field },
   value: items.length > 0 ? items : null,
 })
+
+// Новый канал карты: id ему даёт сервер — латиницей из имени.
+export const channelDraft = (map: string, name: string): ChangeDraft => ({
+  action: 'add',
+  target: { ref: elementRef(map, 'channel') },
+  value: { name },
+})
+
+// id элемента этого вида, который правка добавила; правка его не добавила — undefined.
+export function addedId(
+  items: readonly { ref: string; op: string }[],
+  kind: string,
+): string | undefined {
+  const own = new RegExp(`^xpm:${kind}:[^/]+/(.+)$`)
+  return items
+    .filter((item) => item.op === 'добавление')
+    .map((item) => own.exec(item.ref)?.[1])
+    .find((id) => id !== undefined)
+}

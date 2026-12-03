@@ -241,6 +241,50 @@ describe('правка карты', () => {
     })
   })
 
+  it('новый канал: id латиницей из имени, занятый — с номером через «_»; без имени — отказ', async () => {
+    const add = (name: unknown, ref = 'xpm:channel:zapis-k-vrachu') =>
+      change({ action: 'add', target: { ref }, value: { name } })
+    const first = await add('Телеграм: чат клиники')
+    expect(first.status).toBe(200)
+    expect(RefsSchema.parse(await json(first)).data.items.map(({ ref }) => ref)).toEqual([
+      'xpm:channel:zapis-k-vrachu/telegram_chat_kliniki',
+    ])
+    const second = await change({
+      action: 'add',
+      target: { ref: 'xpm:channel:zapis-k-vrachu' },
+      value: { name: 'Телеграм: чат клиники' },
+      expected_version: 8,
+    })
+    expect(RefsSchema.parse(await json(second)).data.items.map(({ ref }) => ref)).toEqual([
+      'xpm:channel:zapis-k-vrachu/telegram_chat_kliniki_2',
+    ])
+    const long = await change({
+      action: 'add',
+      target: { ref: 'xpm:channel:zapis-k-vrachu' },
+      value: { name: 'Очень длинное имя канала записи' },
+      expected_version: 9,
+    })
+    expect(RefsSchema.parse(await json(long)).data.items.map(({ ref }) => ref)).toEqual([
+      'xpm:channel:zapis-k-vrachu/ochen_dlinnoe_imya',
+    ])
+    const channels = z
+      .object({ data: z.object({ content: z.object({ channels: z.array(z.unknown()) }) }) })
+      .parse(await (await fetch(CLINIC(), { credentials: 'include' })).json()).data.content.channels
+    expect(channels.slice(-3)).toEqual([
+      { id: 'telegram_chat_kliniki', name: 'Телеграм: чат клиники' },
+      { id: 'telegram_chat_kliniki_2', name: 'Телеграм: чат клиники' },
+      { id: 'ochen_dlinnoe_imya', name: 'Очень длинное имя канала записи' },
+    ])
+
+    for (const response of [
+      await add(''),
+      await add(7),
+      await add('Сайт', 'xpm:channel:zapis-k-vrachu/site'),
+    ]) {
+      expect(ProblemSchema.parse(await json(response)).status).toBeGreaterThanOrEqual(409)
+    }
+  })
+
   it('первая линия карты — добавление поля links; обратная линия тока — возврат, её можно', async () => {
     const path = mapPath('clinic', 'dozvon-v-kliniku')
     const send = (body: Record<string, unknown>, version: number) =>

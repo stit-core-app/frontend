@@ -1,6 +1,8 @@
 import type { XpmMap, XpmNode } from '@/entities/xpm-map'
 import {
+  addedId,
   type Barrier,
+  channelDraft,
   channelOf,
   feederOf,
   freshEntry,
@@ -110,6 +112,28 @@ describe('пункты блока под точкой', () => {
       target: { ref: 'xpm:point:zapis/3', field: 'barriers' },
       value: null,
     })
+  })
+})
+
+describe('новый канал', () => {
+  it('правка карты: добавление канала с именем, id даёт сервер', () => {
+    expect(channelDraft('zapis', 'Телеграм')).toEqual({
+      action: 'add',
+      target: { ref: 'xpm:channel:zapis' },
+      value: { name: 'Телеграм' },
+    })
+  })
+
+  it('id добавленного элемента своего вида из ответа сервера', () => {
+    const items = [
+      { ref: 'xpm:point:zapis/3', op: 'изменение' },
+      { ref: 'xpm:channel:zapis/sayt', op: 'изменение' },
+      { ref: 'xpm:point:zapis/4', op: 'добавление' },
+      { ref: 'xpm:channel:zapis/telegram', op: 'добавление' },
+    ]
+    expect(addedId(items, 'channel')).toBe('telegram')
+    expect(addedId(items, 'point')).toBe('4')
+    expect(addedId(items.slice(0, 2), 'channel')).toBeUndefined()
   })
 })
 

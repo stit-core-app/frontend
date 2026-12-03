@@ -170,7 +170,7 @@ test('свойства выбором и переключателем: осно�
   await expect(props.getByRole('switch', { name: 'В разработке' })).toBeChecked()
 })
 
-test('блок под точкой — полями: новое действие «+», пометка средства, снятый барьер; всё и после перезагрузки', async ({
+test('блок под точкой — полями: канал из списка, новое действие «+», пометка средства, снятый барьер; всё и после перезагрузки', async ({
   page,
 }) => {
   const block = page
@@ -184,6 +184,13 @@ test('блок под точкой — полями: новое действие
   const barriers = block.getByRole('textbox', { name: 'Что мешает' })
   await expect(actions).toHaveCount(3)
   await expect(barriers).toHaveCount(2)
+
+  const channels = block.getByRole('combobox', { name: 'Каналы' })
+  await channels.fill('теле')
+  await channels.press('ArrowDown')
+  await channels.press('Enter')
+  const phone = block.getByRole('button', { name: 'Удалить из раздела: Телефон' })
+  await expect(phone).toBeVisible()
 
   await block.getByRole('button', { name: 'Добавить действие' }).click()
   await expect(actions.last()).toBeFocused()
@@ -205,6 +212,7 @@ test('блок под точкой — полями: новое действие
   await expect(barriers).toHaveCount(1)
 
   await page.reload()
+  await expect(phone).toBeVisible()
   await expect(actions.last()).toHaveValue('подтверждение по СМС')
   await expect(mark).toHaveText('Строим')
   await expect(barriers).toHaveCount(1)

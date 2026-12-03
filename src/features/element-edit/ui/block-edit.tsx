@@ -6,12 +6,14 @@ import { Icon } from '@/shared/ui/icon'
 import { IconButton } from '@/shared/ui/icon-button'
 import { Select } from '@/shared/ui/select'
 import {
+  addedId,
   BASES,
   BASIS_WORDS,
   type Barrier,
   BLOCK_FIELDS,
   BLOCK_WORDS,
   type BlockField,
+  channelDraft,
   channelOf,
   type Entry,
   feederOf,
@@ -33,6 +35,7 @@ import {
 } from '../lib/block'
 import type { ChoiceOption } from '../lib/fields'
 import type { MapEdit } from '../model/map-edit'
+import { ChannelTags } from './channel-tags'
 import { InlineField } from './inline-field'
 import { Unfilled } from './unfilled'
 
@@ -105,6 +108,12 @@ export function BlockEdit({ edit, element, map, title, table, rest }: BlockEditP
     else setChip(field)
   }
   const channels = (map.channels ?? []).map(({ id, name }) => ({ value: id, label: name }))
+  // Новый канал: сначала он у карты, потом — у точки, с id, который дал сервер.
+  const create = async (name: string) => {
+    const result = await edit.record(channelDraft(edit.map, name))
+    const id = result ? addedId(result.items, 'channel') : undefined
+    if (id !== undefined) write('channels', [...(node.channels ?? []), id])
+  }
 
   const editable = (field: BlockField) => ({
     key: field,
@@ -113,7 +122,21 @@ export function BlockEdit({ edit, element, map, title, table, rest }: BlockEditP
       <Plus label={t(BLOCK_WORDS[field].add)} data-plus={field} onClick={() => setAdding(field)} />
     ),
     body:
-      field === 'barriers' ? (
+      field === 'channels' ? (
+        <ChannelTags
+          channels={map.channels ?? []}
+          value={node.channels ?? []}
+          focus={adding === field}
+          onPick={(ids) => write(field, ids)}
+          onCreate={(name) => void create(name)}
+          onLeave={(how) => {
+            setAdding(null)
+            if (how === 'leave') return
+            if (kept(field)) plus(field)
+            else setChip(field)
+          }}
+        />
+      ) : field === 'barriers' ? (
         <Barriers
           barriers={node.barriers ?? []}
           adding={adding === field}
@@ -135,7 +158,7 @@ export function BlockEdit({ edit, element, map, title, table, rest }: BlockEditP
       ),
   })
   const sections: (PlainSection & { add?: ReactNode })[] = [
-    ...(['in', 'actions'] as const).filter(shown).map(editable),
+    ...(['channels', 'in', 'actions'] as const).filter(shown).map(editable),
     ...(table ? [table] : []),
     ...(['barriers', 'means', 'out'] as const).filter(shown).map(editable),
     ...rest,
@@ -172,7 +195,7 @@ export function BlockEdit({ edit, element, map, title, table, rest }: BlockEditP
 }
 
 interface EntriesProps {
-  field: Exclude<BlockField, 'barriers'>
+  field: Exclude<BlockField, 'barriers' | 'channels'>
   entries: readonly Entry[]
   // Каналы карты; их нет — выбор канала только у пункта, у которого канал записан.
   channels: readonly ChoiceOption[]

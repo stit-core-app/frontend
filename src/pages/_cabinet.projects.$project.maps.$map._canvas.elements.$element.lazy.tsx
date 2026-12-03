@@ -89,7 +89,8 @@ const PROPERTY: Record<PropertyKey, TextKey> = {
   'link-delay-reason': 'karta.pravka-karty.link-delay-reason.label',
 }
 
-const GROUP: Record<ListKey | 'barriers' | 'table', TextKey> = {
+const GROUP: Record<ListKey | 'channels' | 'barriers' | 'table', TextKey> = {
+  channels: 'karta.blok-pod-tochkoj.channels.label',
   in: 'karta.blok-pod-tochkoj.in.label',
   actions: 'karta.blok-pod-tochkoj.actions.label',
   table: 'karta.blok-pod-tochkoj.table.label',
@@ -116,6 +117,8 @@ const ICON = {
     'M12 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M4 6l8 0M16 6l4 0M6 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M4 12l2 0M10 12l10 0M15 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M4 18l11 0M19 18l1 0',
   links:
     'M9 15l6 -6M11 6l.463 -.536a5 5 0 0 1 7.071 7.072l-.534 .464M13 18l-.397 .534a5.068 5.068 0 0 1 -7.127 0a4.972 4.972 0 0 1 0 -7.071l.524 -.463',
+  channels:
+    'M3 19a2 2 0 1 0 4 0a2 2 0 0 0 -4 0M19 7a2 2 0 1 0 0 -4a2 2 0 0 0 0 4zM11 19h5.5a3.5 3.5 0 0 0 0 -7h-8a3.5 3.5 0 0 1 0 -7h4.5',
   in: 'M14 12l-10 0M14 12l-4 4M14 12l-4 -4M20 4l0 16',
   out: 'M20 12l-10 0M20 12l-4 4M20 12l-4 -4M4 4l0 16',
   actions: 'M7 4v16l13 -8z',
@@ -611,7 +614,7 @@ const groupKey = (group: BlockGroup) => (group.key === 'own' ? `own-${group.titl
 function GroupTitle({
   group,
 }: {
-  group: { key: Exclude<BlockGroup['key'], 'own'> } | { key: 'own'; title: string }
+  group: { key: Exclude<BlockGroup['key'], 'own'> | 'channels' } | { key: 'own'; title: string }
 }) {
   return (
     <>

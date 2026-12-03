@@ -1,12 +1,12 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { ChangeDraft } from '@/entities/change'
 import type { XpmMap, XpmNode } from '@/entities/xpm-map'
 import { expectNoA11yViolations } from '@/shared/lib/testing'
 import type { MapEdit } from '../model/map-edit'
 import { BlockEdit, type PlainSection } from './block-edit'
 
 const TITLE = {
+  channels: 'Каналы',
   in: 'Вход',
   actions: 'Действия',
   barriers: 'Барьеры',
@@ -34,7 +34,7 @@ interface Setup {
 }
 
 function setup(fields: Partial<XpmNode>, { table = null, rest = [], map = MAP }: Setup = {}) {
-  const record = vi.fn<(draft: ChangeDraft) => Promise<null>>(() => Promise.resolve(null))
+  const record = vi.fn<MapEdit['record']>(() => Promise.resolve(null))
   const edit: MapEdit = {
     map: 'zapis-k-vrachu',
     editable: true,
@@ -88,6 +88,7 @@ describe('блок под точкой в правке', () => {
         .getAllByRole('button', { name: /^Заполнить: / })
         .map((chip) => chip.getAttribute('aria-label')),
     ).toEqual([
+      'Заполнить: Каналы',
       'Заполнить: Действия',
       'Заполнить: Барьеры',
       'Заполнить: Средства',
@@ -321,6 +322,52 @@ describe('блок под точкой в правке', () => {
     await user.keyboard('{Escape}')
     expect(screen.getByRole('button', { name: 'Добавить средство снятия' })).toHaveFocus()
     expect(record).not.toHaveBeenCalled()
+  })
+
+  it('каналы: плашка открывает поле; канал карты — к точке, новое имя — канал карты, потом к точке', async () => {
+    const { user, sent, record, update } = setup({})
+    record.mockImplementation((draft) =>
+      Promise.resolve(
+        draft.action === 'add'
+          ? {
+              n: 9,
+              version: 9,
+              items: [{ ref: 'xpm:channel:zapis-k-vrachu/telegram', op: 'добавление' as const }],
+            }
+          : null,
+      ),
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Заполнить: Каналы' }))
+    const field = screen.getByRole('combobox', { name: 'Каналы' })
+    expect(field).toHaveFocus()
+    expect(headings()).toEqual(['Каналы', 'Вход'])
+    await user.keyboard('почта{Enter}')
+    expect(sent()).toEqual([['channels', ['mail']]])
+    update({ channels: ['mail'] })
+    expect(screen.getByRole('listitem')).toHaveTextContent('Почта')
+
+    await user.keyboard('Телеграм{Enter}')
+    await waitFor(() => expect(sent()).toHaveLength(3))
+    expect(sent().slice(1)).toEqual([
+      [undefined, { name: 'Телеграм' }],
+      ['channels', ['mail', 'telegram']],
+    ])
+    expect(record.mock.calls[1]?.[0].target.ref).toBe('xpm:channel:zapis-k-vrachu')
+
+    await user.keyboard('{Escape}')
+    expect(screen.getByRole('button', { name: 'Добавить канал' })).toHaveFocus()
+  })
+
+  it('каналы: Esc в пустом поле — подраздел снова плашкой, фокус на ней; новый канал без ответа сервера не встаёт', async () => {
+    const { user, sent } = setup({})
+    await user.click(screen.getByRole('button', { name: 'Заполнить: Каналы' }))
+    await user.keyboard('{Escape}')
+    expect(screen.getByRole('button', { name: 'Заполнить: Каналы' })).toHaveFocus()
+
+    await user.click(screen.getByRole('button', { name: 'Заполнить: Каналы' }))
+    await user.keyboard('Телеграм{Enter}')
+    await waitFor(() => expect(sent()).toEqual([[undefined, { name: 'Телеграм' }]]))
   })
 
   it('таблица решений — после действий, мысли и прочее, что правит агент, — после выхода', () => {
