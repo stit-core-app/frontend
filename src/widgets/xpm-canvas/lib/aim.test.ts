@@ -6,6 +6,7 @@ import {
   foldPlan,
   heldNode,
   type Seen,
+  startAim,
   type Tags,
   tagField,
   tagWant,
@@ -48,6 +49,51 @@ describe('поле под ярлычки дорожек', () => {
     const zoom = (976 - field) / 2000
     expect(field).toBeGreaterThan(24)
     expect(field).toBeGreaterThanOrEqual(tagWant(TAGS, zoom) - 0.25)
+  })
+})
+
+describe('первый вид', () => {
+  // Окно 1000 × 800: под картой 752 px, шесть дорожек с этапами — 1024 px на 100 %.
+  const TALL: Seen = { width: 1000, height: 800, low: 24 }
+
+  it('шесть дорожек с первой и ряд этапов над ними — на экране; начало карты — в углу с полем 24', () => {
+    expect(startAim(TALL, NAMES, lanes(10), 0)).toEqual({
+      zoom: 752 / 1024,
+      edge: { x: 24, y: 24 },
+    })
+  })
+
+  it('не крупнее 75 %; над картой — место под подсказку', () => {
+    expect(startAim({ ...TALL, height: 1300 }, NAMES, lanes(10), 100)).toEqual({
+      zoom: 0.75,
+      edge: { x: 24, y: 124 },
+    })
+    expect(startAim(TALL, NAMES, [], 60)).toEqual({ zoom: 0.75, edge: { x: 24, y: 84 } })
+  })
+
+  it('окно ещё без размера — 75 %', () => {
+    expect(startAim({ width: 0, height: 0, low: 24 }, NAMES, lanes(10), 0)).toEqual({
+      zoom: 0.75,
+      edge: { x: 24, y: 24 },
+    })
+  })
+
+  it('имена дорожек не мельче 10 px: дорожек на экране меньше, но не меньше четырёх', () => {
+    const { zoom } = startAim(SEEN, NAMES, lanes(10), 0)
+    expect(zoom * 14).toBeCloseTo(10)
+    expect(704 * zoom).toBeLessThanOrEqual(552)
+    const low = startAim({ ...SEEN, height: 500 }, NAMES, lanes(10), 0)
+    expect(low.zoom).toBeCloseTo(452 / 704)
+  })
+
+  it('у карты меньше шести дорожек — масштаб тот же, что у карты с шестью', () => {
+    expect(startAim(TALL, NAMES, lanes(3), 0)).toEqual(startAim(TALL, NAMES, lanes(6), 0))
+  })
+
+  it('имён в столбце не прочитать — слева место под ярлычки', () => {
+    const tags = { w: 200, px: 14, col: 180 }
+    const { zoom, edge } = startAim({ ...SEEN, height: 500 }, tags, lanes(10), 0)
+    expect(edge).toEqual({ x: 200 - 180 * zoom + 4, y: 24 })
   })
 })
 

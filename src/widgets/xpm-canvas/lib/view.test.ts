@@ -1,6 +1,6 @@
 import { addEscape } from '@/shared/lib'
 import type { FoldPlan } from './aim'
-import { MapView, type Room } from './view'
+import { type LaneBands, MapView, type Room } from './view'
 import { FIELD_X, FIELD_Y } from './zoom'
 
 const WINDOW = { width: 1000, height: 600 }
@@ -9,7 +9,7 @@ const CENTER = { x: 500, y: 300 }
 const part = () => document.createElement('div')
 
 // Окно 1000 × 600 стоит на странице в точке (100, 50), карта — 4000 × 2000 на 100 %.
-function setup(width = 4000, height = 2000, room?: () => Room) {
+function setup(width = 4000, height = 2000, room?: () => Room, lanes: LaneBands = []) {
   const root = part()
   const toolbar = document.createElement('button')
   const frame = part()
@@ -35,7 +35,7 @@ function setup(width = 4000, height = 2000, room?: () => Room) {
     { root, frame, sizer, stage },
     { onZoom, onClear, onLine, ...(room && { room }) },
   )
-  view.resize(width, height)
+  view.resize(width, height, lanes)
 
   const zoom = () => Number(/scale\((.+)\)/.exec(stage.style.transform)?.[1])
   // Какая точка карты стоит под точкой окна.
@@ -106,6 +106,28 @@ describe('первый показ', () => {
     expect(stage.style.getPropertyValue('--map-z')).toBe('0.75')
     expect([frame.scrollLeft, frame.scrollTop]).toEqual([FIELD_X - 24, FIELD_Y - 24])
     expect([sizer.style.width, sizer.style.height]).toEqual(['6200px', '3500px'])
+  })
+
+  // Десять дорожек по 160 px, первая — с 64 px: над ней этапы. Имён дорожек нет — правила про имена нет.
+  const LANES = Array.from({ length: 10 }, (_, index) => ({
+    top: 64 + 160 * index,
+    bottom: 224 + 160 * index,
+  }))
+  const room = (above: number) => () => ({ low: 24, tags: { w: 0, px: 0, col: 0 }, above })
+
+  it('первый вид: шесть дорожек с этапами под подсказкой, начало карты у левого края; масштаб — странице', () => {
+    const { frame, zoom, onZoom } = setup(3000, 1700, room(100), LANES)
+
+    expect(zoom()).toBe(452 / 1024)
+    expect([frame.scrollLeft, frame.scrollTop]).toEqual([FIELD_X - 24, FIELD_Y - 124])
+    expect(onZoom).toHaveBeenCalledExactlyOnceWith(452 / 1024)
+  })
+
+  it('без подсказки места над картой нет', () => {
+    const { frame, zoom } = setup(3000, 1700, room(0), LANES)
+
+    expect(zoom()).toBe(552 / 1024)
+    expect([frame.scrollLeft, frame.scrollTop]).toEqual([FIELD_X - 24, FIELD_Y - 24])
   })
 
   it('карта стала другого размера — вид остаётся на месте', () => {
@@ -239,7 +261,7 @@ describe('«Вся карта»', () => {
 
   it('островок занимает низ окна, имён дорожек не прочитать — карта выше островка, слева место под ярлычки', () => {
     const tags = { w: 120, px: 14, col: 180 }
-    const { view, frame, zoom } = setup(4000, 2000, () => ({ low: 120, tags }))
+    const { view, frame, zoom } = setup(4000, 2000, () => ({ low: 120, tags, above: 0 }))
 
     view.whole()
     vi.advanceTimersByTime(250)
@@ -261,6 +283,7 @@ describe('«Вся карта»', () => {
 })
 
 describe('смена вида', () => {
+  const NO_TAGS = { w: 0, px: 0, col: 0 }
   // Знак «a» в прежнем виде — в (600, 368) px карты, на экране — в (474, 300); в новом — в (1500, 944), в шестой из
   // десяти дорожек по 160 px.
   const plan = (moves: boolean, more: Partial<FoldPlan> = {}): FoldPlan => ({
@@ -298,6 +321,32 @@ describe('смена вида', () => {
     expect(zoom()).toBe(0.75)
     expect(screen(600)).toBeCloseTo(seen, 0)
     expect(onZoom).toHaveBeenLastCalledWith(0.75)
+  })
+
+  it('первое включение подробностей после входа — 75 %, знак на месте; второе — прежний масштаб', () => {
+    const lanes = plan(false).lanes
+    const { view, frame, zoom } = setup(
+      3000,
+      1700,
+      () => ({ low: 24, tags: NO_TAGS, above: 0 }),
+      lanes,
+    )
+    const screen = (x: number) => FIELD_X + x * zoom() - frame.scrollLeft
+    const seen = screen(1500)
+    const details = { id: 'a', from: { x: 1500, y: 944 }, to: { x: 600, y: 368 }, lane: 0 }
+
+    view.fold(plan(false, { level: 'details', nodes: [details] }), null)
+    expect(zoom()).toBe(0.75)
+    expect(screen(600)).toBeCloseTo(seen, 0)
+
+    view.step(1)
+    vi.advanceTimersByTime(400)
+    expect(zoom()).toBe(1)
+    view.fold(plan(false), null)
+    expect(zoom()).toBeLessThan(1)
+    const back = { id: 'a', from: { x: 1500, y: 944 }, to: { x: 600, y: 368 }, lane: 0 }
+    view.fold(plan(false, { level: 'details', nodes: [back] }), null)
+    expect(zoom()).toBe(1)
   })
 
   it('знаков нет — вид остаётся', () => {

@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
-import { expect, test } from './fixtures'
+import { detailsAtStart, expect, test } from './fixtures'
 
 const CLINIC = '/projects/clinic/maps/zapis-k-vrachu'
 
@@ -7,6 +7,7 @@ test.beforeEach(async ({ page, api }) => {
   await api.scenario('populated')
   await page.goto(CLINIC)
   await expect(page.getByRole('region', { name: 'Запись к врачу' })).toBeVisible()
+  await detailsAtStart(page)
 })
 
 // Масштаб карты: рамки делятся на него, чтобы на экране держать размер.

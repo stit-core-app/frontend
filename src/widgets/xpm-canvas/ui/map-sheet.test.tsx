@@ -27,7 +27,14 @@ function Harness({ map }: { map: XpmMap }) {
   const [selected, setSelected] = useState<MapSelection | null>(null)
   return (
     <>
-      <MapCanvas name="Карта" slug="zapis" map={map} selected={selected} onSelect={setSelected} />
+      <MapCanvas
+        name="Карта"
+        slug="zapis"
+        map={map}
+        selected={selected}
+        onSelect={setSelected}
+        withDetails
+      />
       <output aria-label="выбор">{selected ? `${selected.kind} ${selected.id}` : 'нет'}</output>
     </>
   )
@@ -120,6 +127,7 @@ describe('тихие знаки направления', () => {
         selected={null}
         onSelect={vi.fn()}
         mode={{ text: 'Выберите второй узел', onCancel: vi.fn() }}
+        withDetails
       />,
     )
 

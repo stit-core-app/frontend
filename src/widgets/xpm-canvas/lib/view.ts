@@ -1,5 +1,5 @@
 import { escapeOpen } from '@/shared/lib'
-import { type FoldPlan, foldAim, heldNode, type Seen, type Tags, wholeAim } from './aim'
+import { type FoldPlan, foldAim, heldNode, type Seen, startAim, type Tags, wholeAim } from './aim'
 import { FOLD, foldEase } from './fold'
 import { UNIT } from './geometry'
 import {
@@ -55,14 +55,19 @@ export interface ViewEvents {
   room?: () => Room
 }
 
-// Что поверх карты у краёв окна: сколько у низа занимает островок с просветом над ним, ярлычки дорожек слева.
+// Что поверх карты у краёв окна: сколько у низа занимает островок с просветом над ним, ярлычки дорожек слева; above —
+// место над картой под подсказку у её начала, px экрана.
 export interface Room {
   low: number
   tags: Tags
+  above: number
 }
 
-// Островка и ярлычков нет: у низа — поле, как у других краёв.
-const NO_ROOM: Room = { low: VIEW_PAD, tags: { w: 0, px: 0, col: 0 } }
+// Островка, ярлычков и подсказки нет: у низа — поле, как у других краёв.
+const NO_ROOM: Room = { low: VIEW_PAD, tags: { w: 0, px: 0, col: 0 }, above: 0 }
+
+// Полосы дорожек карты сверху вниз, px на 100 %.
+export type LaneBands = readonly { top: number; bottom: number }[]
 
 interface Drag {
   pointer: number
@@ -122,13 +127,19 @@ export class MapView {
     for (const remove of this.#listeners) remove()
   }
 
-  // Размер карты в пикселях на 100 %. Первый показ — с её левого верхнего угла, дальше вид остаётся на месте.
-  resize(width: number, height: number) {
+  // Размер карты в пикселях на 100 %. Первый показ — первый вид от начала карты (startAim), дальше вид остаётся на
+  // месте.
+  resize(width: number, height: number, lanes: LaneBands = []) {
     this.#width = width
     this.#height = height
-    const start = { x: FIELD_X - VIEW_PAD, y: FIELD_Y - VIEW_PAD }
-    this.#show(this.#zoom, this.#opened ? this.#scroll() : start)
+    if (this.#opened) {
+      this.#show(this.#zoom, this.#scroll())
+      return
+    }
     this.#opened = true
+    const { seen, tags, above } = this.#room()
+    const aim = startAim(seen, tags, lanes, above)
+    this.#land(aim.zoom, { x: FIELD_X - aim.edge.x, y: FIELD_Y - aim.edge.y })
   }
 
   // Сколько окна закрывает панель справа, пока окно не ужалось: от этого «Вся карта» и середина для ступеней масштаба.
@@ -176,7 +187,8 @@ export class MapView {
     if (!held) return
     const p = screen(held.from)
     const was = this.#folded
-    const back = was !== null && Math.abs(zoom / was.to - 1) < 1e-3 ? was.from : null
+    // первая смена вида после входа включает подробности в начальном масштабе
+    const back = was === null ? ZOOM_START : Math.abs(zoom / was.to - 1) < 1e-3 ? was.from : null
     const aim = foldAim(seen, tags, { p, zoom, back }, { ...plan, at: held.to, lane: held.lane })
     this.#folded = { from: zoom, to: aim.zoom }
     const end = { x: FIELD_X - aim.edge.x, y: FIELD_Y - aim.edge.y }
@@ -207,10 +219,10 @@ export class MapView {
     this.#listeners.push(() => target.removeEventListener(type, listener, options))
   }
 
-  #room(): { seen: Seen; tags: Tags } {
+  #room(): { seen: Seen; tags: Tags; above: number } {
     const { width, height } = this.#seen()
-    const { low, tags } = this.#events.room?.() ?? NO_ROOM
-    return { seen: { width, height, low }, tags }
+    const { low, tags, above } = this.#events.room?.() ?? NO_ROOM
+    return { seen: { width, height, low }, tags, above }
   }
 
   #seen() {

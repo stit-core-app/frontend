@@ -5,7 +5,7 @@ import { need } from '../lib/access'
 import type { FoldTurn } from '../lib/aim'
 import { UNIT } from '../lib/geometry'
 import { TAG } from '../lib/role-tags'
-import { MapView, type Room } from '../lib/view'
+import { type LaneBands, MapView, type Room } from '../lib/view'
 import { FIELD_X, FIELD_Y, VIEW_PAD, ZOOM_START } from '../lib/zoom'
 import type { MomentSlice } from '../model/slice'
 import type { StageMarks } from '../model/stages'
@@ -13,6 +13,7 @@ import { nudge } from '../model/zone-spot'
 import { type IslandMode, type IslandTool, MapIsland } from './map-island'
 import { SliceLayer } from './slice-layer'
 import { StageBand } from './stage-band'
+import { HINT_GAP } from './start-hint'
 import { WindowCover } from './window-cover'
 import { type MapSpot, SPOT_CAP, ZoneSpotLayer } from './zone-spot'
 
@@ -21,6 +22,10 @@ interface MapWindowProps {
   // Размер карты в пикселях на 100 %.
   width: number
   height: number
+  // Полосы дорожек, px на 100 %: по ним первый вид ставит начало карты.
+  lanes?: LaneBands | undefined
+  // Подсказка у начала карты: на листе над её левым верхним углом.
+  hint?: ReactNode
   edit?: ReactNode
   tools?: readonly IslandTool[] | undefined
   details?: ReactNode
@@ -56,6 +61,8 @@ export function MapWindow({
   name,
   width,
   height,
+  lanes,
+  hint,
   edit,
   tools,
   details,
@@ -109,8 +116,10 @@ export function MapWindow({
     return () => opened.close()
   }, [])
 
+  // полосы дорожек нужны только первому показу
+  const bands = useEffectEvent(() => lanes ?? [])
   useLayoutEffect(() => {
-    need(view.current).resize(width, height)
+    need(view.current).resize(width, height, bands())
   }, [width, height])
 
   // после размера карты другого вида: смена вида считается от него
@@ -230,6 +239,7 @@ export function MapWindow({
           >
             <WindowCover value={covered}>{children}</WindowCover>
           </div>
+          {hint}
         </div>
         {stages && (
           <StageBand
@@ -281,8 +291,9 @@ export function MapWindow({
 }
 
 // Что поверх карты у краёв окна: у низа — островок и просвет над ним; слева — ярлычки дорожек, кегль имени дорожки и
-// ширина столбца имён на 100 %.
+// ширина столбца имён на 100 %; над картой — подсказка у её начала с просветом.
 function roomOf(root: HTMLElement, frame: HTMLElement): Room {
+  const hint = frame.querySelector<HTMLElement>('.xpm-start-hint')
   const island = need(root.querySelector('[role="toolbar"]')).getBoundingClientRect()
   const low = frame.getBoundingClientRect().bottom - island.top + TAG.free
   const name = frame.querySelector<HTMLElement>('.xpm-lane .xpm-role')
@@ -291,6 +302,7 @@ function roomOf(root: HTMLElement, frame: HTMLElement): Room {
   )
   return {
     low: Math.max(low, VIEW_PAD),
+    above: hint ? hint.offsetHeight + HINT_GAP : 0,
     tags: name
       ? {
           w: Math.max(0, ...tags),

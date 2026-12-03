@@ -26,7 +26,14 @@ const MAP = makeMap({
 function Harness() {
   const [selected, setSelected] = useState<MapSelection | null>(null)
   return (
-    <MapCanvas name="Карта" slug="zapis" map={MAP} selected={selected} onSelect={setSelected} />
+    <MapCanvas
+      name="Карта"
+      slug="zapis"
+      map={MAP}
+      selected={selected}
+      onSelect={setSelected}
+      withDetails
+    />
   )
 }
 

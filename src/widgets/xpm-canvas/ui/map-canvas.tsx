@@ -28,6 +28,7 @@ import { buildModel, type Model } from '../lib/model'
 import type { MapSelection, Select } from '../model/selection'
 import { momentSlice } from '../model/slice'
 import { stageMarks } from '../model/stages'
+import { useStartHint } from '../model/start-hint'
 import { CorridorHits } from './corridor-hits'
 import { LaneColumn } from './lane-column'
 import { LaneTags } from './lane-tags'
@@ -40,6 +41,7 @@ import { type MapPick, type MapPlace, useMapPicking } from './map-picking'
 import { MapSheet } from './map-sheet'
 import { MapWindow } from './map-window'
 import { MeasureLayer } from './measure-layer'
+import { StartHint } from './start-hint'
 import { zoneSpot } from './zone-spot'
 import './map-canvas.css'
 
@@ -74,6 +76,8 @@ interface MapCanvasProps {
   // Открытые ветки комментариев у знаков: число на отметке над знаком, нажатие ведёт к ветке. Без них отметок нет.
   talks?: ReadonlyMap<string, number> | undefined
   onTalk?: ((id: string) => void) | undefined
+  // Картинка карты в «Файлах» открывается с подробностями, как прежде, и без подсказки у начала карты.
+  withDetails?: boolean | undefined
 }
 
 const DETAILS = (
@@ -107,12 +111,17 @@ export function MapCanvas({
   onSignMenu,
   talks,
   onTalk,
+  withDetails = false,
 }: MapCanvasProps) {
   const root = useRef<HTMLDivElement>(null)
   const layer = useRef<HTMLDivElement>(null)
   // Размеры текстов обоих видов: по ним смена вида раскладывает карту сразу, без нового замера.
   const sizes = useRef<ReadonlyMap<string, Size> | null>(null)
-  const [level, setLevel] = useState<Level>('details')
+  // Каждый вход на карту — общий вид от её начала, с подсказкой у начала: подробности включает человек.
+  const entry = !withDetails
+  const [level, setLevel] = useState<Level>(entry ? 'overview' : 'details')
+  const hintClosed = useStartHint((state) => state.closed)
+  const hinted = entry && !hintClosed && map.nodes.length > 0
   const [laid, setLaid] = useState<Laid | null>(null)
   const add = useMapAdding({
     map,
@@ -330,6 +339,15 @@ export function MapCanvas({
           name={name}
           width={laid.layout.width * UNIT}
           height={laid.layout.height * UNIT}
+          lanes={
+            entry
+              ? laid.layout.lanes.map(({ top, bottom }) => ({
+                  top: top * UNIT,
+                  bottom: bottom * UNIT,
+                }))
+              : undefined
+          }
+          hint={hinted && <StartHint />}
           edit={
             add.menu ? (
               <>

@@ -3,7 +3,7 @@ import type { Locator, Page } from '@playwright/test'
 import { z } from 'zod'
 import { db } from '../src/shared/api/mock/db'
 import { contentOf } from '../src/shared/api/mock/handlers/maps'
-import { expect, test } from './fixtures'
+import { detailsAtStart, expect, test } from './fixtures'
 
 const CLINIC = '/projects/clinic/maps/zapis-k-vrachu'
 
@@ -77,6 +77,43 @@ const problemsOf = (page: Page) =>
     return [...texts, ...lines]
   })
 
+test('вход на карту: общий вид от начала карты, над ним подсказка; «×» убирает её насовсем, карта на месте', async ({
+  page,
+}) => {
+  const map = page.getByRole('region', { name: 'Запись к врачу' })
+  const details = page.getByRole('button', { name: 'Подробности' })
+  const hint = map.getByRole('note')
+  await expect(details).toHaveAttribute('aria-pressed', 'false')
+  await expect(hint).toContainText('Наведите на точку — появится карточка с тем, что под ней')
+  await expect(hint).toContainText('Наведите на линию — подсветятся знаки на её концах')
+  await expect(hint).toContainText('Ctrl+Q — подробности под всеми точками')
+  // начало карты — у левого края окна с полем 24, подсказка — над её углом, через 12 над картой
+  const [view, stage, note] = [
+    await boxOf(map),
+    await boxOf(page.locator('.xpm-stage')),
+    await boxOf(hint),
+  ]
+  // слева — поле 24, а имена дорожек мельче 10 px — ещё и место под их ярлычки
+  expect(stage.x - view.x).toBeGreaterThan(23)
+  expect(Math.abs(note.y - view.y - 24)).toBeLessThan(1.5)
+  expect(Math.abs(note.x - stage.x)).toBeLessThan(1.5)
+  expect(Math.abs(stage.y - note.y - note.height - 12)).toBeLessThan(1.5)
+
+  await hint.getByRole('button', { name: 'Закрыть подсказку' }).click()
+  await expect(hint).toHaveCount(0)
+  const still = await boxOf(page.locator('.xpm-stage'))
+  expect([still.x, still.y]).toEqual([stage.x, stage.y])
+
+  await page.reload()
+  await expect(map).toBeVisible()
+  await expect(details).toHaveAttribute('aria-pressed', 'false')
+  await expect(map.getByRole('note')).toHaveCount(0)
+
+  await page.goto(`${CLINIC}/elements/point-1`)
+  await expect(map.getByRole('button', { name: /^Точка «Хочу к врачу!»$/ }).first()).toBeVisible()
+  await expect(details).toHaveAttribute('aria-pressed', 'false')
+})
+
 test('карта: настоящие размеры текстов — строки, знаки и линии не лежат друг на друге', async ({
   page,
 }) => {
@@ -88,18 +125,18 @@ test('карта без подробностей: «Подробности» и 
   page,
 }) => {
   const details = page.getByRole('button', { name: 'Подробности' })
-  await expect(details).toHaveAttribute('aria-pressed', 'true')
+  await expect(details).toHaveAttribute('aria-pressed', 'false')
   await details.click()
+  await expect(details).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.xpm-stage .xpm-block').first()).toBeVisible()
+
+  await page.keyboard.press('Alt+KeyQ')
   await expect(details).toHaveAttribute('aria-pressed', 'false')
   // места сверяются, когда знаки доехали
   await expect(page.locator('.xpm-map')).not.toHaveAttribute('data-fold')
   await expect(page.locator('.xpm-stage .xpm-block')).toHaveCount(0)
   expect(await problemsOf(page)).toEqual([])
   await expect(page.getByText('Этим линиям на карте нет места')).toHaveCount(0)
-
-  await page.keyboard.press('Alt+KeyQ')
-  await expect(details).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.locator('.xpm-stage .xpm-block').first()).toBeVisible()
 })
 
 test('смена вида плавная: знаки переезжают, прежний вид гаснет; при сокращённом движении — сразу', async ({
@@ -134,17 +171,21 @@ test('смена вида плавная: знаки переезжают, пр�
 
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await details.click()
-  await expect(details).toHaveAttribute('aria-pressed', 'true')
+  await expect(details).toHaveAttribute('aria-pressed', 'false')
   await expect(page.locator('body')).toHaveAttribute('data-folds', 'a·')
   await expect(page.locator('.xpm-ghost > *')).toHaveCount(0)
 })
 
-test('смена вида: общий вид встаёт выше островка; подробности вернули — масштаб прежний', async ({
+test('смена вида: первое включение подробностей — 75 %; общий вид встаёт выше островка; подробности вернули — масштаб прежний', async ({
   page,
 }) => {
   const tools = page.getByRole('toolbar', { name: 'Инструменты карты' })
   const scale = tools.getByRole('status')
   const details = page.getByRole('button', { name: 'Подробности' })
+  await page.getByRole('region', { name: 'Запись к врачу' }).focus()
+  // Клавиша — шаблоном: в кавычках noSecrets принимает её за ключ.
+  await page.keyboard.press(`Control+KeyQ`)
+  await expect(details).toHaveAttribute('aria-pressed', 'true')
   await expect(scale).toHaveText('75 %')
 
   await details.click()
@@ -166,6 +207,7 @@ test('ярлычки дорожек: столбец имён ушёл за ле�
   page,
 }) => {
   const map = page.getByRole('region', { name: 'Запись к врачу' })
+  await detailsAtStart(page)
   // ярлычок первой дорожки: её имя у верха карты видно
   const first = page.locator('.xpm-lane-tag').first()
   await expect(first).not.toHaveAttribute('data-on')
@@ -209,6 +251,7 @@ test('длинное имя роли переносится без многот�
 test('карта: масштаб колесом и клавишами, на островке — «Вся карта»', async ({ page }) => {
   const sign = page.getByRole('button', { name: /^Точка «Хочу к врачу!»$/ }).first()
   const scale = page.getByRole('toolbar', { name: 'Инструменты карты' }).getByRole('status')
+  await detailsAtStart(page)
   await expect(scale).toHaveText('75 %')
   await expect(page.getByRole('button', { name: 'Приблизить' })).toHaveCount(0)
   const start = await boxOf(sign)
@@ -255,6 +298,7 @@ test('карта: масштаб колесом и клавишами, на ос
 test('карта: с панелью справа «Вся карта» и островок — в видимой части левее панели', async ({
   page,
 }) => {
+  await detailsAtStart(page)
   await page
     .getByRole('button', { name: /^Точка «Хочу к врачу!»$/ })
     .first()
@@ -415,6 +459,7 @@ test('карта: столкновение правок — выбор в пан
 test('карта: «Назад» и «Вперёд» меняют выбор, а место и масштаб карты остаются', async ({
   page,
 }) => {
+  await detailsAtStart(page)
   const sign = page.getByRole('button', { name: /^Точка «Хочу к врачу!»$/ }).first()
   const scale = page.getByRole('toolbar', { name: 'Инструменты карты' }).getByRole('status')
   await drag(page, sign, 60, 40)
@@ -588,6 +633,7 @@ test('карта: подсказка кнопки островка — над н
 test('карта: подсказка обозначения — у знака над ним, у линии над указателем и за ним; мелко — подсказок нет', async ({
   page,
 }) => {
+  await detailsAtStart(page)
   const tip = page.getByRole('tooltip')
   const sign = page.locator('.xpm-node[data-node="1"] .xpm-sign')
   await sign.hover()
@@ -638,13 +684,10 @@ test('карта: подсказка обозначения — у знака н
 test('общий вид: наведение на знак — карточка с блоком знака рядом с ним, в видимой части; под указателем стоит, Esc её гасит', async ({
   page,
 }) => {
-  await page.getByRole('button', { name: 'Подробности' }).click()
   await expect(page.getByRole('button', { name: 'Подробности' })).toHaveAttribute(
     'aria-pressed',
     'false',
   )
-  // вид сменился: знаки на своих местах, карта под указателем не едет
-  await expect(page.locator('.xpm-map')).not.toHaveAttribute('data-fold')
   // знак, у которого с подробностями под именем есть блок: в общем виде у него карточка, а не подсказка
   const owner = page
     .locator('.xpm-stage [data-node]')

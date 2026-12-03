@@ -2,7 +2,7 @@ import { get, need, nth } from './access'
 import { UNIT } from './geometry'
 import type { Level, MapLayout } from './layout'
 import { TAG } from './role-tags'
-import { clampZoom, fitZoom, type Point, VIEW_PAD } from './zoom'
+import { clampZoom, fitZoom, type Point, VIEW_PAD, ZOOM_START } from './zoom'
 
 // Подгонка вида к видимой части окна — «Вся карта» и смена вида. Видимая часть — левее панели справа и выше островка,
 // сверху — под полосой этапов (поле 24). Слева карта оставляет место ярлычкам дорожек, когда имён в столбце не прочитать.
@@ -112,6 +112,55 @@ export function wholeAim(seen: Seen, size: Size, tags: Tags): Aim {
   }
 }
 
+// Первый вид — общий вид от начала карты: столбец имён дорожек у левого края видимой части, сверху ряд этапов и первая
+// дорожка, над картой — above под подсказку. Масштаб — правило общего вида от ZOOM_START: шесть дорожек с первой вместе
+// с рядом этапов, имена дорожек не мельче 10 px, но четыре дорожки видны всегда; у карты дорожек меньше — недостающие
+// считаются по самой высокой.
+export function startAim(
+  seen: Seen,
+  tags: Tags,
+  lanes: readonly { top: number; bottom: number }[],
+  above: number,
+): Aim {
+  const top = VIEW_PAD + above
+  const high = seen.height - seen.low - top
+  const all = lanes.length
+  let zoom = ZOOM_START
+  // окно ещё без размера — масштаб начальный
+  if (all > 0 && high > 0) {
+    const tall = Math.max(...lanes.map(({ top: a, bottom: b }) => b - a))
+    // от верха карты: ряд этапов над первой дорожкой — тоже на экране
+    const rows = (count: number, most: number) => {
+      const real = Math.min(count, all)
+      const reach = nth(lanes, real - 1).bottom + (count - real) * tall
+      return { zoom: Math.min(most, high / reach) }
+    }
+    zoom = clampZoom(laneRows(rows, ZOOM_START, nameZoom(tags, ZOOM_START), all).zoom)
+  }
+  return { zoom, edge: { x: Math.max(VIEW_PAD, tagWant(tags, zoom)), y: top } }
+}
+
+// Масштаб, при котором имена дорожек — ровно 10 px, но не крупнее most; кегля имён не знаем — правила про имена нет.
+function nameZoom(tags: Tags, most: number) {
+  return tags.px > 0 ? Math.min(most, TAG.px / tags.px) : 0
+}
+
+// Правило общего вида: на экране шесть дорожек подряд при масштабе не крупнее most; имена дорожек мельче 10 px —
+// дорожек по одной меньше при масштабе имён small, но четыре видны всегда. rows — лучший вид с count дорожками.
+function laneRows<Best extends { zoom: number }>(
+  rows: (count: number, most: number) => Best,
+  most: number,
+  small: number,
+  all: number,
+): Best {
+  let best = rows(LANES_FIT, most)
+  for (let count = LANES_FIT - 1; count >= Math.min(LANES_MIN, all); count -= 1) {
+    if (best.zoom >= small - 1e-9) break
+    best = rows(count, small)
+  }
+  return best
+}
+
 interface Rows {
   zoom: number
   edge: number
@@ -136,8 +185,7 @@ export function foldAim(seen: Seen, tags: Tags, from: FoldFrom, to: FoldTo): Aim
   const room = seen.width
   const all = to.lanes.length
   const tall = Math.max(...to.lanes.map(({ top: a, bottom: b }) => b - a))
-  // кегля имён не знаем — правила про имена нет
-  const small = tags.px > 0 ? Math.min(from.zoom, TAG.px / tags.px) : 0
+  const small = nameZoom(tags, from.zoom)
   // лучший вид с count дорожками подряд: масштаб не крупнее most, а по высоте карта сдвигается меньше всего
   const rows = (count: number, most: number): Rows => {
     const real = Math.min(count, all)
@@ -165,11 +213,7 @@ export function foldAim(seen: Seen, tags: Tags, from: FoldFrom, to: FoldTo): Aim
     }
     return need(best)
   }
-  let best = rows(LANES_FIT, from.zoom)
-  for (let count = LANES_FIT - 1; count >= Math.min(LANES_MIN, all); count -= 1) {
-    if (best.zoom >= small - 1e-9) break
-    best = rows(count, small)
-  }
+  const best = laneRows(rows, from.zoom, small, all)
   const fit = Math.min(room / size.width, (low - top) / size.height)
   if (fit >= best.zoom || (fit >= best.zoom * NEAR && fit * tags.px >= TAG.px)) {
     const field = tagField(

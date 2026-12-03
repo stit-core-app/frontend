@@ -44,7 +44,14 @@ function Harness({ map }: { map: XpmMap }) {
   const [selected, setSelected] = useState<MapSelection | null>(null)
   return (
     <>
-      <MapCanvas name="Карта" slug="zapis" map={map} selected={selected} onSelect={setSelected} />
+      <MapCanvas
+        name="Карта"
+        slug="zapis"
+        map={map}
+        selected={selected}
+        onSelect={setSelected}
+        withDetails
+      />
       <output aria-label="выбор">{selected ? `${selected.kind} ${selected.id}` : 'нет'}</output>
     </>
   )
@@ -265,7 +272,7 @@ describe('подробности', () => {
   })
   const details = () => screen.getByRole('button', { name: 'Подробности' })
 
-  it('по умолчанию нажаты; отжали — общий вид: без уточнения, имён рядов и заметок коридоров, подписи линий остаются; номеров нет ни в одном виде', async () => {
+  it('картинка в «Файлах» — нажаты; отжали — общий вид: без уточнения, имён рядов и заметок коридоров, подписи линий остаются; номеров нет ни в одном виде', async () => {
     const { user, container } = setup(NOTED)
 
     expect(details()).toHaveAttribute('aria-pressed', 'true')
@@ -461,6 +468,7 @@ describe('раскладка и замер', () => {
         slug="zapis"
         map={CLINIC}
         selected={null}
+        withDetails
         onSelect={vi.fn()}
         mode={mode}
       />

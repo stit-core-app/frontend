@@ -9012,8 +9012,8 @@ src/widgets/xpm-canvas/lib/aim.ts
 ## AI11 view — подробности вернули, а масштаб общего вида остаётся
 @ unit
 src/widgets/xpm-canvas/lib/view.ts
--     const back = was !== null && Math.abs(zoom / was.to - 1) < 1e-3 ? was.from : null
-+     const back = null
+-     const back = was === null ? ZOOM_START : Math.abs(zoom / was.to - 1) < 1e-3 ? was.from : null
++     const back = was === null ? ZOOM_START : null
 
 ## AI12 view — смена вида прыгает к другому виду, а не едет с картой
 @ unit
@@ -9670,3 +9670,91 @@ src/pages/_cabinet.learning.lazy.tsx
 src/pages/_cabinet.learning.lazy.tsx
 -   const hasTestMap = home?.maps.some(({ slug }) => slug === TEST_MAP.map) === true
 +   const hasTestMap = home?.maps.some(({ slug }) => slug !== '') === true
+
+# --- Вход на карту: первый вид общим видом от начала карты, подсказка у начала карты
+
+## VH01 map-canvas — карта открывается с подробностями, а не общим видом
+@ unit
+src/widgets/xpm-canvas/ui/map-canvas.tsx
+-   const [level, setLevel] = useState<Level>(entry ? 'overview' : 'details')
++   const [level, setLevel] = useState<Level>('details')
+
+## VH02 view — первое включение подробностей после входа держит масштаб общего вида, а не 75 %
+@ unit
+src/widgets/xpm-canvas/lib/view.ts
+-     const back = was === null ? ZOOM_START : Math.abs(zoom / was.to - 1) < 1e-3 ? was.from : null
++     const back = was === null ? null : Math.abs(zoom / was.to - 1) < 1e-3 ? was.from : null
+
+## VH03 aim — первый вид не оставляет над картой места под подсказку: она ложится на этапы
+@ unit
+src/widgets/xpm-canvas/lib/aim.ts
+-   const top = VIEW_PAD + above
++   const top = VIEW_PAD + Math.min(above, 0)
+
+## VH04 aim — первый вид считает дорожки без ряда этапов: этапы уходят за верх окна
+@ unit
+src/widgets/xpm-canvas/lib/aim.ts
+-       const reach = nth(lanes, real - 1).bottom + (count - real) * tall
++       const reach = nth(lanes, real - 1).bottom - nth(lanes, 0).top + (count - real) * tall
+
+## VH05 aim — первый вид держит шесть дорожек, хотя их имена мельче 10 px
+@ unit
+src/widgets/xpm-canvas/lib/aim.ts
+-     zoom = clampZoom(laneRows(rows, ZOOM_START, nameZoom(tags, ZOOM_START), all).zoom)
++     zoom = clampZoom(laneRows(rows, ZOOM_START, 0 * nameZoom(tags, ZOOM_START), all).zoom)
+
+## VH06 aim — первый вид без места под ярлычки дорожек: ярлычки ложатся на столбец имён
+@ unit
+src/widgets/xpm-canvas/lib/aim.ts
+-   return { zoom, edge: { x: Math.max(VIEW_PAD, tagWant(tags, zoom)), y: top } }
++   return { zoom, edge: { x: Math.max(VIEW_PAD, 0 * tagWant(tags, zoom)), y: top } }
+
+## VH07 map-canvas — подсказка на карте без знаков и закрытая подсказка снова видна
+@ unit
+src/widgets/xpm-canvas/ui/map-canvas.tsx
+-   const hinted = entry && !hintClosed && map.nodes.length > 0
++   const hinted = entry && (!hintClosed || map.nodes.length > 0)
+
+## VH08 map-canvas — подсказка на карте без знаков
+@ unit
+src/widgets/xpm-canvas/ui/map-canvas.tsx
+-   const hinted = entry && !hintClosed && map.nodes.length > 0
++   const hinted = entry && !hintClosed && map.nodes.length >= 0
+
+## VH12 map-canvas — картинка карты в «Файлах» с подсказкой у начала карты
+@ unit
+src/widgets/xpm-canvas/ui/map-canvas.tsx
+-   const hinted = entry && !hintClosed && map.nodes.length > 0
++   const hinted = !hintClosed && map.nodes.length > 0
+
+## VH13 map-canvas — картинка карты в «Файлах» встаёт первым видом карты, а не в 75 % от угла
+@ unit
+src/widgets/xpm-canvas/ui/map-canvas.tsx
+-             entry
+-               ? laid.layout.lanes.map(({ top, bottom }) => ({
+-                   top: top * UNIT,
+-                   bottom: bottom * UNIT,
+-                 }))
+-               : undefined
++             laid.layout.lanes.map(({ top, bottom }) => ({
++               top: top * UNIT,
++               bottom: bottom * UNIT,
++             }))
+
+## VH09 start-hint — крестик прячет подсказку, но браузер этого не помнит
+@ unit
+src/widgets/xpm-canvas/model/start-hint.ts
+-           set({ closed: true })
++           set({ closed: false })
+
+## VH10 start-hint — закрытая подсказка после перезагрузки снова видна: память не читается
+@ unit
+src/widgets/xpm-canvas/model/start-hint.ts
+-     { name: 'app.start-hint.v1' },
++     { name: 'app.start-hint.v1', skipHydration: true },
+
+## VH11 map-window — первый вид не знает места подсказки: она ложится на этапы
+@ unit
+src/widgets/xpm-canvas/ui/map-window.tsx
+-     above: hint ? hint.offsetHeight + HINT_GAP : 0,
++     above: hint ? hint.offsetHeight : 0,

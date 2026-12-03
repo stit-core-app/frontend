@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { extname, resolve, sep } from 'node:path'
-import { test as base, expect } from '@playwright/test'
+import { test as base, expect, type Page } from '@playwright/test'
 import { getResponse, type RequestHandler } from 'msw'
 import { db } from '../src/shared/api/mock/db'
 import { buildHandlers } from '../src/shared/api/mock/handlers'
@@ -156,5 +156,18 @@ export const test = base.extend<{ server: Server; api: MockApi }, { dist: string
     })
   },
 })
+
+// Карта с подробностями в 75 %, начало карты — в углу окна с полем 24: вид, на котором проверяют знаки, подписи и
+// блоки. Вход на карту — общим видом; первое включение подробностей ставит 75 %, а угол — прокрутка окна: угол карты
+// стоит в 1600, 1000 листа.
+export async function detailsAtStart(page: Page, map = 'Запись к врачу') {
+  const details = page.getByRole('button', { name: 'Подробности' })
+  await details.click()
+  await expect(details).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.xpm-map')).not.toHaveAttribute('data-fold')
+  const scale = page.getByRole('toolbar', { name: 'Инструменты карты' }).getByRole('status')
+  await expect(scale).toHaveText('75 %')
+  await page.getByRole('region', { name: map }).evaluate((frame) => frame.scrollTo(1576, 976))
+}
 
 export { expect }

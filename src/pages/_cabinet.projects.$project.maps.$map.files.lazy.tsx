@@ -343,6 +343,7 @@ function MapLook({ project, map, name }: { project: string; map: string; name: s
             map={data.content}
             selected={selected}
             onSelect={setSelected}
+            withDetails
           />
         </div>
       </div>

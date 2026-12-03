@@ -161,6 +161,8 @@ export const ahead = {
   'proekty.proekty-zakazchikov.no-maps.caption': ['Карт пока нет'],
   'proekty.proekty-zakazchikov.last-change.caption': ['Последняя правка: ', ['date']],
   'proekty.proekty-zakazchikov.changes.caption': ['Неразобранные правки: ', ['count']],
+  'proekty.proekty-zakazchikov.maps-list.aria': ['Карты проекта «', ['project'], '»'],
+  'proekty.proekty-zakazchikov.more-maps.link': ['Все карты: ', ['count']],
   'obuchenie.obuchenie-metodu.figure-points.aria': [
     'Точки записи к врачу по порядку. У пациента — «Дозвон в клинику» и «Подтверждение записи». У администратора — «Подбор врача и слота» и «Внесение записи в расписание». Линии между ними приглушены',
   ],
@@ -228,6 +230,14 @@ export const ahead = {
     ],
   ],
   'karta.karta-processa.comment-mark.aria': ['Комментарии, ', ['count']],
+  'karta.karta-processa.start-hint-point.hint': [
+    'Наведите на точку — появится карточка с тем, что под ней',
+  ],
+  'karta.karta-processa.start-hint-line.hint': [
+    'Наведите на линию — подсветятся знаки на её концах',
+  ],
+  'karta.karta-processa.start-hint-key.hint': ['Ctrl+Q — подробности под всеми точками'],
+  'karta.karta-processa.start-hint-close.tooltip': ['Закрыть подсказку'],
   'karta.nakhodki-i-probely.zone-span.caption': ['от «', ['from'], '» до «', ['to'], '»'],
   'karta.pravka-karty.zone-span.caption': ['от «', ['from'], '» до «', ['to'], '»'],
   'karta.pravka-karty.zone-span-change.action': ['Изменить участок'],

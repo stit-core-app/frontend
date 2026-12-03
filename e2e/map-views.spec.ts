@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 import { expectAccessible } from './a11y'
-import { expect, test } from './fixtures'
+import { detailsAtStart, expect, test } from './fixtures'
 
 const CLINIC = '/projects/clinic/maps/zapis-k-vrachu'
 
@@ -50,11 +50,12 @@ test('на карте номеров нет: узлы — по имени, бе�
   const map = page.getByRole('region', { name: 'Запись к врачу' })
   const numbered = async () =>
     (await map.locator('.xpm-name').allTextContents()).filter((name) => /,\s*[СТ]?\d/u.test(name))
+  await expect(page.locator('.xpm-stage .xpm-block')).toHaveCount(0)
   await expect(map.locator('.xpm-name').filter({ hasText: /^Появились симптомы$/ })).toHaveCount(1)
   expect(await numbered()).toEqual([])
 
   await page.getByRole('button', { name: 'Подробности' }).click()
-  await expect(page.locator('.xpm-stage .xpm-block')).toHaveCount(0)
+  await expect(page.locator('.xpm-stage .xpm-block').first()).toBeVisible()
   expect(await numbered()).toEqual([])
 })
 
@@ -64,9 +65,6 @@ test('без подробностей у плашек — тихие знаки 
   const map = page.getByRole('region', { name: 'Запись к врачу' })
   const quiet = map.locator('.xpm-chip[data-quiet]')
   const lit = map.locator('.xpm-chip[data-side]:not([data-quiet])')
-  await expect(quiet).toHaveCount(0)
-
-  await page.getByRole('button', { name: 'Подробности' }).click()
   await expect(quiet.first()).toBeVisible()
   await expect(lit).toHaveCount(0)
   await expectAccessible(page, 'карта без подробностей с тихими знаками')
@@ -79,6 +77,7 @@ test('полоса этапов: подписи этапов читаются �
   page,
 }) => {
   const map = page.getByRole('region', { name: 'Запись к врачу' })
+  await detailsAtStart(page)
   const layer = page.locator('.xpm-stages')
   // Границы — у четырёх этапов из пяти: первый начинается у края карты.
   await expect(layer.locator('.xpm-stage-edge')).toHaveCount(4)
@@ -112,6 +111,7 @@ test('срез момента: у выбранного знака столбец
   const map = page.getByRole('region', { name: 'Запись к врачу' })
   // Окно шире: знак и подписи у его колец — левее панели элемента, она откроется справа.
   await page.setViewportSize({ width: 1680, height: 720 })
+  await detailsAtStart(page)
   const sign = map.getByRole('button', { name: 'Точка «Дозвон в клинику»' })
   await sign.click()
   const slice = page.locator('.xpm-slice')
