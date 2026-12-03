@@ -220,16 +220,20 @@ function Entries({
   const label = t(BLOCK_WORDS[field].label)
   const max = ITEM_LIMIT[field]
   const pick = (at: number) => (entry: unknown) => onWrite(replaced(entries, at, entry))
+  // «Действия» идут по порядку, как на карте: номер считают по месту пункта, а не хранят.
+  const steps = field === 'actions'
+  const List = steps ? 'ol' : 'ul'
   return (
     <div className="flex flex-col gap-1">
       {hint !== null && entries.length === 0 && (
         <p className="m-0 py-1 text-caption text-secondary">{hint}</p>
       )}
       {(entries.length > 0 || adding) && (
-        <ul className="flex flex-col gap-2 m-0 p-0 list-none">
+        <List className="flex flex-col gap-2 m-0 p-0 list-none">
           {placed(entries).map(({ entry, at }) => (
             <EntryRow
               key={at}
+              step={steps ? at + 1 : null}
               label={label}
               text={textOf(entry)}
               max={max}
@@ -260,7 +264,12 @@ function Entries({
             </EntryRow>
           ))}
           {adding && (
-            <li>
+            <li
+              className={
+                steps ? 'grid grid-cols-[auto_minmax(0,1fr)] items-start gap-1' : undefined
+              }
+            >
+              {steps && <Step n={entries.length + 1} />}
               <InlineField
                 label={label}
                 value=""
@@ -271,7 +280,7 @@ function Entries({
               />
             </li>
           )}
-        </ul>
+        </List>
       )}
     </div>
   )
@@ -377,6 +386,7 @@ function BarrierRow({ barrier, onWrite, onRemove }: BarrierRowProps) {
           {placed(remedies).map(({ entry, at }) => (
             <EntryRow
               key={at}
+              step={null}
               label={label}
               text={textOf(entry)}
               max={ITEM_LIMIT.remedies}
@@ -414,6 +424,8 @@ function BarrierRow({ barrier, onWrite, onRemove }: BarrierRowProps) {
 }
 
 interface EntryRowProps {
+  // Номер пункта «Действий»; у остальных подразделов номера нет.
+  step: number | null
   label: string
   text: string
   max: number
@@ -424,9 +436,15 @@ interface EntryRowProps {
 }
 
 // Пункт подраздела: текст полем, под ним — его выборы, справа — «×». Пустой текст убирает пункт.
-function EntryRow({ label, text, max, onText, onRemove, children }: EntryRowProps) {
+function EntryRow({ step, label, text, max, onText, onRemove, children }: EntryRowProps) {
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-1">
+    <li
+      className={cn(
+        'grid items-start gap-1',
+        step === null ? 'grid-cols-[minmax(0,1fr)_auto]' : 'grid-cols-[auto_minmax(0,1fr)_auto]',
+      )}
+    >
+      {step !== null && <Step n={step} />}
       <div className="flex flex-col gap-1 min-w-0">
         <InlineField label={label} value={text} limit={limitOf(max)} onCommit={onText} />
         <div className="relative flex flex-wrap items-center gap-2 empty:hidden">{children}</div>
@@ -438,6 +456,19 @@ function EntryRow({ label, text, max, onText, onRemove, children }: EntryRowProp
         onRemove={onRemove}
       />
     </li>
+  )
+}
+
+// Номер пункта — колонкой слева, на линии текста поля: те же поля и рамка, что у поля. Чтецу порядок даёт сам
+// нумерованный список, цифру он не читает.
+function Step({ n }: { n: number }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="py-1 border-y border-transparent text-body text-step tabular-nums"
+    >
+      {`${n}.`}
+    </span>
   )
 }
 

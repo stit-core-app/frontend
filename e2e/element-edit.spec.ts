@@ -187,6 +187,9 @@ test('блок под точкой — полями: канал из списк�
   const barriers = block.getByRole('textbox', { name: 'Что мешает' })
   await expect(actions).toHaveCount(3)
   await expect(barriers).toHaveCount(2)
+  // «Действия» — по порядку с номером, как на карте; у новой строки — следующий номер.
+  const steps = block.locator('ol li > span[aria-hidden="true"]')
+  await expect(steps).toHaveText(['1.', '2.', '3.'])
 
   const channels = block.getByRole('combobox', { name: 'Каналы' })
   await channels.fill('теле')
@@ -197,6 +200,7 @@ test('блок под точкой — полями: канал из списк�
 
   await block.getByRole('button', { name: 'Добавить действие' }).click()
   await expect(actions.last()).toBeFocused()
+  await expect(steps).toHaveText(['1.', '2.', '3.', '4.'])
   await actions.last().fill('подтверждение по СМС')
   await actions.last().press('Enter')
   await expect(block.getByRole('button', { name: 'Добавить действие' })).toBeFocused()

@@ -610,6 +610,24 @@ test('карта только для чтения: строка над холс�
   await expectAccessible(page)
 })
 
+test('только чтение: у «Действий» в панели точки номера по порядку', async ({ page, api }) => {
+  await api.scenario('read-only')
+  await page.goto(`${CLINIC}/elements/point-2`)
+  const block = page
+    .getByRole('complementary', { name: 'Элемент карты' })
+    .getByRole('region', { name: 'Блок под точкой' })
+  const steps = block.locator('ol')
+  await expect(steps.locator('li > span[aria-hidden="true"]')).toHaveText(['1.', '2.', '3.'])
+  await expect(steps).toMatchAriaSnapshot(`
+    - list:
+      - listitem: поиск врача по специальности
+      - listitem: просмотр свободных окон
+      - listitem: ввод имени и телефона
+  `)
+  // У других подразделов номеров нет.
+  await expect(block.locator('li > span[aria-hidden="true"]')).toHaveCount(3)
+})
+
 test('карта: подсказка кнопки островка — над ней через 8, по середине; нажатие её убирает', async ({
   page,
 }) => {

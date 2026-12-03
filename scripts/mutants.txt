@@ -9849,3 +9849,35 @@ src/widgets/xpm-canvas/lib/preview.ts
 -     height: Math.min(layout.height, height / scale),
 -   }
 +   const shown = { width: frame.width, height: frame.height }
+
+# --- Номера «Действий» в панели элемента: в чтении и в правке, как на карте и в карточке
+
+## PN01 element-page — в чтении номера у всех подразделов, кроме «Действий»
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-   return <Items items={group.items} steps={group.key === 'actions'} />
++   return <Items items={group.items} steps={group.key !== 'actions'} />
+
+## PN02 element-page — в чтении «Действия» нумеруются с нуля
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-                 {`${at + 1}. `}
++                 {`${at}. `}
+
+## PN03 element-edit — в правке номера у всех подразделов, кроме «Действий»
+@ unit
+src/features/element-edit/ui/block-edit.tsx
+-   const steps = field === 'actions'
++   const steps = field !== 'actions'
+
+## PN04 element-edit — в правке «Действия» нумеруются с нуля
+@ unit
+src/features/element-edit/ui/block-edit.tsx
+-               step={steps ? at + 1 : null}
++               step={steps ? at : null}
+
+## PN05 element-edit — новая строка «Действий» с номером последнего пункта, а не следующим
+@ unit
+src/features/element-edit/ui/block-edit.tsx
+-               {steps && <Step n={entries.length + 1} />}
++               {steps && <Step n={entries.length} />}

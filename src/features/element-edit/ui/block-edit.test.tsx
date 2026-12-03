@@ -228,6 +228,38 @@ describe('блок под точкой в правке', () => {
     expect(within(item('звонит')).queryByRole('combobox')).not.toBeInTheDocument()
   })
 
+  it('«Действия» — по порядку с номером, как на карте: новый пункт — следующим, убрали первый — номера подряд', async () => {
+    const site = { text: 'сайт клиники', status: 'есть' } as const
+    const { user, update } = setup({
+      actions: ['поиск врача', 'просмотр окон', 'ввод телефона'],
+      means: [site],
+    })
+    const numbers = () => screen.getAllByText(/^\d+\.$/).map((number) => number.textContent)
+    // Список подраздела — по тексту в поле его пункта.
+    const listOf = (value: string) => {
+      const list = screen
+        .getAllByRole('list')
+        .find((each) => within(each).queryByDisplayValue(value) !== null)
+      if (!list) throw new Error(`Нет списка с пунктом «${value}»`)
+      return list
+    }
+    expect(numbers()).toEqual(['1.', '2.', '3.'])
+    // Порядок чтецу даёт нумерованный список, цифру он не читает.
+    expect(listOf('поиск врача').tagName).toBe('OL')
+    expect(screen.getByText('1.')).toHaveAttribute('aria-hidden', 'true')
+    // У «Средств» номеров нет.
+    expect(listOf('сайт клиники').tagName).toBe('UL')
+    expect(within(item('сайт клиники')).queryByText(/^\d+\.$/)).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Добавить действие' }))
+    expect(numbers()).toEqual(['1.', '2.', '3.', '4.'])
+    await user.keyboard('{Escape}')
+
+    await user.click(screen.getByRole('button', { name: 'Удалить из раздела: поиск врача' }))
+    update({ actions: ['просмотр окон', 'ввод телефона'], means: [site] })
+    expect(numbers()).toEqual(['1.', '2.'])
+  })
+
   it('«×» убирает пункт: фокус — на «×» вставшего на его место, у последнего — соседа выше', async () => {
     const { user, sent, update } = setup({ out: ['талон', 'справка', 'полис'] })
 

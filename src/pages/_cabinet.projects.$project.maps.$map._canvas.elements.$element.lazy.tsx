@@ -896,16 +896,24 @@ function GroupBody({ group }: { group: BlockGroup }) {
       </ul>
     )
   }
-  return <Items items={group.items} />
+  return <Items items={group.items} steps={group.key === 'actions'} />
 }
 
-function Items({ items }: { items: BlockItem[] }) {
+// «Действия» идут по порядку, как на карте и в карточке: номер — в начале пункта, в строке; чтецу порядок даёт сам
+// нумерованный список, цифру он не читает.
+function Items({ items, steps = false }: { items: BlockItem[]; steps?: boolean }) {
+  const List = steps ? 'ol' : 'ul'
   return (
-    <ul className="flex flex-col gap-1 m-0 p-0 list-none">
-      {keyed(items, (item) => item.text).map(({ key, item }) => {
+    <List className="flex flex-col gap-1 m-0 p-0 list-none">
+      {keyed(items, (item) => item.text).map(({ key, item }, at) => {
         const mark = MARK[item.status]
         return (
           <li key={key} className="text-body text-primary [overflow-wrap:anywhere]">
+            {steps && (
+              <span aria-hidden="true" className="text-step tabular-nums">
+                {`${at + 1}. `}
+              </span>
+            )}
             {item.channel && <span className="text-secondary">{item.channel}: </span>}
             <span>{item.text}</span>
             {item.thing && (
@@ -918,7 +926,7 @@ function Items({ items }: { items: BlockItem[] }) {
           </li>
         )
       })}
-    </ul>
+    </List>
   )
 }
 

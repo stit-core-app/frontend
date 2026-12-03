@@ -52,6 +52,8 @@
   --text-color-on-counter: var(--color-counter-text);
   /* Янтарь значит одно: здесь начинается раздел. Цвет заголовка раздела — тот же, что у счётчика. */
   --text-color-section-head: var(--color-counter-bg);
+  /* Номер пункта «Действий» в панели — цветом номеров карты: «1.» там и тут одного цвета. */
+  --text-color-step: var(--color-map-note);
 
   --border-color-subtle: var(--color-border-subtle);
   --border-color-strong: var(--color-border-strong);

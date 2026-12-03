@@ -14,7 +14,7 @@ setupMockApi('populated')
 
 const CLINIC = '/projects/clinic/maps/zapis-k-vrachu'
 
-const MAP = mapResponse({
+const XPM = {
   xpm: 4,
   map: { name: 'Запись к врачу', modality: 'как есть', status: 'draft' },
   lanes: [
@@ -80,7 +80,8 @@ const MAP = mapResponse({
       delay: { time: 'до суток' },
     },
   ],
-})
+}
+const MAP = mapResponse(XPM)
 
 const panel = () => within(screen.getByRole('complementary', { name: 'Элемент карты' }))
 // Значение свойства, как его видит человек: выбор — выбранным пунктом, признак — «да», остальное — текстом.
@@ -210,6 +211,47 @@ describe('панель элемента', () => {
       Уточнение: 'по отзывам',
     })
     await expectNoA11yViolations(container)
+  })
+
+  it('точка в чтении: «Действия» — по порядку с номером, как на карте; у других подразделов номеров нет', async () => {
+    const nodes = XPM.nodes.map((node) =>
+      node.id === '1'
+        ? {
+            ...node,
+            actions: ['поиск врача', 'просмотр окон', 'ввод телефона'],
+            means: [{ text: 'сайт', status: 'есть' }],
+          }
+        : node,
+    )
+    serve({ data: { ...mapResponse({ ...XPM, nodes }).data, status: 'stable' } })
+    await open('point-1')
+    const block = within(panel().getByRole('region', { name: 'Блок под точкой' }))
+    // Список подраздела — по его пункту.
+    const listOf = (item: string) => {
+      const list = block.getAllByRole('list').find((each) => within(each).queryByText(item))
+      if (!list) throw new Error(`Нет списка с пунктом «${item}»`)
+      return list
+    }
+    const numbers = (list: HTMLElement) =>
+      within(list)
+        .queryAllByText(/^\d+\.$/)
+        .map((number) => number.textContent?.trim())
+
+    const steps = listOf('поиск врача')
+    expect(steps.tagName).toBe('OL')
+    expect(numbers(steps)).toEqual(['1.', '2.', '3.'])
+    expect(
+      within(steps)
+        .getAllByRole('listitem')
+        .map((step) => step.textContent),
+    ).toEqual(['1. поиск врача', '2. просмотр окон', '3. ввод телефона'])
+    // Цифру чтец не читает: порядок ему даёт нумерованный список.
+    expect(within(steps).getByText('1.')).toHaveAttribute('aria-hidden', 'true')
+    // Вход, средства и выход — без номеров.
+    for (const item of ['направление', 'сайт', 'полис']) {
+      expect(listOf(item).tagName).toBe('UL')
+      expect(numbers(listOf(item))).toEqual([])
+    }
   })
 
   it('переход «Связи с методами» раскрывает раздел; «Свойства» — тоже', async () => {
