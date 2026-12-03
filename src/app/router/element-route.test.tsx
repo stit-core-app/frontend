@@ -168,14 +168,14 @@ describe('блок под событием и триггером', () => {
 })
 
 describe('панель элемента', () => {
-  it('точка: вид, имя — номер только для чтеца, дорожка; блок под точкой, свойства, связи свёрнуты', async () => {
+  it('точка: вид, имя без номера — и на экране, и для чтеца, дорожка; блок под точкой, свойства, связи свёрнуты', async () => {
     // Устойчивую карту только читают: блок под точкой и свойства — текстом.
     serve({ data: { ...MAP.data, status: 'stable' } })
     const { container } = await open('point-1')
     const panel = within(screen.getByRole('complementary', { name: 'Элемент карты' }))
 
     expect(panel.getByText('Ключевая точка')).toBeVisible()
-    expect(panel.getByRole('heading', { level: 2, name: 'Выбор врача, 1' })).toBeVisible()
+    expect(panel.getByRole('heading', { level: 2, name: 'Выбор врача' })).toBeVisible()
     // на экране в шапке — имя без номера, как у знака на карте
     expect(panel.getByRole('heading', { level: 2 })).toHaveTextContent(/^Выбор врача$/)
     expect(panel.getByRole('button', { name: 'Открыть дорожку: Пациент' })).toBeVisible()
@@ -247,7 +247,7 @@ describe('панель элемента', () => {
     expect(props.getAllByRole('definition').map(shownValue)).toEqual([
       'Веха',
       'Регистратура',
-      'Выбор врача, 1',
+      'Выбор врача',
     ])
     expect(
       panel.getByText('Здесь появятся связи элемента с другими методами и частями стратегии'),
@@ -301,8 +301,8 @@ describe('панель элемента', () => {
     const terms = props.getAllByRole('term').map((term) => term.textContent)
     const values = props.getAllByRole('definition').map(shownValue)
     expect(Object.fromEntries(terms.map((term, index) => [term, values[index]]))).toEqual({
-      Откуда: 'Выбор врача, 1',
-      Куда: 'Есть полис?, Т1',
+      Откуда: 'Выбор врача',
+      Куда: 'Есть полис?',
       'Вид линии': 'ток',
       Штриховая: 'да',
       Канал: 'Почта',
@@ -311,9 +311,9 @@ describe('панель элемента', () => {
     await expectNoA11yViolations(container)
 
     // В шапке — знак начала, образец линии и знак конца: знак открывает свою панель.
-    expect(panel.getByRole('button', { name: 'Выбор врача, 1' })).toBeVisible()
-    await user.click(panel.getByRole('button', { name: 'Есть полис?, Т1' }))
-    expect(await screen.findByRole('heading', { level: 2, name: 'Есть полис?, Т1' })).toBeVisible()
+    expect(panel.getByRole('button', { name: 'Точка «Выбор врача»' })).toBeVisible()
+    await user.click(panel.getByRole('button', { name: 'Триггер «Есть полис?»' }))
+    expect(await screen.findByRole('heading', { level: 2, name: 'Есть полис?' })).toBeVisible()
   })
 
   it('«Линии» точки — «Куда» и «Взаимодействия»: образец открывает линию, знак — свою панель', async () => {
@@ -328,21 +328,19 @@ describe('панель элемента', () => {
     ])
     expect(labels(region)).toEqual([
       'Свойства линии: Выбор врача → Есть полис?',
-      'Есть полис?, Т1',
+      'Триггер «Есть полис?»',
       'Свойства линии: Выбор врача → Оплата',
-      'Оплата, 0',
+      'Точка «Оплата»',
       'Свойства линии: Запись создана → Выбор врача',
-      'Запись создана, С1',
+      'Событие «Запись создана»',
     ])
     expect(lines.getByText('если есть полис')).toBeVisible()
     expect(lines.getAllByText('канал: Почта')).toHaveLength(2)
     expect(lines.getByText('до суток')).toBeVisible()
     await expectNoA11yViolations(container)
 
-    await user.click(lines.getByRole('button', { name: 'Запись создана, С1' }))
-    expect(
-      await screen.findByRole('heading', { level: 2, name: 'Запись создана, С1' }),
-    ).toBeVisible()
+    await user.click(lines.getByRole('button', { name: 'Событие «Запись создана»' }))
+    expect(await screen.findByRole('heading', { level: 2, name: 'Запись создана' })).toBeVisible()
     const contact = within(panel().getByRole('region', { name: 'Линии: 1' }))
     expect(contact.getByRole('heading', { level: 4 })).toHaveTextContent('Взаимодействия')
     await user.click(
@@ -357,7 +355,10 @@ describe('панель элемента', () => {
     await open('trigger-Т1')
     const region = panel().getByRole('region', { name: 'Линии: 1' })
     expect(within(region).getByRole('heading', { level: 4 })).toHaveTextContent('Откуда')
-    expect(labels(region)).toEqual(['Свойства линии: Выбор врача → Есть полис?', 'Выбор врача, 1'])
+    expect(labels(region)).toEqual([
+      'Свойства линии: Выбор врача → Есть полис?',
+      'Точка «Выбор врача»',
+    ])
   })
 
   it('линий нет — «Линий нет», без совета «Соединить»: в «Ещё» его нет', async () => {
@@ -374,16 +375,16 @@ describe('панель элемента', () => {
     const points = within(region)
 
     expect(labels(region)).toEqual([
-      'Выбор врача, 1',
-      'Оплата, 0',
+      'Точка «Выбор врача»',
+      'Точка «Оплата»',
       'Свойства линии: Запись создана → Выбор врача',
-      'Запись создана, С1',
+      'Событие «Запись создана»',
     ])
     expect(points.getByText('Барьеры: 1')).toBeInTheDocument()
     expect(points.getByRole('heading', { level: 4 })).toHaveTextContent('Взаимодействия')
 
-    await user.click(points.getByRole('button', { name: 'Оплата, 0' }))
-    expect(await screen.findByRole('heading', { level: 2, name: 'Оплата, 0' })).toBeVisible()
+    await user.click(points.getByRole('button', { name: 'Точка «Оплата»' }))
+    expect(await screen.findByRole('heading', { level: 2, name: 'Оплата' })).toBeVisible()
   })
 
   it('Esc в панели элемента — по шагам: первый прячет панель, второй снимает выбор, адрес — карты', async () => {
@@ -435,12 +436,12 @@ it('кнопка строки «Линий» под указателем и в �
   act(() => line.blur())
   expect(litOnCanvas()).toBe(0)
 
-  const trigger = lines.getByRole('button', { name: 'Есть полис?, Т1' })
+  const trigger = lines.getByRole('button', { name: 'Триггер «Есть полис?»' })
   await user.hover(trigger)
   expect(litOnCanvas()).toBe(1)
   // Нажатие без ухода указателя и фокуса: подсветку гасит панель, которая открыла другой элемент.
   fireEvent.click(trigger)
-  expect(await screen.findByRole('heading', { level: 2, name: 'Есть полис?, Т1' })).toBeVisible()
+  expect(await screen.findByRole('heading', { level: 2, name: 'Есть полис?' })).toBeVisible()
   expect(litOnCanvas()).toBe(0)
 
   const back = within(panel().getByRole('region', { name: /^Линии: \d+$/ }))

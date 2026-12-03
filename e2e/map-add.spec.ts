@@ -36,12 +36,12 @@ test('добавить точку: место под указателем, им�
   await field.fill('Звонок в клинику')
   await page.keyboard.press('Enter')
 
-  const sign = page.getByRole('button', { name: 'Звонок в клинику, 18' })
+  const sign = page.getByRole('button', { name: 'Точка «Звонок в клинику»' })
   await expect(sign).toBeFocused()
   await expect(page.getByRole('banner').getByText(/^Записано в \d\d:\d\d$/)).toBeVisible()
 
   await page.reload()
-  await expect(page.getByRole('button', { name: 'Звонок в клинику, 18' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Точка «Звонок в клинику»' })).toBeVisible()
 })
 
 test('Esc выходит из выбора места, фокус — снова на кнопке добавления', async ({ page }) => {
@@ -62,7 +62,7 @@ test('Ctrl+Z отменяет записанную точку: её нет и п
   await page.keyboard.press('Enter')
   await page.getByRole('textbox', { name: 'Имя точки' }).fill('Звонок в клинику')
   await page.keyboard.press('Enter')
-  const sign = page.getByRole('button', { name: 'Звонок в клинику, 18' })
+  const sign = page.getByRole('button', { name: 'Точка «Звонок в клинику»' })
   await expect(sign).toBeFocused()
 
   await page.keyboard.press('ControlOrMeta+z')
@@ -71,5 +71,5 @@ test('Ctrl+Z отменяет записанную точку: её нет и п
   await expect(page.getByRole('banner').getByText(/^Записано в \d\d:\d\d$/)).toBeVisible()
   await page.reload()
   await expect(page.getByRole('region', { name: 'Запись к врачу' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Звонок в клинику, 18' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Точка «Звонок в клинику»' })).toHaveCount(0)
 })

@@ -122,7 +122,7 @@ export function decisionTable(node: XpmNode, map: XpmMap): DecisionTable {
     return { columns, rows: rows.map((row) => row.cells), last: null }
   }
   const end = (row: (typeof rows)[number]) =>
-    last === 'to' ? (row.to === undefined ? '' : targetOf(map, row.to)) : (row.verdict ?? '')
+    last === 'to' ? (row.to === undefined ? '' : titleOf(map, row.to)) : (row.verdict ?? '')
   return { columns, rows: rows.map((row) => [...row.cells, end(row)]), last }
 }
 
@@ -233,7 +233,7 @@ function nodeProperties(
     ['role', node.role],
     ['lane', lane?.name ?? node.lane],
     ['row', row?.name ?? node.row],
-    ['attach', node.attach && nameOf(map, node.attach)],
+    ['attach', node.attach && titleOf(map, node.attach)],
     ['source', node.source],
     ['code', node.code],
     ['basis', node.basis],
@@ -265,8 +265,8 @@ function laneProperties(lane: XpmLane, map: XpmMap): [PropertyKey, string | bool
 function linkProperties(link: XpmLink, map: XpmMap): [PropertyKey, string | boolean | undefined][] {
   const flow = link.type === 'ток'
   return [
-    ['link-from', nameOf(map, link.from)],
-    ['link-to', nameOf(map, link.to)],
+    ['link-from', titleOf(map, link.from)],
+    ['link-to', titleOf(map, link.to)],
     ['link-type', link.type],
     ['link-direction', flow ? undefined : link.direction],
     ['link-gap', flow && link.style === 'штриховая'],
@@ -278,13 +278,14 @@ function linkProperties(link: XpmLink, map: XpmMap): [PropertyKey, string | bool
   ]
 }
 
-// Узел словами — «имя, номер», как у знака на карте; узла нет — его id.
+// Узел словами — «имя, номер»: так его называет выбор точки в правке; узла нет — его id.
 export function nameOf(map: XpmMap, id: string): string {
   const node = map.nodes.find((item) => item.id === id)
   return node ? `${node.name}, ${node.id}` : id
 }
 
-const targetOf = (map: XpmMap, id: string) => map.nodes.find((item) => item.id === id)?.name ?? id
+// Узел словами в панели — его имя, как у знака на карте; узла нет — его id.
+const titleOf = (map: XpmMap, id: string) => map.nodes.find((item) => item.id === id)?.name ?? id
 
 // Канал именем; канала нет среди каналов карты — его id.
 const channelOf = (map: XpmMap, id: string | undefined) =>

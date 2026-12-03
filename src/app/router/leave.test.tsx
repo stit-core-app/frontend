@@ -100,15 +100,17 @@ describe('уход с незаписанной правкой', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Точка' }))
     await user.keyboard('{Enter}')
     await user.type(await screen.findByRole('textbox', { name: 'Имя точки' }), 'Звонок{Enter}')
-    expect(await within(region).findByRole('button', { name: /^Звонок, / })).toBeInTheDocument()
+    expect(
+      await within(region).findByRole('button', { name: 'Точка «Звонок»' }),
+    ).toBeInTheDocument()
 
     await user.click(help())
     await user.click(await screen.findByRole('button', { name: 'Уйти без правки' }))
     await screen.findByRole('heading', { level: 1, name: 'База знаний' })
     act(() => router.history.back())
     const again = await screen.findByRole('region', { name: 'Запись к врачу' })
-    expect(within(again).getByRole('button', { name: 'Выбор, 1' })).toBeInTheDocument()
-    expect(within(again).queryByRole('button', { name: /^Звонок, / })).not.toBeInTheDocument()
+    expect(within(again).getByRole('button', { name: 'Точка «Выбор»' })).toBeInTheDocument()
+    expect(within(again).queryByRole('button', { name: 'Точка «Звонок»' })).not.toBeInTheDocument()
   })
 
   it('правка пишется — так и сказано; внутри карты и без правки — без вопроса', async () => {
@@ -116,7 +118,7 @@ describe('уход с незаписанной правкой', () => {
     const region = await screen.findByRole('region', { name: 'Запись к врачу' })
     recording({ kind: 'saving' })
 
-    await user.click(within(region).getByRole('button', { name: 'Выбор, 1' }))
+    await user.click(within(region).getByRole('button', { name: 'Точка «Выбор»' }))
     expect(where(router)).toBe(`${MAP}/elements/point-1`)
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 

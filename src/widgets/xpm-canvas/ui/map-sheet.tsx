@@ -1,6 +1,7 @@
 import { type KeyboardEvent, useState } from 'react'
 import { elementRef } from '@/entities/xpm-map'
 import type { FilterView } from '@/features/channel-filter'
+import { t } from '@/shared/i18n'
 import { need, nth } from '../lib/access'
 import { half, labelMargin, UNIT } from '../lib/geometry'
 import { firstSign, isMenuKey, signStep } from '../lib/keys'
@@ -216,7 +217,7 @@ function NodeView({
         type="button"
         className="xpm-sign"
         data-ref={elementRef(slug, node.type, node.id)}
-        aria-label={`${node.name}, ${node.id}`}
+        aria-label={t('karta.karta-processa.node.aria', { kind: node.type, name: node.name })}
         aria-description={channelsDescription(node, model, marks)}
         aria-pressed={pressed}
         tabIndex={stop ? 0 : -1}

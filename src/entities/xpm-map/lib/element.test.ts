@@ -254,11 +254,11 @@ describe('свойства', () => {
     ])
   })
 
-  it('события: назначение, дорожка, точка вехи именем и номером, источник и код', () => {
+  it('события: назначение, дорожка, точка вехи именем, источник и код', () => {
     expect(propertiesOf(at('event-С1'), MAP)).toEqual([
       { key: 'role', value: 'веха' },
       { key: 'lane', value: 'Регистратура' },
-      { key: 'attach', value: 'Выбор врача, 1' },
+      { key: 'attach', value: 'Выбор врача' },
       { key: 'source', value: 'МИС' },
       { key: 'code', value: '201' },
     ])
@@ -284,10 +284,10 @@ describe('свойства', () => {
 })
 
 describe('свойства линии', () => {
-  it('тока: концы именем и номером, вид, штриховая и возврат, канал и подпись; направления нет', () => {
+  it('тока: концы именем, вид, штриховая и возврат, канал и подпись; направления нет', () => {
     expect(propertiesOf(at('link-1>Т1'), MAP)).toEqual([
-      { key: 'link-from', value: 'Выбор врача, 1' },
-      { key: 'link-to', value: 'Есть полис?, Т1' },
+      { key: 'link-from', value: 'Выбор врача' },
+      { key: 'link-to', value: 'Есть полис?' },
       { key: 'link-type', value: 'ток' },
       { key: 'link-gap', value: true },
       { key: 'link-back', value: true },
@@ -298,8 +298,8 @@ describe('свойства линии', () => {
 
   it('взаимодействия: направление и задержка, штриховой нет; канала нет среди каналов — его id', () => {
     expect(propertiesOf(at('link-1>С1'), MAP)).toEqual([
-      { key: 'link-from', value: 'Выбор врача, 1' },
-      { key: 'link-to', value: 'Запись создана, С1' },
+      { key: 'link-from', value: 'Выбор врача' },
+      { key: 'link-to', value: 'Запись создана' },
       { key: 'link-type', value: 'взаимодействие' },
       { key: 'link-direction', value: 'синхронное' },
       { key: 'link-channel', value: 'fax' },
@@ -307,7 +307,7 @@ describe('свойства линии', () => {
       { key: 'link-delay-reason', value: 'очередь' },
     ])
     expect(propertiesOf(at('link-2>нет'), MAP)).toEqual([
-      { key: 'link-from', value: 'Пусто, 2' },
+      { key: 'link-from', value: 'Пусто' },
       { key: 'link-to', value: 'нет' },
       { key: 'link-type', value: 'ток' },
     ])

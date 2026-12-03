@@ -71,7 +71,7 @@ test('без подробностей у плашек — тихие знаки 
   await expect(lit).toHaveCount(0)
   await expectAccessible(page, 'карта без подробностей с тихими знаками')
 
-  await map.getByRole('button', { name: /^Подтверждение записи, 6/ }).click()
+  await map.getByRole('button', { name: 'Точка «Подтверждение записи»' }).click()
   await expect(lit.first()).toBeVisible()
 })
 
@@ -133,7 +133,7 @@ test('срез момента: у выбранного знака столбец
   const map = page.getByRole('region', { name: 'Запись к врачу' })
   // Окно шире: знак и подписи у его колец — левее панели элемента, она откроется справа.
   await page.setViewportSize({ width: 1680, height: 720 })
-  const sign = map.getByRole('button', { name: /^Дозвон в клинику, 3/ })
+  const sign = map.getByRole('button', { name: 'Точка «Дозвон в клинику»' })
   await sign.click()
   const slice = page.locator('.xpm-slice')
   const kinds = () =>
@@ -235,7 +235,7 @@ test('«Только карта»: шапка и разделы уходят, л
   const island = page.getByRole('toolbar', { name: 'Инструменты карты' })
   const only = island.getByRole('button', { name: 'Только карта' })
   const map = page.getByRole('region', { name: 'Запись к врачу' })
-  const sign = map.getByRole('button', { name: /^Дозвон в клинику, 3/ })
+  const sign = map.getByRole('button', { name: 'Точка «Дозвон в клинику»' })
   const [signAt, islandAt] = [await boxOf(sign), await boxOf(island)]
   const near = (a: { x: number; y: number }, b: { x: number; y: number }) =>
     Math.abs(a.x - b.x) < 1 && Math.abs(a.y - b.y) < 1

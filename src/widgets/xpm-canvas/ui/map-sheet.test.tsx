@@ -56,10 +56,10 @@ describe('каналы под именем точки', () => {
   it('чтецу каналы называет описание знака, имя знака прежнее', async () => {
     const { container } = setup()
 
-    expect(sign(/, 1$/)).toHaveAccessibleName('Запись, 1')
-    expect(sign(/, 1$/)).toHaveAttribute('aria-description', 'Каналы: Почта, Сайт')
-    expect(sign(/, 3$/)).toHaveAttribute('aria-description', 'Каналы: нет')
-    expect(sign(/, 2$/)).not.toHaveAttribute('aria-description')
+    expect(sign(/«Запись»$/)).toHaveAccessibleName('Точка «Запись»')
+    expect(sign(/«Запись»$/)).toHaveAttribute('aria-description', 'Каналы: Почта, Сайт')
+    expect(sign(/«Анализы»$/)).toHaveAttribute('aria-description', 'Каналы: нет')
+    expect(sign(/«Приём»$/)).not.toHaveAttribute('aria-description')
     await expectNoA11yViolations(container)
   })
 
@@ -105,7 +105,7 @@ describe('тихие знаки направления', () => {
     expect(quiet()).toEqual(['Почта', 'Почта'])
     expect(sheet().queryAllByText('Сайт', { selector: '.xpm-chip[data-side]' })).toEqual([])
 
-    await user.click(sign(/, 1$/))
+    await user.click(sign(/«Запись»$/))
     expect(quiet()).toEqual([])
     expect(sheet().getAllByText('Почта', { selector: '.xpm-chip[data-side]' })).toHaveLength(2)
   })
@@ -144,48 +144,48 @@ describe('выбор знака и клавиши', () => {
   })
   const stops = () =>
     sheet()
-      .getAllByRole('button', { name: /^Точка/ })
+      .getAllByRole('button', { name: /^(Точка|Событие|Триггер) «/ })
       .filter((button) => button.tabIndex === 0)
       .map((button) => button.getAttribute('aria-label'))
 
   it('повторное нажатие на выбранный знак снимает выбор', async () => {
     const { user, selection } = setup(KEYS)
 
-    await user.click(sign(/, 2$/))
+    await user.click(sign(/ 2»$/))
     expect(selection()).toHaveTextContent('node 2')
-    await user.click(sign(/, 2$/))
+    await user.click(sign(/ 2»$/))
     expect(selection()).toHaveTextContent('нет')
   })
 
   it('у знаков одна остановка Tab: первый знак первой дорожки, потом выбранный', async () => {
     const { user } = setup(KEYS)
 
-    expect(stops()).toEqual(['Точка 1, 1'])
-    await user.click(sign(/, 3$/))
-    expect(stops()).toEqual(['Точка 3, 3'])
+    expect(stops()).toEqual(['Точка «Точка 1»'])
+    await user.click(sign(/ 3»$/))
+    expect(stops()).toEqual(['Точка «Точка 3»'])
   })
 
   it('стрелки ведут фокус по знакам, Home и End — к краям дорожки; Enter выбирает и снимает выбор', async () => {
     const { user, selection } = setup(KEYS)
-    sign(/, 1$/).focus()
+    sign(/ 1»$/).focus()
 
     await user.keyboard('{ArrowRight}')
-    expect(sign(/, 2$/)).toHaveFocus()
+    expect(sign(/ 2»$/)).toHaveFocus()
     await user.keyboard('{ArrowDown}')
-    expect(sign(/, 3$/)).toHaveFocus()
+    expect(sign(/ 3»$/)).toHaveFocus()
     await user.keyboard('{ArrowDown}')
-    expect(sign(/, 3$/)).toHaveFocus()
+    expect(sign(/ 3»$/)).toHaveFocus()
     await user.keyboard('{ArrowUp}')
-    expect(sign(/, 2$/)).toHaveFocus()
+    expect(sign(/ 2»$/)).toHaveFocus()
     await user.keyboard('{Home}')
-    expect(sign(/, 1$/)).toHaveFocus()
+    expect(sign(/ 1»$/)).toHaveFocus()
     await user.keyboard('{ArrowLeft}')
-    expect(sign(/, 1$/)).toHaveFocus()
+    expect(sign(/ 1»$/)).toHaveFocus()
     await user.keyboard('{End}')
-    expect(sign(/, 2$/)).toHaveFocus()
+    expect(sign(/ 2»$/)).toHaveFocus()
     await user.keyboard('{ArrowUp}')
-    expect(sign(/, С1$/)).toHaveFocus()
-    expect(stops()).toEqual(['Точка С1, С1'])
+    expect(sign(/ С1»$/)).toHaveFocus()
+    expect(stops()).toEqual(['Событие «Точка С1»'])
 
     await user.keyboard('{Enter}')
     expect(selection()).toHaveTextContent('node С1')
@@ -195,10 +195,10 @@ describe('выбор знака и клавиши', () => {
 
   it('Shift со стрелкой фокус не трогает: им двигается карта', async () => {
     const { user } = setup(KEYS)
-    sign(/, 1$/).focus()
+    sign(/ 1»$/).focus()
 
     await user.keyboard('{Shift>}{ArrowRight}{/Shift}')
-    expect(sign(/, 1$/)).toHaveFocus()
+    expect(sign(/ 1»$/)).toHaveFocus()
   })
 })
 
@@ -253,9 +253,9 @@ describe('пути при наведении', () => {
   it('знак под указателем: контуры всех его линий, у других концов рамок нет; ушёл — контуров нет', async () => {
     const { user, container } = setup(PATHS)
 
-    await user.hover(sign(/, 2$/))
+    await user.hover(sign(/ 2»$/))
     expect(marks(container)).toEqual({ hover: 2, selected: 0, ends: ['2'] })
-    await user.unhover(sign(/, 2$/))
+    await user.unhover(sign(/ 2»$/))
     expect(marks(container)).toEqual({ hover: 0, selected: 0, ends: [] })
   })
 
@@ -280,14 +280,14 @@ describe('пути при наведении', () => {
 
     await user.click(sheet().getByText('потом'))
     expect(marks(container)).toMatchObject({ hover: 0, selected: 1 })
-    await user.hover(sign(/, 3$/))
+    await user.hover(sign(/ 3»$/))
     expect(marks(container)).toMatchObject({ hover: 0, selected: 1 })
   })
 
   it('касание пути не подсвечивает', () => {
     const { container } = setup(PATHS)
 
-    fireEvent.pointerEnter(sign(/, 2$/), { pointerType: 'touch' })
+    fireEvent.pointerEnter(sign(/ 2»$/), { pointerType: 'touch' })
     expect(marks(container).hover).toBe(0)
   })
 
@@ -295,7 +295,7 @@ describe('пути при наведении', () => {
     const { user, container } = setup(PATHS)
 
     await user.tab()
-    expect(sign(/, 1$/)).toHaveFocus()
+    expect(sign(/ 1»$/)).toHaveFocus()
     expect(marks(container)).toEqual({ hover: 1, selected: 0, ends: ['1'] })
   })
 })
@@ -315,24 +315,24 @@ describe('подсветка каналов при выборе точки', () 
 
   it('выбор точки зажигает её вход и выход и передачу у соседа; описание знака называет их; снятие гасит', async () => {
     const { user } = setup(LIT)
-    expect(sign(/, 1$/)).not.toHaveAttribute('aria-description')
+    expect(sign(/ 1»$/)).not.toHaveAttribute('aria-description')
 
-    await user.click(sign(/, 2$/))
+    await user.click(sign(/ 2»$/))
     expect(lit()).toHaveLength(2)
-    expect(sign(/, 2$/)).toHaveAttribute(
+    expect(sign(/ 2»$/)).toHaveAttribute(
       'aria-description',
       'Каналы: Почта. Вход по каналам: Почта',
     )
-    expect(sign(/, 1$/)).toHaveAttribute('aria-description', 'Выход по каналам: Почта')
+    expect(sign(/ 1»$/)).toHaveAttribute('aria-description', 'Выход по каналам: Почта')
 
-    await user.click(sign(/, 2$/))
+    await user.click(sign(/ 2»$/))
     expect(lit()).toHaveLength(0)
   })
 
   it('наведение каналы не зажигает; место под временную плашку держит замер', async () => {
     const { user } = setup(LIT)
 
-    await user.hover(sign(/, 2$/))
+    await user.hover(sign(/ 2»$/))
     expect(lit()).toHaveLength(0)
     expect(screen.getAllByText('Почта', { selector: DETAILED })).toHaveLength(2)
     expect(screen.getAllByText('Почта', { selector: BRIEF })).toHaveLength(2)

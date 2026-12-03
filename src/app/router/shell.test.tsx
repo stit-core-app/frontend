@@ -337,7 +337,7 @@ describe('карта и панель элемента', () => {
 
     go(`${MAP}/elements/point-1`)
     const panel = await screen.findByRole('complementary', { name: 'Элемент карты' })
-    expect(within(panel).getByRole('heading', { name: 'Выбор, 1' })).toBeVisible()
+    expect(within(panel).getByRole('heading', { name: 'Выбор' })).toBeVisible()
     expect(screen.getByRole('main')).not.toContainElement(panel)
     expect(await findCanvas()).toBe(canvas)
     await expectNoA11yViolations(container)
@@ -346,7 +346,7 @@ describe('карта и панель элемента', () => {
     expect(screen.getByRole('button', { name: 'Показать панель: Выбор' })).toBeInTheDocument()
 
     go(`${MAP}/elements/trigger-Т-1`)
-    expect(await screen.findByRole('heading', { name: 'Есть время?, Т-1' })).toBeVisible()
+    expect(await screen.findByRole('heading', { name: 'Есть время?' })).toBeVisible()
     expect(await findCanvas()).toBe(canvas)
 
     go(MAP)
@@ -373,7 +373,7 @@ describe('смена экрана', () => {
 
     const sign = within(screen.getByRole('region', { name: 'Запись к врачу' })).getByRole(
       'button',
-      { name: 'Выбор, 1' },
+      { name: 'Точка «Выбор»' },
     )
     await user.click(sign)
     expect(await screen.findByRole('complementary', { name: 'Элемент карты' })).toBeInTheDocument()
@@ -418,7 +418,7 @@ describe('смена экрана', () => {
   it('карта — первый экран: заголовок заготовки сменился заголовком карты, а выбор знака фокус не уводит', async () => {
     const { user } = open(MAP)
     const region = await screen.findByRole('region', { name: 'Запись к врачу' })
-    const sign = within(region).getByRole('button', { name: 'Выбор, 1' })
+    const sign = within(region).getByRole('button', { name: 'Точка «Выбор»' })
     await user.click(sign)
     expect(await screen.findByRole('complementary', { name: 'Элемент карты' })).toBeInTheDocument()
     expect(sign).toHaveFocus()

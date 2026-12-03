@@ -212,7 +212,6 @@ function ElementPanel({ address }: { address: string }) {
       : element.kind === 'link'
         ? `${nameOf(element.link.from)} → ${nameOf(element.link.to)}`
         : element.node.name
-  const number = 'node' in element ? element.node.id : ''
   const lines = 'node' in element ? linesOf(element.node.id, content) : null
   const lineCount = lines ? lines.from.length + lines.to.length + lines.contact.length : 0
   const points = element.kind === 'lane' ? lanePoints(element.lane.id, content) : []
@@ -241,9 +240,8 @@ function ElementPanel({ address }: { address: string }) {
         ) : (
           <Paper element={element} map={content} />
         )}
-        {/* На экране — имя, как у знака на карте; для чтеца — имя и номер, как у кнопки знака. */}
+        {/* Имя правят в поле рядом — заголовок тогда остаётся только для чтеца. */}
         <h2
-          aria-label={number ? `${name}, ${number}` : undefined}
           className={cn(
             'flex flex-1 items-baseline gap-2 min-w-0 m-0 text-section',
             naming && 'sr-only',
@@ -467,7 +465,7 @@ function Ends({ link, map, onOpen }: { link: XpmLink; map: XpmMap; onOpen: Open 
     return (
       <button
         type="button"
-        aria-label={`${node.name}, ${node.id}`}
+        aria-label={t('karta.karta-processa.node.aria', { kind: node.type, name: node.name })}
         data-tip={node.name}
         onClick={() => onOpen(`${node.type}-${node.id}`)}
         className={cn(LINK, 'p-0')}
@@ -903,14 +901,16 @@ function LineRows({ rows, map, onOpen }: { rows: LineRow[]; map: XpmMap; onOpen:
               {end ? (
                 <button
                   type="button"
-                  aria-label={`${end.name}, ${end.id}`}
+                  aria-label={t('karta.karta-processa.node.aria', {
+                    kind: end.type,
+                    name: end.name,
+                  })}
                   onClick={() => onOpen(`${end.type}-${end.id}`)}
                   {...light}
                   className={cn(LINK, 'min-w-0 -ml-1 px-1')}
                 >
                   <Sign node={end} />
                   <span className="truncate">{end.name}</span>
-                  <span className="flex-none text-secondary">{end.id}</span>
                 </button>
               ) : (
                 <span className="flex items-center h-control text-label text-secondary">
@@ -967,13 +967,15 @@ function Points({
               <li key={node.id} className="flex items-center gap-2 min-w-0">
                 <button
                   type="button"
-                  aria-label={`${node.name}, ${node.id}`}
+                  aria-label={t('karta.karta-processa.node.aria', {
+                    kind: node.type,
+                    name: node.name,
+                  })}
                   onClick={() => onOpen(`point-${node.id}`)}
                   className={cn(LINK, 'flex-1 min-w-0 -ml-1 px-1')}
                 >
                   <Sign node={node} />
                   <span className="flex-1 min-w-0 truncate text-left">{node.name}</span>
-                  <span className="flex-none text-secondary">{node.id}</span>
                 </button>
                 {barriers > 0 && (
                   <span

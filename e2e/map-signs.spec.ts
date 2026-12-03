@@ -52,7 +52,7 @@ test('знак: выбор — рамка 2 px вокруг знака с под
   page,
 }) => {
   await atFullSize(page)
-  const sign = page.getByRole('button', { name: /, 1$/ }).first()
+  const sign = page.getByRole('button', { name: /^Точка «Хочу к врачу!»$/ }).first()
 
   await sign.click()
   await expect(sign).toHaveAttribute('aria-pressed', 'true')
@@ -75,7 +75,7 @@ test('каналы точки — плашками под именем: слов
   page,
 }) => {
   await atFullSize(page)
-  const sign = page.getByRole('button', { name: /, 6$/ })
+  const sign = page.getByRole('button', { name: 'Точка «Подтверждение записи»' })
   await expect(sign).toHaveAttribute('aria-description', 'Каналы: Сайт, СМС')
 
   const node = sign.locator('xpath=..')
@@ -97,10 +97,10 @@ test('знаки с клавиатуры: одна остановка Tab, ст�
   await page.getByRole('region', { name: 'Запись к врачу' }).focus()
   await page.keyboard.press('Tab')
   const focused = page.locator('.xpm-sign:focus')
-  await expect(focused).toHaveAccessibleName(/, С1$/)
+  await expect(focused).toHaveAccessibleName('Событие «Появились симптомы»')
 
   await page.keyboard.press('ArrowRight')
-  await expect(focused).toHaveAccessibleName(/, 1$/)
+  await expect(focused).toHaveAccessibleName(/^Точка «Хочу к врачу!»$/)
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(`${CLINIC}/elements/point-1`)
   // Второй Enter — когда выбор уже на экране: адрес меняется раньше, чем загрузится панель элемента.
@@ -110,9 +110,9 @@ test('знаки с клавиатуры: одна остановка Tab, ст�
   await expect(focused).toHaveAttribute('aria-pressed', 'false')
 
   await page.keyboard.press('End')
-  await expect(focused).not.toHaveAccessibleName(/, 1$/)
+  await expect(focused).not.toHaveAccessibleName(/^Точка «Хочу к врачу!»$/)
   await page.keyboard.press('Home')
-  await expect(focused).toHaveAccessibleName(/, С1$/)
+  await expect(focused).toHaveAccessibleName('Событие «Появились симптомы»')
   await page.keyboard.press('Tab')
   await expect(page.locator('.xpm-sign:focus')).toHaveCount(0)
 })
@@ -145,7 +145,7 @@ test('пути при наведении: у линии — контур и ра
   await expect(contours).toHaveCount(1)
   await expect(ends).toHaveCount(2)
 
-  await page.getByRole('button', { name: /, 1$/ }).hover()
+  await page.getByRole('button', { name: /^Точка «Хочу к врачу!»$/ }).hover()
   await expect(contours).toHaveCount(2)
   await expect(ends).toHaveCount(1)
 
@@ -164,7 +164,7 @@ test('выбор точки зажигает каналы: у неё — вхо�
   page,
 }) => {
   await atFullSize(page)
-  const point = page.getByRole('button', { name: /, 16$/ })
+  const point = page.getByRole('button', { name: 'Точка «Получение результата»' })
   const chips = (node: string) => page.locator(`[data-node="${node}"] .xpm-chip`)
   const before = await places(page)
 

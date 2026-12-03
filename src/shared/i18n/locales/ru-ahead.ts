@@ -175,4 +175,16 @@ export const ahead = {
   'karta.poisk-po-karte.field.placeholder': ['Имя знака или слово из него'],
   'karta.blok-pod-tochkoj.title-event.section-title': ['Блок под событием'],
   'karta.blok-pod-tochkoj.title-trigger.section-title': ['Блок под триггером'],
+  'karta.karta-processa.node.aria': [
+    [
+      'kind',
+      'select',
+      {
+        point: ['Точка «', ['name'], '»'],
+        trigger: ['Триггер «', ['name'], '»'],
+        event: ['Событие «', ['name'], '»'],
+        other: ['«', ['name'], '»'],
+      },
+    ],
+  ],
 } satisfies Messages

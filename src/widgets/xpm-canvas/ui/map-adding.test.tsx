@@ -91,7 +91,9 @@ describe('добавление на холсте', () => {
       at: 2,
       name: 'Звонок',
     })
-    await waitFor(() => expect(sheet().getByRole('button', { name: 'Звонок, 3' })).toHaveFocus())
+    await waitFor(() =>
+      expect(sheet().getByRole('button', { name: 'Точка «Звонок»' })).toHaveFocus(),
+    )
     expect(selection()).toHaveTextContent('node 2')
   })
 
@@ -129,7 +131,9 @@ describe('добавление на холсте', () => {
     await user.click(away)
 
     expect(onAdd).toHaveBeenCalledOnce()
-    expect(await sheet().findByRole('button', { name: 'Есть время?, Т1' })).toBeInTheDocument()
+    expect(
+      await sheet().findByRole('button', { name: 'Триггер «Есть время?»' }),
+    ).toBeInTheDocument()
     await waitFor(() => expect(selection()).toHaveTextContent('node Т1'))
     expect(away).toHaveFocus()
   })
@@ -156,7 +160,7 @@ describe('добавление на холсте', () => {
     await user.click(away)
 
     expect(onAdd).toHaveBeenCalledOnce()
-    expect(await sheet().findByRole('button', { name: 'Звонок, 3' })).toBeInTheDocument()
+    expect(await sheet().findByRole('button', { name: 'Точка «Звонок»' })).toBeInTheDocument()
     expect(selection()).toHaveTextContent('node 2')
     expect(away).toHaveFocus()
   })

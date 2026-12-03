@@ -4684,6 +4684,36 @@ src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.ts
 -         (element.kind === 'point' || block.length > 0) &&
 +         (element.kind === 'point' || block.length >= 0) &&
 
+## NA01 map-sheet — знак события и триггера чтец слышит как точку
+@ unit
+src/widgets/xpm-canvas/ui/map-sheet.tsx
+-         aria-label={t('karta.karta-processa.node.aria', { kind: node.type, name: node.name })}
++         aria-label={t('karta.karta-processa.node.aria', { kind: 'point', name: node.name })}
+
+## NA02 route — знак конца линии в шапке панели чтец слышит без вида узла
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-         aria-label={t('karta.karta-processa.node.aria', { kind: node.type, name: node.name })}
++         aria-label={node.name}
+
+## NA03 route — узел на другом конце строки «Линий» чтец слышит как точку
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-                     kind: end.type,
++                     kind: 'point',
+
+## NA04 route — точка в «Точках» дорожки названа для чтеца номером, а не именем
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-                     name: node.name,
++                     name: node.id,
+
+## NA05 entity — точка вехи и концы линии в «Свойствах» — номером, а не именем
+@ unit
+src/entities/xpm-map/lib/element.ts
+- const nameOf = (map: XpmMap, id: string) => map.nodes.find((item) => item.id === id)?.name ?? id
++ const nameOf = (map: XpmMap, id: string) => map.nodes.find((item) => item.id === id)?.id ?? id
+
 ## KM10 component — замер без места под временные плашки: при выборе точки карта прыгает
 @ unit
 src/widgets/xpm-canvas/ui/measure-layer.tsx
@@ -5977,17 +6007,17 @@ src/widgets/xpm-canvas/ui/texts.tsx
 -       <Name node={node} />
 +       <Name node={{ ...node, name: `${node.name}, ${node.id}` }} />
 
-## TN02 entity — цель строки таблицы решений в панели — с номером узла
+## TN02 entity — цель строки таблицы решений в панели — номером узла, а не именем
 @ unit
 src/entities/xpm-map/lib/element.ts
-- const targetOf = (map: XpmMap, id: string) => map.nodes.find((item) => item.id === id)?.name ?? id
-+ const targetOf = (map: XpmMap, id: string) => nameOf(map, id)
+-     last === 'to' ? (row.to === undefined ? '' : nameOf(map, row.to)) : (row.verdict ?? '')
++     last === 'to' ? (row.to === undefined ? '' : row.to) : (row.verdict ?? '')
 
 ## TN03 page — в шапке панели элемента на экране снова номер рядом с именем
 @ unit
 src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
 -           <span className="flex-1 min-w-0 [overflow-wrap:anywhere]">{name}</span>
-+           <span className="flex-1 min-w-0 [overflow-wrap:anywhere]">{name}{number}</span>
++           <span className="flex-1 min-w-0 [overflow-wrap:anywhere]">{'node' in element ? `${name}, ${element.node.id}` : name}</span>
 
 # --- Полоса этапов: границы этапов во всю высоту карты, имена у верха окна, когда подпись на карте не прочитать
 

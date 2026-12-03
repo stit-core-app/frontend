@@ -32,7 +32,7 @@ describe('учебная карта', () => {
     expect(screen.getByRole('main')).toContainElement(canvas)
     expect(screen.getByRole('navigation', { name: 'Разделы' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Вся карта' })).toBeInTheDocument()
-    expect(within(canvas).getAllByRole('button', { name: /, 1$/ })).toHaveLength(1)
+    expect(within(canvas).getAllByRole('button', { name: 'Точка «Хочу к врачу!»' })).toHaveLength(1)
     await expectNoA11yViolations(container)
   })
 
@@ -43,7 +43,7 @@ describe('учебная карта', () => {
     const panel = within(
       await screen.findByRole('complementary', { name: 'Элемент карты' }, { timeout: 10_000 }),
     )
-    expect(panel.getByRole('heading', { name: 'Оплата анализов, 11' })).toBeVisible()
+    expect(panel.getByRole('heading', { name: 'Оплата анализов' })).toBeVisible()
     expect(panel.getByText('₽ — только анализы вне полиса')).toBeVisible()
     expect(panel.getByText('направление с перечнем анализов')).toBeVisible()
     expect(panel.getByText('чек и договор')).toBeVisible()
@@ -212,7 +212,7 @@ describe('страница карты', () => {
   )
 })
 
-const POINT = 'Выбор, 1'
+const POINT = 'Точка «Выбор»'
 const LANE = 'Пациент'
 
 const scale = () =>
@@ -242,8 +242,8 @@ describe('выбор на карте и адрес', () => {
 
   it.each([
     [POINT, 'point-1'],
-    ['Есть время?, Т-1', 'trigger-Т-1'],
-    ['Симптомы, С1', 'event-С1'],
+    ['Триггер «Есть время?»', 'trigger-Т-1'],
+    ['Событие «Симптомы»', 'event-С1'],
     [LANE, 'lane-1'],
   ])('%s: нажатие ведёт на elements/%s', async (name, element) => {
     const { user, sign, selected, path } = await open(CLINIC)
@@ -257,8 +257,8 @@ describe('выбор на карте и адрес', () => {
 
   it.each([
     ['point-1', POINT],
-    ['trigger-Т-1', 'Есть время?, Т-1'],
-    ['event-С1', 'Симптомы, С1'],
+    ['trigger-Т-1', 'Триггер «Есть время?»'],
+    ['event-С1', 'Событие «Симптомы»'],
     ['lane-1', LANE],
   ])('прямая ссылка на elements/%s: выбрано «%s», панель открыта', async (element, name) => {
     const { selected, path } = await open(`${CLINIC}/elements/${element}`)

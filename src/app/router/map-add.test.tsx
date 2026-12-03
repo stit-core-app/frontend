@@ -96,7 +96,7 @@ describe('«Добавить» на холсте', () => {
     expect(field).toHaveFocus()
     await user.type(field, 'Звонок{Enter}')
 
-    const sign = await canvas().findByRole('button', { name: 'Звонок, 3' })
+    const sign = await canvas().findByRole('button', { name: 'Точка «Звонок»' })
     await waitFor(() => expect(sign).toHaveFocus())
     expect(await header().findByText(/^Записано в \d\d:\d\d$/)).toBeInTheDocument()
     await waitFor(() => expect(written()).toEqual(['1', '2', '3']))
@@ -115,7 +115,7 @@ describe('«Добавить» на холсте', () => {
     )
 
     await waitFor(() => expect(path()).toBe(`${CLINIC}/elements/trigger-Т1`))
-    expect(canvas().getByRole('button', { name: 'Есть время?, Т1' })).toHaveAttribute(
+    expect(canvas().getByRole('button', { name: 'Триггер «Есть время?»' })).toHaveAttribute(
       'aria-pressed',
       'true',
     )
@@ -183,7 +183,7 @@ describe('правка не записана — она остаётся на к
       await screen.findByText('Кабинет не записал правку, но она не пропала — повторите'),
     ).toBeInTheDocument()
     expect(screen.getByText('Не записано')).toBeInTheDocument()
-    expect(canvas().getByRole('button', { name: 'Звонок, 3' })).toBeInTheDocument()
+    expect(canvas().getByRole('button', { name: 'Точка «Звонок»' })).toBeInTheDocument()
     expect(header().getByRole('alert')).toHaveTextContent('Правка не записана')
     // Пока правка не записана, новой не начинают.
     expect(screen.queryByRole('button', { name: 'Добавить' })).not.toBeInTheDocument()
@@ -192,7 +192,7 @@ describe('правка не записана — она остаётся на к
     await user.click(screen.getByRole('button', { name: 'Отменить правку' }))
 
     await waitFor(() =>
-      expect(canvas().queryByRole('button', { name: 'Звонок, 3' })).not.toBeInTheDocument(),
+      expect(canvas().queryByRole('button', { name: 'Точка «Звонок»' })).not.toBeInTheDocument(),
     )
     expect(screen.queryByText('Не записано')).not.toBeInTheDocument()
     expect(header().queryByRole('alert')).not.toBeInTheDocument()
@@ -209,7 +209,7 @@ describe('правка не записана — она остаётся на к
 
     expect(await header().findByText(/^Записано в \d\d:\d\d$/)).toBeInTheDocument()
     expect(screen.queryByText('Не записано')).not.toBeInTheDocument()
-    expect(canvas().getByRole('button', { name: 'Звонок, 3' })).toBeInTheDocument()
+    expect(canvas().getByRole('button', { name: 'Точка «Звонок»' })).toBeInTheDocument()
     await waitFor(() => expect(written()).toEqual(['1', '2', '3']))
   })
 
@@ -242,7 +242,7 @@ describe('правка не записана — она остаётся на к
     expect(screen.getByRole('link', { name: link })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Повторить' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Отменить правку' })).toBeInTheDocument()
-    expect(canvas().getByRole('button', { name: 'Звонок, 3' })).toBeInTheDocument()
+    expect(canvas().getByRole('button', { name: 'Точка «Звонок»' })).toBeInTheDocument()
   })
 
   it('файлы карты не по схемам слоя — к листу версии, повтор не поможет: только «Отменить правку»', async () => {
@@ -329,7 +329,7 @@ describe('правка не записана — она остаётся на к
       await user.click(screen.getByRole('button', { name: 'Обновить карту' }))
 
       await waitFor(() =>
-        expect(canvas().queryByRole('button', { name: 'Звонок, 3' })).not.toBeInTheDocument(),
+        expect(canvas().queryByRole('button', { name: 'Точка «Звонок»' })).not.toBeInTheDocument(),
       )
       expect(header().queryByRole('alert')).not.toBeInTheDocument()
     },
@@ -352,7 +352,7 @@ describe('правка не записана — она остаётся на к
     await addCall(user)
 
     expect(await header().findByText(/^Записано в \d\d:\d\d$/)).toBeInTheDocument()
-    expect(canvas().getByRole('button', { name: 'Звонок, 3' })).toBeInTheDocument()
+    expect(canvas().getByRole('button', { name: 'Точка «Звонок»' })).toBeInTheDocument()
     await waitFor(() => expect(written()).toEqual(['1', '2', '3']))
   })
 
@@ -380,7 +380,7 @@ describe('правка не записана — она остаётся на к
 
       expect(await screen.findByText(text)).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Обновить карту' })).toBeInTheDocument()
-      expect(canvas().getByRole('button', { name: 'Звонок, 3' })).toBeInTheDocument()
+      expect(canvas().getByRole('button', { name: 'Точка «Звонок»' })).toBeInTheDocument()
     },
   )
 })
@@ -397,7 +397,7 @@ describe('Ctrl+Z', () => {
 
     await waitFor(() => expect(written()).toEqual(['1', '2']))
     await waitFor(() =>
-      expect(canvas().queryByRole('button', { name: 'Звонок, 3' })).not.toBeInTheDocument(),
+      expect(canvas().queryByRole('button', { name: 'Точка «Звонок»' })).not.toBeInTheDocument(),
     )
     expect(header().getByText(/^Записано в \d\d:\d\d$/)).toBeInTheDocument()
   })
@@ -450,7 +450,7 @@ describe('Ctrl+Z', () => {
     await user.keyboard('{Control>}z{/Control}')
 
     await waitFor(() =>
-      expect(canvas().queryByRole('button', { name: 'Звонок, 3' })).not.toBeInTheDocument(),
+      expect(canvas().queryByRole('button', { name: 'Точка «Звонок»' })).not.toBeInTheDocument(),
     )
     expect(header().queryByRole('alert')).not.toBeInTheDocument()
   })
@@ -494,7 +494,7 @@ describe('«Отменить» на островке', () => {
     await user.click(undo())
     await waitFor(() => expect(written()).toEqual(['1', '2']))
     await waitFor(() =>
-      expect(canvas().queryByRole('button', { name: 'Звонок, 3' })).not.toBeInTheDocument(),
+      expect(canvas().queryByRole('button', { name: 'Точка «Звонок»' })).not.toBeInTheDocument(),
     )
   })
 
@@ -508,7 +508,7 @@ describe('«Отменить» на островке', () => {
     await user.click(undo())
 
     await waitFor(() =>
-      expect(canvas().queryByRole('button', { name: 'Звонок, 3' })).not.toBeInTheDocument(),
+      expect(canvas().queryByRole('button', { name: 'Точка «Звонок»' })).not.toBeInTheDocument(),
     )
     expect(header().queryByRole('alert')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Добавить' })).toBeInTheDocument()

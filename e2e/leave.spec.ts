@@ -76,6 +76,6 @@ test('уход с незаписанной правкой: ссылка, «На�
 
   // Вернулись — на карте записанное: брошенной точки нет.
   await page.evaluate(() => history.back())
-  await expect(map.getByRole('button', { name: /, 1$/ }).first()).toBeVisible()
-  await expect(map.getByRole('button', { name: /^Звонок в клинику/ })).toHaveCount(0)
+  await expect(map.getByRole('button', { name: /^Точка «Хочу к врачу!»$/ }).first()).toBeVisible()
+  await expect(map.getByRole('button', { name: 'Точка «Звонок в клинику»' })).toHaveCount(0)
 })

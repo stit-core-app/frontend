@@ -137,7 +137,7 @@ test('смена вида плавная: знаки переезжают, пр�
 })
 
 test('карта: масштаб колесом и клавишами, на островке — «Вся карта»', async ({ page }) => {
-  const sign = page.getByRole('button', { name: /, 1$/ }).first()
+  const sign = page.getByRole('button', { name: /^Точка «Хочу к врачу!»$/ }).first()
   const scale = page.getByRole('toolbar', { name: 'Инструменты карты' }).getByRole('status')
   await expect(scale).toHaveText('75 %')
   await expect(page.getByRole('button', { name: 'Приблизить' })).toHaveCount(0)
@@ -185,7 +185,10 @@ test('карта: масштаб колесом и клавишами, на ос
 test('карта: с панелью справа «Вся карта» и островок — в видимой части левее панели', async ({
   page,
 }) => {
-  await page.getByRole('button', { name: /, 1$/ }).first().click()
+  await page
+    .getByRole('button', { name: /^Точка «Хочу к врачу!»$/ })
+    .first()
+    .click()
   const panel = page.getByRole('complementary', { name: 'Элемент карты' })
   await expect(panel.getByRole('heading', { level: 2 })).toBeVisible()
   const view = await boxOf(page.getByRole('region', { name: 'Запись к врачу' }))
@@ -211,7 +214,7 @@ test('карта: с панелью справа «Вся карта» и ост
 test('карта: перетаскивание двигает карту и ничего не выбирает, нажатие выбирает знак', async ({
   page,
 }) => {
-  const sign = page.getByRole('button', { name: /, 1$/ }).first()
+  const sign = page.getByRole('button', { name: /^Точка «Хочу к врачу!»$/ }).first()
   const start = await boxOf(sign)
 
   await drag(page, sign, 60, 40)
@@ -247,7 +250,7 @@ test('карта: дорожка в адресе, пустое место сни
   await expect(panel).toHaveCount(0)
 
   await page.goto(`${CLINIC}/elements/${encodeURIComponent('trigger-Т1')}`)
-  const trigger = page.getByRole('button', { name: /, Т1$/ })
+  const trigger = page.getByRole('button', { name: /^Триггер «Запишусь на сайте\?»$/ })
   await expect(trigger).toHaveAttribute('aria-pressed', 'true')
   // На карте выбран один знак; «Подробности» островка — кнопка вида, не выбор.
   const map = page.getByRole('region', { name: 'Запись к врачу' })
@@ -258,9 +261,8 @@ test('карта: дорожка в адресе, пустое место сни
 test('карта: «Линии» в панели точки — образец открывает линию, знак в её шапке — точку', async ({
   page,
 }) => {
-  const point = page.getByRole('button', { name: /, 1$/ }).first()
-  const name = (await point.getAttribute('aria-label')) ?? ''
-  await point.click()
+  const name = /^Точка «Хочу к врачу!»$/
+  await page.getByRole('button', { name }).first().click()
   const panel = page.getByRole('complementary', { name: 'Элемент карты' })
   const lines = panel.getByRole('region', { name: /^Линии: [1-9]/ })
   const sample = lines.getByRole('button', { name: /^Свойства линии: / }).first()
@@ -269,12 +271,12 @@ test('карта: «Линии» в панели точки — образец �
   await sample.click()
   await expect(page).toHaveURL(/\/elements\/link-/)
   await expect(panel.getByRole('heading', { level: 2, name: line })).toBeVisible()
-  await panel.getByRole('button', { name, exact: true }).click()
-  await expect(panel.getByRole('heading', { level: 2, name })).toBeVisible()
+  await panel.getByRole('button', { name }).click()
+  await expect(panel.getByRole('heading', { level: 2, name: 'Хочу к врачу!' })).toBeVisible()
 })
 
 test('карта: Esc в панели элемента снимает выбор, фокус возвращается на знак', async ({ page }) => {
-  const sign = page.getByRole('button', { name: /, 1$/ }).first()
+  const sign = page.getByRole('button', { name: /^Точка «Хочу к врачу!»$/ }).first()
   await sign.click()
   const panel = page.getByRole('complementary', { name: 'Элемент карты' })
   // Нажатие на строку вида в шапке уводит фокус со знака: его вернёт Esc.
@@ -290,7 +292,7 @@ test('карта: Esc в панели элемента снимает выбор
 test('карта: «Назад» и «Вперёд» меняют выбор, а место и масштаб карты остаются', async ({
   page,
 }) => {
-  const sign = page.getByRole('button', { name: /, 1$/ }).first()
+  const sign = page.getByRole('button', { name: /^Точка «Хочу к врачу!»$/ }).first()
   const scale = page.getByRole('toolbar', { name: 'Инструменты карты' }).getByRole('status')
   await drag(page, sign, 60, 40)
   await sign.click()
@@ -371,7 +373,10 @@ test('карта: доступность — axe с контрастом', async
 })
 
 test('карта с открытым элементом: доступность — axe с контрастом', async ({ page }) => {
-  await page.getByRole('button', { name: /, 1$/ }).first().click()
+  await page
+    .getByRole('button', { name: /^Точка «Хочу к врачу!»$/ })
+    .first()
+    .click()
   await expect(page.getByRole('heading', { name: 'Хочу к врачу!' })).toBeVisible()
 
   await expectAccessible(page)

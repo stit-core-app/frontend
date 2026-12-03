@@ -78,7 +78,7 @@ afterEach(() => {
 })
 
 describe('карта на холсте', () => {
-  it('знаки узлов, подписи зон и дорожки — кнопками с именами', async () => {
+  it('знаки, подписи зон и дорожки — кнопками; у знака вид и имя, без номера', async () => {
     const { container } = setup()
     const names = sheet()
       .getAllByRole('button')
@@ -87,7 +87,12 @@ describe('карта на холсте', () => {
     expect(names).toEqual([
       'Серая зона',
       'Белое пятно',
-      ...['1', 'Т1', '2', '3', 'С1', 'С2'].map((id) => `Точка ${id}, ${id}`),
+      'Точка «Точка 1»',
+      'Триггер «Точка Т1»',
+      'Точка «Точка 2»',
+      'Точка «Точка 3»',
+      'Событие «Точка С1»',
+      'Событие «Точка С2»',
       'Пациент',
       'Сайт клиники',
     ])
@@ -125,8 +130,8 @@ describe('карта на холсте', () => {
 
   it('лист и окно — по размеру раскладки; подпись стоит под знаком, у вехи — справа от него', () => {
     setup()
-    const sign = screen.getByRole('button', { name: 'Точка 3, 3' })
-    const milestone = screen.getByRole('button', { name: 'Точка С1, С1' })
+    const sign = screen.getByRole('button', { name: 'Точка «Точка 3»' })
+    const milestone = screen.getByRole('button', { name: 'Событие «Точка С1»' })
 
     expect(sign).toHaveStyle({ width: '32px', height: '32px' })
     expect(milestone).toHaveStyle({ width: '38.4px', height: '38.4px' })
@@ -136,7 +141,7 @@ describe('карта на холсте', () => {
 describe('выбор', () => {
   it('нажатие на знак отдаёт узел наружу, на имя дорожки — дорожку', async () => {
     const { user, selection } = setup()
-    const sign = screen.getByRole('button', { name: 'Точка 2, 2' })
+    const sign = screen.getByRole('button', { name: 'Точка «Точка 2»' })
     const role = screen.getByRole('button', { name: 'Пациент' })
 
     await user.click(sign)
@@ -158,7 +163,7 @@ describe('выбор', () => {
     await user.click(screen.getByRole('button', { name: 'Роль' }))
 
     expect(screen.getByRole('button', { name: 'Роль' })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('button', { name: 'Точка 1, 1' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Точка «Точка 1»' })).toHaveAttribute(
       'aria-pressed',
       'false',
     )
@@ -193,7 +198,7 @@ describe('выбор', () => {
     render(<Moded />)
     const selection = () => screen.getByRole('status', { name: 'выбор' })
 
-    await user.click(screen.getByRole('button', { name: 'Точка 2, 2' }))
+    await user.click(screen.getByRole('button', { name: 'Точка «Точка 2»' }))
     await user.keyboard('{Escape}')
     expect(cancelled).toHaveBeenCalledOnce()
     expect(selection()).toHaveTextContent('node 2')
@@ -204,11 +209,11 @@ describe('выбор', () => {
   it('Esc и нажатие на пустое место снимают выбор', async () => {
     const { user, selection } = setup()
 
-    await user.click(screen.getByRole('button', { name: 'Точка 2, 2' }))
+    await user.click(screen.getByRole('button', { name: 'Точка «Точка 2»' }))
     await user.keyboard('{Escape}')
     expect(selection()).toHaveTextContent('нет')
 
-    await user.click(screen.getByRole('button', { name: 'Точка 2, 2' }))
+    await user.click(screen.getByRole('button', { name: 'Точка «Точка 2»' }))
     await user.click(screen.getByRole('region', { name: 'Карта' }))
     expect(selection()).toHaveTextContent('нет')
   })
@@ -296,7 +301,7 @@ describe('подробности', () => {
 
   it('Ctrl+Q и Alt+Q меняют вид со знака и с островка; повтор клавиши вид не меняет, а клавиша браузеру не уходит', async () => {
     const { user } = setup(NOTED)
-    const sign = () => sheet().getByRole('button', { name: 'Запись, 1' })
+    const sign = () => sheet().getByRole('button', { name: 'Точка «Запись»' })
 
     sign().focus()
     await user.keyboard('{Control>}q{/Control}')
@@ -344,7 +349,7 @@ describe('подробности', () => {
     expect(container.innerHTML).toContain('data-fold="a"')
     expect(instant.filter(Boolean)).toHaveLength(0)
     expect(sheet().getByText('с телефона')).toBeInTheDocument()
-    expect(sheet().getAllByRole('button', { name: 'Запись, 1' })).toHaveLength(1)
+    expect(sheet().getAllByRole('button', { name: 'Точка «Запись»' })).toHaveLength(1)
     expect(addresses()).toBe(4)
 
     act(() => {
@@ -367,7 +372,7 @@ describe('подробности', () => {
     expect(container.innerHTML).not.toContain('data-instant')
 
     show(makeMap({ ...NOTED, nodes: [...NOTED.nodes, point('3', 'b')] }))
-    expect(screen.getByRole('button', { name: 'Точка 3, 3' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Точка «Точка 3»' })).toBeInTheDocument()
     expect(sheet().queryByText(', 1')).not.toBeInTheDocument()
     expect(instant.filter(Boolean)).toHaveLength(1)
   })
@@ -413,7 +418,7 @@ describe('табличка паспорта', () => {
       { normalizeWhitespace: false },
     )
     expect(plate).toHaveAttribute('tabindex', '-1')
-    await user.click(screen.getByRole('button', { name: 'Точка 2, 2' }))
+    await user.click(screen.getByRole('button', { name: 'Точка «Точка 2»' }))
     await user.click(plate)
     expect(onPassport).toHaveBeenCalledOnce()
     expect(screen.getByRole('status', { name: 'выбор' })).toHaveTextContent('node 2')
@@ -472,8 +477,8 @@ describe('раскладка и замер', () => {
     const { show, unmount } = setup()
 
     show(makeMap({ nodes: [point('9')] }))
-    expect(screen.getByRole('button', { name: 'Точка 9, 9' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Точка 1, 1' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Точка «Точка 9»' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Точка «Точка 1»' })).not.toBeInTheDocument()
     expect(closed).toHaveBeenCalledOnce()
 
     unmount()
@@ -531,7 +536,7 @@ describe('раскладка и замер', () => {
     )
 
     expect(screen.queryByText(/нет места/)).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Точка 12, 12' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Точка «Точка 12»' })).toBeInTheDocument()
     expect(warn).toHaveBeenCalledWith(
       'Раскладка ослабила правила:',
       expect.arrayContaining([expect.stringMatching(/поверх чужих линий$/)]),

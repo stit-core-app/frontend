@@ -83,7 +83,7 @@ describe('виды справа над картой', () => {
     const { user, path } = await open(CLINIC)
 
     await user.click(tool('Описание карты'))
-    await user.click(sign('Выбор врача, 1'))
+    await user.click(sign('Точка «Выбор врача»'))
     await waitFor(() => expect(path()).toBe(`${CLINIC}/elements/point-1`))
     expect(await screen.findByRole('complementary', { name: 'Элемент карты' })).toBeInTheDocument()
     expect(screen.queryByRole('complementary', { name: 'Описание карты' })).not.toBeInTheDocument()
@@ -91,7 +91,7 @@ describe('виды справа над картой', () => {
 
     await user.click(tool('Легенда'))
     expect(screen.queryByRole('complementary', { name: 'Элемент карты' })).not.toBeInTheDocument()
-    await user.click(sign('Выбор врача, 1'))
+    await user.click(sign('Точка «Выбор врача»'))
     expect(screen.getByRole('complementary', { name: 'Элемент карты' })).toBeInTheDocument()
     expect(screen.queryByRole('complementary', { name: 'Легенда' })).not.toBeInTheDocument()
   })
@@ -115,7 +115,7 @@ describe('виды справа над картой', () => {
       'false',
     )
     expect(path()).toBe(`${CLINIC}/elements/point-1`)
-    expect(sign('Выбор врача, 1')).toHaveAttribute('aria-pressed', 'true')
+    expect(sign('Точка «Выбор врача»')).toHaveAttribute('aria-pressed', 'true')
 
     await user.keyboard('{Escape}')
     await waitFor(() => expect(path()).toBe(CLINIC))

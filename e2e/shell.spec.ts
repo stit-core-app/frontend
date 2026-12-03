@@ -175,7 +175,7 @@ test('смена экрана: фокус — на заголовке новог
   await page.getByRole('link', { name: 'Карта', exact: true }).click()
   await expect(title).toBeFocused()
 
-  const sign = page.getByRole('button', { name: /, 1$/ }).first()
+  const sign = page.getByRole('button', { name: /^Точка «Хочу к врачу!»$/ }).first()
   await sign.click()
   await expect(page).toHaveURL(`${MAP}/elements/point-1`)
   await expect(sign).toBeFocused()
