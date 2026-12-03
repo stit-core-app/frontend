@@ -8833,3 +8833,17 @@ src/widgets/xpm-canvas/ui/map-island.tsx
 @ unit
 src/widgets/xpm-canvas/ui/map-island.tsx
 -     buttons.observe(sheet, { childList: true, subtree: true })
+
+# --- Раскладка большой карты: узлы столбца и самый широкий знак — раз на раскладку
+
+## LC01 layout — у каждого столбца узлы первого: оси и подписи встают не по своим знакам
+@ unit
+src/widgets/xpm-canvas/lib/layout.ts
+-     return nth(this.#columns, column)
++     return nth(this.#columns, 0)
+
+## LC02 layout — правый край знаков столбца не учитывает ширину знака: линия у края знака заходит на него
+@ unit
+src/widgets/xpm-canvas/lib/layout.ts
+-     this.#widest = this.#columns.map((here) => Math.max(...here.map(half)))
++     this.#widest = this.#columns.map(() => 0)

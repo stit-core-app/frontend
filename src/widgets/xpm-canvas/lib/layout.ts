@@ -152,6 +152,10 @@ export class Layout {
   readonly brief: boolean
   readonly col: ReadonlyMap<string, number>
   readonly #count: number
+  // Узлы каждого столбца и половина самого широкого знака в нём: столбцы встают один раз, а спрашивают их на каждом
+  // шаге раскладки.
+  readonly #columns: XpmNode[][]
+  readonly #widest: number[]
   readonly #router: Router
   readonly #missed: Wire[] = []
   readonly #journal: string[] = []
@@ -195,6 +199,9 @@ export class Layout {
     this.brief = level === 'overview'
     this.col = layoutColumns(model, this.#journal)
     this.#count = Math.max(...this.col.values()) + 1
+    this.#columns = Array.from({ length: this.#count }, (): XpmNode[] => [])
+    for (const id of model.placed) nth(this.#columns, get(this.col, id)).push(nodeOf(model, id))
+    this.#widest = this.#columns.map((here) => Math.max(...here.map(half)))
     const depth = model.rows.map((_, row) =>
       Math.max(0, ...this.#inRow(row).map((id) => GAP + this.labelSize(id)[1])),
     )
@@ -278,10 +285,8 @@ export class Layout {
     return this.model.placed.filter((id) => rowIndex(this.model, id) === row)
   }
 
-  #inColumn(column: number): XpmNode[] {
-    return this.model.placed
-      .filter((id) => get(this.col, id) === column)
-      .map((id) => nodeOf(this.model, id))
+  #inColumn(column: number): readonly XpmNode[] {
+    return nth(this.#columns, column)
   }
 
   #solve() {
@@ -435,10 +440,12 @@ export class Layout {
   #x(index: number): number {
     const { type, c, k } = nth(this.#router.xs, index)
     if (type === 'G') {
-      return this.#gutters.get(`${c}.${k}`) ?? nth([LEFT - 0.5, ...this.#right], c) + 0.25
+      return (
+        this.#gutters.get(`${c}.${k}`) ?? (c === 0 ? LEFT - 0.5 : nth(this.#right, c - 1)) + 0.25
+      )
     }
     const axis = nth(this.#axes, c)
-    return type === 'V' ? axis : axis + Math.max(...this.#inColumn(c).map(half)) + GAP + CORNER
+    return type === 'V' ? axis : axis + nth(this.#widest, c) + GAP + CORNER
   }
 
   #y(index: number, wire: Wire): number {

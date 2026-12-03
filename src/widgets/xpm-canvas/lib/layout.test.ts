@@ -1,6 +1,6 @@
 import type { XpmMap } from '@/entities/xpm-map'
 import { event, flow, lane, makeMap, overlaps, point, sizeOf, touch, trigger } from '../testing'
-import type { Size } from './geometry'
+import { CORNER, type Size } from './geometry'
 import { beside, layoutMap } from './layout'
 
 const layOut = (map: XpmMap, sizes: Record<string, Size> = {}) =>
@@ -420,6 +420,23 @@ describe('линии тока', () => {
 
     expect(layout.missed).toEqual([])
     expect(overlaps(layout)).toEqual([])
+  })
+
+  it('вертикаль у правого края знака — правее самого широкого знака столбца: линия не идёт по триггеру', () => {
+    const layout = layOut(
+      makeMap({
+        lanes: [lane('a'), lane('b'), lane('c')],
+        nodes: [point('0'), point('1', 'c'), trigger('T', 'b'), point('2'), point('3', 'b')],
+        links: [flow('0', '2'), flow('1', '2'), flow('T', '3'), flow('2', '3')],
+      }),
+    )
+    const [edge = 0] = lineOf(layout, 'T', '3').points[0] ?? []
+    const [start, corner, up] = lineOf(layout, '1', '2').points
+
+    // От точки — вправо и вверх у края триггера над ней: на скругление правее начала линии триггера.
+    expect(corner?.[1]).toBe(start?.[1])
+    expect(corner?.[0]).toBeCloseTo(edge + CORNER)
+    expect(up?.[0]).toBe(corner?.[0])
   })
 })
 
