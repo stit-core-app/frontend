@@ -177,6 +177,26 @@ describe('шапка', () => {
     set({ kind: 'idle' })
     expect(header.queryByRole('alert')).not.toBeInTheDocument()
   })
+
+  it('на «Файлах» — когда кабинет записал файлы карты, а не запись правки; на карте — снова она', async () => {
+    db.map.update({
+      where: { map: { equals: 'zapis-k-vrachu' } },
+      data: { lastChangeAt: '2026-12-02 10:42' },
+    })
+    // Уход с карты, пока правка пишется, переспрашивает: правка встаёт в запись уже на «Файлах».
+    const { go } = open(`${MAP}/files`)
+    const header = within(await screen.findByRole('banner'))
+    expect(await header.findByText(/^Записано в \d\d:\d\d$/)).toHaveAttribute('role', 'status')
+
+    act(() => useSaveStatus.getState().setStatus({ kind: 'saving' }))
+    expect(header.queryByText('Правка записывается')).not.toBeInTheDocument()
+    expect(header.getByRole('status')).toHaveTextContent(/^Записано в \d\d:\d\d$/)
+
+    go(MAP)
+    expect(await header.findByText('Правка записывается')).toBeInTheDocument()
+    expect(header.getByRole('status')).toHaveTextContent('Правка записывается')
+    act(() => useSaveStatus.getState().setStatus({ kind: 'idle' }))
+  })
 })
 
 describe('левая панель', () => {

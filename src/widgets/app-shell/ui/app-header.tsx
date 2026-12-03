@@ -1,5 +1,6 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useMatches } from '@tanstack/react-router'
 import { useSaveStatus, writtenTime } from '@/entities/change'
+import { FilesWrittenStatus } from '@/entities/map-file'
 import { MapStatus, type Project, type ProjectMap } from '@/entities/project'
 import { type TextKey, t } from '@/shared/i18n'
 import { cn, useMenu } from '@/shared/lib'
@@ -194,6 +195,12 @@ interface AppHeaderProps {
 }
 
 export function AppHeader({ project, map }: AppHeaderProps) {
+  // Раздел «Файлы» — по маршруту, как у оболочки: на месте строки правки — когда кабинет последний раз записал файлы
+  // карты.
+  const files = useMatches({
+    select: (matches) =>
+      matches.findLast((match) => match.staticData.section)?.staticData.section === 'files',
+  })
   return (
     <header className="relative z-app-bar col-span-2 flex items-center gap-6 h-topbar pl-1 pr-4">
       <div className="flex flex-1 items-center gap-2 min-w-0">
@@ -202,7 +209,11 @@ export function AppHeader({ project, map }: AppHeaderProps) {
       </div>
       {/* Ширина слота постоянна: смена «Правка записывается» и «Записано в 10:42» шапку не двигает. */}
       <div className="flex flex-none justify-end w-save-slot text-caption whitespace-nowrap">
-        <SaveStatus />
+        {files ? (
+          project && map && <FilesWrittenStatus project={project.id} map={map.slug} />
+        ) : (
+          <SaveStatus />
+        )}
       </div>
     </header>
   )

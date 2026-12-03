@@ -4750,3 +4750,17 @@ src/widgets/xpm-canvas/ui/map-canvas.tsx
 src/widgets/xpm-canvas/ui/map-canvas.tsx
 -     smooth = false,
 +     smooth = true,
+
+# --- Шапка на «Файлах»: строка записи файлов карты
+
+## HD01 shell — на «Файлах» шапка показывает запись правки, а не запись файлов карты
+@ unit
+src/widgets/app-shell/ui/app-header.tsx
+-         {files ? (
++         {false ? (
+
+## HD02 shell — строка записи файлов спрашивает проект по слагу, а не по id у API
+@ unit
+src/widgets/app-shell/ui/app-header.tsx
+-           project && map && <FilesWrittenStatus project={project.id} map={map.slug} />
++           project && map && <FilesWrittenStatus project={project.slug} map={map.slug} />
