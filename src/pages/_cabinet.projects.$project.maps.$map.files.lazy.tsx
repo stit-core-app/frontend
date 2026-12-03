@@ -138,8 +138,21 @@ function Explorer({ files, fetchedAt, project, mapName, place, onPlace }: Explor
   const group = files.groups.find(({ id }) => id === place.folder)
   const file = group?.files.find(({ name, exists }) => exists && name === place.file)
   const stale = files.sync === 'changed' || files.sync === 'missing'
+  const folder =
+    files.files_write === 'closed'
+      ? t('fajly.fajly-karty.read-only-folder.inline-message')
+      : files.files_write === 'unavailable'
+        ? t('fajly.fajly-karty.folder-unavailable.inline-message')
+        : null
   return (
     <>
+      {folder !== null && (
+        <div className="flex-none max-w-text-max">
+          <Alert tone="info" title={t('app.shell.alert-info.label')} role="status">
+            <p>{folder}</p>
+          </Alert>
+        </div>
+      )}
       {stale && (
         <div className="flex-none max-w-text-max">
           <Alert tone="info" title={t('app.shell.alert-info.label')} role="status">

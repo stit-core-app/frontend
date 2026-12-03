@@ -6619,3 +6619,33 @@ src/shared/api/mock/db.ts
 src/entities/xpm-map/model/schema.ts
 -       files_write: z.enum(['open', 'closed', 'unavailable']).optional(),
 +       files_write: z.enum(['open', 'closed']).optional(),
+
+# --- Запись файлов на устройстве: строки о закрытой папке и о папке, которой нет, — над холстом и над файлами карты
+## HS37 canvas-page — файлов на устройстве нет, а строки над холстом нет: карта молча только для чтения
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-   } else if (folder.files_write === 'unavailable') {
++   } else if (folder.files_write === 'open') {
+
+## HS38 files-page — папка закрыта для записи, а над файлами молчат
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map.files.lazy.tsx
+-     files.files_write === 'closed'
++     files.files_write === 'open'
+
+## HS39 files-page — файлов на устройстве нет, а над файлами молчат
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map.files.lazy.tsx
+-       : files.files_write === 'unavailable'
++       : files.files_write === 'open'
+
+## HS40 mock-files — запись файлов на устройстве в listMapFiles не приходит
+@ unit
+src/shared/api/mock/handlers/files.ts
+-           files_write: map.filesWrite,
+
+## HS41 map-file-schema — «файлов нет на устройстве» не разбирается: «Файлы карты» не открываются
+@ unit
+src/entities/map-file/model/schema.ts
+-     files_write: z.enum(['open', 'closed', 'unavailable']).optional(),
++     files_write: z.enum(['open', 'closed']).optional(),

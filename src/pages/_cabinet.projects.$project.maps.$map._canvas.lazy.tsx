@@ -468,6 +468,8 @@ function MapLines({
   }
   if (folder.files_write === 'closed') {
     lines.push({ key: 'folder', text: t('karta.holst.read-only-folder.inline-message') })
+  } else if (folder.files_write === 'unavailable') {
+    lines.push({ key: 'folder', text: t('karta.holst.folder-unavailable.inline-message') })
   }
   return (
     <div className="relative flex-none">

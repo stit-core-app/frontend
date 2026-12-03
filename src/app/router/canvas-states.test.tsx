@@ -128,21 +128,31 @@ describe('строки над холстом — доступ и файлы', ()
     },
   )
 
-  it('папка закрыта для записи — правки ждут в кабинете, карту правят', async () => {
+  it('папка закрыта для записи — правки сохранятся в кабинете, карту правят', async () => {
     setMap({ filesWrite: 'closed' })
     await open()
 
     expect(
-      screen.getByText(/^Файлы проекта закрыты для записи: правки ждут в кабинете/),
+      screen.getByText(
+        'Файлы проекта закрыты для записи: правки сохранятся в кабинете и попадут в файлы, когда вы разрешите ему запись',
+      ),
     ).toBeVisible()
+    expect(screen.queryByText(/^Файлов проекта нет/)).toBeNull()
     expect(adding()).toBeInTheDocument()
   })
 
-  it('файлов на этом устройстве нет — карту только смотрят', async () => {
+  it('файлов на этом устройстве нет — строка и только просмотр', async () => {
     setMap({ filesWrite: 'unavailable' })
-    await open()
+    const { container } = await open()
 
+    expect(
+      screen.getByText(
+        'Файлов проекта нет на этом устройстве: карту можно только смотреть. Чтобы править её, верните файлы на место или подключите проект заново',
+      ),
+    ).toBeVisible()
+    expect(screen.queryByText(/^Файлы проекта закрыты/)).toBeNull()
     expect(adding()).not.toBeInTheDocument()
+    await expectNoA11yViolations(container)
   })
 })
 

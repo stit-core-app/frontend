@@ -131,6 +131,7 @@ export function fileHandlers(db: DB, scenario: ScenarioName) {
           name: map.name,
           ...(!builtin(map) && { root: ROOT }),
           sync: scenario === 'stale' ? 'changed' : 'ok',
+          files_write: map.filesWrite,
           ...(written !== undefined && { written_at: written }),
           ...(map.loadedAt !== null && { loaded: { by: 'агент', at: map.loadedAt } }),
           groups: (['map', 'prep'] as const).map((id) => ({

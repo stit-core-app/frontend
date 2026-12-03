@@ -183,6 +183,37 @@ describe('«Файлы карты»', () => {
     )
   })
 
+  it.each([
+    [
+      'closed',
+      'Файлы проекта закрыты для записи: правки сохранятся в кабинете и попадут в файлы, когда вы разрешите ему запись',
+    ],
+    [
+      'unavailable',
+      'Файлов проекта нет на этом устройстве. Верните их на место или подключите проект заново',
+    ],
+  ])(
+    'запись файлов на устройстве %s — строка над файлами, дерево на месте',
+    async (filesWrite, text) => {
+      db.map.update({ where: { map: { equals: 'zapis-k-vrachu' } }, data: { filesWrite } })
+      const { container } = open()
+      await findTree()
+
+      expect(screen.getByText(text)).toBeInTheDocument()
+      expect(screen.getAllByRole('status').map((status) => status.textContent)).toContainEqual(
+        expect.stringContaining(text),
+      )
+      await expectNoA11yViolations(container)
+    },
+  )
+
+  it('запись файлов открыта — строки о папке нет', async () => {
+    open()
+    await findTree()
+
+    expect(screen.queryByText(/^Файлы проекта закрыты|^Файлов проекта нет/)).toBeNull()
+  })
+
   it('дерево открылось, а файл — нет: причина и «Повторить», дерево и сведения на месте', async () => {
     let fail = true
     server.use(

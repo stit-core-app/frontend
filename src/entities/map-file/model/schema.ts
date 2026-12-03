@@ -35,6 +35,8 @@ export const MapFilesResponseSchema = z.object({
     name: z.string(),
     root: z.string().min(1).optional(),
     sync: z.enum(['ok', 'behind', 'changed', 'missing']),
+    // Пишет ли кабинет файлы карты на этом устройстве — как у getMap.
+    files_write: z.enum(['open', 'closed', 'unavailable']).optional(),
     written_at: z.string().optional(),
     loaded: z.object({ by: z.string(), at: z.string() }).optional(),
     groups: listOf(z.object({ id: z.enum(['map', 'prep']), files: listOf(MapFileSchema) })),

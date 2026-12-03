@@ -25,6 +25,7 @@ const List = z.object({
     name: z.string(),
     root: z.string().optional(),
     sync: z.string(),
+    files_write: z.string(),
     written_at: z.string().optional(),
     loaded: z.object({ by: z.string(), at: z.string() }).optional(),
     groups: z.array(z.object({ id: z.string(), files: z.array(File) })),
@@ -45,6 +46,17 @@ const rows = (list: Awaited<ReturnType<typeof listOf>>, at: number) =>
   list.groups[at]?.files.map(({ name, writer, exists, state }) => [name, writer, exists, state])
 
 describe('listMapFiles', () => {
+  it('запись файлов на устройстве — из папки карты, как у getMap', async () => {
+    db.map.update({
+      where: { map: { equals: 'zapis-k-vrachu' } },
+      data: { filesWrite: 'unavailable' },
+    })
+
+    expect(await listOf(files('clinic', 'zapis-k-vrachu'))).toMatchObject({
+      files_write: 'unavailable',
+    })
+  })
+
   it('папки карты и подготовок: пути от корня форка, корень, кто пишет, есть ли файл и его состояние', async () => {
     // Корень — у проекта заказчика: «Сеть клиник» по описи встроенная, здесь она — проект заказчика.
     db.project.update({ where: { org: { equals: 'clinic' } }, data: { origin: 'connected' } })
@@ -55,6 +67,7 @@ describe('listMapFiles', () => {
       name: 'Запись к врачу',
       root: '/home/user/strategy',
       sync: 'ok',
+      files_write: 'open',
       written_at: '2026-11-30T18:40:00Z',
       loaded: { by: 'агент', at: '2026-11-29T10:00:00Z' },
     })
