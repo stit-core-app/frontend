@@ -26,7 +26,7 @@ test('фильтр по каналам: выбранный канал — ярк
   await expect(dialog.getByRole('status')).toHaveText(/^Узлов с этими каналами: 1 из \d+$/)
   // Вход по почте — у «Получения результата»; «Хочу к врачу!» бледнее, но на месте.
   await expect(page.locator('.xpm-node[data-node="16"]')).toHaveCSS('opacity', '1')
-  await expect(page.locator('.xpm-node[data-node="1"]')).toHaveCSS('opacity', '0.3')
+  await expect(page.locator('.xpm-node[data-node="1"]')).toHaveCSS('opacity', '0.15')
   await page.screenshot({ path: testInfo.outputPath('filter-on.png') })
 
   await page.keyboard.press('Escape')
@@ -34,5 +34,5 @@ test('фильтр по каналам: выбранный канал — ярк
   await expect(dialog).toBeHidden()
   const chosen = page.getByRole('button', { name: /^Каналы: выбрано 1, узлов с ними: 1 из \d+$/ })
   await expect(chosen).toBeFocused()
-  await expect(page.locator('.xpm-node[data-node="1"]')).toHaveCSS('opacity', '0.3')
+  await expect(page.locator('.xpm-node[data-node="1"]')).toHaveCSS('opacity', '0.15')
 })

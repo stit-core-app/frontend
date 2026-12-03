@@ -4,11 +4,11 @@
 @media screen {
   .xpm-node[data-flt="dim"],
   .xpm-text[data-flt="dim"] {
-    opacity: 0.3;
+    opacity: 0.15;
   }
 
   .xpm-map[data-flt] .xpm-lines > :is(g, path:not(.xpm-corridor)) {
-    opacity: 0.3;
+    opacity: 0.15;
   }
 
   /* у подошедших плашки выбранных каналов горят, как при выборе точки; значок — свой */
