@@ -57,7 +57,7 @@ describe('виды справа над картой', () => {
     await user.click(tool('Описание карты'))
     const summary = within(screen.getByRole('complementary', { name: 'Описание карты' }))
     expect(summary.getByRole('heading', { level: 3, name: 'Запись к врачу' })).toBeVisible()
-    expect(summary.getByText('устойчивая')).toBeVisible()
+    expect(summary.queryByText('устойчивая')).not.toBeInTheDocument()
     expect(summary.getByText('Текущая — устойчивая')).toBeVisible()
     await expectNoA11yViolations(container)
 

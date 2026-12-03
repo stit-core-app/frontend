@@ -77,4 +77,20 @@ export const ahead = {
       },
     ],
   ],
+  'proekty.karty-proekta.modality.caption': [
+    ['modality', 'select', { tobe: ['Как будет'], hybrid: ['Гибрид'], other: ['Как есть'] }],
+  ],
+  'proekty.karty-proekta.no-purpose.caption': ['Цель картирования не записана'],
+  'proekty.karty-proekta.read-only.status': ['Только для чтения'],
+  'proekty.karty-proekta.read-only.tooltip': ['Карту можно только смотреть: править её нельзя'],
+  // Слово — шаблоном: в кавычках noSecrets принимает его за ключ.
+  'proekty.karty-proekta.stable.status': [`Устойчивая`],
+  'proekty.karty-proekta.stable.tooltip': ['Устойчивую карту только читают и комментируют'],
+  'app.shell.map-switch.read-only.status': ['только для чтения'],
+  // Слова — шаблонами: в кавычках noSecrets принимает их за ключ.
+  'app.shell.map-switch.stable.status': [`устойчивая`],
+  'karta.opisanie-karty.version-current.caption': [
+    'Текущая — ',
+    ['status', 'select', { stable: [`устойчивая`], other: ['черновик'] }],
+  ],
 } satisfies Messages

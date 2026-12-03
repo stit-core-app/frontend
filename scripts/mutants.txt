@@ -297,11 +297,11 @@ src/entities/project/api/queries.ts
 -           await apiClient.get(`/projects?org=${encodeURIComponent(slug)}&size=${PAGE_SIZE}`, {
 +           await apiClient.get(`/projects?org=${slug}&size=${PAGE_SIZE}`, {
 
-## K03 component — MapStatus: у закрытой карты «только чтение» не видно
+## K03 component — MapStatus: у закрытой карты «только для чтения» не видно
 @ unit
 src/entities/project/ui/map-status.tsx
--   if (readOnly) return <>только чтение</>
-+   if (readOnly && status === 'draft') return <>только чтение</>
+-   if (!readOnly && status !== 'stable') return null
++   if (status !== 'stable') return null
 
 ## K04 schema — SignInSchema: почта из одних пробелов — «введите полностью» вместо «введите почту»
 @ unit
@@ -1947,8 +1947,8 @@ src/pages/_cabinet.projects.$project.index.tsx
 ## KA75 route — поиск карт различает регистр: «ЗАП» не находит «Запись к врачу»
 @ unit
 src/pages/_cabinet.projects.$project.index.tsx
--   const found = maps.filter((map) => map.name.toLocaleLowerCase('ru').includes(needle))
-+   const found = maps.filter((map) => map.name.includes(needle))
+-   const found = byName.filter((map) => map.name.toLocaleLowerCase('ru').includes(needle))
++   const found = byName.filter((map) => map.name.includes(needle))
 
 ## KA76 route — «Сбросить поиск» не сбрасывает: на экране снова пусто
 @ unit
@@ -4764,3 +4764,76 @@ src/widgets/app-shell/ui/app-header.tsx
 src/widgets/app-shell/ui/app-header.tsx
 -           project && map && <FilesWrittenStatus project={project.id} map={map.slug} />
 +           project && map && <FilesWrittenStatus project={project.slug} map={map.slug} />
+
+# --- Карточка карты: метки одной строкой, цель из паспорта; поиск — когда карт больше шести; шапка без статуса словом
+
+## CR01 entity — цель картирования теряется: у каждой карты «Цель картирования не записана»
+@ unit
+src/entities/project/model/schema.ts
+-     purpose: card.purpose,
+
+## CR02 mock — перечень карт без цели из паспорта
+@ unit
+src/shared/api/mock/handlers/maps.ts
+-     ...purposeOf(db, map),
+
+## CR03 route — у карты только для чтения нет метки
+@ unit
+src/pages/_cabinet.projects.$project.index.tsx
+-           {map.readOnly && (
++           {false && (
+
+## CR04 route — цель из паспорта не видна: всегда «Цель картирования не записана»
+@ unit
+src/pages/_cabinet.projects.$project.index.tsx
+-           {map.purpose === undefined ? (
++           {true ? (
+
+## CR05 route — модальность значением из файла, а не словом реестра
+@ unit
+src/pages/_cabinet.projects.$project.index.tsx
+-               {t('proekty.karty-proekta.modality.caption', {
+-                 modality: MODALITY_TIP[map.modality],
+-               })}
++               {map.modality}
+
+## CR06 route — метка «Устойчивая» у черновика, а у устойчивой карты её нет
+@ unit
+src/pages/_cabinet.projects.$project.index.tsx
+-           {map.status === 'stable' && (
++           {map.status !== 'stable' && (
+
+## CR07 route — поиск уже при шести картах
+@ unit
+src/pages/_cabinet.projects.$project.index.tsx
+-           {maps.length > SEARCH_AFTER && (
++           {maps.length >= SEARCH_AFTER && (
+
+## CR08 route — поиск при любом числе карт, и при трёх
+@ unit
+src/pages/_cabinet.projects.$project.index.tsx
+-           {maps.length > SEARCH_AFTER && (
++           {true && (
+
+## CR09 route — карточки в порядке ответа бэкенда, а не по названию
+@ unit
+src/pages/_cabinet.projects.$project.index.tsx
+-   const byName = maps.toSorted((a, b) => a.name.localeCompare(b.name, 'ru'))
++   const byName = maps
+
+## HD03 shell — у открытой карты только для чтения в шапке нет «только для чтения»
+@ unit
+src/widgets/app-shell/ui/app-header.tsx
+-         {map?.readOnly && (
++         {false && (
+
+## HD04 shell — в меню карт у пунктов нет слова статуса: ни «устойчивая», ни «только для чтения»
+@ unit
+src/widgets/app-shell/ui/app-header.tsx
+-               <MapStatus {...item} />
+
+## HD05 component — MapStatus: у карты только для чтения слово «устойчивая»
+@ unit
+src/entities/project/ui/map-status.tsx
+-       {t(readOnly ? 'app.shell.map-switch.read-only.status' : 'app.shell.map-switch.stable.status')}
++       {t('app.shell.map-switch.stable.status')}

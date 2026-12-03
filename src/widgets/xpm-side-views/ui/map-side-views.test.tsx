@@ -106,14 +106,14 @@ describe('виды справа', () => {
     expect(tool('Легенда')).toHaveFocus()
   })
 
-  it('описание: название и статус словом, версия строкой, поля по порядку, авторы — каждый своей строкой', async () => {
+  it('описание: название без статуса, версия строкой со статусом словом, поля по порядку, авторы — каждый своей строкой', async () => {
     const user = userEvent.setup()
     const { container } = render(<Screen />)
     await user.click(tool('Описание карты'))
     const summary = within(screen.getByRole('complementary', { name: 'Описание карты' }))
 
     expect(summary.getByRole('heading', { level: 3, name: 'Запись к врачу' })).toBeVisible()
-    expect(summary.getByText('черновик')).toBeVisible()
+    expect(summary.queryByText('черновик')).not.toBeInTheDocument()
 
     const version = within(summary.getByRole('region', { name: 'Версия' }))
     expect(version.getByRole('term')).toHaveTextContent('Версия')

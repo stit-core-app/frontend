@@ -20,13 +20,14 @@ export const ProjectViewSchema = z.object({
   state: z.enum(['active', 'archived']),
 })
 
-// Карта в перечне проекта (listMaps): папка, имя, статус слоя, модальность из паспорта, версия, доступ к папке,
-// последняя правка и сколько правок ждут разбора.
+// Карта в перечне проекта (listMaps): папка, имя, статус слоя, модальность и цель картирования из паспорта, версия,
+// доступ к папке, последняя правка и сколько правок ждут разбора. Цели в паспорте нет — поля нет.
 export const MapCardSchema = z.object({
   map: z.string().min(1),
   name: z.string().min(1),
   status: z.enum(['draft', 'stable']),
   modality: z.enum(['как есть', 'как будет', 'гибрид']),
+  purpose: z.string().optional(),
   version: z.number().int().min(0),
   folder: z.object({ access: z.enum(['editable', 'read-only']) }),
   last_change: z.object({ at: z.string(), by: z.string() }).optional(),
@@ -37,7 +38,7 @@ export const MapCardSchema = z.object({
 
 export const ProjectListSchema = list(ProjectViewSchema)
 
-// Строка списка проектов: чей проект — заказчика или встроенный учебный — и в работе ли он.
+// Строка списка проектов: чей проект — заказчика или встроенный — и в работе ли он.
 export const ProjectSummaryListSchema = list(
   ProjectViewSchema.extend({
     origin: z.enum(['connected', 'builtin']),
@@ -47,7 +48,7 @@ export const MapCardListSchema = list(MapCardSchema)
 
 export type MapCard = z.infer<typeof MapCardSchema>
 
-// Строка списка проектов: встроенный учебный проект кабинета закреплён первым, его имя в кабинете — строка интерфейса.
+// Строка списка проектов: встроенные проекты кабинета идут первыми, по описи.
 export interface ProjectSummary {
   id: string
   slug: string
@@ -56,13 +57,14 @@ export interface ProjectSummary {
   archived: boolean
 }
 
-// Карта проекта в кабинете: slug — папка карты в адресе; «только чтение» — не статус, а доступ: так открыты
-// встроенные карты кабинета и папки без записи.
+// Карта проекта в кабинете: slug — папка карты в адресе; «только чтение» — не статус, а доступ: так открыты папки без
+// записи.
 export interface ProjectMap {
   slug: string
   name: string
   status: MapCard['status']
   modality: MapCard['modality']
+  purpose: string | undefined
   readOnly: boolean
   version: number
   pending: number
@@ -92,6 +94,7 @@ export function toProjectMap(card: MapCard): ProjectMap {
     name: card.name,
     status: card.status,
     modality: card.modality,
+    purpose: card.purpose,
     readOnly: card.folder.access === 'read-only',
     version: card.version,
     pending: card.pending_count,

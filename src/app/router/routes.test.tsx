@@ -52,6 +52,26 @@ const listed = (data: unknown[]) =>
     HttpResponse.json({ data, page: 1, size: 100, total: data.length }),
   )
 
+// Перечень карт проекта из count карточек с разными именами, остальное — как у LISTED.
+const MAP_NAMES = [
+  'Запись к врачу',
+  'Дозвон в клинику',
+  'Забор биоматериала',
+  'Приём у врача',
+  'Оплата приёма',
+  'Выдача результатов',
+  'Повторный приём',
+]
+const mapsListed = (count: number) =>
+  http.get('/api/projects/:id/maps', () =>
+    HttpResponse.json({
+      data: MAP_NAMES.slice(0, count).map((name, i) => ({ ...LISTED, map: `m${i}`, name })),
+      page: 1,
+      size: 100,
+      total: count,
+    }),
+  )
+
 async function signIn() {
   const user = userEvent.setup()
   await user.type(await screen.findByLabelText('Почта'), 'me@example.com')
@@ -368,23 +388,30 @@ describe('экраны кабинета', () => {
     expect(screen.queryByText(/^Кабинет не открыл/)).not.toBeInTheDocument()
   })
 
-  it('карты проекта: карточка ведёт на карту, в ней статус и модальность, последняя правка и неразобранные правки', async () => {
+  it('карты проекта: по названию; карточка ведёт на карту, в ней метки, цель, последняя правка и неразобранные правки', async () => {
     const { container } = renderApp('/projects/clinic')
     await screen.findByRole('heading', { level: 1, name: 'Карты проекта «Сеть клиник»' })
     const card = (name: string) => within(screen.getByRole('article', { name }))
 
     expect(
       screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
-    ).toEqual(['Запись к врачу', 'Дозвон в клинику', 'Забор биоматериала'])
+    ).toEqual(['Дозвон в клинику', 'Забор биоматериала', 'Запись к врачу'])
     expect(
       card('Дозвон в клинику').getByRole('link', { name: 'Дозвон в клинику' }),
     ).toHaveAttribute('href', '/projects/clinic/maps/dozvon-v-kliniku')
-    expect(screen.getByRole('article', { name: 'Дозвон в клинику' })).toHaveTextContent(
-      'черновик, как есть',
+    // Метки: модальность у каждой карты, «Устойчивая» — только у устойчивой; у черновика метки статуса нет.
+    expect(card('Дозвон в клинику').getByText('Как есть')).toBeInTheDocument()
+    expect(screen.getByRole('article', { name: 'Дозвон в клинику' })).not.toHaveTextContent(
+      /черновик/i,
     )
-    expect(screen.getByRole('article', { name: 'Забор биоматериала' })).toHaveTextContent(
-      'устойчивая, как есть',
-    )
+    expect(card('Дозвон в клинику').queryByText('Устойчивая')).not.toBeInTheDocument()
+    expect(card('Забор биоматериала').getByText('Устойчивая')).toBeInTheDocument()
+    // Цель — из паспорта карты одной строкой, целиком — в подсказке; цели нет — сказано об этом.
+    const purpose =
+      'Увидеть, где сеть теряет пациентов между желанием попасть к врачу и заключением на руках, и выбрать участки для переделки записи'
+    expect(card('Запись к врачу').getByText(purpose)).toHaveAttribute('data-tip', purpose)
+    expect(card('Дозвон в клинику').getByText('Цель картирования не записана')).toBeInTheDocument()
+    expect(screen.queryByText('Только для чтения')).not.toBeInTheDocument()
     expect(card('Запись к врачу').getByText('Последняя правка: 30 ноября')).toBeInTheDocument()
     expect(
       card('Запись к врачу').getByRole('link', { name: 'Неразобранные правки: 2' }),
@@ -395,13 +422,13 @@ describe('экраны кабинета', () => {
     ).not.toBeInTheDocument()
     expect(screen.queryByText(/^Показано/)).not.toBeInTheDocument()
     expect(screen.queryByText(/^Проект в архиве/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
     await expectNoA11yViolations(container)
   })
 
   it.each([
-    ['Дозвон в клинику', 'черновик', 'Карта собирает поправки, её уточняют'],
-    ['Забор биоматериала', 'устойчивая', 'Карту только читают и комментируют'],
-    ['Дозвон в клинику', 'как есть', 'Реальное положение дел и опыт'],
+    ['Забор биоматериала', 'Устойчивая', 'Устойчивую карту только читают и комментируют'],
+    ['Дозвон в клинику', 'Как есть', 'Реальное положение дел и опыт'],
   ])('подсказка в карточке «%s» у «%s» — что это значит', async (name, word, tip) => {
     const user = userEvent.setup()
     renderApp('/projects/clinic')
@@ -411,7 +438,7 @@ describe('экраны кабинета', () => {
     expect(await screen.findByRole('tooltip')).toHaveTextContent(tip)
   })
 
-  it('подсказки модальности «как будет» и «гибрид»; у карты только для чтения — подсказка её статуса', async () => {
+  it('подсказки модальности «Как будет» и «Гибрид»; у карты только для чтения — метка с подсказкой', async () => {
     const user = userEvent.setup()
     server.use(
       http.get('/api/projects/:id/maps', () =>
@@ -440,9 +467,9 @@ describe('экраны кабинета', () => {
     await screen.findByRole('heading', { level: 1, name: 'Карты проекта «Сеть клиник»' })
 
     for (const [name, word, tip] of [
-      ['Будущее', 'как будет', 'Целевая конфигурация процесса'],
-      ['Смесь', 'гибрид', 'Из «как есть» собирают «как будет»'],
-      ['Пример', 'только чтение', 'Карта собирает поправки, её уточняют'],
+      ['Будущее', 'Как будет', 'Целевая конфигурация процесса'],
+      ['Смесь', 'Гибрид', 'Из «как есть» собирают «как будет»'],
+      ['Пример', 'Только для чтения', 'Карту можно только смотреть: править её нельзя'],
     ] as const) {
       const target = within(screen.getByRole('article', { name })).getByText(word)
       await user.hover(target)
@@ -473,11 +500,20 @@ describe('экраны кабинета', () => {
     expect(await screen.findByText('Показано 100 из 150')).toBeInTheDocument()
     const cards = screen.getAllByRole('article')
     expect(cards).toHaveLength(100)
-    expect(cards[0]).toHaveAccessibleName('Запись к врачу')
+    expect(cards[0]).toHaveAccessibleName('Дозвон в клинику')
   })
 
-  it('поиск карт: по названию без учёта регистра; не нашлось — «Сбросить поиск» возвращает все', async () => {
+  it('карт шесть — поиска нет, все карточки видны сразу', async () => {
+    server.use(mapsListed(6))
+    renderApp('/projects/clinic')
+
+    expect(await screen.findAllByRole('article')).toHaveLength(6)
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+  })
+
+  it('поиск карт — когда их больше шести: по названию без учёта регистра; не нашлось — «Сбросить поиск» возвращает все', async () => {
     const user = userEvent.setup()
+    server.use(mapsListed(7))
     const { container } = renderApp('/projects/clinic')
     const search = await screen.findByRole('searchbox', { name: 'Найти карту' })
 
@@ -495,7 +531,7 @@ describe('экраны кабинета', () => {
     await user.click(screen.getByRole('button', { name: 'Сбросить поиск' }))
     expect(search).toHaveValue('')
     expect(search).toHaveFocus()
-    expect(screen.getAllByRole('article')).toHaveLength(3)
+    expect(screen.getAllByRole('article')).toHaveLength(7)
   })
 
   it('карт в проекте нет — сказано, откуда они появятся', async () => {

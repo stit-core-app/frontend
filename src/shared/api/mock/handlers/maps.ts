@@ -16,7 +16,15 @@ const newMap = (name: string, status: string) => ({
   nodes: [],
 })
 
-const PassportSchema = z.looseObject({ map: z.looseObject({ modality: z.string() }) })
+const PassportSchema = z.looseObject({
+  map: z.looseObject({ modality: z.string(), purpose: z.string().optional() }),
+})
+
+// Цель картирования — из паспорта карты, как у бэкенда: цели нет — поля нет.
+function purposeOf(db: DB, map: MapRow) {
+  const { purpose } = PassportSchema.parse(contentOf(db, map)).map
+  return purpose === undefined ? {} : { purpose }
+}
 
 export type MapRow = ReturnType<DB['map']['getAll']>[number]
 
@@ -53,6 +61,7 @@ function cardOf(db: DB, map: MapRow) {
   return {
     ...summaryOf(map),
     modality: PassportSchema.parse(contentOf(db, map)).map.modality,
+    ...purposeOf(db, map),
     ...(map.lastChangeAt !== null &&
       map.lastChangeBy !== null && {
         last_change: { at: map.lastChangeAt, by: map.lastChangeBy },

@@ -40,6 +40,8 @@ describe('projectQueryOptions', () => {
           version: 7,
           pending: 2,
           lastChange: { at: '2026-11-30 18:40', by: 'агент' },
+          purpose:
+            'Увидеть, где сеть теряет пациентов между желанием попасть к врачу и заключением на руках, и выбрать участки для переделки записи',
         },
         { ...newMap, slug: 'dozvon-v-kliniku', name: 'Дозвон в клинику' },
         { ...newMap, slug: 'zabor-biomateriala', name: 'Забор биоматериала', status: 'stable' },

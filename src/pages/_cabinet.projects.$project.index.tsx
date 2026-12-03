@@ -1,9 +1,10 @@
 import { createFileRoute, getRouteApi, Link } from '@tanstack/react-router'
 import { useId, useRef, useState } from 'react'
-import { MapStatus, type ProjectMap } from '@/entities/project'
+import type { ProjectMap } from '@/entities/project'
 import { t } from '@/shared/i18n'
 import { cn } from '@/shared/lib'
 import { Alert } from '@/shared/ui/alert'
+import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { SearchIcon } from '@/shared/ui/icon'
@@ -40,14 +41,17 @@ const STRETCHED =
 
 const MONTHS = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' })
 
-// Ветка подсказки модальности в реестре: «как есть» — other.
+// Поиск — когда карт больше шести: меньше видно и так, поле над ними лишнее.
+const SEARCH_AFTER = 6
+
+// Ветка модальности в реестре — у слова и у подсказки: «как есть» — other.
 const MODALITY_TIP: Record<ProjectMap['modality'], string> = {
   'как есть': 'other',
   'как будет': 'tobe',
   гибрид: 'hybrid',
 }
 
-// Подсказки статуса и модальности — над растянутой ссылкой карточки: иначе наведение достаётся ссылке.
+// Подсказки в карточке — над растянутой ссылкой карточки: иначе наведение достаётся ссылке.
 const TIP = 'relative z-raised'
 
 // Время правки приходит строкой, как в файле правок; карточке нужен только день — без сдвига часовым поясом.
@@ -62,7 +66,9 @@ function ProjectMapsPage() {
   const [query, setQuery] = useState('')
   const search = useRef<HTMLInputElement>(null)
   const needle = query.trim().toLocaleLowerCase('ru')
-  const found = maps.filter((map) => map.name.toLocaleLowerCase('ru').includes(needle))
+  // Карточки — по названию процесса, как в макете, а не в порядке ответа бэкенда.
+  const byName = maps.toSorted((a, b) => a.name.localeCompare(b.name, 'ru'))
+  const found = byName.filter((map) => map.name.toLocaleLowerCase('ru').includes(needle))
   const placeholder = t('proekty.karty-proekta.search.placeholder')
   return (
     <div className="flex flex-col gap-8">
@@ -83,22 +89,24 @@ function ProjectMapsPage() {
         <EmptyState>{t('proekty.karty-v-proekte.empty-first-run.empty')}</EmptyState>
       ) : (
         <div className="flex flex-col gap-6">
-          <div className="relative w-card max-w-full">
-            <SearchIcon className="absolute left-3 top-2 text-icon-subtle pointer-events-none" />
-            <input
-              ref={search}
-              type="search"
-              aria-label={placeholder}
-              placeholder={placeholder}
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              className={cn(
-                'h-control',
-                fieldLine({}),
-                'pl-10 [&::-webkit-search-cancel-button]:appearance-none',
-              )}
-            />
-          </div>
+          {maps.length > SEARCH_AFTER && (
+            <div className="relative w-card max-w-full">
+              <SearchIcon className="absolute left-3 top-2 text-icon-subtle pointer-events-none" />
+              <input
+                ref={search}
+                type="search"
+                aria-label={placeholder}
+                placeholder={placeholder}
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                className={cn(
+                  'h-control',
+                  fieldLine({}),
+                  'pl-10 [&::-webkit-search-cancel-button]:appearance-none',
+                )}
+              />
+            </div>
+          )}
           {found.length === 0 ? (
             <EmptyState
               action={
@@ -155,26 +163,58 @@ function MapCard({ project, map }: { project: string; map: ProjectMap }) {
           {map.name}
         </Link>
       </h2>
-      <div aria-hidden="true" className="aspect-[3/2] max-h-80 bg-map-paper" />
+      <div
+        aria-hidden="true"
+        className="w-[calc(100%-4px)] aspect-[9/7] max-h-[max(240px,calc(100vh-436px))] px-0.5 box-content overflow-hidden bg-sheet"
+      />
       <div className="flex flex-1 flex-col items-start gap-2 pt-4 px-5 pb-5">
-        <div className="flex flex-col gap-1">
-          <span className="text-body">
-            <span
-              className={TIP}
-              data-tip={t('proekty.karty-proekta.status.tooltip', { status: map.status })}
-            >
-              <MapStatus status={map.status} readOnly={map.readOnly} />
-            </span>
-            ,{' '}
-            <span
-              className={TIP}
-              data-tip={t('proekty.karty-proekta.modality.tooltip', {
+        {/* Метки — одной строкой плашками: модальность у каждой карты, «Устойчивая» и «Только для чтения» — только у
+            таких; у черновика метки статуса нет. */}
+        <div className="flex items-center gap-2 max-w-full overflow-hidden">
+          <span
+            className={cn(TIP, 'flex-none')}
+            data-tip={t('proekty.karty-proekta.modality.tooltip', {
+              modality: MODALITY_TIP[map.modality],
+            })}
+          >
+            <Badge>
+              {t('proekty.karty-proekta.modality.caption', {
                 modality: MODALITY_TIP[map.modality],
               })}
-            >
-              {map.modality}
-            </span>
+            </Badge>
           </span>
+          {map.status === 'stable' && (
+            <span
+              className={cn(TIP, 'flex-none')}
+              data-tip={t('proekty.karty-proekta.stable.tooltip')}
+            >
+              <Badge>{t('proekty.karty-proekta.stable.status')}</Badge>
+            </span>
+          )}
+          {map.readOnly && (
+            <span
+              className={cn(TIP, 'flex-none')}
+              data-tip={t('proekty.karty-proekta.read-only.tooltip')}
+            >
+              <Badge muted>{t('proekty.karty-proekta.read-only.status')}</Badge>
+            </span>
+          )}
+        </div>
+        <div className="flex flex-col gap-1 self-stretch min-w-0">
+          {/* Цель — одной строкой: сокращённую многоточием подсказка показывает целиком. */}
+          {map.purpose === undefined ? (
+            <p className="m-0 min-w-0 truncate text-body text-secondary">
+              {t('proekty.karty-proekta.no-purpose.caption')}
+            </p>
+          ) : (
+            <p
+              className={cn(TIP, 'm-0 min-w-0 truncate text-body text-primary')}
+              data-tip={map.purpose}
+              data-tip-overflow=""
+            >
+              {map.purpose}
+            </p>
+          )}
           {map.lastChange && (
             <span className="text-caption text-secondary">
               {t('proekty.karty-proekta.last-change.caption', {

@@ -97,10 +97,11 @@ function MapSwitcher({ project, map }: { project: Project; map: ProjectMap | und
         <span data-tip-clip="" className="min-w-0 truncate text-body-strong">
           {map?.name ?? project.name}
         </span>
-        {map && (
+        {/* Что карта устойчивая, говорит строка над холстом; после имени — только что карту нельзя править. */}
+        {map?.readOnly && (
           <span className="text-caption text-secondary">
             <span className="sr-only">, </span>
-            <MapStatus {...map} />
+            {t('app.shell.map-switch.read-only.status')}
           </span>
         )}
         <ChevronIcon />
@@ -128,10 +129,7 @@ function MapSwitcher({ project, map }: { project: Project; map: ProjectMap | und
             >
               <span className="flex-none w-4">{current && <CheckIcon />}</span>
               <span className="flex-1 min-w-0 truncate">{item.name}</span>
-              <span className="text-caption text-secondary">
-                <span className="sr-only">, </span>
-                <MapStatus {...item} />
-              </span>
+              <MapStatus {...item} />
             </Link>
           )
         })}

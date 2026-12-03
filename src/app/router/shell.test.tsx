@@ -100,12 +100,12 @@ describe('шапка', () => {
     expect(button).toHaveFocus()
   })
 
-  it('карта: имя и статус, в списке — карты проекта; выбор открывает карту и закрывает список', async () => {
+  it('карта: имя без статуса, в списке — карты проекта и слово у устойчивой; выбор открывает карту и закрывает список', async () => {
     const { user, router, container } = open(MAP)
     // Первый в файле экран карты грузит ленивый модуль холста: под нагрузкой дольше секунды ожидания по умолчанию.
     const switcher = await screen.findByRole(
       'button',
-      { name: named('Карта: Запись к врачу, черновик') },
+      { name: named('Карта: Запись к врачу') },
       { timeout: 5000 },
     )
     // Имя, сокращённое многоточием, подсказка показывает целиком — под шапкой.
@@ -118,15 +118,15 @@ describe('шапка', () => {
     expect(
       maps.getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')]),
     ).toEqual([
-      ['Запись к врачу, черновик', MAP],
-      ['Дозвон в клинику, черновик', '/projects/clinic/maps/dozvon-v-kliniku'],
+      ['Запись к врачу', MAP],
+      ['Дозвон в клинику', '/projects/clinic/maps/dozvon-v-kliniku'],
       ['Забор биоматериала, устойчивая', '/projects/clinic/maps/zabor-biomateriala'],
       ['Все карты проекта', '/projects/clinic'],
       ['Проекты', '/'],
     ])
     expect(maps.getAllByRole('link', { current: 'page' })).toHaveLength(1)
     expect(maps.getByRole('link', { current: 'page' })).toHaveFocus()
-    expect(maps.getByRole('link', { name: named('Запись к врачу, черновик') })).toHaveFocus()
+    expect(maps.getByRole('link', { name: named('Запись к врачу') })).toHaveFocus()
     await expectNoA11yViolations(container)
 
     await user.click(maps.getByRole('link', { name: named('Забор биоматериала, устойчивая') }))
@@ -134,11 +134,34 @@ describe('шапка', () => {
     expect(router.state.location.pathname).toBe('/projects/clinic/maps/zabor-biomateriala')
     expect(
       screen.getByRole('button', {
-        name: named('Карта: Забор биоматериала, устойчивая'),
+        name: named('Карта: Забор биоматериала'),
         expanded: false,
       }),
     ).toBeInTheDocument()
     expect(screen.queryByRole('navigation', { name: 'Сеть клиник' })).not.toBeInTheDocument()
+  })
+
+  it('карта только для чтения — в шапке и в меню после имени «только для чтения», у черновика слова нет', async () => {
+    db.map.update({
+      where: { map: { equals: 'zapis-k-vrachu' } },
+      data: { readOnly: true },
+    })
+    const { user } = open(MAP)
+    const switcher = await screen.findByRole(
+      'button',
+      { name: named('Карта: Запись к врачу, только для чтения') },
+      { timeout: 5000 },
+    )
+    await user.click(switcher)
+
+    const maps = within(screen.getByRole('navigation', { name: 'Сеть клиник' }))
+    expect(
+      maps.getByRole('link', { name: named('Запись к врачу, только для чтения') }),
+    ).toBeInTheDocument()
+    expect(maps.getByRole('link', { name: named('Дозвон в клинику') })).toBeInTheDocument()
+    expect(
+      maps.getByRole('link', { name: named('Забор биоматериала, устойчивая') }),
+    ).toBeInTheDocument()
   })
 
   it('без карты — имя проекта, без проекта переключателя нет', async () => {
@@ -147,9 +170,7 @@ describe('шапка', () => {
 
     const maps = within(screen.getByRole('navigation', { name: 'stit-core' }))
     expect(maps.getByRole('link', { name: 'Все карты проекта', current: 'page' })).toHaveFocus()
-    expect(
-      maps.getByRole('link', { name: named('Как работать со stit-core, черновик') }),
-    ).toBeInTheDocument()
+    expect(maps.getByRole('link', { name: named('Как работать со stit-core') })).toBeInTheDocument()
 
     await user.click(maps.getByRole('link', { name: 'Проекты' }))
     await findScreen('Проекты заказчиков')

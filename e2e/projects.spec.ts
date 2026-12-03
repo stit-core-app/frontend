@@ -23,11 +23,11 @@ test('проекты: строка заказчика открывает его 
   ).toBeVisible()
 })
 
-test('карты проекта: поиск по названию, карточка открывает карту', async ({ page, api }) => {
+test('карты проекта: три карты — без поиска, карточка открывает карту', async ({ page, api }) => {
   await api.scenario('populated')
   await page.goto('/projects/clinic')
-  await page.getByRole('searchbox', { name: 'Найти карту' }).fill('запись')
-  await expect(page.getByRole('article')).toHaveCount(1)
+  await expect(page.getByRole('article')).toHaveCount(3)
+  await expect(page.getByRole('searchbox')).toHaveCount(0)
   const card = page.getByRole('article', { name: 'Запись к врачу' })
   await expect(card.getByText('Последняя правка: 30 ноября')).toBeVisible()
   await card.getByRole('link', { name: 'Запись к врачу' }).click()
