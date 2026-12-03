@@ -2,7 +2,7 @@ import { HttpResponse, http } from 'msw'
 import { z } from 'zod'
 import type { DB } from '../db'
 import clinicMap from '../seeds/clinic-map.json' with { type: 'json' }
-import { type Journal, pendingOf, takenOf, unresolved } from './journal'
+import { entriesOf, type Journal, pendingOf, takenOf, unresolved } from './journal'
 import { page } from './projects'
 import { notFound, problem, signedIn, unauthorized } from './session'
 
@@ -68,7 +68,7 @@ function cardOf(db: DB, journal: Journal, map: MapRow) {
       map.lastChangeBy !== null && {
         last_change: { at: map.lastChangeAt, by: map.lastChangeBy },
       }),
-    pending_count: map.pending + unresolved(journal.get(map.id)).length,
+    pending_count: unresolved(entriesOf(journal, map)).length,
   }
 }
 
@@ -210,25 +210,15 @@ export function mapHandlers(db: DB, journal: Journal) {
       const map = mapOf(db, String(params.id), String(params.map))
       if (!map) return notFound()
       const content = contentOf(db, map)
-      const entries = journal.get(map.id) ?? []
+      const entries = entriesOf(journal, map)
       return HttpResponse.json({
         data: {
           ...summaryOf(map),
           source: '',
           content,
           order: { stages: [], channels: [], nodes: [], zones: [], corridors: [] },
-          pending: [
-            ...Array.from({ length: map.pending }, (_, index) => ({
-              n: index + 1,
-              action: 'изменить',
-              by: map.lastChangeBy ?? 'агент',
-              at: map.lastChangeAt ?? '',
-              state: 'допущение',
-              refs: map.locked.slice(index, index + 1),
-            })),
-            ...pendingOf(content, entries),
-          ],
-          locked: [...takenOf(map.locked, entries)],
+          pending: pendingOf(content, entries),
+          locked: [...takenOf(entries)],
         },
       })
     }),

@@ -6,7 +6,9 @@ import {
   type Content,
   ContentSchema,
   type Entry,
+  entriesOf,
   type Item,
+  isOpen,
   type Journal,
   LISTS,
   overlaps,
@@ -31,7 +33,8 @@ const ChangeSchema = z.strictObject({
   request_id: z.uuid(),
 })
 
-// Разбор столкновения — как у бэкенда: что выбрал человек, отметка загрузки, с которой он видел карту, и ключ запроса.
+// Разбор неразобранной правки — столкновения или допущения агента — как у бэкенда: что выбрал человек, отметка
+// загрузки, с которой он видел карту, и ключ запроса.
 const DecisionSchema = z.strictObject({
   decision: z.enum(['confirm', 'reject']),
   seen_load: ChangeSchema.shape.seen_load,
@@ -160,17 +163,17 @@ const REFUSALS = {
   changeMissing: [
     404,
     'EXCHANGE_CHANGE_NOT_FOUND',
-    'Правки с этим номером в журнале карты нет. Обновите карту и выберите столкновение среди неразобранных правок.',
+    'Правки с этим номером в журнале карты нет. Обновите карту и выберите правку среди неразобранных.',
   ],
   decided: [
     409,
     'EXCHANGE_CHANGE_DECIDED',
-    'Столкновение уже разобрали. Обновите карту — разбор уже на ней.',
+    'Правку уже разобрали. Обновите карту — разбор уже на ней.',
   ],
   notPending: [
     409,
     'EXCHANGE_CHANGE_NOT_PENDING',
-    'Правка с этим номером — не столкновение: разбирать в ней нечего. Обновите карту и выберите столкновение среди неразобранных правок.',
+    'Правка с этим номером — не столкновение и не допущение: разбирать в ней нечего. Обновите карту и выберите правку среди неразобранных.',
   ],
   noSignature: [
     409,
@@ -468,15 +471,10 @@ function put(content: Content, item: Item) {
   else element[item.field] = item.after
 }
 
-// Отмена — обратные элементы своей последней правки в обратном порядке. Значение каждого сейчас — то, что правка
-// оставила, иначе отмена затёрла бы чужое изменение.
-function planUndo(content: Content, change: Change, own: Entry | undefined) {
-  const n = z.number().int().safeParse(change.value).data
-  if (change.target.field !== undefined || n === undefined) throw refused('invalid')
-  if (own?.n !== n) throw refused('undoUnavailable')
-  // Столкновение на карту не встало: отменять в нём нечего.
-  if (own.state !== null) throw refused('undoUnavailable')
-  return own.items.toReversed().map((item) => {
+// Обратные элементы в обратном порядке — на карту сейчас. Значение каждого сейчас — то, что правка оставила, иначе
+// обратное затёрло бы чужое изменение.
+function reverse(content: Content, items: Item[]): Item[] {
+  return items.toReversed().map((item) => {
     const now = valueAt(content, item)
     const kept = item.op === 'удаление' ? now === undefined : same(now, item.after)
     if (!kept) throw refused('elementChanged')
@@ -490,6 +488,18 @@ function planUndo(content: Content, change: Change, own: Entry | undefined) {
     put(content, back)
     return back
   })
+}
+
+// Отмена — своей последней правки, и ответ тоже: карта возвращается к виду до неё. Разбор-след карту не менял — отмена
+// тоже не меняет, её элементы — след разбора.
+function planUndo(content: Content, change: Change, own: Entry | undefined) {
+  const n = z.number().int().safeParse(change.value).data
+  if (change.target.field !== undefined || n === undefined) throw refused('invalid')
+  if (own?.n !== n) throw refused('undoUnavailable')
+  // Столкновение на карту не встало: отменять в нём нечего.
+  if (own.state !== null) throw refused('undoUnavailable')
+  if (own.effect?.length === 0) return own.items
+  return reverse(content, own.effect ?? own.items)
 }
 
 function plan(content: Content, map: string, change: Change, own: Entry | undefined): Item[] {
@@ -562,9 +572,17 @@ function colliding(content: Content, map: string, change: Change, entries: Entry
   return wanted
 }
 
-// Подтверждение: пришедшее встаёт на место действующего — только там, где они расходятся, вид элемента — по
-// действующему. Всё пришедшее уже на месте — карта не меняется, элементы — как у отклонения.
-function confirm(content: Content, collision: Entry): { items: Item[]; placed: boolean } {
+// Ответ на правку: элементы правки разбора, встала ли она на карту и что изменила на карте — это возвращает отмена
+// ответа. У следа — разбора, который карту не менял, — изменений нет.
+interface Answer {
+  items: Item[]
+  placed: boolean
+  effect: Item[]
+}
+
+// Подтверждение столкновения: пришедшее встаёт на место действующего — только там, где они расходятся, вид элемента —
+// по действующему. Всё пришедшее уже на месте — карта не меняется, элементы — как у отклонения.
+function confirm(content: Content, collision: Entry): Answer {
   const moved = collision.items
     .filter((item) => !arrived(content, item))
     .map(({ ref, field, after }) => {
@@ -579,8 +597,65 @@ function confirm(content: Content, collision: Entry): { items: Item[]; placed: b
       return item
     })
   return moved.length > 0
-    ? { items: moved, placed: true }
-    : { items: collision.items, placed: false }
+    ? { items: moved, placed: true, effect: moved }
+    : { items: collision.items, placed: false, effect: [] }
+}
+
+const ClaimSchema = z.looseObject({ claim: z.looseObject({ state: z.string() }) })
+const List = z.array(z.unknown())
+
+// Связи с формулировкой-допущением в значении, которое принесло допущение, — подтверждены подписью и временем разбора,
+// откуда формулировка — прежнее; подтверждать нечего — null.
+function confirmedRefs(now: unknown, by: string, at: string): unknown[] | null {
+  const refs = List.safeParse(now).data
+  const claimOf = (ref: unknown) => ClaimSchema.safeParse(ref).data?.claim
+  const fresh = (ref: unknown) => claimOf(ref)?.state === 'допущение'
+  if (!refs?.some(fresh)) return null
+  return refs.map((ref) =>
+    fresh(ref)
+      ? { ...Fields.parse(ref), claim: { ...claimOf(ref), state: 'подтверждено', by, at } }
+      : ref,
+  )
+}
+
+// Подтверждение допущения: удаления агента встают на карту — до ответа они не действуют, — формулировки его связей
+// подтверждены. Элементы разбора — след допущения как есть.
+function confirmAssumption(content: Content, assumed: Entry, by: string, at: string): Answer {
+  const effect = assumed.items.flatMap((item): Item[] => {
+    if (item.op === 'удаление') {
+      put(content, item)
+      return [item]
+    }
+    const now = valueAt(content, item)
+    const after = item.field === 'refs' ? confirmedRefs(now, by, at) : null
+    if (after === null) return []
+    const changed: Item = { ref: item.ref, field: item.field, op: 'изменение', before: now, after }
+    put(content, changed)
+    return [changed]
+  })
+  return { items: assumed.items, placed: false, effect }
+}
+
+// Отклонение допущения: карта возвращается к «было» — добавленное уходит, изменённое — к значению до агента, удаления
+// и так не действовали. Допущение из одних удалений карту не меняет: элементы — след допущения как есть.
+function rejectAssumption(content: Content, assumed: Entry): Answer {
+  const back = reverse(
+    content,
+    assumed.items.filter(({ op }) => op !== 'удаление'),
+  )
+  return back.length > 0
+    ? { items: back, placed: true, effect: back }
+    : { items: assumed.items, placed: false, effect: [] }
+}
+
+// Отмена ответа: разобранная правка снова ждёт ответа в прежнем статусе и держит свои места, разбор больше ничего не
+// разбирает.
+function reopen(entries: Entry[], answer: Entry): Entry[] {
+  return entries.map((old) => {
+    if (old.n === answer.n) return { ...old, decides: undefined }
+    if (old.n !== answer.decides || !old.decided) return old
+    return { ...old, state: old.decided.from, decided: undefined }
+  })
 }
 
 function checkResult(content: Content) {
@@ -623,8 +698,8 @@ export function changeHandlers(db: DB, journal: Journal) {
   const done = new Map<string, unknown>()
 
   return [
-    // Лист правок — журнал карты по отбору, страницей. Правки агента без ответа мок держит числом у карты, как в
-    // getMap: они идут первыми, по запертому элементу на правку. Счётчики — по всему журналу, matched — под отбором.
+    // Лист правок — журнал карты по отбору, страницей: допущения агента по описи идут первыми. Счётчики — по всему
+    // журналу, matched — под отбором.
     http.get('/api/projects/:id/maps/:map/changes', ({ params, request, cookies }) => {
       if (!signedIn(db, cookies)) return unauthorized()
       const map = mapOf(db, String(params.id), String(params.map))
@@ -634,19 +709,7 @@ export function changeHandlers(db: DB, journal: Journal) {
       )
       if (!query.success) return unprocessable()
       const { state, ref, order, page, size } = query.data
-      const assumed = Array.from({ length: map.pending }, (_, index) => ({
-        n: index + 1,
-        at: map.lastChangeAt ?? '',
-        by: map.lastChangeBy ?? 'агент',
-        action: 'edit',
-        state: 'допущение',
-        decided: null,
-        items: map.locked
-          .slice(index, index + 1)
-          .map((locked) => ({ ref: locked, op: 'изменение' })),
-        decides: [],
-      }))
-      const logged = (journal.get(map.id) ?? []).map((entry) => ({
+      const all = entriesOf(journal, map).map((entry) => ({
         n: entry.n,
         at: entry.at,
         by: entry.by,
@@ -654,9 +717,8 @@ export function changeHandlers(db: DB, journal: Journal) {
         state: entry.state,
         decided: entry.decided ?? null,
         items: entry.items,
-        decides: [],
+        decides: entry.decides === undefined ? [] : [entry.decides],
       }))
-      const all = [...assumed, ...logged]
       const count = (wanted: string) => all.filter((change) => change.state === wanted).length
       const matched = all.filter(
         (change) =>
@@ -706,7 +768,7 @@ export function changeHandlers(db: DB, journal: Journal) {
       if (change.expected_version > map.version) return answer(refused('ahead'))
 
       const content = ContentSchema.parse(contentOf(db, map))
-      const entries = journal.get(map.id) ?? []
+      const entries = entriesOf(journal, map)
       const own = entries.findLast(({ by }) => by === user.name)
       const at = new Date().toISOString().slice(0, 16).replace('T', ' ')
       let entry: Entry
@@ -720,10 +782,11 @@ export function changeHandlers(db: DB, journal: Journal) {
           seen: change.expected_version,
           items: wanted ?? plan(content, map.map, change, own),
           state: wanted ? 'столкновение' : null,
-          placed: !wanted,
+          // Отмена разбора-следа карту не меняет: её элементы — след.
+          placed: !wanted && !(change.action === 'undo' && own?.effect?.length === 0),
         }
         if (entry.state === null) {
-          const taken = takenOf(map.locked, entries)
+          const taken = takenOf(entries)
           if (entry.items.some(({ ref }) => taken.has(ref))) throw refused('locked')
           checkResult(content)
         }
@@ -740,7 +803,8 @@ export function changeHandlers(db: DB, journal: Journal) {
           lastChangeBy: user.name,
         },
       })
-      journal.set(map.id, [...entries, entry])
+      const undone = change.action === 'undo' && own?.decides !== undefined
+      journal.set(map.id, [...(undone ? reopen(entries, own) : entries), entry])
       const items = entry.state === null ? entry.items : placedItems(content, entries, entry)
       const result = { data: { n: entry.n, version: entry.n, state: entry.state, items } }
       done.set(key, result)
@@ -768,24 +832,31 @@ export function changeHandlers(db: DB, journal: Journal) {
         if (body.seen_load !== row.loadedAt) return answer(refused('viewStale'))
 
         const n = Number(params.n)
-        const entries = journal.get(row.id) ?? []
-        const collision = entries.find((entry) => entry.n === n)
-        // Правки до журнала мока — по описи и семенам: столкновений среди них нет.
-        if (!collision && !(n >= 1 && n <= row.version)) return answer(refused('changeMissing'))
-        if (collision?.decided) return answer(refused('decided'))
-        if (collision?.state !== 'столкновение') return answer(refused('notPending'))
+        const entries = entriesOf(journal, row)
+        const target = entries.find((entry) => entry.n === n)
+        // Правки до журнала мока — по описи и семенам: неразобранных среди них нет.
+        if (!target && !(n >= 1 && n <= row.version)) return answer(refused('changeMissing'))
+        if (target?.decided) return answer(refused('decided'))
+        const from = target?.state
+        if (!target || !isOpen(from)) return answer(refused('notPending'))
         const content = ContentSchema.parse(contentOf(db, row))
-        let decision: { items: Item[]; placed: boolean }
+        const at = new Date().toISOString().slice(0, 16).replace('T', ' ')
+        const confirmed = body.decision === 'confirm'
+        let decision: Answer
         try {
-          decision =
-            body.decision === 'confirm'
-              ? confirm(content, collision)
-              : { items: collision.items, placed: false }
-          if (decision.placed) checkResult(content)
+          if (from === 'допущение') {
+            decision = confirmed
+              ? confirmAssumption(content, target, user.name, at)
+              : rejectAssumption(content, target)
+          } else {
+            decision = confirmed
+              ? confirm(content, target)
+              : { items: target.items, placed: false, effect: [] }
+          }
+          if (decision.effect.length > 0) checkResult(content)
         } catch (error) {
           return answer(error instanceof Refused ? error : refused('invalid'))
         }
-        const at = new Date().toISOString().slice(0, 16).replace('T', ' ')
         const entry: Entry = {
           n: row.version + 1,
           by: user.name,
@@ -793,27 +864,28 @@ export function changeHandlers(db: DB, journal: Journal) {
           action: body.decision,
           seen: row.version,
           state: null,
+          decides: target.n,
           ...decision,
         }
-        const state: Entry['state'] = body.decision === 'confirm' ? 'подтверждено' : 'отклонено'
+        const state: Entry['state'] = confirmed ? 'подтверждено' : 'отклонено'
         db.map.update({
           where: { id: { equals: row.id } },
           data: {
-            ...(decision.placed && { content: JSON.stringify(content) }),
+            ...(decision.effect.length > 0 && { content: JSON.stringify(content) }),
             version: entry.n,
             lastChangeAt: at,
             lastChangeBy: user.name,
           },
         })
-        const decided = { ...collision, state, decided: { by: user.name, at, n: entry.n } }
-        journal.set(row.id, [...entries.map((old) => (old === collision ? decided : old)), entry])
+        const decided = { ...target, state, decided: { by: user.name, at, n: entry.n, from } }
+        journal.set(row.id, [...entries.map((old) => (old === target ? decided : old)), entry])
         const result = {
           data: {
             n: entry.n,
             version: entry.n,
             state: null,
             items: decision.items,
-            decided: { n: collision.n, state },
+            decided: { n: target.n, state },
           },
         }
         done.set(key, result)

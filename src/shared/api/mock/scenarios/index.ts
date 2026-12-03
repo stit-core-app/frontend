@@ -66,8 +66,8 @@ function shape(db: DB, scenario: ScenarioName): void {
       db.map.updateMany({ where: CLINIC, data: { status: 'stable', readOnly: true } })
       return
     case 'locked':
-      // Неразобранные правки агента запирают свои элементы: точку 3, поле которой правил агент, и точку 13.1,
-      // которую он добавил, — целиком.
+      // Неразобранные правки агента запирают свои места: связи точки 3 — агент связал её с работой клиента — и точку
+      // 13.1 с её линиями — он её добавил. Что агент сделал на месте, говорят семена (seeds/agent.ts).
       db.map.update({
         where: CLINIC_VISIT,
         data: { locked: ['xpm:point:zapis-k-vrachu/3', 'xpm:point:zapis-k-vrachu/13.1'] },

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { AGENT_ITEMS } from '../seeds/agent'
 
 const Elements = z.array(z.looseObject({ id: z.string() })).optional()
 
@@ -32,9 +33,17 @@ export interface Item {
   after?: unknown
 }
 
+export type Open = 'допущение' | 'столкновение'
+
+// Ждёт ответа: допущение агента или столкновение.
+export const isOpen = (state: string | null | undefined): state is Open =>
+  state === 'допущение' || state === 'столкновение'
+
 // Правка в журнале мока: номер, кто, когда, действие, с какой версии автор видел карту, что изменилось, статус и
-// встала ли она на карту. Столкновение на карту не встало и ждёт выбора, разобранное — подтверждено или отклонено,
-// с тем, кто, когда и какой правкой его разобрал; у правки человека статуса нет.
+// встала ли она на карту. Допущение агента стоит на карте, кроме удалений, столкновение на карту не встало — оба ждут
+// ответа; разобранное — подтверждено или отклонено, с тем, кто, когда, какой правкой и из какого статуса его
+// разобрали; у правки человека статуса нет. У правки разбора — номер разобранной и что разбор изменил на карте: его
+// элементы бывают следом, который карту не менял.
 export interface Entry {
   n: number
   by: string
@@ -42,13 +51,45 @@ export interface Entry {
   action: string
   seen: number
   items: Item[]
-  state: 'столкновение' | 'подтверждено' | 'отклонено' | null
+  state: Open | 'подтверждено' | 'отклонено' | null
   placed: boolean
-  decided?: { by: string; at: string; n: number }
+  decided?: { by: string; at: string; n: number; from: Open } | undefined
+  decides?: number | undefined
+  effect?: Item[]
 }
 
 // Журнал правок мока по картам. Живёт, пока живут ручки: смена сценария начинает его заново.
 export type Journal = Map<string, Entry[]>
+
+interface Inventory {
+  id: string
+  pending: number
+  locked: string[]
+  lastChangeAt: string | null
+  lastChangeBy: string | null
+}
+
+// Журнал карты начинается с правок агента без ответа по её описи: их число и место каждой. Что агент сделал на месте,
+// говорят семена; место без записи в них — правка без значений.
+export function entriesOf(journal: Journal, map: Inventory): Entry[] {
+  const known = journal.get(map.id)
+  if (known) return known
+  const assumed = Array.from({ length: map.pending }, (_, index): Entry => {
+    const ref = map.locked[index]
+    return {
+      n: index + 1,
+      by: map.lastChangeBy ?? 'агент',
+      at: map.lastChangeAt ?? '',
+      action: 'edit',
+      seen: index,
+      items: ref === undefined ? [] : (AGENT_ITEMS.get(ref) ?? [{ ref, op: 'изменение' }]),
+      state: 'допущение',
+      placed: true,
+    }
+  })
+  journal.set(map.id, assumed)
+  return assumed
+}
 
 // Значение по адресу и полю элемента правки: элемент целиком или его поле; нет — undefined.
 export function valueAt(content: Content, { ref, field }: Item): unknown {
@@ -89,11 +130,10 @@ export function placed(content: Content, entries: Entry[], { seen }: Entry, item
 export const placedItems = (content: Content, entries: Entry[], entry: Entry) =>
   entry.items.map((item) => placed(content, entries, entry, item))
 
-// Неразобранные столкновения журнала карты.
-export const unresolved = (entries: Entry[] = []) =>
-  entries.filter(({ state }) => state === 'столкновение')
+// Неразобранные правки журнала карты — допущения агента и столкновения.
+export const unresolved = (entries: Entry[]) => entries.filter(({ state }) => isOpen(state))
 
-// Неразобранные столкновения карты — как pending у getMap: адреса и элементы с местами на карте сейчас.
+// Неразобранные правки карты — как pending у getMap: адреса и элементы с местами на карте сейчас.
 export function pendingOf(content: unknown, entries: Entry[]) {
   const open = unresolved(entries)
   if (open.length === 0) return []
@@ -109,6 +149,6 @@ export function pendingOf(content: unknown, entries: Entry[]) {
   }))
 }
 
-// Места, которые держат неразобранные правки — агента по описи и столкновения журнала: их меняет только разбор.
-export const takenOf = (locked: string[], entries: Entry[]) =>
-  new Set([...locked, ...unresolved(entries).flatMap(({ items }) => items.map(({ ref }) => ref))])
+// Места, которые держат неразобранные правки — допущения агента и столкновения: их меняет только разбор.
+export const takenOf = (entries: Entry[]) =>
+  new Set(unresolved(entries).flatMap(({ items }) => items.map(({ ref }) => ref)))

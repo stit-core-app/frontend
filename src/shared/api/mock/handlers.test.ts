@@ -343,16 +343,24 @@ describe('сценарии', () => {
     })
   })
 
-  it('locked — неразобранные правки агента запирают свои элементы', async () => {
+  it('locked — неразобранные правки агента запирают свои места', async () => {
     setScenario('locked')
 
     expect(await json(clinicMap())).toMatchObject({
       data: {
         pending: [
-          { n: 1, refs: ['xpm:point:zapis-k-vrachu/3'] },
-          { n: 2, refs: ['xpm:point:zapis-k-vrachu/13.1'] },
+          { n: 1, state: 'допущение', refs: ['xpm:point:zapis-k-vrachu/3'] },
+          {
+            n: 2,
+            state: 'допущение',
+            refs: ['xpm:point:zapis-k-vrachu/13.1', 'xpm:map:zapis-k-vrachu'],
+          },
         ],
-        locked: ['xpm:point:zapis-k-vrachu/3', 'xpm:point:zapis-k-vrachu/13.1'],
+        locked: [
+          'xpm:point:zapis-k-vrachu/3',
+          'xpm:point:zapis-k-vrachu/13.1',
+          'xpm:map:zapis-k-vrachu',
+        ],
       },
     })
   })

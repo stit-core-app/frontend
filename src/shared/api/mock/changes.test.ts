@@ -1214,7 +1214,7 @@ describe('разбор столкновения', () => {
       status: 409,
       code: 'EXCHANGE_CHANGE_NOT_PENDING',
     })
-    expect(await code(await decide(1, 'confirm'))).toMatchObject({
+    expect(await code(await decide(5, 'confirm'))).toMatchObject({
       code: 'EXCHANGE_CHANGE_NOT_PENDING',
     })
     expect(await code(await decide(99, 'confirm'))).toMatchObject({

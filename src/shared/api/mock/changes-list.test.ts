@@ -64,7 +64,7 @@ beforeEach(() => {
 })
 
 describe('лист правок карты в моке', () => {
-  it('правки агента без ответа — допущения, по запертому элементу; счётчики — по журналу', async () => {
+  it('правки агента без ответа — допущения с их элементами; счётчики — по журналу', async () => {
     const body = await listed(`?state=${PENDING}&size=100`)
 
     expect(body.data.counts).toMatchObject({ pending: 2, assumed: 2, collisions: 0, matched: 2 })
@@ -72,7 +72,7 @@ describe('лист правок карты в моке', () => {
       body.data.changes.map(({ n, state, items }) => [n, state, items.map(({ ref }) => ref)]),
     ).toEqual([
       [1, 'допущение', ['xpm:point:zapis-k-vrachu/3']],
-      [2, 'допущение', ['xpm:point:zapis-k-vrachu/13.1']],
+      [2, 'допущение', ['xpm:point:zapis-k-vrachu/13.1', 'xpm:map:zapis-k-vrachu']],
     ])
     expect(body).toMatchObject({ page: 1, size: 100 })
   })

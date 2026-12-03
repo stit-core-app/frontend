@@ -197,11 +197,11 @@ src/shared/api/mock/scenarios/index.ts
 -       db.map.updateMany({ where: CLINIC, data: { status: 'stable', readOnly: true } })
 +       db.map.updateMany({ where: CLINIC, data: { status: 'stable', readOnly: false } })
 
-## SC10 mock — неразобранные правки не называют свои элементы
+## SC10 mock — неразобранные правки агента по описи — без элементов: они не называют свои места
 @ unit
-src/shared/api/mock/handlers/maps.ts
--             refs: map.locked.slice(index, index + 1),
-+             refs: map.locked.slice(0, 0),
+src/shared/api/mock/handlers/journal.ts
+-       items: ref === undefined ? [] : (AGENT_ITEMS.get(ref) ?? [{ ref, op: 'изменение' }]),
++       items: [],
 
 ## SC12 mock — loading-initial отвечает сразу: долгого ответа нет
 @ unit
@@ -785,8 +785,8 @@ src/shared/api/mock/handlers/changes.ts
 ## CH45 mock-changes — обратные элементы отмены идут в прямом порядке
 @ unit
 src/shared/api/mock/handlers/changes.ts
--   return own.items.toReversed().map((item) => {
-+   return own.items.map((item) => {
+-   return items.toReversed().map((item) => {
++   return items.map((item) => {
 
 ## CH46 mock-changes — отмена нового элемента его не убирает
 @ unit
@@ -6581,28 +6581,29 @@ src/shared/api/mock/handlers/journal.ts
 -     current: valueAt(content, item) ?? null,
 +     current: null,
 
-## CS19 mock-journal — места правок агента по описи не держат свежую правку
+## CS19 mock-journal — места неразобранных правок не держат свежую правку
 @ unit
 src/shared/api/mock/handlers/journal.ts
--   new Set([...locked, ...unresolved(entries).flatMap(({ items }) => items.map(({ ref }) => ref))])
-+   new Set([...unresolved(entries).flatMap(({ items }) => items.map(({ ref }) => ref))])
+-   new Set(unresolved(entries).flatMap(({ items }) => items.map(({ ref }) => ref)))
++   new Set(unresolved([]).flatMap(({ items }) => items.map(({ ref }) => ref)))
 
-## CS20 mock — столкновение не попадает в неразобранные правки карты
+## CS20 mock — неразобранные правки не попадают в карту: ни допущения, ни столкновения
 @ unit
 src/shared/api/mock/handlers/maps.ts
--             ...pendingOf(content, entries),
+-           pending: pendingOf(content, entries),
++           pending: [],
 
 ## SC11 mock — карта не говорит, что в ней заперто
 @ unit
 src/shared/api/mock/handlers/maps.ts
--           locked: [...takenOf(map.locked, entries)],
+-           locked: [...takenOf(entries)],
 +           locked: [],
 
 ## CS21 mock — перечень карт не считает столкновения неразобранными правками
 @ unit
 src/shared/api/mock/handlers/maps.ts
--     pending_count: map.pending + unresolved(journal.get(map.id)).length,
-+     pending_count: map.pending,
+-     pending_count: unresolved(entriesOf(journal, map)).length,
++     pending_count: unresolved(entriesOf(journal, map)).filter(({ state }) => state !== 'столкновение').length,
 
 ## H04 mock — сбои сценария стоят за обычными ручками: error-load и offline отвечают данными
 @ unit
@@ -6690,17 +6691,18 @@ src/shared/api/mock/handlers/changes.ts
 ## RZ11 mock-changes — разбор правки, которой нет, — «не столкновение», а не 404
 @ unit
 src/shared/api/mock/handlers/changes.ts
--         if (!collision && !(n >= 1 && n <= row.version)) return answer(refused('changeMissing'))
+-         if (!target && !(n >= 1 && n <= row.version)) return answer(refused('changeMissing'))
 
-## RZ12 mock-changes — разобранное столкновение разбирается второй раз
+## RZ12 mock-changes — разобранная правка разбирается второй раз
 @ unit
 src/shared/api/mock/handlers/changes.ts
--         if (collision?.decided) return answer(refused('decided'))
+-         if (target?.decided) return answer(refused('decided'))
 
-## RZ13 mock-changes — разбирается правка, которая не столкновение
+## RZ13 mock-journal — правка без статуса ждёт ответа: её разбирают, и она держит свои места
 @ unit
-src/shared/api/mock/handlers/changes.ts
--         if (collision?.state !== 'столкновение') return answer(refused('notPending'))
+src/shared/api/mock/handlers/journal.ts
+-   state === 'допущение' || state === 'столкновение'
++   state === 'допущение' || state === 'столкновение' || state === null
 
 ## RZ14 mock-changes — подтверждение меняет и то, что уже на месте
 @ unit
@@ -6716,19 +6718,105 @@ src/shared/api/mock/handlers/changes.ts
 ## RZ16 mock-changes — подтверждение, после которого карта не по схеме, записывается
 @ unit
 src/shared/api/mock/handlers/changes.ts
--           if (decision.placed) checkResult(content)
+-           if (decision.effect.length > 0) checkResult(content)
 
-## RZ17 mock-changes — разобранное столкновение остаётся неразобранным
+## RZ17 mock-changes — разобранная правка остаётся неразобранной
 @ unit
 src/shared/api/mock/handlers/changes.ts
--         const decided = { ...collision, state, decided: { by: user.name, at, n: entry.n } }
-+         const decided = { ...collision, decided: { by: user.name, at, n: entry.n } }
+-         const decided = { ...target, state, decided: { by: user.name, at, n: entry.n, from } }
++         const decided = { ...target, decided: { by: user.name, at, n: entry.n, from } }
 
 ## RZ18 mock-changes — подтверждённое не встаёт на карту
 @ unit
 src/shared/api/mock/handlers/changes.ts
--             ...(decision.placed && { content: JSON.stringify(content) }),
+-             ...(decision.effect.length > 0 && { content: JSON.stringify(content) }),
 +             ...(false && { content: JSON.stringify(content) }),
+
+# --- Ответ на правку агента и его отмена: допущения в журнале мока, «Отменить» после ответа, хвосты оболочки
+
+## OA01 mock-journal — журнал карты начинается заново на каждом запросе: ответы и правки пропадают
+@ unit
+src/shared/api/mock/handlers/journal.ts
+-   if (known) return known
++   if (known && false) return known
+
+## OA02 mock-journal — допущение агента не ждёт ответа: его не разобрать, и место оно не держит
+@ unit
+src/shared/api/mock/handlers/journal.ts
+-   state === 'допущение' || state === 'столкновение'
++   state === 'столкновение'
+
+## OA03 mock-changes — подтверждение не ставит удаление агента на карту
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-     if (item.op === 'удаление') {
+-       put(content, item)
++     if (item.op === 'удаление') {
+
+## OA04 mock-changes — подтверждение оставляет формулировку связи допущением
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-     const after = item.field === 'refs' ? confirmedRefs(now, by, at) : null
++     const after = item.field === 'refs' ? null : null
+
+## OA05 mock-changes — подтверждение ставит формулировку и связям, у которых её не было
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-   const fresh = (ref: unknown) => claimOf(ref)?.state === 'допущение'
++   const fresh = (ref: unknown) => ref !== null
+
+## OA06 mock-changes — отклонение возвращает и удаления агента, которые не действовали
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-     assumed.items.filter(({ op }) => op !== 'удаление'),
++     assumed.items,
+
+## OA07 mock-changes — у отклонения одних удалений элементов нет: следа допущения не остаётся
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-     : { items: assumed.items, placed: false, effect: [] }
++     : { items: back, placed: false, effect: [] }
+
+## OA08 mock-changes — отмена ответа оставляет правку разобранной
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-     return { ...old, state: old.decided.from, decided: undefined }
++     return old
+
+## OA09 mock-changes — после отмены ответа разбор всё ещё разбирает правку
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-     if (old.n === answer.n) return { ...old, decides: undefined }
++     if (old.n === answer.n) return old
+
+## OA10 mock-changes — отмена следа обращает его элементы: карта меняется, хотя разбор её не менял
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-   if (own.effect?.length === 0) return own.items
+
+## OA11 mock-changes — отмена ответа обращает элементы разбора, а не то, что он изменил на карте
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-   return reverse(content, own.effect ?? own.items)
++   return reverse(content, own.items)
+
+## OA12 mock-changes — отмена следа встаёт на карту: правка с вида до ответа с ней сталкивается
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-           placed: !wanted && !(change.action === 'undo' && own?.effect?.length === 0),
++           placed: !wanted,
+
+## OA13 mock-changes — отмена ответа не возвращает правке прежний статус
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-       journal.set(map.id, [...(undone ? reopen(entries, own) : entries), entry])
++       journal.set(map.id, [...entries, entry])
+
+## OA14 mock-changes — разобранное допущение после отмены ответа становится столкновением
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-         const decided = { ...target, state, decided: { by: user.name, at, n: entry.n, from } }
++         const decided = { ...target, state, decided: { by: user.name, at, n: entry.n, from: 'столкновение' as const } }
 
 # --- База знаний: оглавление статей с текстом, статья с доски, пройденное и место в статье
 
