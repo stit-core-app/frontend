@@ -8,13 +8,13 @@ import {
   blockGroups,
   type DecisionTable,
   elementAt,
+  GROUP_LABEL,
   type LineRow,
-  type ListKey,
   laneContacts,
   linesOf,
   type MapElement,
   type NodeLines,
-  type PropertyKey,
+  PROPERTY_LABEL,
   propertiesOf,
   refsOf,
   type XpmLane,
@@ -58,52 +58,6 @@ export const Route = createLazyFileRoute(
 )({
   component: ElementPage,
 })
-
-const PROPERTY: Record<PropertyKey, TextKey> = {
-  lane: 'karta.pravka-karty.point-lane.label',
-  row: 'karta.podrobnosti-elementa.row.label',
-  basis: 'karta.pravka-karty.point-basis.label',
-  edge: 'karta.pravka-karty.point-edge.label',
-  optional: 'karta.pravka-karty.point-optional.label',
-  condition: 'karta.pravka-karty.point-condition.label',
-  control: 'karta.pravka-karty.point-control.label',
-  'control-reason': 'karta.pravka-karty.point-control-reason.label',
-  wip: 'karta.pravka-karty.point-wip.label',
-  joint: 'karta.podrobnosti-elementa.joint.label',
-  role: 'karta.pravka-karty.event-role.label',
-  attach: 'karta.pravka-karty.event-attach.label',
-  source: 'karta.pravka-karty.event-source.label',
-  code: 'karta.pravka-karty.event-code.label',
-  note: 'karta.pravka-karty.point-note.label',
-  'lane-kind': 'karta.pravka-karty.lane-kind.label',
-  'lane-form': 'karta.pravka-karty.lane-form.label',
-  'lane-external': 'karta.pravka-karty.lane-external.label',
-  'lane-rows': 'karta.pravka-karty.lane-rows.label',
-  'link-from': 'karta.podrobnosti-elementa.lines-from.label',
-  'link-to': 'karta.podrobnosti-elementa.lines-to.label',
-  'link-type': 'karta.pravka-karty.link-type.label',
-  'link-direction': 'karta.pravka-karty.link-direction.label',
-  'link-gap': 'karta.pravka-karty.link-gap.label',
-  'link-back': 'karta.pravka-karty.link-back.label',
-  'link-channel': 'karta.pravka-karty.link-channel.label',
-  'link-label': 'karta.pravka-karty.link-label.label',
-  'link-delay-time': 'karta.pravka-karty.link-delay-time.label',
-  'link-delay-reason': 'karta.pravka-karty.link-delay-reason.label',
-}
-
-const GROUP: Record<ListKey | 'channels' | 'barriers' | 'table', TextKey> = {
-  channels: 'karta.blok-pod-tochkoj.channels.label',
-  in: 'karta.blok-pod-tochkoj.in.label',
-  actions: 'karta.blok-pod-tochkoj.actions.label',
-  table: 'karta.blok-pod-tochkoj.table.label',
-  barriers: 'karta.blok-pod-tochkoj.barriers.label',
-  means: 'karta.blok-pod-tochkoj.means.label',
-  out: 'karta.blok-pod-tochkoj.out.label',
-  thoughts: 'karta.blok-pod-tochkoj.thoughts.label',
-  feelings: 'karta.blok-pod-tochkoj.feelings.label',
-  insights: 'karta.blok-pod-tochkoj.insights.label',
-  ideas: 'karta.blok-pod-tochkoj.ideas.label',
-}
 
 const MARK: Record<string, TextKey> = {
   есть: 'karta.blok-pod-tochkoj.mark-exists.label',
@@ -169,13 +123,17 @@ function ElementPanel({ address }: { address: string }) {
   const navigate = useNavigate()
   const { data } = useQuery({ ...xpmMapQueryOptions(project, map), enabled: false })
   const edit = useMapEdit()
-  // Панель элемента и есть выбор: Esc снимает его, как на карте, и фокус возвращается к знаку.
+  // Esc по шагам: первый прячет панель — выбор и срез у знака остаются, второй снимает выбор, как на карте, и фокус
+  // возвращается к знаку.
   const deselect = () =>
     void navigate({ to: '/projects/$project/maps/$map', params: { project, map } })
   useEscape('selection', deselect)
-  // Панель закрыли или она открыла другой элемент — подсветка линии от её строки гаснет: кнопка строки уходит
-  // из-под указателя без события ухода.
+  // Панель закрыли, спрятали или она открыла другой элемент — подсветка линии от её строки гаснет: кнопка строки
+  // уходит из-под указателя без события ухода.
   useEffect(() => () => lightLine(null), [])
+  useEffect(() => {
+    if (!open) lightLine(null)
+  }, [open])
   const content = data?.content
   const element = content ? elementAt(content, address) : null
   const removeNode = useRemoveNode(element, deselect)
@@ -196,6 +154,7 @@ function ElementPanel({ address }: { address: string }) {
       }}
       open={open}
       onOpenChange={setOpen}
+      onEscape={() => setOpen(false)}
     >
       {body}
     </SidePanel>
@@ -633,7 +592,7 @@ function GroupTitle({
       <span className="flex flex-none justify-center w-icon-md text-icon-subtle">
         <Glyph d={group.key === 'own' ? ICON.own : ICON[group.key]} size={14} />
       </span>
-      {group.key === 'own' ? group.title : t(GROUP[group.key])}
+      {group.key === 'own' ? group.title : t(GROUP_LABEL[group.key])}
     </>
   )
 }
@@ -756,7 +715,7 @@ function Properties({ element, map }: { element: MapElement; map: XpmMap }) {
     if (node === null || field === undefined) {
       return value === true ? t('karta.podrobnosti-elementa.flag-on.caption') : value
     }
-    const label = t(PROPERTY[field])
+    const label = t(PROPERTY_LABEL[field])
     if (isTextProperty(field)) {
       return (
         <PropertyField
@@ -800,7 +759,7 @@ function Properties({ element, map }: { element: MapElement; map: XpmMap }) {
     )
   }
   const pairs = [...shown, ...open].map(({ key, value }) => ({
-    label: t(PROPERTY[key]),
+    label: t(PROPERTY_LABEL[key]),
     value: control(key, value),
   }))
   const table =
@@ -814,7 +773,7 @@ function Properties({ element, map }: { element: MapElement; map: XpmMap }) {
         <Unfilled
           items={empty
             .filter((key) => !opened.includes(key))
-            .map((key) => ({ key, label: t(PROPERTY[key]), toggle: isSwitchProperty(key) }))}
+            .map((key) => ({ key, label: t(PROPERTY_LABEL[key]), toggle: isSwitchProperty(key) }))}
           focus={aim?.at === 'chip' ? aim.key : null}
           onFill={(key) => {
             if (!isSwitchProperty(key)) {

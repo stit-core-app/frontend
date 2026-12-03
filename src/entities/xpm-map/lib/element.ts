@@ -1,3 +1,4 @@
+import type { TextKey } from '@/shared/i18n'
 import type { XpmLane, XpmLink, XpmMap, XpmNode } from '../model/schema'
 
 export type ElementKind = 'point' | 'trigger' | 'event' | 'lane' | 'link'
@@ -160,6 +161,53 @@ export interface Property {
   key: PropertyKey
   // Значение словами; признак — true, его слово «да» берёт экран.
   value: string | true
+}
+
+// Подписи свойств и подразделов блока — одни в панели элемента и в поиске по карте.
+export const PROPERTY_LABEL: Record<PropertyKey, TextKey> = {
+  lane: 'karta.pravka-karty.point-lane.label',
+  row: 'karta.podrobnosti-elementa.row.label',
+  basis: 'karta.pravka-karty.point-basis.label',
+  edge: 'karta.pravka-karty.point-edge.label',
+  optional: 'karta.pravka-karty.point-optional.label',
+  condition: 'karta.pravka-karty.point-condition.label',
+  control: 'karta.pravka-karty.point-control.label',
+  'control-reason': 'karta.pravka-karty.point-control-reason.label',
+  wip: 'karta.pravka-karty.point-wip.label',
+  joint: 'karta.podrobnosti-elementa.joint.label',
+  role: 'karta.pravka-karty.event-role.label',
+  attach: 'karta.pravka-karty.event-attach.label',
+  source: 'karta.pravka-karty.event-source.label',
+  code: 'karta.pravka-karty.event-code.label',
+  note: 'karta.pravka-karty.point-note.label',
+  'lane-kind': 'karta.pravka-karty.lane-kind.label',
+  'lane-form': 'karta.pravka-karty.lane-form.label',
+  'lane-external': 'karta.pravka-karty.lane-external.label',
+  'lane-rows': 'karta.pravka-karty.lane-rows.label',
+  'link-from': 'karta.podrobnosti-elementa.lines-from.label',
+  'link-to': 'karta.podrobnosti-elementa.lines-to.label',
+  'link-type': 'karta.pravka-karty.link-type.label',
+  'link-direction': 'karta.pravka-karty.link-direction.label',
+  'link-gap': 'karta.pravka-karty.link-gap.label',
+  'link-back': 'karta.pravka-karty.link-back.label',
+  'link-channel': 'karta.pravka-karty.link-channel.label',
+  'link-label': 'karta.pravka-karty.link-label.label',
+  'link-delay-time': 'karta.pravka-karty.link-delay-time.label',
+  'link-delay-reason': 'karta.pravka-karty.link-delay-reason.label',
+}
+
+export const GROUP_LABEL: Record<ListKey | 'channels' | 'barriers' | 'table', TextKey> = {
+  channels: 'karta.blok-pod-tochkoj.channels.label',
+  in: 'karta.blok-pod-tochkoj.in.label',
+  actions: 'karta.blok-pod-tochkoj.actions.label',
+  table: 'karta.blok-pod-tochkoj.table.label',
+  barriers: 'karta.blok-pod-tochkoj.barriers.label',
+  means: 'karta.blok-pod-tochkoj.means.label',
+  out: 'karta.blok-pod-tochkoj.out.label',
+  thoughts: 'karta.blok-pod-tochkoj.thoughts.label',
+  feelings: 'karta.blok-pod-tochkoj.feelings.label',
+  insights: 'karta.blok-pod-tochkoj.insights.label',
+  ideas: 'karta.blok-pod-tochkoj.ideas.label',
 }
 
 // Свойства элемента по его виду в порядке экрана; пустых нет.

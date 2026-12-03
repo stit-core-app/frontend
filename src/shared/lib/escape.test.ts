@@ -23,6 +23,7 @@ afterEach(() => {
 describe('Esc по шагам', () => {
   it('закрывает самый ранний шаг порядка, из равных — открытый последним; закрытый шаг уходит', () => {
     const closed: string[] = []
+    const screen = addEscape('screen', () => closed.push('только карта'))
     const offs = [
       addEscape('selection', () => closed.push('выбор')),
       addEscape('panel', () => closed.push('панель 1')),
@@ -42,9 +43,14 @@ describe('Esc по шагам', () => {
     press()
     expect(closed).toEqual(['режим', 'панель 2', 'панель 1', 'выбор'])
 
+    // «Только карта» — последним, когда на карте закрывать уже нечего.
     offs[0]?.()
+    press()
+    expect(closed.at(-1)).toBe('только карта')
+    screen()
+
     expect(press().defaultPrevented).toBe(false)
-    expect(closed).toHaveLength(4)
+    expect(closed).toHaveLength(5)
   })
 
   it('окно закрывается раньше карточки и панели под ним, а меню в окне — раньше окна', () => {

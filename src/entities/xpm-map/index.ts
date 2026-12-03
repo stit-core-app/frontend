@@ -11,6 +11,7 @@ export {
   decisionTable,
   type ElementKind,
   elementAt,
+  GROUP_LABEL,
   type LineRow,
   type ListKey,
   laneContacts,
@@ -18,6 +19,7 @@ export {
   type MapElement,
   type NodeLines,
   nameOf as nodeTitle,
+  PROPERTY_LABEL,
   type Property,
   type PropertyKey,
   propertiesOf,
@@ -25,6 +27,7 @@ export {
 } from './lib/element'
 export { PASSPORT_LABEL, type PassportField, type PassportRow, passportRows } from './lib/passport'
 export { addressOf, refName } from './lib/ref'
+export { type SearchPart, type SearchRow, type SearchSign, searchMap } from './lib/search'
 export { type Background, backgrounds, type SliceLink, sliceLink } from './lib/slice'
 export {
   EVENT_ROLES,

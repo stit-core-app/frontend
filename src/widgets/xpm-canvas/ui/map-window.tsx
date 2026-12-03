@@ -1,4 +1,5 @@
 import { type ReactNode, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
+import { subscribeOnlyMap, useOnlyMapStep } from '@/shared/lib'
 import { useSidePanelCover } from '@/shared/ui/side-panel'
 import { need } from '../lib/access'
 import { MapView } from '../lib/view'
@@ -77,6 +78,33 @@ export function MapWindow({
   useLayoutEffect(() => {
     need(view.current).cover(cover)
   }, [cover])
+
+  // «Только карта» ставит лист во всё окно и возвращает обратно: начало окна сдвигается, прокрутка — на ту же
+  // величину, и карта стоит на месте; островок отступает на тот же сдвиг и тоже стоит. Где окно было, слушатель
+  // запоминает до новой раскладки.
+  const step = useOnlyMapStep()
+  const before = useRef<{ x: number; y: number } | null>(null)
+  const shift = useRef(0)
+  useLayoutEffect(
+    () =>
+      subscribeOnlyMap(() => {
+        const { left, top } = need(frame.current).getBoundingClientRect()
+        before.current ??= { x: left, y: top }
+      }),
+    [],
+  )
+  useLayoutEffect(() => {
+    const was = before.current
+    before.current = null
+    // Раскладка меняется на входе и в конце выхода, в остальных шагах лист на месте.
+    if (!was || (step !== 'in' && step !== 'off')) return
+    const node = need(frame.current)
+    const { left, top } = node.getBoundingClientRect()
+    node.scrollLeft += left - was.x
+    node.scrollTop += top - was.y
+    shift.current += was.x - left
+    need(root.current).style.setProperty('--window-shift', `${shift.current}px`)
+  }, [step])
 
   return (
     <div ref={root}>

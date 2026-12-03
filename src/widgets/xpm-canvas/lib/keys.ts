@@ -80,3 +80,14 @@ export const isMenuKey = (event: {
   !event.altKey &&
   !event.metaKey &&
   (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey))
+// «/» — поиск по карте, только пока фокус в окне карты: на листе, знаке, линии. В русской раскладке та же клавиша —
+// точка. В поле, в открытом меню и в режиме клавиша не наша.
+export function isSearchKey(event: KeyboardEvent): boolean {
+  const { target } = event
+  if (event.code !== 'Slash' || event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) {
+    return false
+  }
+  if (event.repeat || event.defaultPrevented || !(target instanceof HTMLElement)) return false
+  if (FIELDS.has(target.tagName) || target.isContentEditable) return false
+  return target.closest('.xpm-window') !== null && !escapesBefore('panel')
+}

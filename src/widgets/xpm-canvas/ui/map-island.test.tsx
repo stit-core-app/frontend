@@ -1,6 +1,7 @@
 import { fireEvent, render, renderHook, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
+import { addEscape, useOnlyMap } from '@/shared/lib'
 import { expectNoA11yViolations } from '@/shared/lib/testing'
 import { useToastFloor } from '@/shared/ui/toast'
 import { type IslandMode, IslandToggle, type IslandTool, MapIsland } from './map-island'
@@ -53,9 +54,10 @@ describe('островок', () => {
     const { container } = render(
       <MapIsland zoom={0.75} cover={0} details={details} onWhole={noop} />,
     )
-    const [toggle, whole, ...rest] = within(tools()).getAllByRole('button')
+    const [toggle, whole, only, ...rest] = within(tools()).getAllByRole('button')
 
     expect(rest).toEqual([])
+    expect(only).toHaveAccessibleName('Только карта')
     expect(toggle).toHaveAccessibleName('Подробности')
     expect(toggle).toHaveAttribute('aria-pressed', 'true')
     expect(toggle).toHaveAttribute('aria-description', 'Описания под знаками')
@@ -71,13 +73,14 @@ describe('островок', () => {
     await expectNoA11yViolations(container)
   })
 
-  it('движение по карте — одна «Вся карта»: масштаб колесом и клавишами, его число — для чтеца', async () => {
+  it('движение по карте — «Вся карта» и «Только карта»: масштаб колесом и клавишами, его число — для чтеца', async () => {
     const user = userEvent.setup()
     const onWhole = vi.fn()
     const { container } = render(island({ onWhole }))
 
-    const [whole, ...rest] = within(tools()).getAllByRole('button')
+    const [whole, only, ...rest] = within(tools()).getAllByRole('button')
     expect(rest).toEqual([])
+    expect(only).toHaveAccessibleName('Только карта')
     expect(whole).toHaveAccessibleName('Вся карта')
     expect(whole).toHaveAttribute('data-tip', 'Вся карта')
     await user.click(whole as HTMLElement)
@@ -114,7 +117,7 @@ describe('островок', () => {
     expect(within(tools()).getAllByRole('group').map(names)).toEqual([
       ['Добавить', 'Соединить'],
       ['Легенда'],
-      ['Вся карта'],
+      ['Вся карта', 'Только карта'],
     ])
 
     await user.click(screen.getByRole('button', { name: 'До' }))
@@ -176,6 +179,37 @@ describe('островок', () => {
     await expectNoA11yViolations(container)
   })
 
+  it('лупа — первой в движении по карте: имя для чтеца, своя подсказка и клавиша', async () => {
+    const user = userEvent.setup()
+    const opened: string[] = []
+    const find: IslandTool = {
+      key: 'search',
+      label: 'Поиск по карте',
+      tip: 'Поиск по карте (/)',
+      keys: '/',
+      group: 'move',
+      icon: <path d="M21 21l-6 -6" />,
+      onClick: () => opened.push('поиск'),
+    }
+    render(island({ info: [legend, find] }))
+
+    const [facts, move] = screen.getAllByRole('group')
+    expect(
+      within(facts as HTMLElement)
+        .getAllByRole('button')
+        .map((button) => button.getAttribute('aria-label')),
+    ).toEqual(['Легенда'])
+    const [lens, whole] = within(move as HTMLElement).getAllByRole('button')
+    expect(lens).toHaveAccessibleName('Поиск по карте')
+    expect(lens).toHaveAttribute('data-tip', 'Поиск по карте (/)')
+    expect(lens).toHaveAttribute('aria-keyshortcuts', '/')
+    expect(whole).toHaveAccessibleName('Вся карта')
+    expect(within(facts as HTMLElement).getByRole('button')).toHaveAttribute('data-tip', 'Легенда')
+
+    await user.click(lens as HTMLElement)
+    expect(opened).toEqual(['поиск'])
+  })
+
   it('одна остановка Tab, по кнопкам ведут стрелки, Home и End', async () => {
     const user = userEvent.setup()
     const page = (zoom: number) => (
@@ -198,20 +232,51 @@ describe('островок', () => {
     expect(focused()).toBe('Легенда')
     await user.keyboard('{ArrowRight}')
     expect(focused()).toBe('Вся карта')
-    await user.keyboard('{ArrowRight}')
+    await user.keyboard('{ArrowRight}{ArrowRight}')
     expect(focused()).toBe('Легенда')
     await user.keyboard('{ArrowLeft}')
-    expect(focused()).toBe('Вся карта')
+    expect(focused()).toBe('Только карта')
     await user.keyboard('{Home}')
     expect(focused()).toBe('Легенда')
     await user.keyboard('{End}a')
-    expect(focused()).toBe('Вся карта')
+    expect(focused()).toBe('Только карта')
+    await user.keyboard('{ArrowLeft}')
 
     // Масштаб сменился, пока фокус вне островка: Tab вернёт туда, где фокус был.
     await user.tab()
     rerender(page(1))
     await user.tab({ shift: true })
     expect(focused()).toBe('Вся карта')
+  })
+
+  it('«Только карта» — признак общий с оболочкой: нажатость и подсказка по состоянию; Esc выключает последним, уход с карты — тоже', async () => {
+    const user = userEvent.setup()
+    const { unmount } = render(island())
+    const only = within(tools()).getByRole('button', { name: 'Только карта' })
+    const { result: shell } = renderHook(() => useOnlyMap())
+    expect(only).toHaveAttribute('aria-pressed', 'false')
+    expect(only).toHaveAttribute('data-tip', 'Только карта')
+    expect(only).not.toHaveAttribute('aria-keyshortcuts')
+
+    await user.click(only)
+    expect(shell.current).toBe(true)
+    expect(only).toHaveAttribute('aria-pressed', 'true')
+    expect(only).toHaveAttribute('data-tip', 'Показать шапку и разделы (Esc)')
+    expect(only).toHaveAttribute('aria-keyshortcuts', 'Escape')
+
+    // Открытый шаг раньше — Esc закрывает сначала его.
+    const panel = addEscape('panel', noop)
+    await user.keyboard('{Escape}')
+    expect(shell.current).toBe(true)
+    panel()
+    await user.keyboard('{Escape}')
+    expect(shell.current).toBe(false)
+    expect(only).toHaveAttribute('aria-pressed', 'false')
+
+    await user.click(only)
+    expect(shell.current).toBe(true)
+    unmount()
+    expect(shell.current).toBe(false)
   })
 
   it('строка режима над островком: что сделать дальше и «Отмена»', async () => {

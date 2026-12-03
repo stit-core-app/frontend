@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { mapResponse, renderApp } from '@/app/testing'
 import {
@@ -96,7 +96,7 @@ describe('виды справа над картой', () => {
     expect(screen.queryByRole('complementary', { name: 'Легенда' })).not.toBeInTheDocument()
   })
 
-  it('Esc на карте сначала закрывает вид — выбор остаётся, — потом снимает выбор', async () => {
+  it('Esc на карте по шагам: закрывает вид, прячет панель элемента — выбор остаётся, — потом снимает выбор', async () => {
     const { user, path } = await open(`${CLINIC}/elements/point-1`)
     await screen.findByRole('complementary', { name: 'Элемент карты' })
 
@@ -110,7 +110,61 @@ describe('виды справа над картой', () => {
     expect(path()).toBe(`${CLINIC}/elements/point-1`)
 
     await user.keyboard('{Escape}')
+    expect(screen.getByRole('button', { name: /^Показать панель/ })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
+    expect(path()).toBe(`${CLINIC}/elements/point-1`)
+    expect(sign('Выбор врача, 1')).toHaveAttribute('aria-pressed', 'true')
+
+    await user.keyboard('{Escape}')
     await waitFor(() => expect(path()).toBe(CLINIC))
     expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
+  })
+
+  it('«/» на карте открывает поиск, курсор в поле; строка открывает элемент, Esc — фокус туда, где был', async () => {
+    const { user, path } = await open(CLINIC)
+    const canvas = screen.getByRole('region', { name: 'Запись к врачу' })
+    expect(tool('Поиск по карте')).toHaveAttribute('aria-keyshortcuts', '/')
+
+    act(() => canvas.focus())
+    // Клавиша — по месту: в русской раскладке на ней точка.
+    expect(fireEvent.keyDown(canvas, { key: '.', code: 'Slash' })).toBe(false)
+    const field = screen.getByRole('searchbox', { name: 'Найти на карте' })
+    expect(field).toHaveFocus()
+    expect(tool('Поиск по карте')).toHaveAttribute('aria-expanded', 'true')
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('complementary', { name: 'Поиск по карте' })).not.toBeInTheDocument()
+    expect(canvas).toHaveFocus()
+
+    await user.click(tool('Поиск по карте'))
+    await user.type(screen.getByRole('searchbox', { name: 'Найти на карте' }), 'выбор')
+    const search = within(screen.getByRole('complementary', { name: 'Поиск по карте' }))
+    await user.click(search.getByRole('button', { name: /^Выбор врача/ }))
+    await waitFor(() => expect(path()).toBe(`${CLINIC}/elements/point-1`))
+    expect(await screen.findByRole('complementary', { name: 'Элемент карты' })).toBeInTheDocument()
+  })
+
+  it.each([
+    ['черновик в папке на запись — группа правки есть', {}, true],
+    ['устойчивая карта — без группы правки', { status: 'stable' }, false],
+    [
+      'папка только для чтения — без группы правки',
+      { folder: { access: 'read-only', sync: 'ok' } },
+      false,
+    ],
+  ])('%s', async (_, patch, edit) => {
+    const clinic = db.project.findFirst({ where: { org: { equals: 'clinic' } } })
+    server.use(
+      http.get(`/api/projects/${clinic?.id ?? ''}/maps/zapis-k-vrachu`, () =>
+        HttpResponse.json({ data: { ...MAP.data, ...patch } }),
+      ),
+    )
+    await open(CLINIC)
+    const island = within(screen.getByRole('toolbar', { name: 'Инструменты карты' }))
+    expect(island.getByRole('button', { name: 'Описание карты' })).toBeInTheDocument()
+    expect(island.queryAllByRole('button', { name: /^(Добавить|Отменить)$/ })).toHaveLength(
+      edit ? 2 : 0,
+    )
   })
 })

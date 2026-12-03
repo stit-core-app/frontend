@@ -166,3 +166,75 @@ test('легенда справа: плашка канала и свои зна�
   await expect(legend).toHaveCount(0)
   await expect(tool(page, 'Легенда')).toBeFocused()
 })
+
+test('островок: правка, сведения, движение; лупа и «/» — поиск по карте, строка ведёт к элементу; Esc — по шагам', async ({
+  page,
+}) => {
+  const island = page.getByRole('toolbar', { name: 'Инструменты карты' })
+  const groups = island.getByRole('group')
+  await expect(groups).toHaveCount(3)
+  const names = (at: number) =>
+    groups
+      .nth(at)
+      .getByRole('button')
+      .evaluateAll((list) => list.map((button) => button.getAttribute('aria-label')))
+  expect(await names(0)).toEqual(['Добавить', 'Отменить'])
+  expect(await names(1)).toEqual(['Описание карты', 'Легенда'])
+  expect(await names(2)).toEqual(['Поиск по карте', 'Подробности', 'Вся карта', 'Только карта'])
+  await expect(island.getByRole('button', { name: 'Отменить' })).toHaveAttribute(
+    'aria-disabled',
+    'true',
+  )
+
+  const map = page.getByRole('region', { name: 'Запись к врачу' })
+  await map.focus()
+  await page.keyboard.press('/')
+  const field = page.getByRole('searchbox', { name: 'Найти на карте' })
+  await expect(field).toBeFocused()
+  await field.fill('дозвон')
+  const search = page.getByRole('complementary', { name: 'Поиск по карте' })
+  await expect(search.getByRole('status')).toHaveText(/^Нашлось: \d+$/)
+  await expectAccessible(page, 'поиск по карте')
+
+  await search.getByRole('button', { name: /^Дозвон в клинику/ }).click()
+  await expect(page).toHaveURL(/\/elements\/point-3$/)
+  await expect(page.getByRole('complementary', { name: 'Элемент карты' })).toBeVisible()
+
+  // Первый Esc прячет панель — выбор и срез остаются, второй снимает выбор.
+  await map.focus()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: /^Показать панель/ })).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  )
+  await expect(page).toHaveURL(/\/elements\/point-3$/)
+  await page.keyboard.press('Escape')
+  await expect(page).toHaveURL(/\/maps\/zapis-k-vrachu$/)
+})
+
+test('«Только карта»: шапка и разделы уходят, лист — во всё окно, карта и островок стоят; Esc возвращает оболочку', async ({
+  page,
+}) => {
+  const island = page.getByRole('toolbar', { name: 'Инструменты карты' })
+  const only = island.getByRole('button', { name: 'Только карта' })
+  const map = page.getByRole('region', { name: 'Запись к врачу' })
+  const sign = map.getByRole('button', { name: /^Дозвон в клинику, 3/ })
+  const [signAt, islandAt] = [await boxOf(sign), await boxOf(island)]
+  const near = (a: { x: number; y: number }, b: { x: number; y: number }) =>
+    Math.abs(a.x - b.x) < 1 && Math.abs(a.y - b.y) < 1
+
+  await only.click()
+  await expect(only).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('banner')).toBeHidden()
+  await expect.poll(async () => (await boxOf(map)).x).toBeLessThan(1)
+  expect(near(await boxOf(sign), signAt)).toBe(true)
+  expect(near(await boxOf(island), islandAt)).toBe(true)
+  await expectAccessible(page, 'только карта')
+
+  await map.focus()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('banner')).toBeVisible()
+  await expect(only).toHaveAttribute('aria-pressed', 'false')
+  await expect.poll(async () => near(await boxOf(sign), signAt)).toBe(true)
+  expect(near(await boxOf(island), islandAt)).toBe(true)
+})

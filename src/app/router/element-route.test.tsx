@@ -330,10 +330,16 @@ describe('панель элемента', () => {
     expect(await screen.findByRole('heading', { level: 2, name: 'Оплата, 0' })).toBeVisible()
   })
 
-  it('Esc в панели элемента снимает выбор, как на карте: панели нет, адрес — карты', async () => {
+  it('Esc в панели элемента — по шагам: первый прячет панель, второй снимает выбор, адрес — карты', async () => {
     const user = userEvent.setup()
     const { router } = await open('point-1')
 
+    await user.keyboard('{Escape}')
+    expect(screen.getByRole('button', { name: /^Показать панель/ })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
+    expect(router.state.location.pathname).toBe(`${CLINIC}/elements/point-1`)
     await user.keyboard('{Escape}')
     await waitFor(() =>
       expect(
@@ -384,6 +390,10 @@ it('кнопка строки «Линий» под указателем и в �
   const back = within(panel().getByRole('region', { name: /^Линии: \d+$/ }))
   await user.hover(back.getByRole('button', { name: 'Свойства линии: Выбор врача → Есть полис?' }))
   expect(litOnCanvas()).toBe(1)
+  // Спрятанная панель гасит подсветку: строки под указателем больше не видно.
+  await user.keyboard('{Escape}')
+  expect(screen.getByRole('button', { name: /^Показать панель/ })).toBeInTheDocument()
+  expect(litOnCanvas()).toBe(0)
   await user.keyboard('{Escape}')
   await waitFor(() =>
     expect(screen.queryByRole('complementary', { name: 'Элемент карты' })).not.toBeInTheDocument(),

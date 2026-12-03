@@ -1,9 +1,11 @@
-import type { XpmMap } from '@/entities/xpm-map'
+import { searchMap, type XpmMap } from '@/entities/xpm-map'
 import { t } from '@/shared/i18n'
+import { Counter } from '@/shared/ui/badge'
 import { SidePanel } from '@/shared/ui/side-panel'
 import { type SideView, VIEW_ID, VIEWS } from '../config/views'
 import { mapSigns } from '../lib/signs'
 import { type LegendChannel, MapLegend } from './map-legend'
+import { MapSearch, type SearchTarget } from './map-search'
 import { MapSummary } from './map-summary'
 
 interface MapSideViewsProps {
@@ -11,14 +13,34 @@ interface MapSideViewsProps {
   map: XpmMap
   // Образцы плашек канала для легенды: слово и значок даёт правило полотна.
   channels?: readonly LegendChannel[] | undefined
+  // Запрос поиска живёт у страницы: открыли поиск снова — прежний запрос на месте.
+  query?: string
+  onQuery?: (query: string) => void
+  onOpen?: (target: SearchTarget) => void
+  // Куда вернуть фокус при закрытии; без него — на иконку вида на островке.
+  back?: HTMLElement | null
   onClose: () => void
 }
 
-// Виды справа — одна рамка панели над картой. «Скрыть панель» и Esc закрывают вид, фокус встаёт на его иконку островка.
-export function MapSideViews({ view, map, channels, onClose }: MapSideViewsProps) {
+// Виды справа — одна рамка панели над картой. «Скрыть панель» и Esc закрывают вид, фокус встаёт туда, откуда вид
+// открыли: на иконку островка или, после «/», на прежнее место на карте.
+export function MapSideViews({
+  view,
+  map,
+  channels,
+  query = '',
+  onQuery,
+  onOpen,
+  back = null,
+  onClose,
+}: MapSideViewsProps) {
   const title = t(VIEWS[view].title)
+  const rows = view === 'search' ? searchMap(map, query) : null
   const close = () => {
-    document.querySelector<HTMLElement>(`[role="toolbar"] [aria-controls="${VIEW_ID}"]`)?.focus()
+    const target = back?.isConnected
+      ? back
+      : document.querySelector<HTMLElement>(`[role="toolbar"] [aria-controls="${VIEW_ID}"]`)
+    target?.focus()
     onClose()
   }
   return (
@@ -43,9 +65,10 @@ export function MapSideViews({ view, map, channels, onClose }: MapSideViewsProps
             ))}
           </svg>
           <h2 className="m-0 min-w-0 truncate text-section">{title}</h2>
+          {rows !== null && <Counter count={rows.length} />}
         </div>
       }
-      bodyFocus
+      bodyFocus={view !== 'search'}
       resize={{
         label: t('karta.podrobnosti-elementa.width.aria'),
         tip: t('karta.podrobnosti-elementa.width.tooltip'),
@@ -56,7 +79,14 @@ export function MapSideViews({ view, map, channels, onClose }: MapSideViewsProps
       }}
       onEscape={close}
     >
-      {view === 'summary' ? (
+      {view === 'search' ? (
+        <MapSearch
+          query={query}
+          rows={rows}
+          onQuery={(next) => onQuery?.(next)}
+          onOpen={(target) => onOpen?.(target)}
+        />
+      ) : view === 'summary' ? (
         <MapSummary passport={map.map} />
       ) : (
         <MapLegend legend={map.legend} signs={mapSigns(map)} channels={channels} />

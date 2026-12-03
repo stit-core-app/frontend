@@ -6,6 +6,10 @@ import { SIDE_VIEWS, type SideView, VIEW_ID, VIEWS } from '../config/views'
 export interface SideViewTool {
   key: string
   label: string
+  tip?: string
+  keys?: string
+  // «Движение по карте»: такая кнопка встаёт первой в его группе, остальные — в «Сведениях».
+  group?: 'move'
   icon: ReactNode
   expanded: boolean
   controls?: string
@@ -13,16 +17,27 @@ export interface SideViewTool {
 }
 
 // Иконка открывает свой вид, второе нажатие закрывает его, иконка другого вида ставит свой вид на его место.
+function toolOf(view: SideView, open: SideView | null, onChange: (view: SideView | null) => void) {
+  const { tool, tip, keys, icon } = VIEWS[view]
+  const made: SideViewTool = {
+    key: view,
+    label: t(tool),
+    icon: icon.map((d) => <path key={d} d={d} />),
+    expanded: open === view,
+    onClick: () => onChange(open === view ? null : view),
+  }
+  if (tip) made.tip = t(tip)
+  if (keys) made.keys = keys
+  if (open === view) made.controls = VIEW_ID
+  return made
+}
+
 export function sideViewTools(
   open: SideView | null,
   onChange: (view: SideView | null) => void,
 ): SideViewTool[] {
-  return SIDE_VIEWS.map((view) => ({
-    key: view,
-    label: t(VIEWS[view].tool),
-    icon: VIEWS[view].icon.map((d) => <path key={d} d={d} />),
-    expanded: open === view,
-    ...(open === view ? { controls: VIEW_ID } : {}),
-    onClick: () => onChange(open === view ? null : view),
-  }))
+  return [
+    ...SIDE_VIEWS.map((view) => toolOf(view, open, onChange)),
+    { ...toolOf('search', open, onChange), group: 'move' },
+  ]
 }

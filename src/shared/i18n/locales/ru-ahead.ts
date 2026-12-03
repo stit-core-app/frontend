@@ -172,4 +172,5 @@ export const ahead = {
   ],
   'karta.karta-processa.channel-filter-none.status': ['Ни один узел не подходит'],
   'karta.versiya-karty.changes.section-title': ['Правки вне версии: ', ['count']],
+  'karta.poisk-po-karte.field.placeholder': ['Имя знака или слово из него'],
 } satisfies Messages

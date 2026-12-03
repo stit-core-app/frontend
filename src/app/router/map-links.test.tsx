@@ -53,13 +53,15 @@ describe('линия в адресе', () => {
     expect(screen.getByRole('complementary', { name: 'Элемент карты' })).toBeInTheDocument()
   })
 
-  it('прямая ссылка на линию открывает её выбранной; Esc снимает выбор', async () => {
+  it('прямая ссылка на линию открывает её выбранной; Esc прячет панель, второй — снимает выбор', async () => {
     const { user, canvas, path, outlined } = await open(
       `${CLINIC}/elements/${encodeURIComponent('link-1>2')}`,
     )
     expect(outlined()).toBe(true)
 
     act(() => canvas.focus())
+    await user.keyboard('{Escape}')
+    expect(outlined()).toBe(true)
     await user.keyboard('{Escape}')
     await waitFor(() => expect(path()).toBe(CLINIC))
     expect(outlined()).toBe(false)

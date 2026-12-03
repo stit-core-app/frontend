@@ -8,7 +8,7 @@ import {
   useState,
 } from 'react'
 import { t } from '@/shared/i18n'
-import { cn, useEscape } from '@/shared/lib'
+import { cn, setOnlyMap, useEscape, useOnlyMap } from '@/shared/lib'
 import { Counter } from '@/shared/ui/badge'
 import { liftToasts } from '@/shared/ui/toast'
 import { need } from '../lib/access'
@@ -18,8 +18,12 @@ import { zoomPercent } from '../lib/zoom'
 // Кнопка сведений карты, которую даёт страница: каждая открывает свой вид панели справа.
 export interface IslandTool {
   key: string
-  // Подсказка, она же имя для чтеца; число — и в ней: «Открытые комментарии: 3».
+  // Имя для чтеца, оно же подсказка, если своей нет; число — и в нём: «Открытые комментарии: 3».
   label: string
+  tip?: string
+  keys?: string
+  // «Движение по карте»: такая кнопка встаёт первой в его группе, остальные — в «Сведениях».
+  group?: 'move'
   // Пути значка 24 × 24 со штрихом 2: рамку svg даёт островок.
   icon: ReactNode
   count?: number
@@ -41,6 +45,7 @@ interface MapIslandProps {
   // Группа «Правка карты» — первой. Её кнопки с data-tool и tabIndex −1: по ним ведут те же стрелки и та же
   // остановка Tab.
   edit?: ReactNode
+  // Кнопки страницы: сведения карты и лупа поиска.
   info?: readonly IslandTool[] | undefined
   // Кнопка «Подробности» — в группе «Движение по карте» перед «Вся карта»; data-tool и tabIndex −1, как у группы правки.
   details?: ReactNode
@@ -63,6 +68,18 @@ const WHOLE = (
     <path d="M16 20h2a2 2 0 0 0 2 -2v-2" />
   </>
 )
+const ONLY_MAP = (
+  <>
+    <path d="M16 4h4v4" />
+    <path d="M14 10l6 -6" />
+    <path d="M8 20h-4v-4" />
+    <path d="M4 20l6 -6" />
+    <path d="M16 20h4v-4" />
+    <path d="M14 14l6 6" />
+    <path d="M8 4h-4v4" />
+    <path d="M4 4l6 6" />
+  </>
+)
 
 // Островок — лист с кнопками карты над полотном. Одна остановка Tab, по кнопкам ведут стрелки, Home и End. Кнопок
 // масштаба нет: масштаб — колесом и клавишами «+», «−», «0»; на островке — «Подробности» и «Вся карта».
@@ -82,10 +99,17 @@ export function MapIsland({
   const [held, setHeld] = useState<Held | null>(null)
   const modeId = useId()
   const shown = islandCover(cover, held)
+  const facts = info.filter((tool) => tool.group !== 'move')
+  const moves = info.filter((tool) => tool.group === 'move')
   const place = { translate: `${-shown / 2}px 0` }
   const scale = zoomPercent(zoom)
 
   useEscape('mode', () => mode?.onCancel(), mode !== null)
+
+  // «Только карта» выключает Esc — последним шагом, а уход с карты возвращает оболочку целиком.
+  const only = useOnlyMap()
+  useEscape('screen', () => setOnlyMap(false), only)
+  useEffect(() => () => setOnlyMap(false), [])
 
   const hold = useEffectEvent(() => {
     const right = need(dock.current).getBoundingClientRect().right
@@ -136,7 +160,7 @@ export function MapIsland({
   return (
     <div
       ref={dock}
-      className="absolute inset-x-0 bottom-4 flex flex-col items-center gap-2 pointer-events-none"
+      className="absolute inset-x-0 bottom-4 flex flex-col items-center gap-2 pl-[var(--window-shift,0px)] pointer-events-none"
     >
       <div
         style={place}
@@ -175,10 +199,10 @@ export function MapIsland({
             <span aria-hidden="true" className="self-stretch w-px m-1 bg-divider" />
           </>
         )}
-        {info.length > 0 && (
+        {facts.length > 0 && (
           <>
             <fieldset className="flex items-center gap-0.5 min-w-0">
-              {info.map(({ key, ...tool }) => (
+              {facts.map(({ key, ...tool }) => (
                 <Tool key={key} {...tool} />
               ))}
             </fieldset>
@@ -186,12 +210,29 @@ export function MapIsland({
           </>
         )}
         <fieldset className="flex items-center gap-1 min-w-0">
+          {moves.map(({ key, ...tool }) => (
+            <Tool key={key} {...tool} />
+          ))}
           {details}
           <Tool
             label={t('karta.dvizhenie-po-karte.whole-map.action')}
             icon={WHOLE}
             onClick={onWhole}
           />
+          <button
+            type="button"
+            data-tool=""
+            aria-label={t('karta.dvizhenie-po-karte.zen-toggle.aria')}
+            aria-pressed={only}
+            aria-keyshortcuts={only ? 'Escape' : undefined}
+            data-tip={t('karta.dvizhenie-po-karte.zen-toggle.tooltip', {
+              state: only ? 'on' : 'off',
+            })}
+            onClick={() => setOnlyMap(!only)}
+            className={cn(TOOL, only && ON, INSIDE)}
+          >
+            <ToolIcon icon={ONLY_MAP} />
+          </button>
           <span role="status" className="sr-only">
             {t('karta.dvizhenie-po-karte.scale.status', { scale })}
           </span>
@@ -212,15 +253,25 @@ function settle(sheet: HTMLElement, last: Element | null) {
 const TOOL =
   'relative inline-flex flex-none items-center justify-center size-control p-0 border-0 rounded-control bg-transparent text-icon cursor-pointer hover:bg-control-hover active:bg-control-active active:transition-none'
 
-function Tool({ label, icon, count = 0, expanded, controls, onClick }: Omit<IslandTool, 'key'>) {
+function Tool({
+  label,
+  tip,
+  keys,
+  icon,
+  count = 0,
+  expanded,
+  controls,
+  onClick,
+}: Omit<IslandTool, 'key'>) {
   return (
     <button
       type="button"
       data-tool=""
       aria-label={label}
+      aria-keyshortcuts={keys}
       aria-expanded={expanded}
       aria-controls={controls}
-      data-tip={label}
+      data-tip={tip ?? label}
       onClick={onClick}
       className={cn(TOOL, expanded && ON, INSIDE)}
     >

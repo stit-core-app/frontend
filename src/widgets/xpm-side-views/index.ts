@@ -1,4 +1,5 @@
-export type { SideView } from './config/views'
+export { SEARCH_FIELD_ID, type SideView } from './config/views'
 export type { LegendChannel } from './ui/map-legend'
+export type { SearchTarget } from './ui/map-search'
 export { MapSideViews } from './ui/map-side-views'
 export { sideViewTools } from './ui/side-view-tools'

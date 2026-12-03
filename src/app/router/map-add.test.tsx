@@ -465,3 +465,52 @@ describe('Ctrl+Z', () => {
     field.remove()
   })
 })
+
+describe('«Отменить» на островке', () => {
+  const undo = () =>
+    within(screen.getByRole('toolbar', { name: 'Инструменты карты' })).getByRole('button', {
+      name: 'Отменить',
+    })
+
+  it('в группе правки за «Добавить»: отменять нечего — недоступна; после правки отменяет её, как Ctrl+Z', async () => {
+    const { user, container } = await open()
+    const edit = within(screen.getAllByRole('group')[0] as HTMLElement).getAllByRole('button')
+    expect(edit.map((button) => button.getAttribute('aria-label'))).toEqual([
+      'Добавить',
+      'Отменить',
+    ])
+    expect(undo()).toHaveAttribute('aria-disabled', 'true')
+    expect(undo()).toHaveAttribute('data-tip', 'Отменить')
+    expect(undo()).toHaveAttribute('aria-keyshortcuts', 'Control+Z Meta+Z')
+    await user.click(undo())
+    expect(written()).toEqual(['1', '2'])
+
+    await addCall(user)
+    await waitFor(() => expect(written()).toEqual(['1', '2', '3']))
+    expect(undo()).not.toHaveAttribute('aria-disabled')
+    expect(undo()).toHaveAttribute('data-tip', 'Отменить (Ctrl+Z)')
+    await expectNoA11yViolations(container)
+
+    await user.click(undo())
+    await waitFor(() => expect(written()).toEqual(['1', '2']))
+    await waitFor(() =>
+      expect(canvas().queryByRole('button', { name: 'Звонок, 3' })).not.toBeInTheDocument(),
+    )
+  })
+
+  it('незаписанную правку снимает, как «Отменить правку»; «Добавить» до тех пор нет', async () => {
+    server.use(http.post(CHANGES, () => HttpResponse.error()))
+    const { user } = await open()
+    await addCall(user)
+    expect(await screen.findByText('Не записано')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Добавить' })).not.toBeInTheDocument()
+
+    await user.click(undo())
+
+    await waitFor(() =>
+      expect(canvas().queryByRole('button', { name: 'Звонок, 3' })).not.toBeInTheDocument(),
+    )
+    expect(header().queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Добавить' })).toBeInTheDocument()
+  })
+})

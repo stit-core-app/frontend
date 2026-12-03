@@ -33,12 +33,15 @@ import { cn, whenIdle } from '@/shared/lib'
 import { Alert } from '@/shared/ui/alert'
 import { Banner } from '@/shared/ui/banner'
 import { Button } from '@/shared/ui/button'
+import { Icon } from '@/shared/ui/icon'
+import { IconButton } from '@/shared/ui/icon-button'
 import { TextLink } from '@/shared/ui/link'
 import { Spinner } from '@/shared/ui/spinner'
 import { showToast } from '@/shared/ui/toast'
 import {
   CHANNEL_ICONS,
   channelChip,
+  isSearchKey,
   MapCanvas,
   type MapPick,
   type MapSelection,
@@ -47,6 +50,7 @@ import {
 import {
   type LegendChannel,
   MapSideViews,
+  SEARCH_FIELD_ID,
   type SideView,
   sideViewTools,
 } from '@/widgets/xpm-side-views'
@@ -156,6 +160,9 @@ function OpenedMap({ data }: { data: XpmMapResponse }) {
     [router],
   )
   const [view, setView] = useState<SideView | null>(null)
+  const [query, setQuery] = useState('')
+  // Откуда открыли поиск клавишей «/»: туда вернётся фокус, когда вид закроют.
+  const [back, setBack] = useState<HTMLElement | null>(null)
   const change = useMapChange(project, map)
   const live = useMapLive(project, map, change.unwritten)
   const { archived } = projectRoute.useLoaderData()
@@ -163,15 +170,15 @@ function OpenedMap({ data }: { data: XpmMapResponse }) {
   // у знака, и её повтор без подписи откроет окно снова.
   const [unsigned, setUnsigned] = useState<ChangeFailed | null>(null)
   const signing = change.failed?.reason === 'signature' && change.failed !== unsigned
-  // Править можно черновик в папке на запись: устойчивую и встроенную карты только читают. Пока правка не записана,
-  // новой не начинают — сначала её повторяют или отменяют. Без связи, в архиве и без файлов карту только смотрят.
-  const editable =
+  // Править можно черновик в папке на запись: устойчивую и встроенную карты, карту проекта в архиве и карту без файлов
+  // на устройстве только смотрят, группы правки на островке у них нет. Пока правка не записана, новой не начинают —
+  // сначала её повторяют или отменяют. Без связи карту только смотрят.
+  const writable =
     data.folder.access === 'editable' &&
     data.status === 'draft' &&
-    !change.unwritten &&
-    !live.offline &&
     !archived &&
     data.folder.files_write !== 'unavailable'
+  const editable = writable && !change.unwritten && !live.offline
   const add = async (node: NewNode) => addedNodeId(await change.record(newNodeDraft(map, node)))
   // «Соединить» и «Перенести» — у выбранного знака: выбор сменили или сняли — режима нет.
   const [pick, setPick] = useState<(MapPick & { at: string | undefined }) | null>(null)
@@ -183,13 +190,10 @@ function OpenedMap({ data }: { data: XpmMapResponse }) {
   const chosen = element === undefined ? null : elementAt(content, element)
   // Элемент неразобранной правки агента заперт: его меняют после разбора правки.
   const held = chosen !== null && data.locked.includes(refOf(map, chosen))
+  const undoable = change.unwritten || change.last !== null
 
-  // Ctrl+Z (на Mac — Cmd+Z) — по коду клавиши, в любой раскладке; в поле ввода клавиша у поля. Незаписанную правку
-  // снимает, как «Отменить правку», иначе отменяет последнюю записанную.
-  const onUndoKey = useEffectEvent((event: KeyboardEvent) => {
-    const chord = (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey
-    if (!chord || event.code !== 'KeyZ' || typing(event.target)) return
-    event.preventDefault()
+  // Незаписанную правку снимает, как «Отменить правку», иначе отменяет последнюю записанную.
+  const undo = () => {
     if (change.unwritten) {
       change.discard()
       return
@@ -197,9 +201,30 @@ function OpenedMap({ data }: { data: XpmMapResponse }) {
     void change.undo().then((failure) => {
       if (failure === 'undo-unavailable') showToast(t('karta.holst.undo-unavailable.toast'))
     })
+  }
+
+  const open = (next: SideView | null) => {
+    setBack(null)
+    setView(next)
+  }
+
+  // Ctrl+Z (на Mac — Cmd+Z) — по коду клавиши, в любой раскладке; в поле ввода клавиша у поля. «/» на карте открывает
+  // поиск и ставит курсор в поле.
+  const onKey = useEffectEvent((event: KeyboardEvent) => {
+    if (isSearchKey(event)) {
+      event.preventDefault()
+      setBack(event.target instanceof HTMLElement ? event.target : null)
+      if (view === 'search') document.getElementById(SEARCH_FIELD_ID)?.focus()
+      else setView('search')
+      return
+    }
+    const chord = (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey
+    if (!chord || event.code !== 'KeyZ' || typing(event.target)) return
+    event.preventDefault()
+    undo()
   })
   useEffect(() => {
-    const listen = (event: KeyboardEvent) => onUndoKey(event)
+    const listen = (event: KeyboardEvent) => onKey(event)
     document.addEventListener('keydown', listen)
     return () => document.removeEventListener('keydown', listen)
   }, [])
@@ -243,8 +268,30 @@ function OpenedMap({ data }: { data: XpmMapResponse }) {
         map={content}
         selected={selectionOf(content, element)}
         onSelect={select}
-        tools={sideViewTools(view, setView)}
-        onPassport={() => setView('summary')}
+        edit={
+          writable && (
+            <IconButton
+              label={t('karta.pravka-karty.undo.tooltip')}
+              data-tip={t(
+                undoable
+                  ? 'karta.pravka-karty.undo-keys.tooltip'
+                  : 'karta.pravka-karty.undo.tooltip',
+              )}
+              data-tool=""
+              tabIndex={-1}
+              aria-keyshortcuts="Control+Z Meta+Z"
+              disabled={!undoable}
+              onClick={undo}
+            >
+              <Icon>
+                <path d="M9 14l-4 -4l4 -4" />
+                <path d="M5 10h11a4 4 0 1 1 0 8h-1" />
+              </Icon>
+            </IconButton>
+          )
+        }
+        tools={sideViewTools(view, open)}
+        onPassport={() => open('summary')}
         onAdd={editable ? add : undefined}
         onRecord={editable ? change.record : undefined}
         notice={noticeOf(change, { project, map })}
@@ -295,7 +342,11 @@ function OpenedMap({ data }: { data: XpmMapResponse }) {
           view={view}
           map={content}
           channels={samplesOf(content)}
-          onClose={() => setView(null)}
+          query={query}
+          onQuery={setQuery}
+          onOpen={select}
+          back={back}
+          onClose={() => open(null)}
         />
       )}
     </MapEditProvider>

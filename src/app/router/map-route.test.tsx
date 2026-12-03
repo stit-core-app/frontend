@@ -284,6 +284,9 @@ describe('выбор на карте и адрес', () => {
 
     await user.click(sign(POINT))
     await waitFor(() => expect(selected()).toEqual([POINT]))
+    // Первый Esc прячет панель элемента, второй снимает выбор.
+    await user.keyboard('{Escape}')
+    expect(selected()).toEqual([POINT])
     await user.keyboard('{Escape}')
     await waitFor(() => expect(selected()).toEqual([]))
     expect(path()).toBe(CLINIC)
@@ -332,6 +335,7 @@ describe('выбор на карте и адрес', () => {
     await waitFor(() => expect(selected()).toEqual([POINT]))
     same()
 
+    await user.keyboard('{Escape}')
     await user.keyboard('{Escape}')
     await waitFor(() => expect(selected()).toEqual([]))
     same()

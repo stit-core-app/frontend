@@ -1,5 +1,5 @@
 import { addEscape } from '@/shared/lib'
-import { isDetailsKey, isMenuKey } from './keys'
+import { isDetailsKey, isMenuKey, isSearchKey } from './keys'
 
 // Холст с кнопкой и полем: что решила проверка о нажатии на элементе.
 function canvas() {
@@ -79,5 +79,64 @@ describe('меню знака с клавиатуры', () => {
     ['Shift+F9', { key: 'F9', shiftKey: true }],
   ])('%s — нет', (_, init) => {
     expect(key(init)).toBe(false)
+  })
+})
+
+describe('клавиша поиска', () => {
+  // Окно карты со знаком и полем, рядом — кнопка вне карты.
+  function map() {
+    const frame = document.createElement('section')
+    frame.className = 'xpm-window'
+    const sign = document.createElement('button')
+    const input = document.createElement('input')
+    const outside = document.createElement('button')
+    frame.append(sign, input)
+    document.body.append(frame, outside)
+    const press = (target: Element, init: KeyboardEventInit) => {
+      let ours = false
+      document.addEventListener(
+        'keydown',
+        (event) => {
+          ours = isSearchKey(event)
+        },
+        { once: true },
+      )
+      target.dispatchEvent(
+        new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }),
+      )
+      return ours
+    }
+    return { frame, sign, input, outside, press }
+  }
+
+  it('«/» — по месту клавиши, и в русской раскладке; с Shift, Ctrl, Alt, ⌘ и повтором — нет', () => {
+    const { frame, sign, press } = map()
+    expect(press(sign, { code: 'Slash', key: '/' })).toBe(true)
+    expect(press(frame, { code: 'Slash', key: '.' })).toBe(true)
+    expect(press(sign, { code: 'Period', key: '/' })).toBe(false)
+    expect(press(sign, { code: 'Slash', shiftKey: true })).toBe(false)
+    expect(press(sign, { code: 'Slash', ctrlKey: true })).toBe(false)
+    expect(press(sign, { code: 'Slash', altKey: true })).toBe(false)
+    expect(press(sign, { code: 'Slash', metaKey: true })).toBe(false)
+    expect(press(sign, { code: 'Slash', repeat: true })).toBe(false)
+  })
+
+  it('только в окне карты: вне карты, в поле, в режиме и после чужого обработчика — не наша', () => {
+    const { sign, input, outside, press } = map()
+    const slash = { code: 'Slash', key: '/' }
+    expect(press(outside, slash)).toBe(false)
+    expect(press(input, slash)).toBe(false)
+
+    const close = addEscape('mode', () => undefined)
+    expect(press(sign, slash)).toBe(false)
+    close()
+    // Открытая панель — не помеха: «/» ставит поиск на её место.
+    const panel = addEscape('panel', () => undefined)
+    expect(press(sign, slash)).toBe(true)
+    panel()
+
+    sign.addEventListener('keydown', (event) => event.preventDefault(), { once: true })
+    expect(press(sign, slash)).toBe(false)
+    expect(press(sign, slash)).toBe(true)
   })
 })

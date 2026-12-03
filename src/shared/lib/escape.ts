@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent } from 'react'
 
 // Шаги Esc по порядку: открытое раньше в этом списке закрывается первым (legend-key-esc). Окно — сразу за меню: всё,
-// что под ним, ждёт, пока его не закроют.
+// что под ним, ждёт, пока его не закроют. «Только карта» — последним: сначала Esc закрывает всё на карте.
 export const ESCAPE_STEPS = [
   'menu',
   'modal',
@@ -12,6 +12,7 @@ export const ESCAPE_STEPS = [
   'list',
   'panel',
   'selection',
+  'screen',
 ] as const
 
 export type EscapeStep = (typeof ESCAPE_STEPS)[number]

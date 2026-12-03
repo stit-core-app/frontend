@@ -200,6 +200,15 @@ const SIGNS: Record<Sign, { label: TextKey; tip: TextKey; sample: ReactNode }> =
   },
 }
 
+// Образец знака — тот же, что в строке легенды: им отмечены и строки поиска по карте.
+export function SignSample({ sign }: { sign: Sign }) {
+  return (
+    <svg viewBox="-1.5 -0.8 3 1.6" aria-hidden="true" className="xpm-legend-sign">
+      {SIGNS[sign].sample}
+    </svg>
+  )
+}
+
 const SIGN_GRID = 'grid grid-cols-[30px_minmax(0,1fr)] gap-x-2 gap-y-1 items-center m-0'
 
 // Группа стандартных знаков: строка — образец и смысл, подсказка — та же, что у знака на карте.
@@ -207,13 +216,11 @@ function SignRows({ signs }: { signs: readonly Sign[] }) {
   return (
     <dl className={SIGN_GRID}>
       {signs.map((sign) => {
-        const { label, tip, sample } = SIGNS[sign]
+        const { label, tip } = SIGNS[sign]
         return (
           <Fragment key={sign}>
             <dt data-tip={t(tip)} className="m-0">
-              <svg viewBox="-1.5 -0.8 3 1.6" aria-hidden="true" className="xpm-legend-sign">
-                {sample}
-              </svg>
+              <SignSample sign={sign} />
             </dt>
             <dd data-tip={t(tip)} className="m-0">
               {t(label)}

@@ -1,4 +1,5 @@
 export { CHANNEL_ICONS, channelChip } from './lib/channels'
+export { isSearchKey } from './lib/keys'
 export { nodeOrder } from './lib/order'
 export { lightLine } from './model/lit-line'
 export type { MapSelection } from './model/selection'

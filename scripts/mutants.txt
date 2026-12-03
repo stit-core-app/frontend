@@ -926,8 +926,8 @@ src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
 @ unit
 src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
 -     event.preventDefault()
--     if (change.unwritten) {
-+     if (change.unwritten) {
+-     undo()
++     undo()
 
 ## CZ14 page — незаписанную правку Ctrl+Z не снимает
 @ unit
@@ -1125,8 +1125,8 @@ src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
 ## KD30 canvas-page — пока правка не записана, «Добавить» начинает новую
 @ unit
 src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
--     !change.unwritten &&
-+     true &&
+-   const editable = writable && !change.unwritten && !live.offline
++   const editable = writable && !live.offline
 
 ## KD31 canvas-page — перезагрузку из файлов у знака называют чужой правкой
 @ unit
@@ -3127,8 +3127,8 @@ src/widgets/xpm-canvas/ui/map-plate.tsx
 ## SV11 page — табличка паспорта открывает легенду, а не описание карты
 @ unit
 src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
--         onPassport={() => setView('summary')}
-+         onPassport={() => setView('legend')}
+-         onPassport={() => open('summary')}
++         onPassport={() => open('legend')}
 
 ## IS08 widget — нажатие на полосу или подпись линии снимает выбор, как пустое место
 @ unit
@@ -3201,13 +3201,13 @@ src/widgets/xpm-side-views/ui/side-view-tools.tsx
 ## SV04 widget — закрытая иконка вида указывает на панель, которой нет
 @ unit
 src/widgets/xpm-side-views/ui/side-view-tools.tsx
--     ...(open === view ? { controls: VIEW_ID } : {}),
-+     controls: VIEW_ID,
+-   if (open === view) made.controls = VIEW_ID
++   made.controls = VIEW_ID
 
 ## SV05 widget — закрытый вид не возвращает фокус на свою иконку островка
 @ unit
 src/widgets/xpm-side-views/ui/map-side-views.tsx
--     document.querySelector<HTMLElement>(`[role="toolbar"] [aria-controls="${VIEW_ID}"]`)?.focus()
+-     target?.focus()
 
 ## SV06 widget — лист легенды без знаков, каналов и своих знаков стоит пустым
 @ unit
@@ -6175,6 +6175,216 @@ src/widgets/xpm-canvas/ui/stage-band.tsx
 -             data-slice={id === marked || undefined}
 +             data-slice={id !== marked || undefined}
 
+## SR01 entity — поиск: одна буква тоже ищется
+@ unit
+src/entities/xpm-map/lib/search.ts
+-   return [...new Set(words.filter((word) => word.length > 1 || /\d/u.test(word)))]
++   return [...new Set(words.filter((word) => word.length > 0 || /\d/u.test(word)))]
+
+## SR02 entity — поиск: одна цифра — не номер
+@ unit
+src/entities/xpm-map/lib/search.ts
+-   return [...new Set(words.filter((word) => word.length > 1 || /\d/u.test(word)))]
++   return [...new Set(words.filter((word) => word.length > 1))]
+
+## SR03 entity — поиск: ё и е — разные буквы
+@ unit
+src/entities/xpm-map/lib/search.ts
+- const norm = (text: string) => text.toLowerCase().replaceAll('ё', 'е')
++ const norm = (text: string) => text.toLowerCase()
+
+## SR04 entity — поиск: латинская c в номере — не русская
+@ unit
+src/entities/xpm-map/lib/search.ts
+- const numeral = (text: string) => norm(text).replaceAll('c', 'с').replaceAll('t', 'т')
++ const numeral = (text: string) => norm(text)
+
+## SR05 entity — поиск: у события и триггера одной цифры мало
+@ unit
+src/entities/xpm-map/lib/search.ts
+-   return own.startsWith(asked) || (digit > 0 && own.indexOf(asked, digit) === digit)
++   return own.startsWith(asked)
+
+## SR06 entity — поиск: хватает одного слова запроса
+@ unit
+src/entities/xpm-map/lib/search.ts
+-   if (!words.every(found)) return null
++   if (!words.some(found)) return null
+
+## SR07 entity — поиск: полей с отрывком у строки три
+@ unit
+src/entities/xpm-map/lib/search.ts
+-     if (shown.length < LINES) shown.push(field)
++     if (shown.length <= LINES) shown.push(field)
+
+## SR08 entity — поиск: линию находят по именам её концов
+@ unit
+src/entities/xpm-map/lib/search.ts
+-   const low = entry.named ? norm(entry.name) : ''
++   const low = norm(entry.name)
+
+## SR09 entity — поиск: концы линии — её поля
+@ unit
+src/entities/xpm-map/lib/search.ts
+-     if (value !== true && !UNSEARCHED.has(key)) add(t(PROPERTY_LABEL[key]), value)
++     if (value !== true) add(t(PROPERTY_LABEL[key]), value)
+
+## SR11 entity — поиск: линия с концом не на карте тоже находится
+@ unit
+src/entities/xpm-map/lib/search.ts
+-     .filter((link) => drawn(link.from) && drawn(link.to))
++     .filter((link) => drawn(link.from) || drawn(link.to))
+
+## SR12 entity — поиск: отрывок из середины — без многоточия в начале
+@ unit
+src/entities/xpm-map/lib/search.ts
+-   if (from > 0) add('… ', false)
++   if (from < 0) add('… ', false)
+
+## SK01 map — «/» — по символу, а не по месту клавиши
+@ unit
+src/widgets/xpm-canvas/lib/keys.ts
+-   if (event.code !== 'Slash' || event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) {
++   if (event.key !== '/' || event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) {
+
+## SK02 map — повтор «/» открывает поиск снова
+@ unit
+src/widgets/xpm-canvas/lib/keys.ts
+-   if (event.repeat || event.defaultPrevented || !(target instanceof HTMLElement)) return false
++   if (event.defaultPrevented || !(target instanceof HTMLElement)) return false
+
+## SK03 map — «/» и вне окна карты
+@ unit
+src/widgets/xpm-canvas/lib/keys.ts
+-   return target.closest('.xpm-window') !== null && !escapesBefore('panel')
++   return !escapesBefore('panel')
+
+## SK04 map — «/» и в режиме правки
+@ unit
+src/widgets/xpm-canvas/lib/keys.ts
+-   return target.closest('.xpm-window') !== null && !escapesBefore('panel')
++   return target.closest('.xpm-window') !== null && !escapesBefore('menu')
+
+## SI01 map — лупа — и в «Сведениях»
+@ unit
+src/widgets/xpm-canvas/ui/map-island.tsx
+-   const facts = info.filter((tool) => tool.group !== 'move')
++   const facts = info
+
+## SI02 map — подсказка кнопки островка — всегда её имя
+@ unit
+src/widgets/xpm-canvas/ui/map-island.tsx
+-       data-tip={tip ?? label}
++       data-tip={label}
+
+## SW01 side-views — после «/» фокус уходит на лупу, а не туда, где был
+@ unit
+src/widgets/xpm-side-views/ui/map-side-views.tsx
+-     const target = back?.isConnected
++     const target = back === undefined
+
+## MS01 side-views — открыли поиск снова — прежний запрос не выделен
+@ unit
+src/widgets/xpm-side-views/ui/map-search.tsx
+-     field.current?.select()
++     field.current?.focus()
+
+## PG01 page — группа правки и у карты только для чтения
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-           writable && (
++           true && (
+
+## PG02 page — незаписанную правку кнопкой «Отменить» не снять
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-   const undoable = change.unwritten || change.last !== null
++   const undoable = change.last !== null
+
+## PG03 page — «/» не открывает поиск, а ищет поле
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-       if (view === 'search') document.getElementById(SEARCH_FIELD_ID)?.focus()
++       if (view !== 'search') document.getElementById(SEARCH_FIELD_ID)?.focus()
+
+## EQ01 page — первый Esc снимает выбор вместе с панелью элемента
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-       onEscape={() => setOpen(false)}
++       onEscape={undefined}
+
+## EQ02 page — спрятанная панель элемента оставляет линию подсвеченной
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-     if (!open) lightLine(null)
++     if (open) lightLine(null)
+
+## OM01 shared — «Только карта» включают снова — движение начинается заново
+@ unit
+src/shared/lib/only-map.ts
+-     if (on) return { step: step === 'on' ? 'on' : 'in' }
++     if (on) return { step: 'in' }
+
+## OM02 shared — выход из «Только карта» не возвращает обычную раскладку
+@ unit
+src/shared/lib/only-map.ts
+-     if (step === 'out') return { step: 'off' }
++     if (step === 'out') return { step: 'on' }
+
+## OM03 shared — пока лист раскрывается, режим считается выключенным
+@ unit
+src/shared/lib/only-map.ts
+-   useOnlyMapState((state) => state.step === 'in' || state.step === 'on')
++   useOnlyMapState((state) => state.step === 'on')
+
+## MW01 map — «Только карта» сдвигает прокрутку не туда: карта прыгает
+@ unit
+src/widgets/xpm-canvas/ui/map-window.tsx
+-     node.scrollLeft += left - was.x
++     node.scrollLeft += was.x - left
+
+## MW02 map — в конце выхода из «Только карта» прокрутка не возвращается
+@ unit
+src/widgets/xpm-canvas/ui/map-window.tsx
+-     if (!was || (step !== 'in' && step !== 'off')) return
++     if (!was || step !== 'in') return
+
+## IZ01 map — Esc не выключает «Только карта»
+@ unit
+src/widgets/xpm-canvas/ui/map-island.tsx
+-   useEscape('screen', () => setOnlyMap(false), only)
++   useEscape('screen', () => setOnlyMap(false), false)
+
+## IZ02 map — ушли с карты — оболочка остаётся без шапки и разделов
+@ unit
+src/widgets/xpm-canvas/ui/map-island.tsx
+-   useEffect(() => () => setOnlyMap(false), [])
++   useEffect(() => () => undefined, [])
+
+## IZ03 map — подсказка «Только карта» не меняется со своим состоянием
+@ unit
+src/widgets/xpm-canvas/ui/map-island.tsx
+-               state: only ? 'on' : 'off',
++               state: 'off',
+
+## MO01 shell — «Уменьшить движение»: лист всё равно едет
+@ unit
+src/widgets/app-shell/lib/use-only-map-motion.ts
+-     if (duration <= 0) {
++     if (duration < 0) {
+
+## MO02 shell — нажали посреди движения — лист прыгает к концу, а не идёт обратно
+@ unit
+src/widgets/app-shell/lib/use-only-map-motion.ts
+-       for (const animation of now) animation.reverse()
++       for (const animation of now) animation.cancel()
+
+## MO03 shell — на выходе шапка и разделы проявляются сразу, а не к середине движения
+@ unit
+src/widgets/app-shell/lib/use-only-map-motion.ts
+-               { duration: duration / 2, delay: open ? 0 : duration / 2, easing, fill: 'both' },
++               { duration: duration / 2, delay: 0, easing, fill: 'both' },
+
 ## TT13 tooltip — у раскрытой кнопки подсказка закрывает то, что она открыла
 @ unit
 src/shared/ui/tooltip/tooltip-layer.tsx
@@ -7281,9 +7491,8 @@ src/entities/xpm-map/api/live.ts
 ## HS13 canvas-page — без связи карту правят
 @ unit
 src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
--     !live.offline &&
--     !archived &&
-+     !archived &&
+-   const editable = writable && !change.unwritten && !live.offline
++   const editable = writable && !change.unwritten
 
 ## HS14 canvas-page — карту проекта в архиве правят
 @ unit
