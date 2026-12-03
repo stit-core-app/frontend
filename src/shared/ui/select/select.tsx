@@ -20,6 +20,9 @@ interface SelectProps<T extends string> {
   disabled?: boolean
   // Фокус ушёл из поля: список закрывается, а владелец поля узнаёт, что из него ушли.
   onBlur?: () => void
+  // Плашка — малый выбор внутри пункта списка: ширина по тексту, список раскрывается под ближайшим
+  // позиционированным предком — строкой пункта, которую задаёт владелец.
+  look?: 'field' | 'chip'
 }
 
 // Поле выбора без ввода — combobox: фокус остаётся в поле, пункт под стрелками назван в aria-activedescendant.
@@ -33,6 +36,7 @@ export function Select<T extends string>({
   disabled = false,
   ref,
   onBlur,
+  look = 'field',
   ...field
 }: SelectProps<T>) {
   const sheet = useId()
@@ -85,8 +89,11 @@ export function Select<T extends string>({
     }
   }
 
+  const chip = look === 'chip'
   return (
-    <div className="relative flex items-center w-full">
+    <div
+      className={chip ? 'inline-flex items-center max-w-full' : 'relative flex items-center w-full'}
+    >
       <button
         ref={ref}
         type="button"
@@ -107,22 +114,29 @@ export function Select<T extends string>({
           close()
           onBlur?.()
         }}
-        className={cn(
-          'flex items-center h-control pr-10 text-left cursor-pointer disabled:cursor-default',
-          fieldLine({ disabled, 'aria-invalid': field['aria-invalid'] }),
-        )}
+        className={
+          chip
+            ? 'inline-flex items-center gap-0.5 max-w-full min-h-control-sm pl-2 pr-1 rounded-tag border border-subtle bg-transparent text-caption text-primary text-left cursor-pointer transition-colors hover:bg-control-hover aria-expanded:bg-control-active disabled:cursor-default'
+            : cn(
+                'flex items-center h-control pr-10 text-left cursor-pointer disabled:cursor-default',
+                fieldLine({ disabled, 'aria-invalid': field['aria-invalid'] }),
+              )
+        }
       >
         <span className={cn('truncate', chosen === undefined && 'text-secondary')}>
           {chosen?.label ?? placeholder}
         </span>
+        {chip && <ChevronIcon className={cn('text-icon-subtle', open && 'rotate-180')} />}
       </button>
-      <ChevronIcon
-        className={cn(
-          'absolute right-3 pointer-events-none',
-          disabled ? 'text-disabled' : 'text-icon-subtle',
-          open && 'rotate-180',
-        )}
-      />
+      {!chip && (
+        <ChevronIcon
+          className={cn(
+            'absolute right-3 pointer-events-none',
+            disabled ? 'text-disabled' : 'text-icon-subtle',
+            open && 'rotate-180',
+          )}
+        />
+      )}
       <OptionSheet
         id={sheet}
         label={label}

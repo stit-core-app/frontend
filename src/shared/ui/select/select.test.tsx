@@ -190,4 +190,44 @@ describe('Select', () => {
     await user.click(field())
     expect(field()).toHaveAttribute('aria-expanded', 'false')
   })
+
+  it('плашка: значение — текстом плашки, без значения — подпись; список и выбор — как у поля', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    const { container, rerender } = render(
+      <div className="relative">
+        <Select
+          look="chip"
+          aria-label="Дорожка"
+          label="Дорожка"
+          options={LANES}
+          value={undefined}
+          placeholder="Дорожка"
+          onChange={onChange}
+        />
+      </div>,
+    )
+    expect(field()).toHaveTextContent('Дорожка')
+    await expectNoA11yViolations(container)
+
+    await user.click(field())
+    expect(field()).toHaveAttribute('aria-expanded', 'true')
+    await user.click(option('Врач'))
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('doctor')
+    expect(field()).toHaveFocus()
+
+    rerender(
+      <div className="relative">
+        <Select
+          look="chip"
+          aria-label="Дорожка"
+          label="Дорожка"
+          options={LANES}
+          value="doctor"
+          onChange={onChange}
+        />
+      </div>,
+    )
+    expect(field()).toHaveTextContent('Врач')
+  })
 })

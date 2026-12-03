@@ -170,6 +170,46 @@ test('свойства выбором и переключателем: осно�
   await expect(props.getByRole('switch', { name: 'В разработке' })).toBeChecked()
 })
 
+test('блок под точкой — полями: новое действие «+», пометка средства, снятый барьер; всё и после перезагрузки', async ({
+  page,
+}) => {
+  const block = page
+    .getByRole('complementary', { name: 'Элемент карты' })
+    .getByRole('region', { name: 'Блок под точкой' })
+  const actions = block.getByRole('textbox', { name: 'Действия', exact: true })
+  const mark = block
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('textbox', { name: 'Средства', exact: true }) })
+    .getByRole('combobox', { name: 'Пометка' })
+  const barriers = block.getByRole('textbox', { name: 'Что мешает' })
+  await expect(actions).toHaveCount(3)
+  await expect(barriers).toHaveCount(2)
+
+  await block.getByRole('button', { name: 'Добавить действие' }).click()
+  await expect(actions.last()).toBeFocused()
+  await actions.last().fill('подтверждение по СМС')
+  await actions.last().press('Enter')
+  await expect(block.getByRole('button', { name: 'Добавить действие' })).toBeFocused()
+  await expect(actions).toHaveCount(4)
+
+  await mark.click()
+  await expectAccessible(page, 'пометка средства в блоке под точкой')
+  await page.getByRole('option', { name: 'Строим' }).click()
+  await expect(mark).toHaveText('Строим')
+
+  await block
+    .getByRole('button', {
+      name: 'Удалить барьер: «Не понимаю, к какому врачу идти с моей жалобой»',
+    })
+    .click()
+  await expect(barriers).toHaveCount(1)
+
+  await page.reload()
+  await expect(actions.last()).toHaveValue('подтверждение по СМС')
+  await expect(mark).toHaveText('Строим')
+  await expect(barriers).toHaveCount(1)
+})
+
 test('снять линию: «Ещё» → «Удалить» в панели линии; узлы на месте, линии нет и после перезагрузки', async ({
   page,
 }) => {

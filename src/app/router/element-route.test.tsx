@@ -96,12 +96,14 @@ const labels = (scope: HTMLElement) =>
     .getAllByRole('button')
     .map((button) => button.getAttribute('aria-label'))
 
-beforeEach(() => {
+const serve = (map: typeof MAP) => {
   const clinic = db.project.findFirst({ where: { org: { equals: 'clinic' } } })
   server.use(
-    http.get(`/api/projects/${clinic?.id ?? ''}/maps/zapis-k-vrachu`, () => HttpResponse.json(MAP)),
+    http.get(`/api/projects/${clinic?.id ?? ''}/maps/zapis-k-vrachu`, () => HttpResponse.json(map)),
   )
-})
+}
+
+beforeEach(() => serve(MAP))
 
 const open = async (element: string) => {
   const view = renderApp(`${CLINIC}/elements/${element}`)
@@ -111,6 +113,8 @@ const open = async (element: string) => {
 
 describe('панель элемента', () => {
   it('точка: вид, имя — номер только для чтеца, дорожка; блок под точкой, свойства, связи свёрнуты', async () => {
+    // Устойчивую карту только читают: блок под точкой и свойства — текстом.
+    serve({ data: { ...MAP.data, status: 'stable' } })
     const { container } = await open('point-1')
     const panel = within(screen.getByRole('complementary', { name: 'Элемент карты' }))
 

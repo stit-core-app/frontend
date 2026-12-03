@@ -2751,13 +2751,14 @@ src/features/element-edit/model/remove.ts
 ## ED23 element-edit — поле пишет то же значение, правка без изменения
 @ unit
 src/features/element-edit/ui/inline-field.tsx
--     if (next === value) return
+-     if (fault !== undefined || next === value) return false
++     if (fault !== undefined) return false
 
 ## ED24 element-edit — пустое обязательное поле пишется
 @ unit
 src/features/element-edit/ui/inline-field.tsx
--     if (next === '' && required !== undefined) {
-+     if (next === '' && required === undefined) {
+-       next === '' ? required : limit && next.length > limit.max ? limit.error : undefined
++       next === ' ' ? required : limit && next.length > limit.max ? limit.error : undefined
 
 ## ED25 element-edit — Shift+Enter пишет поле вместо новой строки
 @ unit
@@ -2769,8 +2770,8 @@ src/features/element-edit/ui/inline-field.tsx
 @ unit
 src/features/element-edit/ui/inline-field.tsx
 -     event.preventDefault()
--     if (draft !== value || empty) {
-+     if (draft !== value || empty) {
+-     if (onClose) close('escape')
++     if (onClose) close('escape')
 
 ## ED27 element-edit — уход из поля не слышен: открытое плашкой пустое поле не закрывается
 @ unit
@@ -3177,6 +3178,219 @@ src/shared/api/mock/handlers/changes.ts
 +     change.target.field === 'links'
 +   )
 +     throw refused('invalid')
+
+# --- Блок под точкой в правке: поле на месте с пределом и новым пунктом, пункты, барьеры, фокус
+
+## IF01 element-edit — текст ровно в предел не пишется
+@ unit
+src/features/element-edit/ui/inline-field.tsx
+-       next === '' ? required : limit && next.length > limit.max ? limit.error : undefined
++       next === '' ? required : limit && next.length >= limit.max ? limit.error : undefined
+
+## IF02 element-edit — текст длиннее предела пишется
+@ unit
+src/features/element-edit/ui/inline-field.tsx
+-       next === '' ? required : limit && next.length > limit.max ? limit.error : undefined
++       next === '' ? required : limit && next.length > limit.max * 2 ? limit.error : undefined
+
+## IF03 element-edit — Enter в новом пункте пишет, но поле остаётся открытым
+@ unit
+src/features/element-edit/ui/inline-field.tsx
+-       if (commit() && onClose) close('enter')
++       commit()
+
+## IF04 element-edit — Esc в новом пункте возвращает текст вместо того, чтобы убрать поле
+@ unit
+src/features/element-edit/ui/inline-field.tsx
+-     if (onClose) close('escape')
+-     else if (draft !== value || error !== null) {
++     if (draft !== value || error !== null) {
+
+## IF05 element-edit — уход из закрытого нового пункта пишет его второй раз
+@ unit
+src/features/element-edit/ui/inline-field.tsx
+-     if (closed.current) return
+
+## IF06 element-edit — новый пункт, из которого ушли ни с чем, не закрывается
+@ unit
+src/features/element-edit/ui/inline-field.tsx
+-     if (onClose && draft.trim() === '') close('leave')
+-     else if (commit() && onClose) close('leave')
++     if (commit() && onClose) close('leave')
+
+## IF07 element-edit — новый пункт, записанный уходом, не закрывается
+@ unit
+src/features/element-edit/ui/inline-field.tsx
+-     else if (commit() && onClose) close('leave')
++     else commit()
+
+## IF08 element-edit — что сделать остаётся под полем, когда в нём снова записанное
+@ unit
+src/features/element-edit/ui/inline-field.tsx
+-     setError(fault ?? null)
++     if (fault !== undefined) setError(fault)
+
+## BK01 element-edit — новое средство без пометки: сервер его отвергает
+@ unit
+src/features/element-edit/lib/block.ts
+-   if (field === 'means') return { text, status: 'кандидат' }
++   if (field === 'means') return { text }
+
+## BK02 element-edit — новый барьер строкой: сервер его отвергает
+@ unit
+src/features/element-edit/lib/block.ts
+-   if (field === 'barriers') return { text }
+
+## BK03 element-edit — новый текст пункта теряет его канал, пометку и природу
+@ unit
+src/features/element-edit/lib/block.ts
+-   typeof entry === 'string' ? text : { ...entry, text }
++   typeof entry === 'string' ? text : text
+
+## BK04 element-edit — «Не указано» канала не снимает: пишется пустой канал
+@ unit
+src/features/element-edit/lib/block.ts
+-   if (channel === '') delete fields.channel
+-   else fields.channel = channel
++   fields.channel = channel
+
+## BK05 element-edit — пункт без канала остаётся записью с одним текстом
+@ unit
+src/features/element-edit/lib/block.ts
+-   return Object.keys(fields).length === 1 ? fields.text : fields
++   return fields
+
+## BK06 element-edit — средство снятия без пометки показано как «есть»
+@ unit
+src/features/element-edit/lib/block.ts
+-   typeof entry === 'string' ? 'кандидат' : (entry.status ?? 'кандидат')
++   typeof entry === 'string' ? 'кандидат' : (entry.status ?? 'есть')
+
+## BK07 element-edit — «Не указано» основы не снимает: пишется пустая основа
+@ unit
+src/features/element-edit/lib/block.ts
+-   if (basis === '') delete fields.basis
+-   else fields.basis = basis
++   fields.basis = basis
+
+## BK08 element-edit — без средств снятия у барьера остаётся пустой список
+@ unit
+src/features/element-edit/lib/block.ts
+-   if (remedies.length === 0) delete fields.remedies
+-   else fields.remedies = remedies
++   fields.remedies = remedies
+
+## BK09 element-edit — убранный пункт остаётся в списке
+@ unit
+src/features/element-edit/lib/block.ts
+-   list.flatMap((item, at) => (at !== index ? [item] : entry === null ? [] : [entry]))
++   list.flatMap((item, at) => (at !== index ? [item] : [entry]))
+
+## BK10 element-edit — вход по умолчанию берёт точку чужой дорожки
+@ unit
+src/features/element-edit/lib/block.ts
+-     .find((item) => item?.type === 'point' && item.lane === node.lane)
++     .find((item) => item?.type === 'point')
+
+## BK11 element-edit — вход по умолчанию берёт взаимодействие
+@ unit
+src/features/element-edit/lib/block.ts
+-     .filter((link) => link.to === node.id && link.type === 'ток')
++     .filter((link) => link.to === node.id)
+
+## BK12 element-edit — пустой подраздел пишется пустым списком, поле не снимается
+@ unit
+src/features/element-edit/lib/block.ts
+-   value: items.length > 0 ? items : null,
++   value: items,
+
+## BK13 element-edit — «вещь» у каждого пункта-записи
+@ unit
+src/features/element-edit/lib/block.ts
+-   typeof entry !== 'string' && entry.nature === 'вещь'
++   typeof entry !== 'string'
+
+## BK14 element-edit — канал пункта не виден в его плашке
+@ unit
+src/features/element-edit/lib/block.ts
+-   typeof entry === 'string' ? '' : (entry.channel ?? '')
++   typeof entry === 'string' ? '' : ''
+
+## BE01 element-edit — опустевший подраздел уходит в «Не заполнено» без фокуса на плашке
+@ unit
+src/features/element-edit/ui/block-edit.tsx
+-     if (field === 'in' && feeder !== undefined) plus(field)
+-     else setChip(field)
++     if (field === 'in' && feeder !== undefined) plus(field)
+
+## BE02 element-edit — Enter в первом пункте подраздела теряет фокус вместо «+»
+@ unit
+src/features/element-edit/ui/block-edit.tsx
+-     if (how === 'enter' || kept(field)) plus(field)
++     if (kept(field)) plus(field)
+
+## BE03 element-edit — записанный первый пункт: подраздел пропадает, пока карта его не показала
+@ unit
+src/features/element-edit/ui/block-edit.tsx
+-     if (how === 'enter') setHeld(field)
+
+## BE04 element-edit — подраздел, который держали до ответа, не уходит в «Не заполнено», когда опустел
+@ unit
+src/features/element-edit/ui/block-edit.tsx
+-   if (held !== null && entries(held).length > 0) setHeld(null)
+
+## BE05 element-edit — пустой вход без подсказки выхода предыдущей точки
+@ unit
+src/features/element-edit/ui/block-edit.tsx
+-     entries(field).length > 0 || (field === 'in' && feeder !== undefined)
++     entries(field).length > 0
+
+## BE06 element-edit — Enter и Esc в новом средстве снятия теряют фокус вместо «+»
+@ unit
+src/features/element-edit/ui/block-edit.tsx
+-                   if (how !== 'leave') plus.current?.focus()
+
+## BE07 element-edit — убрали последний пункт: фокус не переходит к «×» соседа
+@ unit
+src/features/element-edit/ui/block-edit.tsx
+-   if (index < count - 1) return
++   if (index < count) return
+
+## BE08 element-edit — канал пункта, которого нет среди каналов карты, не выбрать
+@ unit
+src/features/element-edit/ui/block-edit.tsx
+-               {field !== 'actions' && (channels.length > 0 || channelOf(entry) !== '') && (
++               {field !== 'actions' && channels.length > 0 && (
+
+## BE09 element-edit — у действия выбор канала
+@ unit
+src/features/element-edit/ui/block-edit.tsx
+-               {field !== 'actions' && (channels.length > 0 || channelOf(entry) !== '') && (
++               {(channels.length > 0 || channelOf(entry) !== '') && (
+
+## BE10 element-edit — у средства нет пометки
+@ unit
+src/features/element-edit/ui/block-edit.tsx
+-               {field === 'means' && (
++               {field === 'in' && (
+
+## BE11 element-page — устойчивую карту правят: блок под точкой полями
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-   if (!edit?.editable) return <Block groups={groups} />
++   if (!edit) return <Block groups={groups} />
+
+## BE12 element-page — в правке мысли и прочее, что правит агент, не видны, правимое — дважды
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-       rest={groups.filter((group) => !EDITED.has(group.key)).map(plain)}
++       rest={groups.filter((group) => EDITED.has(group.key)).map(plain)}
+
+## BE13 element-page — в правке на месте таблицы решений — другой подраздел
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-   const table = groups.find((group) => group.key === 'table')
++   const table = groups.find((group) => group.key === 'thoughts')
 
 # --- Карта процесса-опыта: схема слоя, запрос, раскладка, линии, подписи и масштаб
 

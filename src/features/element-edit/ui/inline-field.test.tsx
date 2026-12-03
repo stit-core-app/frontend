@@ -100,6 +100,33 @@ describe('поле на месте', () => {
     expect(onCommit).toHaveBeenCalledExactlyOnceWith('')
   })
 
+  it('длиннее предела не пишется: рамка и что сделать; ровно предел пишется', async () => {
+    const { user, field, onCommit } = setup({
+      value: '',
+      limit: { max: 5, error: 'Сократите до 5 знаков' },
+    })
+
+    await user.type(field, 'полисы{Enter}')
+    expect(onCommit).not.toHaveBeenCalled()
+    expect(field).toHaveAttribute('aria-invalid', 'true')
+    expect(field).toHaveAccessibleDescription('Сократите до 5 знаков')
+
+    await user.keyboard('{Backspace}{Enter}')
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith('полис')
+    expect(field).toHaveAttribute('aria-invalid', 'false')
+  })
+
+  it('что сделать уходит, когда в поле снова записанное', async () => {
+    const { user, field, onCommit } = setup({ required: 'Укажите имя точки' })
+
+    await user.clear(field)
+    await user.keyboard('{Enter}')
+    expect(field).toHaveAttribute('aria-invalid', 'true')
+    await user.type(field, 'Выбор{Enter}')
+    expect(field).toHaveAttribute('aria-invalid', 'false')
+    expect(onCommit).not.toHaveBeenCalled()
+  })
+
   it('значение пришло извне — поле показывает его; открыли нажатием — курсор в поле', () => {
     const { field, rerender, onCommit } = setup()
     expect(field).not.toHaveFocus()
@@ -107,5 +134,80 @@ describe('поле на месте', () => {
     rerender(<InlineField label="Имя точки" value="Приём" focus onCommit={onCommit} />)
     expect(field).toHaveValue('Приём')
     expect(field).toHaveFocus()
+  })
+})
+
+describe('поле нового пункта', () => {
+  function fresh(props: Partial<Parameters<typeof InlineField>[0]> = {}) {
+    const onClose = vi.fn()
+    return { ...setup({ value: '', focus: true, onClose, ...props }), onClose }
+  }
+
+  it('Enter пишет и закрывает поле с клавиатуры; уход после этого второй раз не пишет', async () => {
+    const { user, field, onCommit, onClose } = fresh()
+    expect(field).toHaveFocus()
+
+    await user.keyboard('полис{Enter}')
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith('полис')
+    expect(onClose).toHaveBeenCalledExactlyOnceWith('enter')
+    await user.tab()
+    expect(onCommit).toHaveBeenCalledOnce()
+    expect(onClose).toHaveBeenCalledOnce()
+  })
+
+  it('Esc убирает поле без записи, даже с текстом', async () => {
+    const { user, onCommit, onClose } = fresh()
+    const seen = vi.fn()
+
+    await user.keyboard('полис')
+    document.addEventListener(
+      'keydown',
+      (event) => {
+        seen(event.defaultPrevented)
+      },
+      { once: true },
+    )
+    await user.keyboard('{Escape}')
+    expect(onCommit).not.toHaveBeenCalled()
+    expect(onClose).toHaveBeenCalledExactlyOnceWith('escape')
+    expect(seen).toHaveBeenCalledWith(true)
+  })
+
+  it('уход ни с чем закрывает без записи', async () => {
+    const { user, onCommit, onClose } = fresh()
+    await user.tab()
+    expect(onCommit).not.toHaveBeenCalled()
+    expect(onClose).toHaveBeenCalledExactlyOnceWith('leave')
+  })
+
+  it('уход с текстом пишет и закрывает', async () => {
+    const { user, onCommit, onClose } = fresh()
+    await user.keyboard('полис')
+    await user.tab()
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith('полис')
+    expect(onClose).toHaveBeenCalledExactlyOnceWith('leave')
+  })
+
+  it('обязательное: Enter на пустом — что сделать, поле остаётся; уход с пустым его убирает', async () => {
+    const { user, field, onCommit, onClose } = fresh({ required: 'Укажите, что мешает' })
+    await user.keyboard('{Enter}')
+    expect(field).toHaveAccessibleDescription('Укажите, что мешает')
+    expect(onClose).not.toHaveBeenCalled()
+
+    await user.tab()
+    expect(onClose).toHaveBeenCalledExactlyOnceWith('leave')
+    expect(onCommit).not.toHaveBeenCalled()
+  })
+
+  it('длиннее предела: уход поле не закрывает — текст остаётся с тем, что сделать', async () => {
+    const { user, field, onCommit, onClose } = fresh({
+      limit: { max: 3, error: 'Сократите до 3 знаков' },
+    })
+    await user.keyboard('полис')
+    await user.tab()
+    expect(onCommit).not.toHaveBeenCalled()
+    expect(onClose).not.toHaveBeenCalled()
+    expect(field).toHaveValue('полис')
+    expect(field).toHaveAccessibleDescription('Сократите до 3 знаков')
   })
 })

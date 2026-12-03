@@ -225,6 +225,53 @@ describe('правка в панели элемента', () => {
   })
 })
 
+describe('блок под точкой', () => {
+  it('«+» добавляет пункт и пишет подраздел; таблица и мысли — текстом на своих местах', async () => {
+    const [first, second, ...others] = CONTENT.nodes
+    db.map.update({
+      where: { map: { equals: 'zapis-k-vrachu' } },
+      data: {
+        content: JSON.stringify({
+          ...CONTENT,
+          nodes: [
+            first,
+            {
+              ...second,
+              actions: ['звонит в клинику'],
+              table: { columns: ['Есть окно?'], rows: [{ cells: ['да'], verdict: 'записать' }] },
+              thoughts: ['хочу быстрее'],
+            },
+            ...others,
+          ],
+        }),
+      },
+    })
+    const { user } = await open('point-2')
+    const block = within(panel().getByRole('region', { name: 'Блок под точкой' }))
+    expect(block.getAllByRole('heading', { level: 4 }).map((group) => group.textContent)).toEqual([
+      'Вход',
+      'Действия',
+      'Таблица решений',
+      'Мысли',
+    ])
+    expect(block.getByText('Выход точки «Выбор»')).toBeVisible()
+    expect(block.getByRole('textbox', { name: 'Действия' })).toHaveValue('звонит в клинику')
+    expect(block.getByRole('cell', { name: 'записать' })).toBeVisible()
+    expect(block.getByText('хочу быстрее')).toBeVisible()
+
+    await user.click(block.getByRole('button', { name: 'Добавить вход' }))
+    await user.keyboard('направление{Enter}')
+    await waitFor(() => expect(written().nodes[1]).toMatchObject({ in: ['направление'] }))
+    expect(await block.findByRole('textbox', { name: 'Вход' })).toHaveValue('направление')
+    expect(block.getByRole('button', { name: 'Добавить вход' })).toHaveFocus()
+    expect(block.queryByText('Выход точки «Выбор»')).not.toBeInTheDocument()
+
+    await user.click(block.getByRole('button', { name: 'Удалить из раздела: звонит в клинику' }))
+    await waitFor(() => expect(written().nodes[1]).not.toHaveProperty('actions'))
+    expect(await block.findByRole('button', { name: 'Заполнить: Действия' })).toHaveFocus()
+  })
+})
+
 describe('снять линию', () => {
   it('«Ещё» → «Удалить» в панели линии: линии нет, панель ушла, узлы на месте; «Отменить» её возвращает', async () => {
     const { user, container, path } = await open('link-1>2')

@@ -18,6 +18,7 @@ export {
 export { type MapEdit, MapEditProvider, useMapEdit } from './model/map-edit'
 export { usePickNode } from './model/pick'
 export { useRemoveKey, useRemoveLink, useRemoveNode } from './model/remove'
+export { BlockEdit, type PlainSection } from './ui/block-edit'
 export { ElementMenu } from './ui/element-menu'
 export { InlineField } from './ui/inline-field'
 export { NameField } from './ui/name-field'

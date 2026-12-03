@@ -24,6 +24,7 @@ import {
   xpmMapQueryOptions,
 } from '@/entities/xpm-map'
 import {
+  BlockEdit,
   choiceOptions,
   type EditableProperty,
   ElementMenu,
@@ -31,6 +32,7 @@ import {
   isSwitchProperty,
   isTextProperty,
   NameField,
+  type PlainSection,
   PropertyField,
   PropertySelect,
   PropertySwitch,
@@ -338,7 +340,7 @@ function ElementPanel({ address }: { address: string }) {
           'block',
           t('karta.blok-pod-tochkoj.title.section-title'),
           ICON.block,
-          <Block groups={blockGroups(element.node, content)} />,
+          <PointBlock element={element} map={content} />,
         )}
       {lines &&
         section(
@@ -544,19 +546,55 @@ function Tile({
   )
 }
 
+// Подразделы, которые правят в панели, и таблица решений: в правке у них свои места.
+const EDITED: ReadonlySet<BlockGroup['key']> = new Set([
+  'in',
+  'actions',
+  'table',
+  'barriers',
+  'means',
+  'out',
+])
+
+// Блок под точкой: на карте, которую правят, — полями, иначе — текстом.
+function PointBlock({
+  element,
+  map,
+}: {
+  element: Extract<MapElement, { node: XpmNode }>
+  map: XpmMap
+}) {
+  const edit = useMapEdit()
+  const groups = blockGroups(element.node, map)
+  if (!edit?.editable) return <Block groups={groups} />
+  const plain = (group: BlockGroup): PlainSection => ({
+    key: groupKey(group),
+    title: <GroupTitle group={group} />,
+    body: <GroupBody group={group} />,
+  })
+  const table = groups.find((group) => group.key === 'table')
+  return (
+    <BlockEdit
+      edit={edit}
+      element={element}
+      map={map}
+      title={(field) => <GroupTitle group={{ key: field }} />}
+      table={table ? plain(table) : null}
+      rest={groups.filter((group) => !EDITED.has(group.key)).map(plain)}
+    />
+  )
+}
+
 function Block({ groups }: { groups: BlockGroup[] }) {
   return (
     <div className="flex flex-col">
       {groups.map((group, index) => (
         <section
-          key={group.key === 'own' ? `own-${group.title}` : group.key}
+          key={groupKey(group)}
           className={cn('flex flex-col gap-1', index > 0 && 'mt-2 pt-1.5 border-t border-subtle')}
         >
           <h4 className="flex items-center gap-2 m-0 min-h-control text-label text-section-head">
-            <span className="flex flex-none justify-center w-icon-md text-icon-subtle">
-              <Glyph d={group.key === 'own' ? ICON.own : ICON[group.key]} size={14} />
-            </span>
-            {group.key === 'own' ? group.title : t(GROUP[group.key])}
+            <GroupTitle group={group} />
           </h4>
           <div className="pl-7">
             <GroupBody group={group} />
@@ -564,6 +602,24 @@ function Block({ groups }: { groups: BlockGroup[] }) {
         </section>
       ))}
     </div>
+  )
+}
+
+const groupKey = (group: BlockGroup) => (group.key === 'own' ? `own-${group.title}` : group.key)
+
+// Подпись подраздела со значком.
+function GroupTitle({
+  group,
+}: {
+  group: { key: Exclude<BlockGroup['key'], 'own'> } | { key: 'own'; title: string }
+}) {
+  return (
+    <>
+      <span className="flex flex-none justify-center w-icon-md text-icon-subtle">
+        <Glyph d={group.key === 'own' ? ICON.own : ICON[group.key]} size={14} />
+      </span>
+      {group.key === 'own' ? group.title : t(GROUP[group.key])}
+    </>
   )
 }
 
