@@ -118,6 +118,12 @@ function whenOf(at: string): string {
 
 const whoOf = (by: string) => (by === 'агент' ? t('pravki.pravki-agenta.who-agent.caption') : by)
 
+// Отказ отмены ответа — уведомление с причиной, оно гаснет само; ответ остаётся.
+const UNDO_REFUSALS: Partial<Record<ChangeFailure, TextKey>> = {
+  'undo-unavailable': 'pravki.spisok-pravok.undo-unavailable.toast',
+  changed: 'pravki.spisok-pravok.undo-element-changed.toast',
+}
+
 // Клавиши, которые поле ввода оставляет себе.
 const typing = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
@@ -224,7 +230,11 @@ function ChangesPage() {
   const undoAnswer = async (n: number | null) => {
     if (n === null || answered.current !== n || latest.current.last === null) return
     const failure = await latest.current.undo()
-    if (failure !== null) return
+    if (failure !== null) {
+      const refusal = UNDO_REFUSALS[failure]
+      if (refusal !== undefined) showToast(t(refusal))
+      return
+    }
     answered.current = null
     if (!alive.current) return
     moved.current = true

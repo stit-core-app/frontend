@@ -7511,6 +7511,30 @@ src/shared/api/mock/handlers/projects.ts
 -     pending: maps.reduce((sum, map) => sum + unresolved(entriesOf(journal, map)).length, 0),
 +     pending: maps.reduce((sum, map) => sum + map.pending, 0),
 
+## UR01 route — отмену ответа не приняли, а уведомления с причиной нет
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map.changes.lazy.tsx
+-       if (refusal !== undefined) showToast(t(refusal))
+
+## UR02 route — элементы правки изменили после ответа, а уведомление говорит, что ответ не последний
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map.changes.lazy.tsx
+-   changed: 'pravki.spisok-pravok.undo-element-changed.toast',
++   changed: 'pravki.spisok-pravok.undo-unavailable.toast',
+
+## UR03 route — ответ не последняя своя правка, а уведомление говорит об изменённых элементах
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map.changes.lazy.tsx
+-   'undo-unavailable': 'pravki.spisok-pravok.undo-unavailable.toast',
++   'undo-unavailable': 'pravki.spisok-pravok.undo-element-changed.toast',
+
+## UR04 route — отмену не приняли, а правку всё равно выбирают, как отменённую
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map.changes.lazy.tsx
+-       if (refusal !== undefined) showToast(t(refusal))
+-       return
++       if (refusal !== undefined) showToast(t(refusal))
+
 ## CB01 shared-ui — новый пункт необязательного поля снимает выбор вместо того, чтобы выбрать
 @ unit
 src/shared/ui/combobox/combobox.tsx

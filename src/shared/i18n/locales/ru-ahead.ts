@@ -37,6 +37,12 @@ export const ahead = {
   'app.shell.alert-error.label': ['Ошибка'],
   'app.shell.alert-info.label': ['К сведению'],
   'app.shell.reason-server-error.label': ['сервис ответил ошибкой'],
+  'pravki.spisok-pravok.undo-unavailable.toast': [
+    'Ответ уже не отменить: отменить можно только последнюю свою правку',
+  ],
+  'pravki.spisok-pravok.undo-element-changed.toast': [
+    'Ответ уже не отменить: после него элементы правки изменили',
+  ],
   'karta.holst.reason-layout-failed.label': ['сбой при построении'],
   'fajly.provodnik-karty.size.label': ['Размер'],
   'fajly.provodnik-karty.size.caption': [

@@ -364,6 +364,36 @@ describe('лист «Правки»', () => {
     )
   })
 
+  it.each([
+    [
+      'EXCHANGE_UNDO_UNAVAILABLE',
+      'Ответ уже не отменить: отменить можно только последнюю свою правку',
+    ],
+    ['EXCHANGE_ELEMENT_CHANGED', 'Ответ уже не отменить: после него элементы правки изменили'],
+  ])(
+    'отмену ответа не приняли (%s) — уведомление с причиной, без действия; ответ остаётся',
+    async (code, text) => {
+      const user = userEvent.setup()
+      listed([ASSUMED, SECOND])
+      server.use(
+        http.post(DECIDE, () => decided(31, 'отклонено')),
+        http.post(LIST, () =>
+          HttpResponse.json({ status: 409, title: 'Conflict', code }, { status: 409 }),
+        ),
+      )
+      const { router } = renderApp(`${PAGE}?panel=31`)
+      await heading(2)
+      await user.click(screen.getByRole('button', { name: 'Отклонить' }))
+      await waitFor(() => expect(router.state.location.search).toEqual({ panel: 32 }))
+
+      await user.click(screen.getByRole('button', { name: 'Отменить' }))
+
+      expect(await screen.findByText(text)).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Отменить' })).not.toBeInTheDocument()
+      expect(router.state.location.search).toEqual({ panel: 32 })
+    },
+  )
+
   it('ответ не записан — правка в списке, над ним сообщение и «Повторить»', async () => {
     const user = userEvent.setup()
     let refused = true
