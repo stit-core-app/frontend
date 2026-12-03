@@ -1,8 +1,12 @@
-import { create } from 'zustand'
+import { createStore } from 'zustand/vanilla'
 
 // Линия, которую подсвечивает строка панели под указателем или в фокусе: холст рисует её, как наведение.
-const useLitLine = create<{ line: string | null }>()(() => ({ line: null }))
+const litLine = createStore<{ line: string | null }>()(() => ({ line: null }))
 
-export const lightLine = (line: string | null) => useLitLine.setState({ line })
+export const lightLine = (line: string | null) => litLine.setState({ line })
 
-export const useLitLineId = () => useLitLine((state) => state.line)
+// Подсветка — вне React: лист карты держит её в своём хранилище наведения и на неё не перерисовывается.
+export function watchLitLine(listener: (line: string | null) => void) {
+  listener(litLine.getState().line)
+  return litLine.subscribe(({ line }) => listener(line))
+}

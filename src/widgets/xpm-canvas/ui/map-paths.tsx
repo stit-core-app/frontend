@@ -1,10 +1,12 @@
 import { type PointerEvent, useId } from 'react'
+import { useStore } from 'zustand'
 import { t } from '@/shared/i18n'
 import { UNIT } from '../lib/geometry'
 import type { Line, MapLayout } from '../lib/layout'
 import type { Model } from '../lib/model'
 import { linePaths, roundedPath } from '../lib/paths'
 import { lineTip } from '../lib/tips'
+import { type Hot, type HoverStore, hotLines } from '../model/hover'
 import { lineId, type MapSelection } from '../model/selection'
 import './map-paths.css'
 
@@ -59,41 +61,18 @@ export function MapHits({
   )
 }
 
-// Что подсвечено путями: линия или знак под указателем или в фокусе с клавиатуры.
-export interface Hot {
-  kind: 'line' | 'node'
-  id: string
-}
-
-// Линии, которые подсвечивает наведение: сама линия или все линии знака.
-export function hotLines(layout: MapLayout, hot: Hot | null): Set<string> {
-  if (!hot) return new Set()
-  if (hot.kind === 'line') return new Set([hot.id])
-  return new Set(
-    layout.lines
-      .filter(({ wire }) => wire.from === hot.id || wire.to === hot.id)
-      .map(({ wire }) => lineId(wire)),
-  )
-}
-
-// Концы линии под указателем — у них рамка наведения; у знака под указателем рамка своя.
-export function hotEnds(layout: MapLayout, hot: Hot | null): Set<string> {
-  if (hot?.kind === 'node') return new Set([hot.id])
-  const line = hot && layout.lines.find(({ wire }) => lineId(wire) === hot.id)
-  return new Set(line ? [line.wire.from, line.wire.to] : [])
-}
-
 // Контуры путей: у выбранной линии — контур выбора, у подсвеченных наведением — контур наведения. Контур — две линии
 // вдоль линии и её стрелки с зазором, середину вырезает маска. Выбор сильнее наведения.
 export function MapPaths({
   layout,
   selected,
-  hot,
+  hover,
 }: {
   layout: MapLayout
   selected: MapSelection | null
-  hot: Hot | null
+  hover: HoverStore
 }) {
+  const hot = useStore(hover, (state) => state.hot)
   const { width, height } = layout
   const prefix = useId()
   const chosen = selected?.kind === 'link' ? selected.id : null

@@ -1,4 +1,5 @@
-import { type KeyboardEvent, useState } from 'react'
+import { type KeyboardEvent, useLayoutEffect, useState } from 'react'
+import { useStore } from 'zustand'
 import { elementRef } from '@/entities/xpm-map'
 import type { FilterView } from '@/features/channel-filter'
 import { t } from '@/shared/i18n'
@@ -11,11 +12,12 @@ import type { MapLayout } from '../lib/layout'
 import { type ChannelMarks, channelMarks, quietMarks } from '../lib/marks'
 import { type Model, nodeOf } from '../lib/model'
 import { nodeTip, textTip } from '../lib/tips'
-import { useLitLineId } from '../model/lit-line'
+import { createHover, type HoverStore, setHover } from '../model/hover'
+import { watchLitLine } from '../model/lit-line'
 import { lineId, type MapSelection, type Select } from '../model/selection'
 import { FilterLines, nodeMark, textMark } from './map-filter'
 import { MapLines } from './map-lines'
-import { type Hot, hotEnds, MapHits, MapPaths, type Point } from './map-paths'
+import { MapHits, MapPaths, type Point } from './map-paths'
 import { ZoneButton, ZoneHits } from './map-zones'
 import { Sign } from './sign'
 import {
@@ -62,19 +64,20 @@ export function MapSheet({
   onTalk,
 }: MapSheetProps) {
   const [focused, setFocused] = useState<string | null>(null)
-  // Пути подсвечивает указатель, без него — знак в фокусе с клавиатуры, а без них — строка линии в панели.
-  const [pointer, setPointer] = useState<Hot | null>(null)
-  const [keyboard, setKeyboard] = useState<Hot | null>(null)
-  const lit = useLitLineId()
-  const hot = pointer ?? keyboard ?? (lit === null ? null : { kind: 'line' as const, id: lit })
-  const ends = hotEnds(layout, hot)
+  // Наведение — в хранилище листа, а не в его состоянии: лист на него не перерисовывается.
+  const [hover] = useState(() => createHover(layout))
+  useLayoutEffect(() => {
+    setHover(hover, { layout })
+  }, [hover, layout])
+  useLayoutEffect(() => watchLitLine((lit) => setHover(hover, { lit })), [hover])
   const point: Point = (event, next) => {
-    if (event.pointerType !== 'touch') setPointer(next)
+    if (event.pointerType !== 'touch') setHover(hover, { pointer: next })
   }
   const focus = (id: string, visible: boolean) => {
     setFocused(id)
-    setKeyboard(visible ? { kind: 'node', id } : null)
+    setHover(hover, { keyboard: visible ? { kind: 'node', id } : null })
   }
+  const blur = () => setHover(hover, { keyboard: null })
   const chosen = selected?.kind === 'node' ? selected.id : null
   const marks = channelMarks(model, chosen)
   // Без подробностей у плашек узлов, которых не подсветил выбор, — тихие знаки «Вход» и «Выход».
@@ -109,7 +112,7 @@ export function MapSheet({
       <MapLines layout={layout} />
       {filter?.on && <FilterLines layout={layout} filter={filter} />}
       <ZoneHits zones={layout.zones} selected={selected} onSelect={onSelect} />
-      <MapPaths layout={layout} selected={selected} hot={hot} />
+      <MapPaths layout={layout} selected={selected} hover={hover} />
       <MapHits
         layout={layout}
         model={model}
@@ -148,7 +151,7 @@ export function MapSheet({
           model={model}
           pressed={chosen === place.node.id}
           stop={stop === place.node.id}
-          lit={ends.has(place.node.id)}
+          hover={hover}
           marks={marks.get(place.node.id) ?? (quiet ? quietMarks(place.node) : undefined)}
           quiet={quiet && !marks.has(place.node.id)}
           dim={nodeMark(filter, place.node.id)}
@@ -159,7 +162,7 @@ export function MapSheet({
           onMenu={onMenu}
           onTalk={onTalk}
           onFocus={focus}
-          onBlur={() => setKeyboard(null)}
+          onBlur={blur}
           onPoint={point}
           onStep={step}
         />
@@ -186,7 +189,7 @@ function NodeView({
   model,
   pressed,
   stop,
-  lit,
+  hover,
   marks,
   quiet,
   dim,
@@ -207,8 +210,8 @@ function NodeView({
   pressed: boolean
   // Знак — остановка Tab на карте.
   stop: boolean
-  // Знак — конец линии под указателем или сам подсвечен с клавиатуры: рамка наведения.
-  lit: boolean
+  // Наведение листа: у знака рамка, когда он — конец линии под указателем или сам подсвечен.
+  hover: HoverStore
   // Каналы, которые горят у знака при выборе узла, или тихие знаки его «Входа» и «Выхода».
   marks: ChannelMarks | undefined
   quiet: boolean
@@ -227,6 +230,7 @@ function NodeView({
   onPoint: Point
   onStep: (event: KeyboardEvent<HTMLButtonElement>, from: string) => void
 }) {
+  const lit = useStore(hover, (state) => state.ends.has(node.id))
   const side = half(node)
   const size = 2 * side * UNIT
   return (

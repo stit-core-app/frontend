@@ -4471,8 +4471,9 @@ src/widgets/xpm-canvas/lib/keys.ts
 ## LL01 widget — строка линии в панели не подсвечивает её на холсте
 @ unit
 src/widgets/xpm-canvas/model/lit-line.ts
-- export const useLitLineId = () => useLitLine((state) => state.line)
-+ export const useLitLineId = () => useLitLine(() => null)
+-   return litLine.subscribe(({ line }) => listener(line))
++   return litLine.subscribe(() => undefined)
+
 
 ## LL02 page — кнопка строки «Линий» под указателем не подсвечивает свою линию
 @ unit
@@ -4534,9 +4535,9 @@ src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
 -   if (kind === 'link' || kind === 'zone' || kind === 'corridor') return `${kind}-${id}`
 +   if (kind === 'link' || kind === 'zone' || kind === 'corridor') return `lane-${id}`
 
-## KP01 map-paths — у знака под указателем подсвечены только исходящие линии
+## KP01 hover — у знака под указателем подсвечены только исходящие линии
 @ unit
-src/widgets/xpm-canvas/ui/map-paths.tsx
+src/widgets/xpm-canvas/model/hover.ts
 -       .filter(({ wire }) => wire.from === hot.id || wire.to === hot.id)
 +       .filter(({ wire }) => wire.from === hot.id)
 
@@ -4546,23 +4547,23 @@ src/widgets/xpm-canvas/ui/map-paths.tsx
 -     if (id === chosen) return [{ line, kind: 'selected' as const }]
 +     if (id === chosen && !lit.has(id)) return [{ line, kind: 'selected' as const }]
 
-## KP03 map-paths — у линии под указателем рамка только на начале, конец без неё
+## KP03 hover — у линии под указателем рамка только на начале, конец без неё
 @ unit
-src/widgets/xpm-canvas/ui/map-paths.tsx
+src/widgets/xpm-canvas/model/hover.ts
 -   return new Set(line ? [line.wire.from, line.wire.to] : [])
 +   return new Set(line ? [line.wire.from] : [])
 
 ## KP04 component — касание подсвечивает пути, как указатель
 @ unit
 src/widgets/xpm-canvas/ui/map-sheet.tsx
--     if (event.pointerType !== 'touch') setPointer(next)
-+     if (event.pointerType !== 'pen') setPointer(next)
+-     if (event.pointerType !== 'touch') setHover(hover, { pointer: next })
++     if (event.pointerType !== 'pen') setHover(hover, { pointer: next })
 
 ## KP05 component — фокус с клавиатуры не подсвечивает пути знака
 @ unit
 src/widgets/xpm-canvas/ui/map-sheet.tsx
--     setKeyboard(visible ? { kind: 'node', id } : null)
-+     setKeyboard(visible ? null : null)
+-     setHover(hover, { keyboard: visible ? { kind: 'node', id } : null })
++     setHover(hover, { keyboard: visible ? null : null })
 
 ## KM01 map-marks — у соседа горит весь его выход, а не канал передачи
 @ unit
@@ -9390,3 +9391,50 @@ src/widgets/xpm-canvas/ui/map-canvas.tsx
 src/widgets/xpm-canvas/ui/map-sheet.tsx
 -           pressed || (brief && cardWorthy(node, model.channels)) ? undefined : t(nodeTip(node))
 +           pressed || (brief && !cardWorthy(node, model.channels)) ? undefined : t(nodeTip(node))
+
+# --- Наведение листа карты — в хранилище листа, а не в его состоянии
+
+## HV01 map-sheet — лист перерисовывается на каждое наведение, а с ним — все знаки
+@ unit
+src/widgets/xpm-canvas/ui/map-sheet.tsx
+-   const [hover] = useState(() => createHover(layout))
++   const [hover] = useState(() => createHover(layout))
++   useStore(hover)
+
+## HV02 hover — фокус с клавиатуры сильнее указателя: рамка у знака в фокусе, а не под указателем
+@ unit
+src/widgets/xpm-canvas/model/hover.ts
+-     next.pointer ??
+-     next.keyboard ??
++     next.keyboard ??
++     next.pointer ??
+
+## HV03 hover — строка линии в панели не подсвечивает её на холсте
+@ unit
+src/widgets/xpm-canvas/model/hover.ts
+-     (next.lit === null ? null : { kind: 'line' as const, id: next.lit })
++     null
+
+## HV04 map-sheet — новая раскладка не доходит до наведения: рамки концов — по прежней карте
+@ unit
+src/widgets/xpm-canvas/ui/map-sheet.tsx
+-     setHover(hover, { layout })
++     setHover(hover, {})
+
+## HV05 map-paths — контуры путей только от указателя: фокус с клавиатуры и строка панели их не дают
+@ unit
+src/widgets/xpm-canvas/ui/map-paths.tsx
+-   const hot = useStore(hover, (state) => state.hot)
++   const hot = useStore(hover, (state) => state.pointer)
+
+## HV06 map-sheet — фокус ушёл со знака, а рамка и контуры его путей остались
+@ unit
+src/widgets/xpm-canvas/ui/map-sheet.tsx
+-   const blur = () => setHover(hover, { keyboard: null })
++   const blur = () => setHover(hover, {})
+
+## HV07 map-sheet — рамка наведения не своя: у всех знаков разом
+@ unit
+src/widgets/xpm-canvas/ui/map-sheet.tsx
+-   const lit = useStore(hover, (state) => state.ends.has(node.id))
++   const lit = useStore(hover, (state) => state.ends.size > 0)
