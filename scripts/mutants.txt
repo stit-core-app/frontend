@@ -1917,7 +1917,7 @@ src/pages/_cabinet.projects.$project.index.tsx
 
 ## KA70 lib — день последней правки — на месяц позже
 @ unit
-src/shared/lib/day.ts
+src/shared/lib/time/day.ts
 -   return MONTHS.format(new Date(Date.UTC(Number(day[1]), Number(day[2]) - 1, Number(day[3]))))
 +   return MONTHS.format(new Date(Date.UTC(Number(day[1]), Number(day[2]), Number(day[3]))))
 
@@ -4903,3 +4903,27 @@ src/shared/ui/tabs/tabs.tsx
 @ unit
 src/shared/ui/tabs/tabs.tsx
 -     buttons.current.get(item.id)?.focus()
+
+# --- Скорость: карта грузится вместе с маршрутом, часть панели элемента — в простое
+
+## LD01 route — маршрут холста карту не подтягивает: она грузится только после части холста
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.tsx
+-     void context.queryClient.prefetchQuery(xpmMapQueryOptions(params.project, params.map))
+
+## LD02 route — маршрут «Файлов» карту не подтягивает
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map.files.tsx
+-     void context.queryClient.prefetchQuery(xpmMapQueryOptions(params.project, params.map))
+
+## LD03 route — в простое догружается не часть панели элемента
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-           router.routesById['/_cabinet/projects/$project/maps/$map/_canvas/elements/$element'],
++           router.routesById['/_cabinet/projects/$project/maps/$map/_canvas'],
+
+## LD04 lib — без requestIdleCallback работа в простое не идёт
+@ unit
+src/shared/lib/time/idle.ts
+-   const id = window.setTimeout(work, 0)
++   const id = window.setTimeout(() => {}, 0)

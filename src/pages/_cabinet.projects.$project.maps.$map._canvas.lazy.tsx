@@ -6,6 +6,7 @@ import {
   Outlet,
   useNavigate,
   useParams,
+  useRouter,
 } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useEffectEvent, useState } from 'react'
 import { ZodError } from 'zod'
@@ -19,6 +20,7 @@ import {
 import { addedNodeId, type NewNode, newNodeDraft } from '@/features/xpm-add-element'
 import { ApiError } from '@/shared/api'
 import { t } from '@/shared/i18n'
+import { whenIdle } from '@/shared/lib'
 import { showToast } from '@/shared/ui/toast'
 import {
   CHANNEL_ICONS,
@@ -115,6 +117,17 @@ function OpenedMap({ data }: { data: XpmMapResponse }) {
   const { project, map } = mapRoute.useParams()
   const { element } = useParams({ strict: false })
   const navigate = useNavigate()
+  const router = useRouter()
+  // Карта на экране — в простое догружаем часть панели элемента: первый выбор знака её не ждёт.
+  useEffect(
+    () =>
+      whenIdle(() => {
+        void router.loadRouteChunk(
+          router.routesById['/_cabinet/projects/$project/maps/$map/_canvas/elements/$element'],
+        )
+      }),
+    [router],
+  )
   const [view, setView] = useState<SideView | null>(null)
   const change = useMapChange(project, map)
   // Править можно черновик в папке на запись: устойчивую и встроенную карты только читают. Пока правка не записана,
