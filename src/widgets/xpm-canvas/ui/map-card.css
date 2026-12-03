@@ -1,0 +1,85 @@
+/* Карточка знака без подробностей: цвета интерфейса, а не карты; разделы блока — те же, что под именем. */
+.xpm-card {
+  --map-ink: var(--color-text-primary);
+  --map-paper: var(--color-bg-surface-raised);
+  --map-note: var(--color-text-secondary);
+  --map-rule: var(--color-border-subtle);
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: var(--z-dropdown);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: max-content;
+  max-width: 320px;
+  max-height: 60vh;
+  padding: 12px 16px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-surface-raised);
+  box-shadow: var(--elevation-overlay);
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.xpm-card-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.xpm-card-name {
+  margin: 0;
+  font-weight: 600;
+}
+
+.xpm-card-dim {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.xpm-card-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.xpm-card-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  font-size: var(--type-caption-strong-size);
+  line-height: var(--type-caption-strong-leading);
+  font-weight: 600;
+}
+
+.xpm-card-chip svg {
+  width: 14px;
+  height: 14px;
+  fill: var(--color-text-secondary);
+}
+
+.xpm-card .xpm-section {
+  gap: 6px;
+}
+
+/* раздел после раздела — через линию: «вход, действие, выход» видно сразу */
+.xpm-card .xpm-section + .xpm-section {
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.xpm-card .xpm-section-title {
+  color: var(--color-counter-bg);
+  font-size: var(--type-overline-size);
+  line-height: var(--type-overline-leading);
+  font-weight: var(--type-overline-weight);
+  letter-spacing: var(--type-overline-tracking);
+  text-transform: uppercase;
+}

@@ -1,6 +1,6 @@
 import type { XpmNode } from '@/entities/xpm-map'
 import { event, makeMap, point, trigger } from '../testing'
-import { blockSections, signalSource } from './block'
+import { blockSections, cardWorthy, signalSource } from './block'
 
 const CHANNELS = new Map([['web', 'Сайт']])
 
@@ -146,4 +146,12 @@ it('источник внешнего сигнала — система и ко�
   expect(signalSource(nodeOf(event('С1', 'a', { source: 'ЛИС', code: '40' })))).toBe('ЛИС, код 40')
   expect(signalSource(nodeOf(event('С1', 'a', { source: 'ЛИС' })))).toBe('ЛИС')
   expect(signalSource(nodeOf(event('С1')))).toBe('')
+})
+
+it('карточка без подробностей — у узла с уточнением, источником сигнала или блоком; у голого узла её нет', () => {
+  const none = new Map<string, string>()
+  expect(cardWorthy(nodeOf(point('1', 'a', { note: 'с телефона' })), none)).toBe(true)
+  expect(cardWorthy(nodeOf(point('1', 'a', { in: ['направление'] })), none)).toBe(true)
+  expect(cardWorthy(nodeOf(event('С1', 'a', { source: 'МИС' })), none)).toBe(true)
+  expect(cardWorthy(nodeOf(point('1')), none)).toBe(false)
 })

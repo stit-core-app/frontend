@@ -77,6 +77,41 @@ export function NodeLabel({
 
 export const hasAnswers = (node: XpmNode) => node.type === 'trigger' && node.table !== undefined
 
+// Карточка знака без подробностей — то, что с подробностями стоит под именем: имя, уточнение, каналы полными
+// именами, разделы блока и источник сигнала.
+export function NodeCardBody({ node, model }: { node: XpmNode; model: Model }) {
+  const channels = channelsOf(node.channels, model.channelInfo)
+  const plates = {
+    known: model.channelInfo,
+    words: channelWords(model.channelInfo.values(), channels),
+  }
+  const source = signalSource(node)
+  return (
+    <>
+      <div className="xpm-card-head">
+        <p className="xpm-card-name">{node.name}</p>
+        {node.note && <p className="xpm-card-dim">{node.note}</p>}
+      </div>
+      {channels.length > 0 && (
+        <div className="xpm-card-chips">
+          {channels.map((channel) => (
+            <span key={channel.id} className="xpm-card-chip">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d={CHANNEL_ICONS[channelChip(channel).icon]} />
+              </svg>
+              {channel.name}
+            </span>
+          ))}
+        </div>
+      )}
+      {keyed(blockSections(node, model.channels), ({ title }) => title).map(({ key, item }) => (
+        <Section key={key} section={item} plates={plates} />
+      ))}
+      {source && <p className="xpm-card-dim">{source}</p>}
+    </>
+  )
+}
+
 // Плашка канала: side — горит ли она при выборе и чем, входом, выходом или обоими; extra — временная, канала нет
 // среди каналов точки.
 interface Chip {

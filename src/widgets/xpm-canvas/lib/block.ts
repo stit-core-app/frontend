@@ -92,6 +92,10 @@ function decisionTable({ table }: XpmNode): string[][] {
   ]
 }
 
+// Есть ли у узла что показать в карточке без подробностей: уточнение, источник сигнала или разделы блока.
+export const cardWorthy = (node: XpmNode, channels: ReadonlyMap<string, string>) =>
+  Boolean(node.note) || signalSource(node) !== '' || blockSections(node, channels).length > 0
+
 // Откуда внешний сигнал: система-источник и код статуса.
 export function signalSource({ source, code }: XpmNode): string {
   return [source, code ? `код ${code}` : ''].filter(Boolean).join(', ')

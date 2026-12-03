@@ -32,6 +32,7 @@ import { CorridorHits } from './corridor-hits'
 import { LaneColumn } from './lane-column'
 import { LaneTags } from './lane-tags'
 import { useMapAdding } from './map-adding'
+import { NodeCards } from './map-card'
 import { type IslandMode, IslandToggle, type IslandTool } from './map-island'
 import { NearSign } from './map-near'
 import type { SignNotice } from './map-notice'
@@ -354,12 +355,19 @@ export function MapCanvas({
           stages={stageMarks(laid.layout, laid.model.stages)}
           bandRoom={room}
           beside={
-            <LaneTags
-              lanes={laid.model.lanes}
-              places={laid.layout.lanes}
-              selected={selected}
-              onSelect={onSelect}
-            />
+            <>
+              <LaneTags
+                lanes={laid.model.lanes}
+                places={laid.layout.lanes}
+                selected={selected}
+                onSelect={onSelect}
+              />
+              <NodeCards
+                model={laid.model}
+                on={laid.layout.level === 'overview' && !(add.mode ?? mode)}
+                chosen={selected?.kind === 'node' ? selected.id : null}
+              />
+            </>
           }
           slice={
             selected?.kind === 'node' && !(add.mode ?? mode)

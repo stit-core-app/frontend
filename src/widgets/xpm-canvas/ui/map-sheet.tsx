@@ -3,6 +3,7 @@ import { elementRef } from '@/entities/xpm-map'
 import type { FilterView } from '@/features/channel-filter'
 import { t } from '@/shared/i18n'
 import { need, nth } from '../lib/access'
+import { cardWorthy } from '../lib/block'
 import { half, labelMargin, UNIT } from '../lib/geometry'
 import { firstSign, isMenuKey, signStep } from '../lib/keys'
 import type { MapText } from '../lib/labels'
@@ -243,7 +244,10 @@ function NodeView({
         aria-label={t('karta.karta-processa.node.aria', { kind: node.type, name: node.name })}
         aria-description={channelsDescription(node, model, marks)}
         aria-pressed={pressed}
-        data-tip={pressed ? undefined : t(nodeTip(node))}
+        // без подробностей у знака с блоком — карточка, а не подсказка
+        data-tip={
+          pressed || (brief && cardWorthy(node, model.channels)) ? undefined : t(nodeTip(node))
+        }
         tabIndex={stop ? 0 : -1}
         style={{ width: size, height: size }}
         onClick={() => onSelect(pressed ? null : { kind: 'node', id: node.id })}

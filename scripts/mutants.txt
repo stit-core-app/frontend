@@ -9183,8 +9183,8 @@ src/widgets/xpm-canvas/ui/map-window.tsx
 ## TP28 map-sheet — у выбранного знака подсказка поверх панели о нём
 @ unit
 src/widgets/xpm-canvas/ui/map-sheet.tsx
--         data-tip={pressed ? undefined : t(nodeTip(node))}
-+         data-tip={t(nodeTip(node))}
+-           pressed || (brief && cardWorthy(node, model.channels)) ? undefined : t(nodeTip(node))
++           brief && cardWorthy(node, model.channels) ? undefined : t(nodeTip(node))
 
 ## TP29 map-sheet — у подписи выбранной линии подсказка поверх панели
 @ unit
@@ -9220,3 +9220,173 @@ src/widgets/xpm-canvas/ui/lane-tags.tsx
 src/widgets/xpm-canvas/ui/texts.tsx
 -   const tip = sectionTip(title)
 +   const tip = sectionTip('')
+
+# --- Карточка знака без подробностей
+
+## NC01 block — у голого узла карточка: пустая, вместо подсказки
+@ unit
+src/widgets/xpm-canvas/lib/block.ts
+-   Boolean(node.note) || signalSource(node) !== '' || blockSections(node, channels).length > 0
++   Boolean(node.note) || signalSource(node) !== '' || blockSections(node, channels).length >= 0
+
+## NC02 block — у события с одним источником сигнала карточки нет
+@ unit
+src/widgets/xpm-canvas/lib/block.ts
+-   Boolean(node.note) || signalSource(node) !== '' || blockSections(node, channels).length > 0
++   Boolean(node.note) || blockSections(node, channels).length > 0
+
+## NC03 block — у узла с одним уточнением карточки нет
+@ unit
+src/widgets/xpm-canvas/lib/block.ts
+-   Boolean(node.note) || signalSource(node) !== '' || blockSections(node, channels).length > 0
++   signalSource(node) !== '' || blockSections(node, channels).length > 0
+
+## NC04 map-card — карточка встаёт сразу, без 400 мс: мелькает на каждом знаке под указателем
+@ unit
+src/widgets/xpm-canvas/ui/map-card.tsx
+- const SHOW = 400
++ const SHOW = 0
+
+## NC05 map-card — указатель ушёл со знака — карточка гаснет сразу: на неё указатель не перевести
+@ unit
+src/widgets/xpm-canvas/ui/map-card.tsx
+- const LEAVE = 250
++ const LEAVE = 0
+
+## NC06 map-card — у выбранного знака карточка поверх панели о нём
+@ unit
+src/widgets/xpm-canvas/ui/map-card.tsx
+-       node !== chosen && cardWorthy(nodeOf(model, node), model.channels) && signOf(node) !== null
++       cardWorthy(nodeOf(model, node), model.channels) && signOf(node) !== null
+
+## NC07 map-card — карту тянут, а карточка встаёт
+@ unit
+src/widgets/xpm-canvas/ui/map-card.tsx
+-         if (frame.hasAttribute('data-panning')) {
++         if (frame.hasAttribute('data-panned')) {
+
+## NC08 map-card — карту отпустили, а карточки нет, пока указатель не уйдёт со знака
+@ unit
+src/widgets/xpm-canvas/ui/map-card.tsx
+-           under.current = null
+-           return
++           return
+
+## NC09 map-card — Esc карточку не гасит
+@ unit
+src/widgets/xpm-canvas/ui/map-card.tsx
+-         if (event.key !== 'Escape' || shown === null) return
++         if (event.key !== 'Esc' || shown === null) return
+
+## NC10 map-card — на нажатом знаке карточка встаёт снова, пока указатель на нём
+@ unit
+src/widgets/xpm-canvas/ui/map-card.tsx
+-       if (node === under.current) return
+
+## NC11 map-card — знак выбрали и сняли выбор — карточка встаёт, хотя указатель с нажатого знака не уходил
+@ unit
+src/widgets/xpm-canvas/ui/map-card.tsx
+-     const host = frame.closest<HTMLElement>('main') ?? document.body
++     const host = frame.closest<HTMLElement>('main') ?? document.body
++     under.current = null
+
+## NC12 map-card — колесо над картой карточку не гасит: она стоит у уехавшего знака
+@ unit
+src/widgets/xpm-canvas/ui/map-card.tsx
+-     listenFrame('wheel', away, { capture: true, passive: true })
+
+## NC13 map-card — прокрутка окна карты карточку не гасит
+@ unit
+src/widgets/xpm-canvas/ui/map-card.tsx
+-     listenFrame('scroll', away, { capture: true, passive: true })
+
+## NC14 map-card — после прокрутки карточки нет, пока указатель не уйдёт со знака
+@ unit
+src/widgets/xpm-canvas/ui/map-card.tsx
+-       under.current = null
+-       hide()
++       hide()
+
+## NC15 map-card — нажатие мимо карточки её не гасит, а нажатие в ней — гасит
+@ unit
+src/widgets/xpm-canvas/ui/map-card.tsx
+-         if (!(event.target instanceof Node) || !sheet.current?.contains(event.target)) hide()
++         if (event.target instanceof Node && sheet.current?.contains(event.target)) hide()
+
+## NC16 map-card — с клавиатуры карточки нет
+@ unit
+src/widgets/xpm-canvas/ui/map-card.tsx
+-         aim(nodeAt(target), 'key')
++         aim(null, 'key')
+
+## NC17 map-card — фокус ушёл со знака, а карточка с клавиатуры стоит
+@ unit
+src/widgets/xpm-canvas/ui/map-card.tsx
+-       if (by === 'key') hide()
++       if (by === 'pointer') hide()
+
+## NC18 map-card — знак не ссылается на карточку: читалка не прочтёт её вместе со знаком
+@ unit
+src/widgets/xpm-canvas/ui/map-card.tsx
+-         signOf(node)?.setAttribute('aria-describedby', id)
+
+## NC19 map-card — карточка погасла, а знак всё ссылается на неё
+@ unit
+src/widgets/xpm-canvas/ui/map-card.tsx
+-       if (shown) signOf(shown)?.removeAttribute('aria-describedby')
+
+## NC20 map-card — карточка встаёт вне основной области страницы: её содержимое вне ориентиров
+@ unit
+src/widgets/xpm-canvas/ui/map-card.tsx
+-     const host = frame.closest<HTMLElement>('main') ?? document.body
++     const host = document.body
+
+## NC21 map-card — указатель перевели на карточку — она всё равно гаснет
+@ unit
+src/widgets/xpm-canvas/ui/map-card.tsx
+-       if (inside) {
+-         clearTimeout(leaving)
+-         leaving = 0
+-       } else if (by === 'pointer') aim(null, 'pointer')
++       if (!inside && by === 'pointer') aim(null, 'pointer')
+
+## NC22 map-card — указатель ушёл с карточки — она стоит
+@ unit
+src/widgets/xpm-canvas/ui/map-card.tsx
+-       } else if (by === 'pointer') aim(null, 'pointer')
++       }
+
+## NC23 map-card — карточка справа от знака вплотную, без зазора
+@ unit
+src/widgets/xpm-canvas/ui/map-card.tsx
+-     { x: box.right + GAP, y },
++     { x: box.right, y },
+
+## NC24 map-card — справа нет места — карточка уходит под знак, а не встаёт слева
+@ unit
+src/widgets/xpm-canvas/ui/map-card.tsx
+-     { x: box.left - GAP - width, y },
+
+## NC25 map-card — нигде целиком — карточка там, где места меньше
+@ unit
+src/widgets/xpm-canvas/ui/map-card.tsx
+-   return under >= above
++   return under < above
+
+## NC26 map-canvas — карточки и в подробностях, поверх блока под именем
+@ unit
+src/widgets/xpm-canvas/ui/map-canvas.tsx
+-                 on={laid.layout.level === 'overview' && !(add.mode ?? mode)}
++                 on={!(add.mode ?? mode)}
+
+## NC27 map-canvas — выбранный знак даёт карточку поверх панели о нём
+@ unit
+src/widgets/xpm-canvas/ui/map-canvas.tsx
+-                 chosen={selected?.kind === 'node' ? selected.id : null}
++                 chosen={null}
+
+## NC28 map-sheet — без подробностей подсказка у знака с карточкой, а у знака без неё подсказки нет
+@ unit
+src/widgets/xpm-canvas/ui/map-sheet.tsx
+-           pressed || (brief && cardWorthy(node, model.channels)) ? undefined : t(nodeTip(node))
++           pressed || (brief && !cardWorthy(node, model.channels)) ? undefined : t(nodeTip(node))

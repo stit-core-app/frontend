@@ -634,3 +634,41 @@ test('карта: подсказка обозначения — у знака н
   ).toHaveText('25 %')
   await expect(region).toHaveAttribute('data-tip-mute', '')
 })
+
+test('общий вид: наведение на знак — карточка с блоком знака рядом с ним, в видимой части; Esc её гасит', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: 'Подробности' }).click()
+  await expect(page.getByRole('button', { name: 'Подробности' })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  )
+  // вид сменился: знаки на своих местах, карта под указателем не едет
+  await expect(page.locator('.xpm-map')).not.toHaveAttribute('data-fold')
+  // знак, у которого с подробностями под именем есть блок: в общем виде у него карточка, а не подсказка
+  const owner = page
+    .locator('.xpm-stage [data-node]')
+    .filter({ has: page.locator('.xpm-sign:not([data-tip])') })
+  const sign = owner.first().locator('.xpm-sign')
+  await sign.hover()
+  const card = page.getByRole('tooltip')
+  await expect(card).toBeVisible()
+  await expect(sign).toHaveAttribute('aria-describedby', (await card.getAttribute('id')) ?? '—')
+  const box = await boxOf(owner.first())
+  const sheet = await boxOf(card)
+  const view = await boxOf(page.getByRole('region', { name: 'Запись к врачу' }))
+  // рядом со знаком с подписью и не за краем окна карты
+  expect(
+    Math.min(
+      Math.abs(sheet.x - (box.x + box.width)),
+      Math.abs(box.x - (sheet.x + sheet.width)),
+      Math.abs(sheet.y - (box.y + box.height)),
+      Math.abs(box.y - (sheet.y + sheet.height)),
+    ),
+  ).toBeCloseTo(12, 0)
+  expect(sheet.x).toBeGreaterThanOrEqual(view.x)
+  expect(sheet.x + sheet.width).toBeLessThanOrEqual(view.x + view.width)
+  await expectAccessible(page)
+  await page.keyboard.press('Escape')
+  await expect(card).toBeHidden()
+})
