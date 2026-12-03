@@ -158,6 +158,12 @@ describe('ярлычки дорожек', () => {
     expect(onSelect).toHaveBeenCalledWith({ kind: 'lane', id: 'a' })
     expect(tag('Регистратура')).toHaveAttribute('aria-pressed', 'true')
     expect(tag('Пациент')).toHaveAttribute('aria-pressed', 'false')
+    // подсказка — что такое дорожка; у выбранной её нет: о ней говорит панель
+    expect(tag('Пациент')).toHaveAttribute(
+      'data-tip',
+      'Дорожка участника. Каждая следующая обслуживает ту, что выше',
+    )
+    expect(tag('Регистратура')).not.toHaveAttribute('data-tip')
   })
 
   it('гаснет ярлычок в фокусе — фокус на карте', () => {

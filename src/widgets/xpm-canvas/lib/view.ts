@@ -1,6 +1,7 @@
 import { escapeOpen } from '@/shared/lib'
 import { type FoldPlan, foldAim, heldNode, type Seen, type Tags, wholeAim } from './aim'
 import { FOLD, foldEase } from './fold'
+import { UNIT } from './geometry'
 import {
   easeOut,
   FIELD_X,
@@ -24,6 +25,8 @@ const DRAG = 4
 const SHIFT = 120
 // Высота строки в пикселях: часть мышей считает прокрутку строками.
 const LINE = 16
+// Знак мельче стольких пикселей — подсказок на карте нет: не видно, к чему она.
+const TIP_MIN = 14
 
 const ARROWS = new Map([
   ['ArrowLeft', { x: -SHIFT, y: 0 }],
@@ -95,6 +98,9 @@ export class MapView {
   #drag: Drag | null = null
   // Перетаскивание кончилось: следующий за ним click ничего не выбирает.
   #dragged = false
+  // Режим островка и движение вида: подсказок на карте нет.
+  #mode = false
+  #moving = false
 
   constructor(parts: ViewParts, events: ViewEvents) {
     this.#parts = parts
@@ -134,6 +140,11 @@ export class MapView {
   bring(dx: number, dy: number) {
     const { x, y } = this.#scroll()
     this.#glide(this.#goal, { x: x + dx, y: y + dy })
+  }
+
+  mode(on: boolean) {
+    this.#mode = on
+    this.#mute()
   }
 
   // Ступень мельче или крупнее вокруг середины видимой части.
@@ -227,6 +238,14 @@ export class MapView {
     stage.style.setProperty('--map-z', String(zoom))
     frame.scrollLeft = scroll.x
     frame.scrollTop = scroll.y
+    this.#mute()
+  }
+
+  // Подсказок на карте нет (data-tip-mute для слоя подсказок): режим, карту тянут, вид едет, знак мельче TIP_MIN.
+  #mute() {
+    const panning = (this.#drag?.scroll ?? null) !== null
+    const busy = this.#mode || panning || this.#moving || this.#zoom * UNIT < TIP_MIN
+    this.#parts.frame.toggleAttribute('data-tip-mute', busy)
   }
 
   // Масштаб, к которому идёт вид: странице он уходит после тишины.
@@ -245,6 +264,7 @@ export class MapView {
 
   // Переход пришёл: масштаб и место — конечные, страница узнаёт масштаб сразу.
   #land(goal: number, end: Point) {
+    this.#moving = false
     this.#show(goal, end)
     this.#goal = goal
     this.#tell()
@@ -258,7 +278,9 @@ export class MapView {
   // Переход остановлен на полпути: масштаб — тот, что на экране.
   #halt() {
     cancelAnimationFrame(this.#frame)
+    this.#moving = false
     this.#aim(this.#zoom)
+    this.#mute()
   }
 
   #glideTo(zoom: number) {
@@ -278,6 +300,7 @@ export class MapView {
     const from = this.#zoom
     const start = this.#scroll()
     const began = performance.now()
+    this.#moving = true
     const tick = (now: number) => {
       const share = Math.max(0, (now - began) / GLIDE)
       if (share >= 1) {
@@ -303,6 +326,7 @@ export class MapView {
     this.#goal = goal
     const from = this.#zoom
     const began = performance.now()
+    this.#moving = true
     const tick = (now: number) => {
       const share = Math.max(0, (now - began) / FOLD)
       if (share >= 1) {
@@ -366,6 +390,7 @@ export class MapView {
       drag.scroll = this.#scroll()
       frame.dataset.panning = ''
       frame.setPointerCapture(event.pointerId)
+      this.#mute()
     }
     frame.scrollLeft = drag.scroll.x - x
     frame.scrollTop = drag.scroll.y - y
@@ -376,6 +401,7 @@ export class MapView {
     this.#dragged = this.#drag.scroll !== null
     this.#drag = null
     delete this.#parts.frame.dataset.panning
+    this.#mute()
   }
 
   #click(event: MouseEvent) {

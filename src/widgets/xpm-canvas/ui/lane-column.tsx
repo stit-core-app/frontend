@@ -1,3 +1,4 @@
+import { t } from '@/shared/i18n'
 import { nth } from '../lib/access'
 import { UNIT } from '../lib/geometry'
 import type { MapLayout } from '../lib/layout'
@@ -34,6 +35,7 @@ export function LaneColumn({ lanes, places, selected, onSelect, brief = false }:
     <ul aria-label="Дорожки">
       {lanes.map(({ id, name, form, external }, index) => {
         const { top, bottom } = nth(places, index)
+        const pressed = selected?.kind === 'lane' && selected.id === id
         return (
           <li
             key={id}
@@ -48,7 +50,8 @@ export function LaneColumn({ lanes, places, selected, onSelect, brief = false }:
               type="button"
               className="xpm-role"
               aria-roledescription="дорожка"
-              aria-pressed={selected?.kind === 'lane' && selected.id === id}
+              aria-pressed={pressed}
+              data-tip={pressed ? undefined : t('karta.karta-processa.area-lane.tooltip')}
               onClick={() => onSelect({ kind: 'lane', id })}
             >
               <Icon form={form} size={16} />

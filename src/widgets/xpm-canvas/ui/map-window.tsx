@@ -206,6 +206,10 @@ export function MapWindow({
     need(root.current).style.setProperty('--window-shift', `${shift.current}px`)
   }, [step])
 
+  useLayoutEffect(() => {
+    need(view.current).mode(Boolean(mode))
+  }, [mode])
+
   return (
     <div ref={root}>
       <section
@@ -214,6 +218,9 @@ export function MapWindow({
         aria-roledescription="карта процесса"
         aria-label={name}
         tabIndex={-1}
+        // подсказки карты — в её видимой части, левее панели
+        data-tip-room=""
+        data-tip-room-right={cover}
       >
         <div ref={sizer} className="xpm-sizer">
           <div

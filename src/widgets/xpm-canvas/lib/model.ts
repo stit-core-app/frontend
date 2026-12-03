@@ -50,8 +50,8 @@ export interface Model {
   channels: Map<string, string>
   // Каналы целиком: у плашки под именем точки ещё пояснение, слово и значок.
   channelInfo: Map<string, Channel>
-  // Линии карты как есть: по ним соседи передают каналы.
-  links: { from: string; to: string }[]
+  // Линии карты как есть: по ним соседи передают каналы, по ним же считается вид тока в подсказке линии.
+  links: NonNullable<XpmMap['links']>
 }
 
 const PLAIN = {

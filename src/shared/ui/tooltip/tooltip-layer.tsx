@@ -6,7 +6,10 @@ import { placeTip, type TipPlace } from './place'
 // Подсказки кабинета вместо подсказок браузера (title). У элемента — data-tip с текстом: у кнопки имя, у недоступной
 // причина. data-tip-place — «below» у шапки, «right» у левой панели и меню; data-tip-gap — отступ, если не 8;
 // data-tip-open — подсказка есть и у раскрытой кнопки; data-tip-overflow — только когда текст не влез: у самой кнопки
-// или у её части с data-tip-clip.
+// или у её части с data-tip-clip; data-tip-at="pointer" — у указателя и за ним (у линии карты нет одного места).
+// Предок с data-tip-mute глушит подсказки внутри: карту тянут, она едет, в ней режим. Предок с data-tip-room — место
+// подсказки (видимая часть карты, справа без data-tip-room-right px под панелью); колесо в нём гасит подсказку, как
+// нажатие.
 const DELAY = 400
 // Сразу после другой подсказки следующая открывается без задержки: столько указатель идёт между кнопками.
 const WARM = 300
@@ -22,6 +25,8 @@ interface Tip {
   place: TipPlace
   gap: number
   open: boolean
+  // Указатель — у подсказки data-tip-at.
+  at: { x: number; y: number } | null
 }
 
 const tipOf = (node: EventTarget | null) =>
@@ -33,12 +38,14 @@ const clipped = (target: HTMLElement) => {
   return clip.scrollWidth > clip.clientWidth
 }
 
-function read(target: HTMLElement): Omit<Tip, 'open'> | null {
+const atPointer = (target: HTMLElement) => target.dataset.tipAt === 'pointer'
+
+function read(target: HTMLElement): Omit<Tip, 'open' | 'at'> | null {
   const { tip: text = '', tipPlace, tipGap } = target.dataset
   // У раскрытой кнопки подсказки нет: открытое говорит само за себя. Исключение — кнопка левой панели (data-tip-open).
   const expanded =
     target.getAttribute('aria-expanded') === 'true' && !target.hasAttribute('data-tip-open')
-  if (text === '' || expanded) return null
+  if (text === '' || expanded || target.closest('[data-tip-mute]')) return null
   if (target.hasAttribute('data-tip-overflow') && !clipped(target)) return null
   const place = tipPlace === 'below' || tipPlace === 'right' ? tipPlace : 'above'
   return { target, text, place, gap: tipGap === undefined ? GAP : Number(tipGap) }
@@ -59,6 +66,7 @@ export function TooltipLayer() {
     let quiet: { x: number; y: number } | null = null
     let pressed: HTMLElement | null = null
     let moved = false
+    let pointer = { x: 0, y: 0 }
     const off = new AbortController()
     const { signal } = off
 
@@ -79,7 +87,7 @@ export function TooltipLayer() {
         return
       }
       shown = { target, by }
-      setTip({ ...next, open: true })
+      setTip({ ...next, open: true, at: by === 'pointer' && atPointer(target) ? pointer : null })
     }
     const hover = (target: HTMLElement | null) => {
       if (target === hovered) return
@@ -109,9 +117,24 @@ export function TooltipLayer() {
         }
         const target = tipOf(event.target)
         if (pressed && target !== pressed) pressed = null
+        pointer = { x: event.clientX, y: event.clientY }
         hover(target)
+        if (shown?.by === 'pointer' && shown.target === target && atPointer(target)) {
+          setTip((old) => old && { ...old, at: pointer })
+        }
       },
       { signal, passive: true },
+    )
+    // Колесо в месте с data-tip-room двигает то, над чем подсказка: она уходит, а новая ждёт сдвига указателя.
+    document.addEventListener(
+      'wheel',
+      (event) => {
+        if (!(event.target instanceof Element) || !event.target.closest('[data-tip-room]')) return
+        close()
+        quiet = pointer
+        hovered = null
+      },
+      { signal, capture: true, passive: true },
     )
     // Указатель ушёл из окна.
     document.addEventListener(
@@ -186,10 +209,10 @@ export function TooltipLayer() {
     const node = sheet.current
     if (!tip?.open || !node) return
     const { x, y } = placeTip(
-      tip.target.getBoundingClientRect(),
+      tip.at ? pointerBox(tip.at) : tip.target.getBoundingClientRect(),
       { width: node.offsetWidth, height: node.offsetHeight },
       tip.place,
-      { width: window.innerWidth, height: window.innerHeight },
+      roomOf(tip.target),
       tip.gap,
     )
     // Место — transform: свойство translate у подсказки занято подъёмом на 4 px, как у меню.
@@ -223,4 +246,27 @@ export function TooltipLayer() {
     </div>,
     document.body,
   )
+}
+
+// Указатель как элемент: подсказка встаёт над ним и не закрывает его остриё, а под ним — не закрывает курсор.
+const pointerBox = ({ x, y }: { x: number; y: number }) => ({
+  left: x,
+  right: x,
+  top: y - 4,
+  bottom: y + 16,
+  width: 0,
+  height: 20,
+})
+
+// Место подсказки: окно, а внутри data-tip-room — его часть в окне, без полосы справа под панелью.
+function roomOf(target: HTMLElement) {
+  const view = { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight }
+  const room = target.closest<HTMLElement>('[data-tip-room]')
+  if (!room) return view
+  const box = room.getBoundingClientRect()
+  const left = Math.max(box.left, 0)
+  const top = Math.max(box.top, 0)
+  const right = Math.min(box.right - Number(room.dataset.tipRoomRight ?? 0), view.width)
+  const bottom = Math.min(box.bottom, view.height)
+  return { left, top, width: Math.max(right - left, 0), height: Math.max(bottom - top, 0) }
 }

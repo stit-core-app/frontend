@@ -9,6 +9,7 @@ import type { MapText } from '../lib/labels'
 import type { MapLayout } from '../lib/layout'
 import { type ChannelMarks, channelMarks, quietMarks } from '../lib/marks'
 import { type Model, nodeOf } from '../lib/model'
+import { nodeTip, textTip } from '../lib/tips'
 import { useLitLineId } from '../model/lit-line'
 import { lineId, type MapSelection, type Select } from '../model/selection'
 import { FilterLines, nodeMark, textMark } from './map-filter'
@@ -108,15 +109,22 @@ export function MapSheet({
       {filter?.on && <FilterLines layout={layout} filter={filter} />}
       <ZoneHits zones={layout.zones} selected={selected} onSelect={onSelect} />
       <MapPaths layout={layout} selected={selected} hot={hot} />
-      <MapHits layout={layout} onPoint={point} />
+      <MapHits
+        layout={layout}
+        model={model}
+        chosen={selectedLine(selected) ?? null}
+        onPoint={point}
+      />
       {layout.texts.map((text) => {
         const line = lineOf(text, model)
+        const tip = textTip(text, model)
         return (
           <div
             key={`${text.kind} ${text.key}`}
             className="xpm-text"
             data-line={line}
             data-flt={textMark(filter, text, model)}
+            data-tip={tip && line !== selectedLine(selected) ? t(tip) : undefined}
             style={{ left: text.box[0] * UNIT, top: text.box[1] * UNIT }}
             onPointerEnter={line ? (event) => point(event, { kind: 'line', id: line }) : undefined}
             onPointerLeave={line ? (event) => point(event, null) : undefined}
@@ -158,6 +166,9 @@ export function MapSheet({
     </>
   )
 }
+
+const selectedLine = (selected: MapSelection | null) =>
+  selected?.kind === 'link' ? selected.id : undefined
 
 // Подпись линии нажимается, как сама линия; задержка — нет.
 const LINE_TEXTS = new Set<MapText['kind']>(['line', 'branch', 'channel'])
@@ -232,6 +243,7 @@ function NodeView({
         aria-label={t('karta.karta-processa.node.aria', { kind: node.type, name: node.name })}
         aria-description={channelsDescription(node, model, marks)}
         aria-pressed={pressed}
+        data-tip={pressed ? undefined : t(nodeTip(node))}
         tabIndex={stop ? 0 : -1}
         style={{ width: size, height: size }}
         onClick={() => onSelect(pressed ? null : { kind: 'node', id: node.id })}

@@ -454,6 +454,40 @@ describe('раскладка и замер', () => {
     expect(selection()).toHaveTextContent('lane b')
   })
 
+  it('в режиме островка окно глушит подсказки карты; режим кончился — они есть', () => {
+    const canvas = (mode: { text: string; onCancel: () => void } | null) => (
+      <MapCanvas
+        name="Карта"
+        slug="zapis"
+        map={CLINIC}
+        selected={null}
+        onSelect={vi.fn()}
+        mode={mode}
+      />
+    )
+    const { rerender } = render(canvas({ text: 'Где поставить точку?', onCancel: vi.fn() }))
+    const region = screen.getByRole('region', { name: 'Карта' })
+
+    expect(region).toHaveAttribute('data-tip-mute')
+    expect(region).toHaveAttribute('data-tip-room')
+    rerender(canvas(null))
+    expect(region).not.toHaveAttribute('data-tip-mute')
+  })
+
+  it('имя дорожки в столбце имён — с подсказкой, что такое дорожка; у выбранной её нет', async () => {
+    const { user } = setup(
+      makeMap({ lanes: [lane('a', { name: 'Пациент' })], nodes: [point('1')] }),
+    )
+    const name = within(screen.getByRole('list', { name: 'Дорожки' })).getByRole('button')
+
+    expect(name).toHaveAttribute(
+      'data-tip',
+      'Дорожка участника. Каждая следующая обслуживает ту, что выше',
+    )
+    await user.click(name)
+    expect(name).not.toHaveAttribute('data-tip')
+  })
+
   it('карта без узлов — дорожки и что делать дальше', () => {
     setup(makeMap({ lanes: [lane('a', { name: 'Пациент' })], nodes: [] }))
 

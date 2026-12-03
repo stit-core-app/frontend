@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
+import { t } from '@/shared/i18n'
 import { useSidePanelCover } from '@/shared/ui/side-panel'
 import { need, nth } from '../lib/access'
 import { UNIT } from '../lib/geometry'
@@ -118,24 +119,28 @@ export function LaneTags({ lanes, places, selected, onSelect }: LaneTagsProps) {
 
   return (
     <div ref={layer} className="xpm-tags" aria-hidden="true">
-      {lanes.map(({ id, name, form }, index) => (
-        <div key={id} className="xpm-tag-lane">
-          <div className="xpm-tag-hold">
-            <button
-              type="button"
-              className="xpm-lane-tag"
-              // в порядке Tab — имя дорожки в столбце имён, ярлычок — только для указателя
-              tabIndex={-1}
-              aria-pressed={selected?.kind === 'lane' && selected.id === id}
-              style={{ background: laneTone(index) }}
-              onClick={() => onSelect({ kind: 'lane', id })}
-            >
-              <Icon form={form} size={16} />
-              {name}
-            </button>
+      {lanes.map(({ id, name, form }, index) => {
+        const pressed = selected?.kind === 'lane' && selected.id === id
+        return (
+          <div key={id} className="xpm-tag-lane">
+            <div className="xpm-tag-hold">
+              <button
+                type="button"
+                className="xpm-lane-tag"
+                // в порядке Tab — имя дорожки в столбце имён, ярлычок — только для указателя
+                tabIndex={-1}
+                aria-pressed={pressed}
+                data-tip={pressed ? undefined : t('karta.karta-processa.area-lane.tooltip')}
+                style={{ background: laneTone(index) }}
+                onClick={() => onSelect({ kind: 'lane', id })}
+              >
+                <Icon form={form} size={16} />
+                {name}
+              </button>
+            </div>
           </div>
-        </div>
-      ))}
+        )
+      })}
     </div>
   )
 }

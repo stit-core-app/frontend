@@ -173,3 +173,98 @@ describe('подсказки data-tip', () => {
     wide.mockRestore()
   })
 })
+
+// Карта: место подсказок — её видимая часть, справа 360 px под панелью; знак, линия и подпись внутри.
+function setupMap({ mute = false } = {}) {
+  vi.useFakeTimers()
+  render(
+    <>
+      <TooltipLayer />
+      <section
+        aria-label="Карта"
+        data-tip-room=""
+        data-tip-room-right="360"
+        data-tip-mute={mute || undefined}
+      >
+        <button type="button" data-tip="Ключевая точка">
+          Знак
+        </button>
+        <span data-tip="Линия тока" data-tip-at="pointer">
+          Линия
+        </span>
+      </section>
+      <button type="button" data-tip="Отменить (Ctrl+Z)">
+        Отменить
+      </button>
+    </>,
+  )
+  const box = (left: number, top: number, width: number, height: number) =>
+    new DOMRect(left, top, width, height)
+  vi.spyOn(screen.getByRole('region', { name: 'Карта' }), 'getBoundingClientRect').mockReturnValue(
+    box(0, 0, 1000, 700),
+  )
+  vi.spyOn(button('Знак'), 'getBoundingClientRect').mockReturnValue(box(900, 300, 32, 32))
+  vi.spyOn(button('Отменить'), 'getBoundingClientRect').mockReturnValue(box(900, 300, 32, 32))
+}
+
+// Где встала подсказка: у happy-dom у неё нет размера, поэтому место — точка её левого верхнего угла.
+const placed = () => screen.getByRole('tooltip').style.transform
+
+describe('подсказки карты', () => {
+  it('внутри data-tip-mute подсказок нет', () => {
+    setupMap({ mute: true })
+    point(button('Знак'))
+    wait(400)
+    expect(tip()).toBeNull()
+    point(screen.getByText('Линия'))
+    wait(400)
+    expect(tip()).toBeNull()
+  })
+
+  it('в data-tip-room подсказка не заходит под панель справа; вне его — до края окна', () => {
+    setupMap()
+    point(button('Знак'))
+    wait(400)
+    expect(tip()).toHaveTextContent('Ключевая точка')
+    expect(placed()).toBe('translate(632px, 292px)')
+
+    point(screen.getByText('Линия'), 10, 10)
+    point(button('Отменить'))
+    wait(400)
+    expect(placed()).toBe('translate(916px, 292px)')
+  })
+
+  it('data-tip-at="pointer" — подсказка над указателем и идёт за ним', () => {
+    setupMap()
+    const line = screen.getByText('Линия')
+    point(line, 300, 200)
+    wait(400)
+    expect(tip()).toHaveTextContent('Линия тока')
+    expect(placed()).toBe('translate(300px, 188px)')
+    point(line, 340, 210)
+    expect(placed()).toBe('translate(340px, 198px)')
+  })
+
+  it('колесо в data-tip-room гасит подсказку; новая — после сдвига указателя больше чем на 4 px', () => {
+    setupMap()
+    point(button('Знак'), 100, 100)
+    wait(400)
+    fireEvent.wheel(button('Знак'))
+    expect(tip()).toBeNull()
+
+    point(button('Знак'), 103, 102)
+    wait(400)
+    expect(tip()).toBeNull()
+    point(button('Знак'), 110, 100)
+    wait(400)
+    expect(tip()).toHaveTextContent('Ключевая точка')
+  })
+
+  it('колесо вне data-tip-room подсказку не трогает', () => {
+    setupMap()
+    point(button('Отменить'))
+    wait(400)
+    fireEvent.wheel(button('Отменить'))
+    expect(tip()).toHaveTextContent('Отменить (Ctrl+Z)')
+  })
+})

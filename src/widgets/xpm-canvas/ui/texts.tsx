@@ -13,6 +13,7 @@ import { type ChannelWord, channelByRef, channelParts, channelWords } from '../l
 import { CHANNEL_ICONS, type Channel, channelChip, channelsOf, channelTitle } from '../lib/channels'
 import { type ChannelMarks, spareChannels } from '../lib/marks'
 import { type Model, nodeOf, type Wire } from '../lib/model'
+import { MEANS_STATUS, sectionTip } from '../lib/tips'
 import { Icon } from './icon'
 import './map-channels.css'
 
@@ -266,9 +267,15 @@ function Section({ section, plates }: { section: BlockSection; plates: Plates })
   const { title, items = [], barriers = [], table } = section
   const side = SIDE_OF[title]
   const words = title === PLATED.actions ? plates.words : []
+  const tip = sectionTip(title)
   return (
     <div className="xpm-section">
-      <div className="xpm-section-title">{title}</div>
+      {/* подсказка — у слова заголовка, а не над всей шириной блока */}
+      <div>
+        <span className="xpm-section-title" data-tip={tip ? t(tip) : undefined}>
+          {title}
+        </span>
+      </div>
       {keyed(items, ({ text }) => text).map(({ key, item }) => (
         <div key={key} className="xpm-item">
           <ItemText item={item} side={side} known={plates.known} words={words} />
@@ -335,7 +342,13 @@ function ItemText({
       )}
       {thing && <span className="xpm-mark">вещь</span>}
       {tag && (
-        <span className="xpm-tag" data-status={tag}>
+        <span
+          className="xpm-tag"
+          data-status={tag}
+          data-tip={t('karta.karta-processa.block-means-status.tooltip', {
+            status: MEANS_STATUS[tag] ?? 'other',
+          })}
+        >
           {tag}
         </span>
       )}

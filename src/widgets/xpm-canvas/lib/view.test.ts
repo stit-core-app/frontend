@@ -586,3 +586,41 @@ it('закрытое окно не двигается: переход остан
   expect(wheel({ deltaY: -100, ctrlKey: true })).toBe(false)
   expect(key('+')).toBe(false)
 })
+
+describe('подсказки на карте', () => {
+  it('режим островка и перетаскивание глушат подсказки карты; нажатие без сдвига — нет', () => {
+    const { view, frame, pointer } = setup()
+    const muted = () => frame.hasAttribute('data-tip-mute')
+    expect(muted()).toBe(false)
+
+    view.mode(true)
+    expect(muted()).toBe(true)
+    view.mode(false)
+    expect(muted()).toBe(false)
+
+    pointer('pointerdown', 300, 300)
+    pointer('pointermove', 302, 301)
+    expect(muted()).toBe(false)
+    pointer('pointermove', 340, 300)
+    expect(muted()).toBe(true)
+    pointer('pointerup', 340, 300)
+    expect(muted()).toBe(false)
+  })
+
+  it('пока вид едет — подсказок нет; пришёл — есть, если знак не мельче 14 px', () => {
+    const { view, frame, zoom } = setup()
+    const muted = () => frame.hasAttribute('data-tip-mute')
+
+    view.step(-1)
+    vi.advanceTimersByTime(16)
+    expect(muted()).toBe(true)
+    vi.advanceTimersByTime(300)
+    expect(zoom()).toBe(0.5)
+    expect(muted()).toBe(false)
+
+    view.step(-1)
+    vi.advanceTimersByTime(300)
+    expect(zoom()).toBe(0.25)
+    expect(muted()).toBe(true)
+  })
+})

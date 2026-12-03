@@ -1,7 +1,10 @@
 import { type PointerEvent, useId } from 'react'
+import { t } from '@/shared/i18n'
 import { UNIT } from '../lib/geometry'
 import type { Line, MapLayout } from '../lib/layout'
+import type { Model } from '../lib/model'
 import { linePaths, roundedPath } from '../lib/paths'
+import { lineTip } from '../lib/tips'
 import { lineId, type MapSelection } from '../model/selection'
 import './map-paths.css'
 
@@ -16,7 +19,18 @@ export type Point = (event: PointerEvent<Element>, hot: Hot | null) => void
 
 // Полосы нажатия линий: над линиями и под знаками — знак выигрывает у линии. Длинная линия лежит ниже короткой: где
 // линии идут одним путём, нажимается короткая. Нажатие по полосе выбирает её линию в окне карты — по data-line.
-export function MapHits({ layout, onPoint }: { layout: MapLayout; onPoint: Point }) {
+// Подсказка вида линии — у указателя; у выбранной линии её нет: панель уже о ней.
+export function MapHits({
+  layout,
+  model,
+  chosen,
+  onPoint,
+}: {
+  layout: MapLayout
+  model: Model
+  chosen: string | null
+  onPoint: Point
+}) {
   const { width, height } = layout
   const lines = layout.lines.toSorted((a, b) => lengthOf(b) - lengthOf(a))
   return (
@@ -33,6 +47,8 @@ export function MapHits({ layout, onPoint }: { layout: MapLayout; onPoint: Point
           <path
             key={line.wire.n}
             data-line={id}
+            data-tip={id === chosen ? undefined : t(lineTip(line.wire, model))}
+            data-tip-at="pointer"
             d={roundedPath(line.points)}
             onPointerEnter={(event) => onPoint(event, { kind: 'line', id })}
             onPointerLeave={(event) => onPoint(event, null)}

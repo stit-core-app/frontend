@@ -5640,7 +5640,7 @@ src/shared/ui/tooltip/tooltip-layer.tsx
 ## TT09 tooltip — над элементом места нет, а подсказка всё равно над ним — за краем окна
 @ unit
 src/shared/ui/tooltip/place.ts
--   const y = place === 'below' || above < EDGE ? box.bottom + gap : above
+-   const y = place === 'below' || above < top + EDGE ? box.bottom + gap : above
 +   const y = place === 'below' ? box.bottom + gap : above
 
 ## TT10 tooltip — у левой панели подсказка встаёт на кнопку, а не справа от неё
@@ -5652,7 +5652,8 @@ src/shared/ui/tooltip/place.ts
 ## TT11 tooltip — у края окна подсказка выходит за окно
 @ unit
 src/shared/ui/tooltip/place.ts
--   const clampX = (x: number) => Math.max(EDGE, Math.min(x, view.width - EDGE - tip.width))
+-   const clampX = (x: number) => Math.max(left + EDGE, Math.min(x, left + width - EDGE - tip.width))
+
 +   const clampX = (x: number) => x
 
 ## TT12 shell — подсказок нет: слой не подключён к оболочке
@@ -8950,3 +8951,272 @@ src/pages/_cabinet.projects.$project.index.lazy.tsx
 @ unit
 src/widgets/xpm-canvas/ui/project-map-preview.tsx
 -     if (behind) void refetch()
+
+# --- Подсказки карты в слое подсказок: тишина, место в видимой части карты, указатель, колесо
+
+## TR01 tooltip — внутри data-tip-mute подсказка всё равно встаёт: карту тянут, а над ней подсказки
+@ unit
+src/shared/ui/tooltip/tooltip-layer.tsx
+-   if (text === '' || expanded || target.closest('[data-tip-mute]')) return null
++   if (text === '' || expanded) return null
+
+## TR02 tooltip — подсказка линии стоит у края полосы нажатия, а не у указателя
+@ unit
+src/shared/ui/tooltip/tooltip-layer.tsx
+-       setTip({ ...next, open: true, at: by === 'pointer' && atPointer(target) ? pointer : null })
++       setTip({ ...next, open: true, at: null })
+
+## TR03 tooltip — подсказка у указателя не идёт за ним
+@ unit
+src/shared/ui/tooltip/tooltip-layer.tsx
+-         if (shown?.by === 'pointer' && shown.target === target && atPointer(target)) {
+-           setTip((old) => old && { ...old, at: pointer })
+-         }
+
+## TR04 tooltip — колесо над картой подсказку не гасит: она висит над уехавшим знаком
+@ unit
+src/shared/ui/tooltip/tooltip-layer.tsx
+-         close()
+-         quiet = pointer
++         quiet = pointer
+
+## TR05 tooltip — после колеса подсказка встаёт снова, хотя указатель не сдвинулся
+@ unit
+src/shared/ui/tooltip/tooltip-layer.tsx
+-         quiet = pointer
++         quiet = null
+
+## TR06 tooltip — колесо вне карты тоже гасит подсказку
+@ unit
+src/shared/ui/tooltip/tooltip-layer.tsx
+-         if (!(event.target instanceof Element) || !event.target.closest('[data-tip-room]')) return
++         if (!(event.target instanceof Element)) return
+
+## TR07 tooltip — подсказка карты заходит под панель справа
+@ unit
+src/shared/ui/tooltip/tooltip-layer.tsx
+-   const right = Math.min(box.right - Number(room.dataset.tipRoomRight ?? 0), view.width)
++   const right = Math.min(box.right, view.width)
+
+## TR08 tooltip — подсказка над указателем встаёт вплотную и закрывает его остриё
+@ unit
+src/shared/ui/tooltip/tooltip-layer.tsx
+-   top: y - 4,
++   top: y,
+
+## TR09 tooltip — в карте подсказка держится в окне, а не в видимой части карты: заходит за её левый край
+@ unit
+src/shared/ui/tooltip/place.ts
+-   const clampX = (x: number) => Math.max(left + EDGE, Math.min(x, left + width - EDGE - tip.width))
++   const clampX = (x: number) => Math.max(EDGE, Math.min(x, left + width - EDGE - tip.width))
+
+## TR10 tooltip — над верхом видимой части карты места нет, а подсказка всё равно над элементом
+@ unit
+src/shared/ui/tooltip/place.ts
+-   const y = place === 'below' || above < top + EDGE ? box.bottom + gap : above
++   const y = place === 'below' || above < EDGE ? box.bottom + gap : above
+
+# --- Подсказки обозначений на карте: знак, линия, подпись, раздел блока; тишина вида
+
+## TP01 tips — у события подсказка общая: назначение события не учитывается
+@ unit
+src/widgets/xpm-canvas/lib/tips.ts
+-     return EVENT_TIPS[node.role ?? ''] ?? 'karta.karta-processa.sign-event.tooltip'
++     return EVENT_TIPS[''] ?? 'karta.karta-processa.sign-event.tooltip'
+
+## TP02 tips — триггер подсказан как ключевая точка
+@ unit
+src/widgets/xpm-canvas/lib/tips.ts
+-   if (node.type === 'trigger') return 'karta.karta-processa.sign-trigger.tooltip'
+
+## TP03 tips — опциональная точка подсказана как обычная
+@ unit
+src/widgets/xpm-canvas/lib/tips.ts
+-   if (node.optional) return 'karta.karta-processa.sign-point-optional.tooltip'
+
+## TP04 tips — у точки под контролем подсказка «вне контроля»
+@ unit
+src/widgets/xpm-canvas/lib/tips.ts
+-   if (node.control === 'вне контроля') return 'karta.karta-processa.sign-point-outside.tooltip'
++   if (node.control) return 'karta.karta-processa.sign-point-outside.tooltip'
+
+## TP05 tips — совместная точка без участников подсказана как совместная
+@ unit
+src/widgets/xpm-canvas/lib/tips.ts
+-   if (node.joint?.length) return 'karta.karta-processa.sign-point-joint.tooltip'
++   if (node.joint) return 'karta.karta-processa.sign-point-joint.tooltip'
+
+## TP06 tips — точка в разработке подсказана как обычная
+@ unit
+src/widgets/xpm-canvas/lib/tips.ts
+-   if (node.wip) return 'karta.karta-processa.sign-wip.tooltip'
+
+## TP07 tips — взаимодействие с задержкой подсказано как одновременное или направленное
+@ unit
+src/widgets/xpm-canvas/lib/tips.ts
+-     if (wire.delay) return 'karta.karta-processa.line-interaction-delay.tooltip'
+
+## TP08 tips — одновременное взаимодействие подсказано как направленное, направленное — как одновременное
+@ unit
+src/widgets/xpm-canvas/lib/tips.ts
+-     return wire.sync
++     return !wire.sync
+
+## TP09 tips — ус к внешнему сигналу подсказан как ток
+@ unit
+src/widgets/xpm-canvas/lib/tips.ts
+- const LAUNCHES = /^(?:управляющее|внешний сигнал)$/
++ const LAUNCHES = /^(?:управляющее)$/
+
+## TP10 tips — ус от точки к управляющему событию подсказан как ток
+@ unit
+src/widgets/xpm-canvas/lib/tips.ts
+-   if (from.type === 'point' && to.type === 'event' && LAUNCHES.test(to.role ?? '')) {
++   if (from.type === 'event' && to.type === 'event' && LAUNCHES.test(to.role ?? '')) {
+
+## TP11 tips — ток от старта подсказан как ус, хотя в его цель другой ток не ведёт
+@ unit
+src/widgets/xpm-canvas/lib/tips.ts
+-     flows.some((link) => link.to === to.id && link.from !== from.id)
++     flows.some((link) => link.to === to.id)
+
+## TP12 tips — возврат подсказан как ток
+@ unit
+src/widgets/xpm-canvas/lib/tips.ts
+-   if (wire.back) return 'karta.karta-processa.line-back.tooltip'
+
+## TP13 tips — штриховой ток подсказан как сплошной
+@ unit
+src/widgets/xpm-canvas/lib/tips.ts
+-   if (wire.dashed) return 'karta.karta-processa.line-flow-dashed.tooltip'
+
+## TP14 tips — две ветки из точки не названы параллельными
+@ unit
+src/widgets/xpm-canvas/lib/tips.ts
+-   if (from.type === 'point' && flows.filter((link) => link.from === from.id).length > 1) {
++   if (from.type === 'point' && flows.filter((link) => link.from === from.id).length > 2) {
+
+## TP15 tips — передача хода в другую дорожку подсказана как сплошной ток
+@ unit
+src/widgets/xpm-canvas/lib/tips.ts
+-   if (from.lane !== to.lane) return 'karta.karta-processa.line-handover.tooltip'
+
+## TP16 tips — подпись ветки подсказана как канал перехода
+@ unit
+src/widgets/xpm-canvas/lib/tips.ts
+-     case 'line':
+-     case 'branch':
++     case 'line':
+
+## TP17 tips — серая зона подсказана как белое пятно, белое пятно — как серая зона
+@ unit
+src/widgets/xpm-canvas/lib/tips.ts
+-       return model.zones.find(({ id }) => id === key)?.kind === 'серая зона'
++       return model.zones.find(({ id }) => id === key)?.kind === 'белое пятно'
+
+## TP18 tips — у имени ряда дорожки подсказка
+@ unit
+src/widgets/xpm-canvas/lib/tips.ts
+-     default:
+-       return null
++     default:
++       return 'karta.karta-processa.area-lane.tooltip'
+
+## TP19 tips — у своего раздела карты подсказка чужого раздела
+@ unit
+src/widgets/xpm-canvas/lib/tips.ts
+- export const sectionTip = (title: string): TextKey | null => SECTION_TIPS[title] ?? null
++ export const sectionTip = (title: string): TextKey | null =>
++   SECTION_TIPS[title] ?? 'karta.karta-processa.block-in.tooltip'
+
+## TP20 tips — средство «строим» подсказано как кандидат
+@ unit
+src/widgets/xpm-canvas/lib/tips.ts
+-   строим: 'building',
++   строят: 'building',
+
+## TP21 view — знаки мельче 14 px, а подсказки на карте есть: не видно, к чему они
+@ unit
+src/widgets/xpm-canvas/lib/view.ts
+- const TIP_MIN = 14
++ const TIP_MIN = 0
+
+## TP22 view — карту тянут, а подсказки встают
+@ unit
+src/widgets/xpm-canvas/lib/view.ts
+-     const panning = (this.#drag?.scroll ?? null) !== null
++     const panning = false
+
+## TP23 view — пока вид едет к ступени масштаба, подсказки встают
+@ unit
+src/widgets/xpm-canvas/lib/view.ts
+-     const start = this.#scroll()
+-     const began = performance.now()
+-     this.#moving = true
++     const start = this.#scroll()
++     const began = performance.now()
+
+## TP24 view — вид пришёл, а подсказок на карте нет
+@ unit
+src/widgets/xpm-canvas/lib/view.ts
+-   #land(goal: number, end: Point) {
+-     this.#moving = false
++   #land(goal: number, end: Point) {
+
+## TP25 view — в режиме островка подсказки на карте есть, без режима — нет
+@ unit
+src/widgets/xpm-canvas/lib/view.ts
+-     this.#mode = on
++     this.#mode = !on
+
+## TP26 map-window — режим островка не доходит до вида: подсказки в режиме есть
+@ unit
+src/widgets/xpm-canvas/ui/map-window.tsx
+-     need(view.current).mode(Boolean(mode))
++     need(view.current).mode(false)
+
+## TP27 map-window — у окна карты нет места подсказок: они встают по всему окну, под панелью и за краем карты
+@ unit
+src/widgets/xpm-canvas/ui/map-window.tsx
+-         data-tip-room=""
+
+## TP28 map-sheet — у выбранного знака подсказка поверх панели о нём
+@ unit
+src/widgets/xpm-canvas/ui/map-sheet.tsx
+-         data-tip={pressed ? undefined : t(nodeTip(node))}
++         data-tip={t(nodeTip(node))}
+
+## TP29 map-sheet — у подписи выбранной линии подсказка поверх панели
+@ unit
+src/widgets/xpm-canvas/ui/map-sheet.tsx
+-             data-tip={tip && line !== selectedLine(selected) ? t(tip) : undefined}
++             data-tip={tip ? t(tip) : undefined}
+
+## TP30 map-paths — подсказка линии только у выбранной, у остальных её нет
+@ unit
+src/widgets/xpm-canvas/ui/map-paths.tsx
+-             data-tip={id === chosen ? undefined : t(lineTip(line.wire, model))}
++             data-tip={id !== chosen ? undefined : t(lineTip(line.wire, model))}
+
+## TP31 map-paths — подсказка линии стоит у края полосы нажатия, а не у указателя
+@ unit
+src/widgets/xpm-canvas/ui/map-paths.tsx
+-             data-tip-at="pointer"
+
+## TP32 lane-column — у имени выбранной дорожки подсказка поверх панели о ней
+@ unit
+src/widgets/xpm-canvas/ui/lane-column.tsx
+-               data-tip={pressed ? undefined : t('karta.karta-processa.area-lane.tooltip')}
++               data-tip={t('karta.karta-processa.area-lane.tooltip')}
+
+## TP33 lane-tags — у ярлычка выбранной дорожки подсказка поверх панели о ней
+@ unit
+src/widgets/xpm-canvas/ui/lane-tags.tsx
+-                 data-tip={pressed ? undefined : t('karta.karta-processa.area-lane.tooltip')}
++                 data-tip={t('karta.karta-processa.area-lane.tooltip')}
+
+## TP34 texts — у заголовка раздела блока подсказки нет
+@ unit
+src/widgets/xpm-canvas/ui/texts.tsx
+-   const tip = sectionTip(title)
++   const tip = sectionTip('')

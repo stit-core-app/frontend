@@ -584,3 +584,53 @@ test('карта: подсказка кнопки островка — над н
   await whole.click()
   await expect(tip).toBeHidden()
 })
+
+test('карта: подсказка обозначения — у знака над ним, у линии над указателем и за ним; мелко — подсказок нет', async ({
+  page,
+}) => {
+  const tip = page.getByRole('tooltip')
+  const sign = page.locator('.xpm-node[data-node="1"] .xpm-sign')
+  await sign.hover()
+  await expect(tip).toHaveText((await sign.getAttribute('data-tip')) ?? '—')
+  const box = await boxOf(sign)
+  const sheet = await boxOf(tip)
+  // над знаком через 8, а у верха окна места нет — под ним
+  const gap = Math.max(box.y - (sheet.y + sheet.height), sheet.y - (box.y + box.height))
+  expect(gap).toBeCloseTo(8, 0)
+
+  // Место на линии посреди окна, где указатель попадает в саму полосу линии, а не в знак или подпись.
+  const free = await page.evaluate(() => {
+    const inside = (x: number, y: number) =>
+      x > 250 && x < window.innerWidth - 250 && y > 150 && y < window.innerHeight - 150
+    for (const path of document.querySelectorAll<SVGPathElement>('.xpm-hits path[data-line]')) {
+      const ctm = path.getScreenCTM()
+      const length = path.getTotalLength()
+      if (!ctm || length === 0) continue
+      for (const share of [0.5, 0.3, 0.7]) {
+        const p = path.getPointAtLength(length * share)
+        const x = p.x * ctm.a + p.y * ctm.c + ctm.e
+        const y = p.x * ctm.b + p.y * ctm.d + ctm.f
+        if (inside(x, y) && document.elementFromPoint(x, y) === path) {
+          return { x, y, tip: path.dataset.tip ?? '' }
+        }
+      }
+    }
+    return null
+  })
+  if (!free) throw new Error('у линий карты нет свободного места под указатель')
+  await page.mouse.move(free.x, free.y)
+  await expect(tip).toHaveText(free.tip)
+  const above = await boxOf(tip)
+  expect(free.y - (above.y + above.height)).toBeCloseTo(12, 0)
+  expect(above.x + above.width / 2).toBeCloseTo(free.x, 0)
+
+  // Знак мельче 14 px — окно глушит подсказки карты.
+  const region = page.getByRole('region', { name: 'Запись к врачу' })
+  await region.focus()
+  await page.keyboard.press('-')
+  await page.keyboard.press('-')
+  await expect(
+    page.getByRole('toolbar', { name: 'Инструменты карты' }).getByRole('status'),
+  ).toHaveText('25 %')
+  await expect(region).toHaveAttribute('data-tip-mute', '')
+})

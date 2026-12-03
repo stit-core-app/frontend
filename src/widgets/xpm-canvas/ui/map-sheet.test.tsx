@@ -339,6 +339,66 @@ describe('подсветка каналов при выборе точки', () 
   })
 })
 
+describe('подсказки обозначений', () => {
+  // 1 → 2 по дорожке, 2 → 3 — в другую, с подписью; у точки 1 — вход и средство, точка 2 — опциональная.
+  const TIPS = makeMap({
+    lanes: [lane('a', { name: 'Пациент' }), lane('b', { name: 'Сеть клиник' })],
+    nodes: [
+      point('1', 'a', { in: ['направление'], means: [{ text: 'МИС', status: 'есть' }] }),
+      point('2', 'a', { optional: true }),
+      point('3', 'b'),
+    ],
+    links: [flow('1', '2'), flow('2', '3', { label: 'да' })],
+  })
+  // Подсказка полосы нажатия линии (head — «<path») и её подписи (head — класс подписи) — по разметке: запроса по
+  // атрибуту у Testing Library нет.
+  const tipIn = (container: HTMLElement, head: string, id: string) =>
+    new RegExp(`${head} data-line="${id.replace('>', '(?:>|&gt;)')}" data-tip="([^"]*)"`).exec(
+      container.innerHTML,
+    )?.[1]
+  const HIT = '<path'
+  const LABEL = 'class="xpm-text"'
+
+  it('знак, линия, подпись, заголовок раздела и пометка средства говорят, что значат', () => {
+    const { container } = setup(TIPS)
+
+    expect(sign(/, 1$/)).toHaveAttribute(
+      'data-tip',
+      'Ключевая точка — участник решает, что-то меняется или участники встречаются',
+    )
+    expect(sign(/, 2$/)).toHaveAttribute(
+      'data-tip',
+      'Опциональная точка — бывает не всегда, «шляпка» её обходит. Когда бывает — под точкой',
+    )
+    expect(tipIn(container, HIT, '1>2')).toBe(
+      'Сплошная линия тока — переход обеспечен, ничто не держит поток',
+    )
+    expect(container.innerHTML).toMatch(
+      /<path data-line="1(?:>|&gt;)2" data-tip="[^"]*" data-tip-at="pointer"/,
+    )
+    expect(tipIn(container, LABEL, '2>3')).toBe(
+      'Передача хода без встречи — участник закончил свою часть, следующий продолжает у себя',
+    )
+    expect(sheet().getByText('Вход')).toHaveAttribute(
+      'data-tip',
+      'Вход — данные и вещи, которые есть до точки',
+    )
+    expect(sheet().getByText('есть')).toHaveAttribute('data-tip', 'Есть — уже работает')
+  })
+
+  it('у выбранных знака и линии подсказки нет: о них говорит панель', async () => {
+    const { container, user } = setup(TIPS)
+
+    await user.click(sign(/, 1$/))
+    expect(sign(/, 1$/)).not.toHaveAttribute('data-tip')
+    await user.click(sheet().getByText('да'))
+    expect(sign(/, 1$/)).toHaveAttribute('data-tip')
+    expect(tipIn(container, HIT, '2>3')).toBeUndefined()
+    expect(tipIn(container, LABEL, '2>3')).toBeUndefined()
+    expect(tipIn(container, HIT, '1>2')).toBeDefined()
+  })
+})
+
 it('кнопка знака несёт адрес своего элемента: вид узла, адрес карты и номер', () => {
   setup(
     makeMap({
