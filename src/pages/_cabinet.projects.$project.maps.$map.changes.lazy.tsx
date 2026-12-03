@@ -1,6 +1,14 @@
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { createLazyFileRoute, getRouteApi } from '@tanstack/react-router'
-import { type KeyboardEvent, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
+import {
+  type KeyboardEvent,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react'
 import { z } from 'zod'
 import {
   type ChangeFailure,
@@ -24,6 +32,8 @@ import { Banner } from '@/shared/ui/banner'
 import { Button } from '@/shared/ui/button'
 import { DescriptionList } from '@/shared/ui/description-list'
 import { EmptyState } from '@/shared/ui/empty-state'
+import { Icon } from '@/shared/ui/icon'
+import { IconButton } from '@/shared/ui/icon-button'
 import { TextLink } from '@/shared/ui/link'
 import { listSteps } from '@/shared/ui/listbox'
 import { showToast } from '@/shared/ui/toast'
@@ -108,6 +118,11 @@ function whenOf(at: string): string {
 
 const whoOf = (by: string) => (by === 'агент' ? t('pravki.pravki-agenta.who-agent.caption') : by)
 
+// Клавиши, которые поле ввода оставляет себе.
+const typing = (target: EventTarget | null) =>
+  target instanceof HTMLElement &&
+  (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable)
+
 function subscribeOnline(notify: () => void) {
   window.addEventListener('online', notify)
   window.addEventListener('offline', notify)
@@ -163,19 +178,38 @@ function ChangesPage() {
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState<Failed | null>(null)
   const rows = useRef(new Map<number, HTMLDivElement>())
+  const cleared = useRef<HTMLHeadingElement>(null)
   const moved = useRef(false)
+  // Правка, на которую ответили последней на этом листе: отмена ответа возвращает её в список и выбирает.
+  const answered = useRef<number | null>(null)
+  // Отмену зовут и позже — из уведомления: она берёт запись правок на момент нажатия, а не показа.
+  const latest = useRef(change)
+  const alive = useRef(false)
+  useEffect(() => {
+    latest.current = change
+  })
+  useEffect(() => {
+    alive.current = true
+    return () => {
+      alive.current = false
+    }
+  }, [])
 
   const { counts, changes } = list.data
   const selected = changes.find(({ n }) => n === panel)
   const archived = projectData?.archived === true
   const answering = online && !archived
 
-  // После ответа фокус — на выбранной строке: разбор идёт подряд, а разбор новой строки объявляется вежливо.
+  // После ответа и его отмены фокус — на выбранной строке, как только она в списке: разбор идёт подряд, а разбор новой
+  // строки объявляется вежливо. Ответили на последнюю — фокус на заголовке листа.
   useEffect(() => {
-    if (!moved.current || panel === undefined) return
+    const listed = changes.some(({ n }) => n === panel)
+    const row = listed && panel !== undefined ? rows.current.get(panel) : undefined
+    const target = row ?? cleared.current
+    if (!moved.current || target === null) return
     moved.current = false
-    rows.current.get(panel)?.focus()
-  }, [panel])
+    target.focus()
+  }, [panel, changes])
 
   const choose = (n: number | undefined) => {
     void navigate({ search: (search) => ({ ...search, panel: n }), replace: true })
@@ -184,6 +218,31 @@ function ChangesPage() {
   const pickFilter = (next: PendingFilter) => {
     void navigate({ search: next === 'all' ? {} : { filter: next } })
   }
+
+  // Отмена ответа на правку n — из уведомления, кнопкой над списком и Ctrl+Z: правка снова ждёт ответа, её выбирают в
+  // списке. Ответили после неё на другую — отменяют уже тот ответ.
+  const undoAnswer = async (n: number | null) => {
+    if (n === null || answered.current !== n || latest.current.last === null) return
+    const failure = await latest.current.undo()
+    if (failure !== null) return
+    answered.current = null
+    if (!alive.current) return
+    moved.current = true
+    choose(n)
+  }
+
+  // Ctrl+Z (на Mac — Cmd+Z) — по коду клавиши, в любой раскладке; в поле ввода клавиша у поля.
+  const onUndoKey = useEffectEvent((event: globalThis.KeyboardEvent) => {
+    const chord = (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey
+    if (!chord || event.code !== 'KeyZ' || typing(event.target) || answered.current === null) return
+    event.preventDefault()
+    void undoAnswer(answered.current)
+  })
+  useEffect(() => {
+    const listen = (event: globalThis.KeyboardEvent) => onUndoKey(event)
+    document.addEventListener('keydown', listen)
+    return () => document.removeEventListener('keydown', listen)
+  }, [])
 
   const answer = async (target: JournalChange, decision: Decision, edit = false) => {
     setBusy(true)
@@ -194,13 +253,23 @@ function ChangesPage() {
       setFailed({ n: target.n, decision, reason })
       return
     }
+    answered.current = target.n
     if (decision === 'reject') {
+      const clash = target.state === COLLISION
       showToast(
         t(
-          target.state === COLLISION
+          clash
             ? 'pravki.spisok-pravok.collision-kept.toast'
             : 'pravki.spisok-pravok.rejected.toast',
         ),
+        {
+          label: t(
+            clash
+              ? 'pravki.spisok-pravok.collision-kept-undo.action'
+              : 'pravki.spisok-pravok.rejected-undo.action',
+          ),
+          run: () => void undoAnswer(target.n),
+        },
       )
     }
     const first = target.items[0]
@@ -237,7 +306,9 @@ function ChangesPage() {
   if (counts.pending === 0) {
     return (
       <div className="flex flex-col gap-4">
-        <h1 className="m-0 text-title-lg">{t('pravki.spisok-pravok.loading.title')}</h1>
+        <h1 ref={cleared} tabIndex={-1} className="m-0 text-title-lg outline-none">
+          {t('pravki.spisok-pravok.loading.title')}
+        </h1>
         {decided === 0 ? (
           <EmptyState>{t('pravki.spisok-pravok.empty-first-run.empty')}</EmptyState>
         ) : (
@@ -307,9 +378,26 @@ function ChangesPage() {
       )}
       <div className="flex flex-1 gap-6 min-h-0">
         <section aria-labelledby={title} className="flex flex-col gap-3 w-detail flex-none min-h-0">
-          <h1 id={title} className="m-0 text-title-lg">
-            {t('pravki.pravki-agenta.title.title', { count: counts.pending })}
-          </h1>
+          <div className="flex items-center justify-between gap-4">
+            <h1 id={title} className="m-0 text-title-lg">
+              {t('pravki.pravki-agenta.title.title', { count: counts.pending })}
+            </h1>
+            {answering && (
+              <IconButton
+                label={t('pravki.pravki-agenta.undo.tooltip')}
+                disabled={change.last === null}
+                {...(change.last === null && {
+                  'data-tip': t('pravki.pravki-agenta.undo-empty.tooltip'),
+                })}
+                onClick={() => void undoAnswer(answered.current)}
+              >
+                <Icon size="sm">
+                  <path d="M9 14l-4 -4l4 -4" />
+                  <path d="M5 10h11a4 4 0 1 1 0 8h-1" />
+                </Icon>
+              </IconButton>
+            )}
+          </div>
           <fieldset aria-labelledby={title} className="flex gap-1 m-0 p-0 border-0">
             {FILTERS.map((item) => (
               <Button

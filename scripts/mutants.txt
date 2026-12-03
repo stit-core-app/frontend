@@ -6650,10 +6650,11 @@ src/entities/change/api/record.ts
 -   const body = { decision, seen_load: load, request_id: requestId }
 +   const body = { decision, seen_load: null, request_id: requestId }
 
-## RZ05 change — после разбора отменять есть что: отмена уходит на правку до разбора
+## RZ05 change — после ответа отменять нечего: «Отменить» и Ctrl+Z не отменяют ответ
 @ unit
 src/entities/change/api/record.ts
--       setLast(null)
+-       setLast(result.n)
++       setLast(null)
 
 ## RZ06 change — разобранное столкновение держится в хуке: выбор не уходит
 @ unit
@@ -6818,6 +6819,53 @@ src/shared/api/mock/handlers/changes.ts
 -         const decided = { ...target, state, decided: { by: user.name, at, n: entry.n, from } }
 +         const decided = { ...target, state, decided: { by: user.name, at, n: entry.n, from: 'столкновение' as const } }
 
+## OA15 route — «Правка отклонена» без «Отменить»: ответ отменяют только с клавиатуры
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map.changes.lazy.tsx
+-           run: () => void undoAnswer(target.n),
++           run: () => undefined,
+
+## OA16 route — уведомление прежнего ответа отменяет ответ, данный после него
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map.changes.lazy.tsx
+-     if (n === null || answered.current !== n || latest.current.last === null) return
++     if (n === null || latest.current.last === null) return
+
+## OA17 route — после отмены ответа правка не выбрана: её ищут в списке заново
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map.changes.lazy.tsx
+-     choose(n)
++     choose(undefined)
+
+## OA18 route — Ctrl+Shift+Z тоже отменяет ответ
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map.changes.lazy.tsx
+-     const chord = (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey
++     const chord = (event.ctrlKey || event.metaKey) && !event.altKey
+
+## OA19 route — Ctrl+Z в поле ввода отменяет ответ, а не набранное
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map.changes.lazy.tsx
+-     if (!chord || event.code !== 'KeyZ' || typing(event.target) || answered.current === null) return
++     if (!chord || event.code !== 'KeyZ' || answered.current === null) return
+
+## OA20 route — «Отменить последний ответ» доступна, когда отменять нечего
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map.changes.lazy.tsx
+-                 disabled={change.last === null}
++                 disabled={false}
+
+## OA21 route — ответили на последнюю правку, а фокус остался ни на чём
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map.changes.lazy.tsx
+-     const target = row ?? cleared.current
++     const target = row ?? null
+
+## OA22 route — ответ не запоминается: отменять его нечем
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map.changes.lazy.tsx
+-     answered.current = target.n
+
 # --- База знаний: оглавление статей с текстом, статья с доски, пройденное и место в статье
 
 ## KB01 model — в оглавление идут и статьи без текста
@@ -6974,8 +7022,8 @@ src/pages/_cabinet.projects.$project.maps.$map.changes.lazy.tsx
 ## PR07 route — у столкновения уведомление об отклонённой правке, а не об оставленной действующей
 @ unit
 src/pages/_cabinet.projects.$project.maps.$map.changes.lazy.tsx
--           target.state === COLLISION
-+           target.state === null
+-       const clash = target.state === COLLISION
++       const clash = target.state === null
 
 ## PR08 route — после ответа выбрана та же правка, а не следующая
 @ unit

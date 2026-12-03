@@ -583,7 +583,7 @@ describe('разбор столкновения', () => {
       },
     })
 
-  it('уходит с отметкой загрузки и ключом запроса; записан — «Записано», отменять нечего, карта — с сервера заново', async () => {
+  it('уходит с отметкой загрузки и ключом запроса; записан — «Записано», отменяют уже ответ, карта — с сервера заново', async () => {
     const { result, served, doc } = setup(written)
     const bodies = decisions(decided('подтверждено'))
     await act(async () => {
@@ -602,10 +602,29 @@ describe('разбор столкновения', () => {
     expect(bodies[0]).toMatchObject({ n: '3', decision: 'confirm', seen_load: LOAD })
     expect(bodies[0]?.request_id).toMatch(/^[\da-f-]{36}$/)
     expect(status()).toMatchObject({ kind: 'written' })
-    expect(result.current.last).toBeNull()
+    expect(result.current.last).toBe(4)
     await waitFor(() =>
       expect(doc()).toEqual({ ...START, version: 4, words: ['раз', 'пришедшее'] }),
     )
+  })
+
+  it('отмена после ответа уходит на правку ответа: правка снова ждёт ответа, отменять больше нечего', async () => {
+    const { sent, result } = setup(written)
+    decisions(decided('отклонено'))
+    await act(async () => {
+      await result.current.decide(3, 'reject')
+    })
+
+    let outcome: unknown
+    await act(async () => {
+      outcome = await result.current.undo({ ref: 'doc:map' })
+    })
+
+    expect(outcome).toBeNull()
+    expect(sent).toEqual([
+      expect.objectContaining({ action: 'undo', value: 4, expected_version: 1 }),
+    ])
+    expect(result.current.last).toBeNull()
   })
 
   it('разобранное столкновение последней правки снимается с хука; отказ — причина и «Правка не записана»', async () => {

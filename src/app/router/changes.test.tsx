@@ -95,6 +95,21 @@ const decided = (n: number, state: 'подтверждено' | 'отклоне�
     data: { n: 50, version: 50, state: null, items: [], decided: { n, state } },
   })
 
+// Отмена ответа — правка undo карты с номером правки ответа; что ушло, тест смотрит в списке.
+function undone() {
+  const asked: unknown[] = []
+  server.use(
+    http.post(LIST, async ({ request }) => {
+      asked.push(await request.json())
+      return HttpResponse.json({ data: { n: 51, version: 51, state: null, items: [] } })
+    }),
+  )
+  return asked
+}
+
+const undoOf = (n: number): unknown =>
+  expect.objectContaining({ action: 'undo', target: { ref: 'xpm:map:zapis-k-vrachu' }, value: n })
+
 // Лист из готовых правок — для строк, которых не дают допущения и столкновения listed(): элемента на карте нет,
 // значения не списком, правка человека, место с действующей правкой.
 function journal(changes: readonly Record<string, unknown>[]) {
@@ -224,16 +239,113 @@ describe('лист «Правки»', () => {
     expect(screen.queryByText('Правка отклонена')).not.toBeInTheDocument()
   })
 
-  it('«Отклонить» — уведомление «Правка отклонена»', async () => {
+  it('«Отклонить» — уведомление «Правка отклонена» с «Отменить»: отмена уходит на ответ, правка снова выбрана', async () => {
     const user = userEvent.setup()
     listed([ASSUMED, SECOND])
     server.use(http.post(DECIDE, () => decided(31, 'отклонено')))
-    renderApp(`${PAGE}?panel=31`)
+    const asked = undone()
+    const { router } = renderApp(`${PAGE}?panel=31`)
     await heading(2)
 
     await user.click(screen.getByRole('button', { name: 'Отклонить' }))
-
     expect(await screen.findByText('Правка отклонена')).toBeInTheDocument()
+    await waitFor(() => expect(router.state.location.search).toEqual({ panel: 32 }))
+
+    await user.click(screen.getByRole('button', { name: 'Отменить' }))
+
+    await waitFor(() => expect(router.state.location.search).toEqual({ panel: 31 }))
+    expect(asked).toEqual([undoOf(50)])
+    await waitFor(() =>
+      expect(screen.getByRole('option', { name: /Выбор врача и времени/ })).toHaveFocus(),
+    )
+    expect(screen.queryByText('Правка отклонена')).not.toBeInTheDocument()
+  })
+
+  it('уведомление прежнего ответа после нового ответа не отменяет: отменяют последний', async () => {
+    const user = userEvent.setup()
+    listed([ASSUMED, SECOND])
+    server.use(http.post(DECIDE, ({ params }) => decided(Number(params.n), 'отклонено')))
+    const asked = undone()
+    renderApp(`${PAGE}?panel=31`)
+    await heading(2)
+    await user.click(screen.getByRole('button', { name: 'Отклонить' }))
+    await screen.findByRole('heading', { level: 2, name: 'Правка 32' })
+    await user.click(screen.getByRole('button', { name: 'Отклонить' }))
+    const undos = () => screen.getAllByRole('button', { name: 'Отменить' })
+    await waitFor(() => expect(undos()).toHaveLength(2))
+
+    await user.click(undos().at(0) ?? document.body)
+    expect(asked).toEqual([])
+    await user.click(undos().at(0) ?? document.body)
+
+    await waitFor(() => expect(asked).toEqual([undoOf(50)]))
+  })
+
+  it('«Отменить последний ответ» над списком: до ответа недоступна и говорит почему, после ответа отменяет его', async () => {
+    const user = userEvent.setup()
+    listed([ASSUMED, SECOND])
+    server.use(http.post(DECIDE, () => decided(31, 'подтверждено')))
+    const asked = undone()
+    renderApp(`${PAGE}?panel=31`)
+    await heading(2)
+    const back = screen.getByRole('button', { name: 'Отменить последний ответ' })
+    expect(back).toHaveAttribute('aria-disabled', 'true')
+    expect(back).toHaveAttribute('data-tip', 'Сначала ответьте на правку')
+    await user.click(back)
+    expect(asked).toEqual([])
+
+    await user.click(screen.getByRole('button', { name: 'Подтвердить' }))
+    await waitFor(() => expect(back).not.toHaveAttribute('aria-disabled'))
+    expect(back).toHaveAttribute('data-tip', 'Отменить последний ответ')
+    await user.click(back)
+
+    await waitFor(() => expect(asked).toEqual([undoOf(50)]))
+    await waitFor(() => expect(back).toHaveAttribute('aria-disabled', 'true'))
+  })
+
+  it('Ctrl+Z отменяет последний ответ; без ответа и в поле ввода клавиша ничего не отменяет', async () => {
+    const user = userEvent.setup()
+    listed([ASSUMED, SECOND])
+    server.use(http.post(DECIDE, () => decided(31, 'подтверждено')))
+    const asked = undone()
+    const { router } = renderApp(`${PAGE}?panel=31`)
+    await heading(2)
+    await user.keyboard('{Control>}z{/Control}')
+    expect(asked).toEqual([])
+
+    await user.click(screen.getByRole('button', { name: 'Подтвердить' }))
+    await waitFor(() => expect(router.state.location.search).toEqual({ panel: 32 }))
+    await user.keyboard('{Shift>}{Control>}z{/Control}{/Shift}')
+    const field = document.createElement('input')
+    document.body.append(field)
+    field.focus()
+    await user.keyboard('{Control>}z{/Control}')
+    field.remove()
+    expect(asked).toEqual([])
+    await user.keyboard('{Control>}z{/Control}')
+
+    await waitFor(() => expect(asked).toEqual([undoOf(50)]))
+    await waitFor(() => expect(router.state.location.search).toEqual({ panel: 31 }))
+  })
+
+  it('ответили на последнюю правку — «Все правки разобраны», фокус на заголовке листа', async () => {
+    const user = userEvent.setup()
+    listed([ASSUMED])
+    server.use(
+      http.post(DECIDE, () => {
+        listed([], { confirmed: 1 })
+        return decided(31, 'подтверждено')
+      }),
+    )
+    renderApp(`${PAGE}?panel=31`)
+    await heading(1)
+
+    await user.click(screen.getByRole('button', { name: 'Подтвердить' }))
+
+    expect(await screen.findByText('Все правки разобраны')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { level: 1, name: 'Неразобранные правки' })).toHaveFocus(),
+    )
   })
 
   it('«Подтвердить и изменить» — подтверждение, потом место правки на карте', async () => {
@@ -295,10 +407,13 @@ describe('лист «Правки»', () => {
     expect(within(clash).getByText(/^МИС сети, второй администратор · Агент/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Подтвердить' })).not.toBeInTheDocument()
 
+    const asked = undone()
     await user.click(within(clash).getByRole('button', { name: 'Подтвердить действующую' }))
     expect(
       await screen.findByText('Оставлена действующая, пришедшая отклонена'),
     ).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Отменить' }))
+    await waitFor(() => expect(asked).toEqual([undoOf(50)]))
   })
 
   it('отбор без правок — «Правок с таким статусом нет» и «Показать все правки»', async () => {
@@ -336,6 +451,9 @@ describe('лист «Правки»', () => {
 
     expect(screen.getByText(/^Проект в архиве, его можно только читать/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Подтвердить' })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Отменить последний ответ' }),
+    ).not.toBeInTheDocument()
   })
 
   it('без связи ответы не уходят: сообщение, кнопок ответа нет', async () => {

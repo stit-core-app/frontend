@@ -29,3 +29,28 @@ test('«Правки»: неразобранные правки списком, 
   )
   await expectAccessible(page, `${PAGE}?panel=1`)
 })
+
+test('«Правки»: ответ на допущение агента отменяет «Отменить» в уведомлении — правка снова в списке и выбрана', async ({
+  page,
+  api,
+}) => {
+  await api.scenario('locked')
+  await page.goto(`${PAGE}?panel=1`)
+  await expect(page.getByRole('heading', { level: 2, name: 'Правка 1' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Отклонить' }).click()
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Неразобранные правки: 1' }),
+  ).toBeVisible()
+  await page.getByRole('button', { name: 'Отменить', exact: true }).click()
+
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Неразобранные правки: 2' }),
+  ).toBeVisible()
+  await expect(page).toHaveURL(/[?&]panel=1(&|$)/)
+  await expect(page.getByRole('option').first()).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('button', { name: 'Отменить последний ответ' })).toHaveAttribute(
+    'aria-disabled',
+    'true',
+  )
+})

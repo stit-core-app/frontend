@@ -117,8 +117,8 @@ export function useRecordChange<Data>({
   const kept = useRef<Unwritten<Data> | null>(null)
   const [unwritten, setUnwritten] = useState(false)
   const [failed, setFailed] = useState<ChangeFailed | null>(null)
-  // Номер последней своей записанной правки: её отменяет отмена. После отмены отменять нечего — отмена отмены вернула
-  // бы отменённое.
+  // Номер последней своей записанной правки — и ответа на правку тоже: её отменяет отмена. После отмены отменять нечего
+  // — отмена отмены вернула бы отменённое.
   const [last, setLast] = useState<number | null>(null)
   const [collided, setCollided] = useState<ChangeResult | null>(null)
   const hash = hashKey(queryKey)
@@ -239,8 +239,8 @@ export function useRecordChange<Data>({
       setFailed(null)
     },
     onSuccess: (result) => {
-      // Отмены у разбора нет: отмена выбора — своя операция.
-      setLast(null)
+      // Ответ — своя последняя правка: отмена возвращает правку к ответу.
+      setLast(result.n)
       setCollided((now) => (now?.n === result.decided.n ? null : now))
       setStatus({ kind: 'written', at: new Date() })
       void client.invalidateQueries({ queryKey, refetchType: 'all' })
@@ -305,8 +305,8 @@ export function useRecordChange<Data>({
         return failureOf(error)
       }
     },
-    // Разбор столкновения n: confirm — взять пришедшее, reject — оставить действующее. Разобрали — null, отказ — его
-    // причина: кабинет говорит её у выбора.
+    // Ответ на неразобранную правку n: у столкновения confirm — взять пришедшее, reject — оставить действующее; у
+    // допущения агента — подтвердить или отклонить. Ответили — null, отказ — его причина: кабинет говорит её у выбора.
     decide: (n: number, choice: Decision): Promise<ChangeFailure | null> =>
       decision
         .mutateAsync({ n, choice, requestId: crypto.randomUUID() })
