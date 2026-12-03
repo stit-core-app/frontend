@@ -40,6 +40,9 @@ interface MapSheetProps {
   onMenu?: ((id: string) => void) | undefined
   // Фильтр по каналам: не подошедшее бледнее, линии с ярким концом — поверх.
   filter?: FilterView | null | undefined
+  // Открытые ветки комментариев у знаков: число на отметке над знаком, нажатие ведёт к ветке.
+  talks?: ReadonlyMap<string, number> | undefined
+  onTalk?: ((id: string) => void) | undefined
 }
 
 // Карта на 100 %: полосы дорожек, линии, подписи и узлы. У знаков одна остановка Tab — выбранный знак, последний в
@@ -53,6 +56,8 @@ export function MapSheet({
   onSelect,
   onMenu,
   filter,
+  talks,
+  onTalk,
 }: MapSheetProps) {
   const [focused, setFocused] = useState<string | null>(null)
   // Пути подсвечивает указатель, без него — знак в фокусе с клавиатуры, а без них — строка линии в панели.
@@ -139,9 +144,11 @@ export function MapSheet({
           quiet={quiet && !marks.has(place.node.id)}
           dim={nodeMark(filter, place.node.id)}
           glow={filter?.on ? filter.lit.get(place.node.id) : undefined}
+          talks={talks?.get(place.node.id) ?? 0}
           brief={layout.level === 'overview'}
           onSelect={onSelect}
           onMenu={onMenu}
+          onTalk={onTalk}
           onFocus={focus}
           onBlur={() => setKeyboard(null)}
           onPoint={point}
@@ -172,9 +179,11 @@ function NodeView({
   quiet,
   dim,
   glow,
+  talks,
   brief,
   onSelect,
   onMenu,
+  onTalk,
   onFocus,
   onBlur,
   onPoint,
@@ -194,9 +203,12 @@ function NodeView({
   // Под фильтром по каналам: знак не подошёл — бледнее; у подошедшего горят плашки выбранных каналов.
   dim: 'dim' | undefined
   glow: ReadonlySet<string> | undefined
+  // Открытых веток комментариев у знака; ноль — отметки нет.
+  talks: number
   brief: boolean
   onSelect: Select
   onMenu: ((id: string) => void) | undefined
+  onTalk: ((id: string) => void) | undefined
   // visible — фокус с клавиатуры: он подсвечивает пути знака, как наведение.
   onFocus: (id: string, visible: boolean) => void
   onBlur: () => void
@@ -243,6 +255,9 @@ function NodeView({
       >
         <Sign node={node} />
       </button>
+      {talks > 0 && (
+        <TalkMark count={talks} name={node.name} size={size} onOpen={() => onTalk?.(node.id)} />
+      )}
       <div style={labelMargin(node, strip !== null)}>
         <NodeLabel
           node={node}
@@ -255,6 +270,50 @@ function NodeView({
         />
       </div>
     </div>
+  )
+}
+
+// Отметка открытых комментариев на правом верхнем углу знака: значок и число. Число лежит в квадрате знака — подписи
+// и линии соседей до него не доходят. Едет и масштабируется с картой; в порядке Tab её нет — к веткам с клавиатуры
+// ведёт «К комментариям» в панели знака.
+function TalkMark({
+  count,
+  name,
+  size,
+  onOpen,
+}: {
+  count: number
+  name: string
+  size: number
+  onOpen: () => void
+}) {
+  return (
+    <button
+      type="button"
+      className="absolute inline-flex items-center gap-0.5 h-4 px-1 rounded-tag border border-strong bg-raised text-caption-strong text-primary whitespace-nowrap cursor-pointer hover:bg-control-hover"
+      style={{ left: size + 6, top: -7, transform: 'translateX(-100%)' }}
+      tabIndex={-1}
+      aria-label={t('karta.holst.mark-open.aria', {
+        mark: t('karta.karta-processa.comment-mark.aria', { count }),
+        name,
+      })}
+      onClick={onOpen}
+    >
+      <svg
+        viewBox="0 0 24 24"
+        width="10"
+        height="10"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M8 9h8M8 13h6M18 4a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-5l-5 3v-3h-2a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3h12z" />
+      </svg>
+      {count}
+    </button>
   )
 }
 

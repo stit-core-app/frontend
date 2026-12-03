@@ -194,6 +194,7 @@ export const ahead = {
       },
     ],
   ],
+  'karta.karta-processa.comment-mark.aria': ['Комментарии, ', ['count']],
   'karta.nakhodki-i-probely.zone-span.caption': ['от «', ['from'], '» до «', ['to'], '»'],
   'karta.pravka-karty.zone-span.caption': ['от «', ['from'], '» до «', ['to'], '»'],
   'karta.pravka-karty.zone-span-change.action': ['Изменить участок'],

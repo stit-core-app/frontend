@@ -1,6 +1,7 @@
 export { commentActions, restoreRemoved, useCommentActions } from './api/actions'
 export { useMapComments } from './api/use-map-comments'
 export { type CommentHome, commentHome } from './lib/home'
+export { type SignTalk, signTalks } from './lib/signs'
 export { useCommentsUi } from './model/store'
 export { ElementComments, focusCommentField } from './ui/element-comments'
 export { MapCommentsView } from './ui/map-comments'

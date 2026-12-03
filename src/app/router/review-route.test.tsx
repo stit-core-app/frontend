@@ -138,7 +138,7 @@ describe('«Что разобрать» на карте', () => {
     expect(await screen.findByRole('button', { name: 'Назад: Комментарии карты' })).toBeVisible()
 
     const canvas = within(screen.getByRole('region', { name: 'Запись к врачу' }))
-    await user.click(canvas.getByRole('button', { name: /Ответ на напоминание/ }))
+    await user.click(canvas.getByRole('button', { name: /^(Точка «)?Ответ на напоминание/ }))
     await waitFor(() => expect(router.state.location.pathname).toBe(`${CLINIC}/elements/point-7.1`))
     expect(screen.queryByRole('button', { name: /^Назад:/ })).not.toBeInTheDocument()
   })

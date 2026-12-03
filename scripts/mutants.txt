@@ -6347,6 +6347,38 @@ src/widgets/xpm-side-views/ui/back-to-list.tsx
 src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
 -       <BackToList />
 
+# --- Число открытых комментариев у знака
+
+## KS01 sign-talks — решённые ветки считаются на отметке у знака
+@ unit
+src/features/map-comments/lib/signs.ts
+-     if (id === undefined || !isOpen(thread) || thread.element_removed) continue
++     if (id === undefined || thread.element_removed) continue
+
+## KS02 sign-talks — отметка ведёт не к первой открытой ветке знака, а к той, что пришла первой
+@ unit
+src/features/map-comments/lib/signs.ts
+-         ? { ...known, count: known.count + 1, first: Math.min(known.first, thread.id) }
++         ? { ...known, count: known.count + 1, first: known.first }
+
+## KS03 map-sheet — у знака с одной открытой веткой отметки нет
+@ unit
+src/widgets/xpm-canvas/ui/map-sheet.tsx
+-       {talks > 0 && (
++       {talks > 1 && (
+
+## KS04 canvas — на карте только для чтения у знаков отметки веток, которых не открыть
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-           readOnly ? undefined : new Map([...signs].map(([id, { count }]) => [id, count] as const))
++           new Map([...signs].map(([id, { count }]) => [id, count] as const))
+
+## KS05 canvas — отметка у знака открывает панель со свёрнутыми комментариями
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-       target: { where: `${project}/${map}`, home: talk.ref, id: talk.first },
++       target: { where: 'другая карта', home: talk.ref, id: talk.first },
+
 # --- Срез момента: связь знаков одного столбца, фон коридора, кольца и подписи у выбранного знака
 
 ## SL01 entity — взаимодействие с задержкой — тоже «одновременно»

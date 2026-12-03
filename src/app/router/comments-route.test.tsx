@@ -88,6 +88,28 @@ describe('комментарии на карте', () => {
     expect(panel().getByText('Точка: так её называет регистратура, канал — телефон')).toBeVisible()
   })
 
+  it('у знака — число открытых веток; нажатие открывает панель на первой из них', async () => {
+    serve()
+    const { user, router } = await open(CLINIC)
+    const canvas = within(screen.getByRole('region', { name: 'Запись к врачу' }))
+
+    const mark = await canvas.findByRole('button', {
+      name: 'Комментарии, 1: Ответ на напоминание',
+    })
+    expect(canvas.getByRole('button', { name: 'Комментарии, 1: Дозвон в клинику' })).toBeVisible()
+    await user.click(mark)
+
+    await waitFor(() => expect(router.state.location.pathname).toBe(`${CLINIC}/elements/point-7.1`))
+    await panelShown()
+    expect(await panel().findByRole('button', { name: 'Комментарии: 1' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
+    expect(
+      panel().getByText('Что делает администратор, если пациент не ответил на напоминание?'),
+    ).toBeVisible()
+  })
+
   it('«К комментариям» раскрывает раздел и ставит курсор в поле; новый комментарий встаёт в ветки', async () => {
     serve()
     const { user } = await open(`${CLINIC}/elements/point-7.1`)
@@ -156,5 +178,6 @@ describe('комментарии на карте', () => {
     expect(await panel().findByRole('button', { name: 'Комментарии: 1' })).toBeVisible()
     expect(panel().queryByRole('button', { name: 'Ответить' })).toBeNull()
     expect(screen.queryByRole('button', { name: /Открытые комментарии/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Комментарии, / })).toBeNull()
   })
 })

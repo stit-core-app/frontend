@@ -68,3 +68,19 @@ test('комментарий у элемента: новый, решить, уд
   await expect(panel.getByText('Почему выбор врача до времени?')).toBeVisible()
   await expectAccessible(page, 'комментарии элемента')
 })
+
+test('у знака — число открытых веток; нажатие открывает панель на ветке', async ({ page }) => {
+  const mark = page
+    .getByRole('region', { name: 'Запись к врачу' })
+    .getByRole('button', { name: 'Комментарии, 1: Дозвон в клинику' })
+  await expect(mark).toHaveText('1')
+  await mark.click()
+
+  await expect(page).toHaveURL(/\/elements\/point-3$/)
+  const panel = page.getByRole('complementary', { name: 'Элемент карты' })
+  await expect(panel.getByRole('button', { name: 'Комментарии: 1' })).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  )
+  await expectAccessible(page, 'отметка комментариев у знака')
+})

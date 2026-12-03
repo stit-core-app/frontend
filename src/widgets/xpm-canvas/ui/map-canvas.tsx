@@ -71,6 +71,9 @@ interface MapCanvasProps {
   // Кнопки у выбранного узла и его меню — правой кнопкой мыши, Shift+F10 и клавишей меню: что в них, решает страница.
   near?: ReactNode
   onSignMenu?: ((id: string) => void) | undefined
+  // Открытые ветки комментариев у знаков: число на отметке над знаком, нажатие ведёт к ветке. Без них отметок нет.
+  talks?: ReadonlyMap<string, number> | undefined
+  onTalk?: ((id: string) => void) | undefined
 }
 
 // Табличка — под дорожками, на полшага ниже.
@@ -106,6 +109,8 @@ export function MapCanvas({
   onPickCancel,
   near,
   onSignMenu,
+  talks,
+  onTalk,
 }: MapCanvasProps) {
   const root = useRef<HTMLDivElement>(null)
   const layer = useRef<HTMLDivElement>(null)
@@ -353,6 +358,8 @@ export function MapCanvas({
             onSelect={picking.select ?? onSelect}
             onMenu={calm ? onSignMenu : undefined}
             filter={filtered}
+            talks={talks}
+            onTalk={onTalk}
           />
           <CorridorHits map={map} layout={laid.layout} selected={selected} onSelect={onSelect} />
           <LaneColumn

@@ -11,6 +11,7 @@ import {
 import { type ReactNode, useEffect, useEffectEvent, useState } from 'react'
 import { type ChangeFailed, writtenTime } from '@/entities/change'
 import {
+  addressOf,
   elementAt,
   elementRef,
   type MapElement,
@@ -30,7 +31,13 @@ import {
   SignTools,
   spanDrafts,
 } from '@/features/element-edit'
-import { MapCommentsView, restoreRemoved, useMapComments } from '@/features/map-comments'
+import {
+  MapCommentsView,
+  restoreRemoved,
+  signTalks,
+  useCommentsUi,
+  useMapComments,
+} from '@/features/map-comments'
 import {
   MapReviewView,
   reviewCounts,
@@ -186,6 +193,7 @@ function OpenedMap({ data }: { data: XpmMapResponse }) {
   const client = useQueryClient()
   const comments = useMapComments(project, map, data.comments?.changed_at)
   const talks = comments.data?.counts.open ?? data.comments?.open ?? 0
+  const signs = signTalks(comments.data?.threads ?? [])
   const findings = useMapFindings(project, map, data.version)
   const answer = useAnswer(project, map)
   const counts = reviewCounts(data, findings.data?.open ?? 0)
@@ -295,6 +303,23 @@ function OpenedMap({ data }: { data: XpmMapResponse }) {
     })
   }
 
+  // Отметка у знака ведёт к его первой открытой ветке: панель раскрывает «Комментарии» и прокручивает к ней.
+  const openTalk = (id: string) => {
+    const talk = signs.get(id)
+    const address = talk ? addressOf(talk.ref) : null
+    if (!talk || address === null) return
+    useCommentsUi.setState({
+      target: { where: `${project}/${map}`, home: talk.ref, id: talk.first },
+    })
+    setFrom(null)
+    setView(null)
+    if (address === element) return
+    void navigate({
+      to: '/projects/$project/maps/$map/elements/$element',
+      params: { project, map, element: address },
+    })
+  }
+
   // Правка — одна на холст, кнопки у знака и панель элемента: отмена знает правки отовсюду.
   return (
     <MapEditProvider
@@ -388,6 +413,10 @@ function OpenedMap({ data }: { data: XpmMapResponse }) {
           select({ kind: 'node', id })
           setMenu({ node: id, n: (menu?.n ?? 0) + 1 })
         }}
+        talks={
+          readOnly ? undefined : new Map([...signs].map(([id, { count }]) => [id, count] as const))
+        }
+        onTalk={openTalk}
       />
       {signing && (
         <SignatureDialog
