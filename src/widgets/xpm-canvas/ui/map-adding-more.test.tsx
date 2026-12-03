@@ -192,8 +192,15 @@ describe('«Добавить»: барьер, этап, серая зона, к�
     expect(add()).not.toHaveFocus()
   })
 
-  it('коридор: выбор события внутри записывает коридор с выбранного события, событие остаётся выбранным', async () => {
-    const { user, onRecord, sheet, selection } = setup({ start: { kind: 'node', id: 'С1' } })
+  it('коридор: выбор события внутри записывает коридор с выбранного события, новый коридор выбран', async () => {
+    const { user, onRecord, sheet, selection } = setup({
+      start: { kind: 'node', id: 'С1' },
+      result: {
+        n: 8,
+        version: 8,
+        items: [{ ref: 'xpm:corridor:zapis/k1', op: 'добавление', after: { id: 'k1' } }],
+      },
+    })
 
     await user.click(add())
     await user.click(item('Коридор'))
@@ -218,7 +225,7 @@ describe('«Добавить»: барьер, этап, серая зона, к�
     await waitFor(() =>
       expect(sheet().getByRole('button', { name: 'Событие «Запись создана»' })).toHaveFocus(),
     )
-    expect(selection()).toHaveTextContent('node С1')
+    await waitFor(() => expect(selection()).toHaveTextContent('corridor k1'))
   })
 
   it('коридор: других событий нет — строка об этом; Esc убирает карточку, выбор события остаётся', async () => {

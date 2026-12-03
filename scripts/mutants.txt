@@ -8246,3 +8246,11 @@ src/shared/api/mock/handlers/changes.ts
 src/shared/api/mock/handlers/changes.ts
 -   if (change.action === 'edit' && (node || kind === 'lane' || kind === 'zone'))
 +   if (change.action === 'edit' && (node || kind === 'lane'))
+
+# --- Новый коридор из «Добавить» выбран: справа его панель
+
+## CN01 map — после «Добавить» → «Коридор» выбор остаётся на событии, панели коридора нет
+@ unit
+src/widgets/xpm-canvas/ui/map-adding.tsx
+-     if (id !== null) onSelect({ kind: 'corridor', id })
++     if (id !== null) onSelect({ kind: 'node', id: from })

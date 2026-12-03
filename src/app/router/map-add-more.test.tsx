@@ -79,4 +79,32 @@ describe('«Добавить» на карте страницы: барьер и
     ])
     expect(screen.queryByText(/^Выберите последнюю точку участка/)).not.toBeInTheDocument()
   })
+
+  it('коридор с выбранного события: запись, новый коридор в адресе и его панель справа', async () => {
+    db.map.update({
+      where: { map: { equals: 'zapis-k-vrachu' } },
+      data: {
+        content: JSON.stringify({
+          ...CONTENT,
+          nodes: [
+            ...CONTENT.nodes,
+            { id: 'С1', type: 'event', lane: 'b', name: 'Запись создана' },
+            { id: 'С2', type: 'event', lane: 'b', name: 'Пациент пришёл' },
+          ],
+        }),
+      },
+    })
+    const { user, path } = await open(`${CLINIC}/elements/event-С1`)
+    await user.click(await screen.findByRole('button', { name: 'Добавить' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Коридор' }))
+    await user.keyboard('{Enter}')
+
+    await waitFor(() => expect(path()).toBe(`${CLINIC}/elements/corridor-k1`))
+    expect(
+      await screen.findByRole('heading', {
+        level: 2,
+        name: 'после «Запись создана»',
+      }),
+    ).toBeInTheDocument()
+  })
 })

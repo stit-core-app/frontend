@@ -148,6 +148,12 @@ export function useMapAdding({
     cancel()
   }
 
+  // Новый коридор выбран — справа его панель; фокус — снова на событии, с которого он начался.
+  const saveCorridor = async (from: string, event: string) => {
+    const id = addedNodeId(await record(from, corridorDraft(slug, from, event), false))
+    if (id !== null) onSelect({ kind: 'corridor', id })
+  }
+
   const drop = (blur: boolean) => (blur ? setAdding(null) : cancel())
   const text = t('karta.pravka-karty.mode-place.status')
   const zoneText = t(
@@ -241,9 +247,7 @@ export function useMapAdding({
           <EventCard
             at={besideSign(placeOf(layout, adding.node))}
             events={map.nodes.filter(({ id, type }) => type === 'event' && id !== adding.node)}
-            onSave={(event) =>
-              void record(adding.node, corridorDraft(slug, adding.node, event), false)
-            }
+            onSave={(event) => void saveCorridor(adding.node, event)}
             onDrop={drop}
           />
         )}
