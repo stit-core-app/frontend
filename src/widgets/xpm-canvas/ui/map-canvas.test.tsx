@@ -39,18 +39,11 @@ const CLINIC = makeMap({
 })
 
 // Страница вокруг холста: держит выбор и показывает его текстом.
-function Harness({ map, onPassport }: { map: XpmMap; onPassport?: () => void }) {
+function Harness({ map }: { map: XpmMap }) {
   const [selected, setSelected] = useState<MapSelection | null>(null)
   return (
     <>
-      <MapCanvas
-        name="Карта"
-        slug="zapis"
-        map={map}
-        selected={selected}
-        onSelect={setSelected}
-        onPassport={onPassport}
-      />
+      <MapCanvas name="Карта" slug="zapis" map={map} selected={selected} onSelect={setSelected} />
       <output aria-label="выбор">{selected ? `${selected.kind} ${selected.id}` : 'нет'}</output>
     </>
   )
@@ -282,6 +275,8 @@ describe('подробности', () => {
     expect(sheet().getByText('САЙТ')).toBeInTheDocument()
     expect(sheet().getByText('Ждёт визита')).toBeInTheDocument()
     expect(sheet().getByText('внешний')).toBeInTheDocument()
+    // описание карты открывает островок, таблички на холсте нет
+    expect(sheet().queryByRole('button', { name: 'Описание карты' })).not.toBeInTheDocument()
 
     await user.click(details())
     expect(details()).toHaveAttribute('aria-pressed', 'false')
@@ -316,15 +311,6 @@ describe('подробности', () => {
     expect(details()).toHaveAttribute('aria-pressed', 'true')
     await user.keyboard('{Control>}{Shift>}q{/Shift}{/Control}')
     expect(details()).toHaveAttribute('aria-pressed', 'true')
-  })
-
-  it('табличка паспорта — только с подробностями', async () => {
-    const user = userEvent.setup()
-    render(<Harness map={NOTED} onPassport={vi.fn()} />)
-    expect(sheet().getByRole('button', { name: 'Описание карты' })).toBeInTheDocument()
-
-    await user.click(details())
-    expect(sheet().queryByRole('button', { name: 'Описание карты' })).not.toBeInTheDocument()
   })
 
   it('смена вида плавно: прежний вид гаснет тенью, знаки в ней не найти; после переезда тени нет', () => {
@@ -376,70 +362,6 @@ describe('подробности', () => {
     expect(screen.getByRole('button', { name: 'Точка «Точка 3»' })).toBeInTheDocument()
     expect(sheet().queryByText(', 1')).not.toBeInTheDocument()
     expect(instant.filter(Boolean)).toHaveLength(1)
-  })
-})
-
-describe('табличка паспорта', () => {
-  const PASSPORT = {
-    ...CLINIC,
-    map: {
-      ...CLINIC.map,
-      system: 'Сеть клиник',
-      pair: 'zapis-kak-budet',
-      authors: ['Аналитик', 'Администратор'],
-    },
-  }
-  // Размер листа — из разметки: у листа нет роли.
-  const stageSize = (html: string) => {
-    const [, width = '', height = ''] =
-      /class="xpm-stage" style="[^"]*width: ([\d.]+)px; height: ([\d.]+)px/.exec(html) ?? []
-    return [Number(width), Number(height)]
-  }
-
-  it('под дорожками — название и поля паспорта строками; нажатие открывает описание, выбора не трогает', async () => {
-    const onPassport = vi.fn()
-    const user = userEvent.setup()
-    const { container } = render(<Harness map={PASSPORT} onPassport={onPassport} />)
-    const plate = sheet().getByRole('button', { name: 'Описание карты' })
-
-    expect(plate).toHaveTextContent(
-      [
-        'Название процесса',
-        'Карта',
-        'Целевая система',
-        'Сеть клиник',
-        'Модальность',
-        'как есть',
-        'Пара',
-        'zapis-kak-budet',
-        'Авторы',
-        'Аналитик',
-        'Администратор',
-      ].join(''),
-      { normalizeWhitespace: false },
-    )
-    expect(plate).toHaveAttribute('tabindex', '-1')
-    await user.click(screen.getByRole('button', { name: 'Точка «Точка 2»' }))
-    await user.click(plate)
-    expect(onPassport).toHaveBeenCalledOnce()
-    expect(screen.getByRole('status', { name: 'выбор' })).toHaveTextContent('node 2')
-    await expectNoA11yViolations(container)
-  })
-
-  it('лист растёт на табличку: «Вся карта» держит в виду и её; без обработчика таблички нет', () => {
-    const view = render(<Harness map={PASSPORT} />)
-    expect(sheet().queryByRole('button', { name: 'Описание карты' })).not.toBeInTheDocument()
-    const [, height = 0] = stageSize(view.container.innerHTML)
-    expect(height).toBeGreaterThan(0)
-    view.unmount()
-
-    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(120)
-    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(5000)
-    const { container } = render(<Harness map={PASSPORT} onPassport={vi.fn()} />)
-    expect(stageSize(container.innerHTML)).toEqual([5000, height + 16 + 120])
-    expect(sheet().getByRole('button', { name: 'Описание карты' })).toHaveStyle({
-      top: `${height + 16}px`,
-    })
   })
 })
 

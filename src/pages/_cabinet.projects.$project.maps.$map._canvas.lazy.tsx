@@ -376,7 +376,6 @@ function OpenedMap({ data }: { data: XpmMapResponse }) {
             count: review,
           },
         })}
-        onPassport={() => open('summary')}
         onAdd={editable ? add : undefined}
         onRecord={editable ? change.record : undefined}
         notice={noticeOf(change, { project, map })}

@@ -34,7 +34,6 @@ import { type IslandMode, IslandToggle, type IslandTool } from './map-island'
 import { NearSign } from './map-near'
 import type { SignNotice } from './map-notice'
 import { type MapPick, type MapPlace, useMapPicking } from './map-picking'
-import { MapPlate } from './map-plate'
 import { MapSheet } from './map-sheet'
 import { MapWindow } from './map-window'
 import { MeasureLayer } from './measure-layer'
@@ -54,8 +53,6 @@ interface MapCanvasProps {
   edit?: ReactNode
   tools?: readonly IslandTool[] | undefined
   mode?: IslandMode | null | undefined
-  // Табличка паспорта под дорожками открывает описание карты; без обработчика таблички нет.
-  onPassport?: (() => void) | undefined
   // Запись нового узла: его номер или null, если правку не записали. Нет — «Добавить» нет.
   onAdd?: ((node: NewNode) => Promise<string | null>) | undefined
   // Запись барьера, этапа, серой зоны и коридора из «Добавить»: итог правки или null.
@@ -76,9 +73,6 @@ interface MapCanvasProps {
   onTalk?: ((id: string) => void) | undefined
 }
 
-// Табличка — под дорожками, на полшага ниже.
-const PLATE_GAP = UNIT / 2
-
 const DETAILS = (
   <>
     <path d="M4 15h16" />
@@ -98,7 +92,6 @@ export function MapCanvas({
   edit,
   tools,
   mode,
-  onPassport,
   onAdd,
   onRecord,
   notice,
@@ -141,7 +134,6 @@ export function MapCanvas({
     onCancel: onPickCancel,
     sheet: root,
   })
-  const [plate, setPlate] = useState<readonly [number, number]>([0, 0])
   // В режиме правки кнопок у знака и его меню нет: строка режима говорит, что выбрать.
   const calm = add.mode === null && picking.mode === null
 
@@ -291,21 +283,18 @@ export function MapCanvas({
     delete sheet.dataset.instant
   }, [shown, fold])
 
-  // Табличка паспорта — только с подробностями.
-  const passport = shown === 'details' ? onPassport : undefined
   // В режиме правки фильтр не действует: нужны все знаки.
   const editing = Boolean(add.mode ?? mode)
   const counts = filterView(map, filter.choices, selected?.kind === 'node' ? selected.id : null)
   const filtered = counts.on && !editing ? counts : null
-  const top = (laid?.layout?.height ?? 0) * UNIT + PLATE_GAP
   return (
     <div ref={root} className="xpm-map" data-flt={filtered ? 'quiet' : undefined}>
       <MeasureLayer ref={layer} model={buildModel(map)} />
       {laid?.layout && (
         <MapWindow
           name={name}
-          width={Math.max(laid.layout.width * UNIT, passport ? plate[0] : 0)}
-          height={passport ? top + plate[1] : laid.layout.height * UNIT}
+          width={laid.layout.width * UNIT}
+          height={laid.layout.height * UNIT}
           edit={
             add.menu ? (
               <>
@@ -375,16 +364,6 @@ export function MapCanvas({
             <NearSign layout={laid.layout} node={selected.id}>
               {near}
             </NearSign>
-          )}
-          {passport && (
-            <MapPlate
-              passport={map.map}
-              top={top}
-              onOpen={passport}
-              onSize={(width, height) =>
-                setPlate((old) => (old[0] === width && old[1] === height ? old : [width, height]))
-              }
-            />
           )}
         </MapWindow>
       )}

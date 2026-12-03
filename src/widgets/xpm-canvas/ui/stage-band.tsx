@@ -56,8 +56,9 @@ export function StageBand({
   const cuts = bandCuts(marks, { x: 0, y: 0, zoom: 1 })
 
   useLayoutEffect(() => {
-    const node = frame.current
     const own = layer.current
+    // Ref окна React ставит после эффектов вложенных в него слоёв: при первом показе окно — родитель полосы.
+    const node = frame.current ?? own?.parentElement
     const paper = sheet.current
     if (!node || !own || !paper) return
     let shown = zoom

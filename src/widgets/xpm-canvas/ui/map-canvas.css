@@ -531,7 +531,7 @@
 }
 
 /* Смена вида без плавного переезда — сразу: на её кадр переезд выключен. */
-.xpm-map[data-instant] :is(.xpm-band, .xpm-lane, .xpm-node, .xpm-text, .xpm-plate),
+.xpm-map[data-instant] :is(.xpm-band, .xpm-lane, .xpm-node, .xpm-text),
 .xpm-map[data-instant] :is(.xpm-lines, .xpm-paths, .xpm-hits) :is(path, rect) {
   transition: none;
 }
@@ -565,19 +565,19 @@
   transition-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
 }
 
-.xpm-map[data-fold] .xpm-stage > :is(.xpm-text, .xpm-plate),
+.xpm-map[data-fold] .xpm-stage > .xpm-text,
 .xpm-map[data-fold] .xpm-stage > :is(.xpm-lines, .xpm-paths, .xpm-hits) :is(path, rect) {
   transition: none;
 }
 
-.xpm-map[data-fold] .xpm-stage > :is(.xpm-lines, .xpm-paths, .xpm-text, .xpm-plate),
+.xpm-map[data-fold] .xpm-stage > :is(.xpm-lines, .xpm-paths, .xpm-text),
 .xpm-map[data-fold] .xpm-stage > .xpm-node :is(.xpm-dim, .xpm-block),
 .xpm-map[data-fold] .xpm-stage > ul .xpm-external {
   animation: xpm-fold-in var(--fold-time) linear both;
 }
 
 /* повтор посреди пути: другое имя — проявление начинается заново */
-.xpm-map[data-fold="b"] .xpm-stage > :is(.xpm-lines, .xpm-paths, .xpm-text, .xpm-plate),
+.xpm-map[data-fold="b"] .xpm-stage > :is(.xpm-lines, .xpm-paths, .xpm-text),
 .xpm-map[data-fold="b"] .xpm-stage > .xpm-node :is(.xpm-dim, .xpm-block),
 .xpm-map[data-fold="b"] .xpm-stage > ul .xpm-external {
   animation-name: xpm-fold-in-again;
@@ -602,13 +602,4 @@
   66% {
     opacity: 0;
   }
-}
-
-/* Табличка паспорта — кнопка: к её переезду добавлены цвета наведения, как у всех кнопок. */
-.xpm-plate {
-  transition:
-    color var(--motion-transition-hover),
-    background-color var(--motion-transition-hover),
-    border-color var(--motion-transition-hover),
-    top var(--motion-transition-mapView);
 }

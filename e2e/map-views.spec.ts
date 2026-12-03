@@ -75,27 +75,6 @@ test('без подробностей у плашек — тихие знаки 
   await expect(lit.first()).toBeVisible()
 })
 
-test('табличка паспорта — под дорожками у левого края карты; нажатие открывает описание справа', async ({
-  page,
-}) => {
-  const map = page.getByRole('region', { name: 'Запись к врачу' })
-  const plate = map.getByRole('button', { name: 'Описание карты' })
-  // «Вся карта» держит в виду и табличку.
-  await map.focus()
-  await page.keyboard.press('0')
-  await expect(plate).toBeInViewport()
-  const lanes = await boxOf(map.getByRole('list', { name: 'Дорожки' }))
-  const [box, stage] = [await boxOf(plate), await boxOf(page.locator('.xpm-stage'))]
-  expect(box.y).toBeGreaterThan(lanes.y + lanes.height)
-  expect(Math.abs(box.x - stage.x)).toBeLessThan(1.5)
-
-  await plate.click()
-  const summary = page.getByRole('complementary', { name: 'Описание карты' })
-  await expect(summary.getByRole('heading', { level: 3, name: 'Запись к врачу' })).toBeVisible()
-  await expect(tool(page, 'Описание карты')).toHaveAttribute('aria-expanded', 'true')
-  await expectAccessible(page, 'карта с табличкой и описанием')
-})
-
 test('полоса этапов: подписи этапов читаются — полосы нет; ушли за верх окна или мелкие — имена у верха окна', async ({
   page,
 }) => {

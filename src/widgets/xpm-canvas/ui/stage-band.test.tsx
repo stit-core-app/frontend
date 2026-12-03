@@ -1,4 +1,4 @@
-import { fireEvent, render, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { expectNoA11yViolations } from '@/shared/lib/testing'
 import type { StageMarks } from '../model/stages'
 import { StageBand } from './stage-band'
@@ -129,6 +129,33 @@ describe('полоса этапов', () => {
         .match(/class="xpm-stage-cut"[^>]*/g)
         ?.map((cut) => cut.includes('data-slice')),
     ).toEqual([false, true])
+  })
+
+  it('ref окна при первом показе ещё пуст — полоса слушает прокрутку окна, в котором стоит', () => {
+    const sheet = document.createElement('div')
+    render(
+      <section aria-label="окно">
+        <StageBand
+          marks={MARKS}
+          zoom={1}
+          frame={{ current: null }}
+          sheet={{ current: sheet }}
+          cover={0}
+          width={800}
+          height={480}
+        />
+      </section>,
+    )
+    const frame = screen.getByRole('region', { name: 'окно' })
+    const set = (key: string, value: number) =>
+      Object.defineProperty(frame, key, { configurable: true, writable: true, value })
+    set('clientWidth', 900)
+    set('clientHeight', 600)
+    set('scrollLeft', 1560)
+    set('scrollTop', 1100)
+    fireEvent.scroll(frame)
+
+    expect(screen.getByRole('region', { name: 'окно' }).innerHTML).toContain('data-on="true"')
   })
 
   it('без этапов полосы нет', () => {

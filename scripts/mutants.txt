@@ -3100,42 +3100,6 @@ src/widgets/xpm-canvas/lib/order.ts
 -   return [...columns.keys()].toSorted((a, b) => (columns.get(a) ?? 0) - (columns.get(b) ?? 0))
 +   return [...columns.keys()]
 
-## PL01 widget — нажатие на табличку паспорта не открывает описание карты
-@ unit
-src/widgets/xpm-canvas/ui/map-plate.tsx
--       onClick={onOpen}
-+       onDoubleClick={onOpen}
-
-## PL02 widget — лист не растёт на табличку: «Вся карта» её обрезает
-@ unit
-src/widgets/xpm-canvas/ui/map-canvas.tsx
--           height={passport ? top + plate[1] : laid.layout.height * UNIT}
-+           height={laid.layout.height * UNIT}
-
-## PL03 widget — табличка лежит на дорожках, а не под ними
-@ unit
-src/widgets/xpm-canvas/ui/map-canvas.tsx
--   const top = (laid?.layout?.height ?? 0) * UNIT + PLATE_GAP
-+   const top = PLATE_GAP
-
-## PL04 widget — табличка шире карты выходит за лист
-@ unit
-src/widgets/xpm-canvas/ui/map-canvas.tsx
--           width={Math.max(laid.layout.width * UNIT, passport ? plate[0] : 0)}
-+           width={laid.layout.width * UNIT}
-
-## PL05 widget — парная карта на табличке стоит не после модальности
-@ unit
-src/widgets/xpm-canvas/ui/map-plate.tsx
--       return field === 'modality' ? [row, ...pair] : [row]
-+       return field === 'perspective' ? [row, ...pair] : [row]
-
-## SV11 page — табличка паспорта открывает легенду, а не описание карты
-@ unit
-src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
--         onPassport={() => open('summary')}
-+         onPassport={() => open('legend')}
-
 ## IS08 widget — нажатие на полосу или подпись линии снимает выбор, как пустое место
 @ unit
 src/widgets/xpm-canvas/lib/view.ts
@@ -5171,12 +5135,6 @@ src/widgets/xpm-canvas/ui/map-canvas.tsx
 src/widgets/xpm-canvas/ui/map-canvas.tsx
 -     sheet.dataset.instant = ''
 +     sheet.dataset.still = ''
-
-## KO31 map-canvas — табличка паспорта видна и без подробностей
-@ unit
-src/widgets/xpm-canvas/ui/map-canvas.tsx
--   const passport = shown === 'details' ? onPassport : undefined
-+   const passport = onPassport
 
 ## KO32 map-island — «Подробности» встают после «Вся карта»
 @ unit
@@ -8546,3 +8504,9 @@ src/shared/api/mock/handlers/changes.ts
 src/widgets/xpm-canvas/ui/map-adding.tsx
 -     if (id !== null) onSelect({ kind: 'corridor', id })
 +     if (id !== null) onSelect({ kind: 'node', id: from })
+
+## SB16 stage-band — при первом показе ref окна пуст: полоса не слушает прокрутку и не включается
+@ unit
+src/widgets/xpm-canvas/ui/stage-band.tsx
+-     const node = frame.current ?? own?.parentElement
++     const node = frame.current
