@@ -20,8 +20,7 @@ import { isDetailsKey } from '../lib/keys'
 import type { Level, MapLayout } from '../lib/layout'
 import { type LayoutAnswer, layOutJob } from '../lib/layout-job'
 import { layoutKey, type PackedLayout, remembered, unpack } from '../lib/layout-memory'
-import { LayoutRunner, layoutWorker, reckon } from '../lib/layout-runner'
-import { LayoutStore } from '../lib/layout-store'
+import { LayoutRunner, layoutStore, layoutWorker, reckon } from '../lib/layout-runner'
 import { measureTexts } from '../lib/measure'
 import { buildModel, type Model } from '../lib/model'
 import type { MapSelection, Select } from '../model/selection'
@@ -196,14 +195,16 @@ export function MapCanvas({
     }
     runner.current ??= new LayoutRunner(layoutWorker)
     const background = runner.current
-    void reckon(background, store, request, () => turn === asked.current).then((answer) => {
+    void reckon(background, layoutStore, request, () => turn === asked.current).then((answer) => {
       if (answer === null || turn !== asked.current) return
       put(answered(source, model, answer))
       if (!('layout' in answer)) return
       // Другой вид — заранее: смена вида возьмёт его из памяти.
       const otherView: Level = view === 'details' ? 'overview' : 'details'
       const next = { ...request, level: otherView, key: layoutKey(source, measured, otherView) }
-      if (!remembered(next.key)) void reckon(background, store, next, () => turn === asked.current)
+      if (!remembered(next.key)) {
+        void reckon(background, layoutStore, next, () => turn === asked.current)
+      }
     })
   }
   useEffect(() => () => runner.current?.stop(), [])
@@ -419,9 +420,6 @@ interface Laid {
   layout: MapLayout | null
   message: string
 }
-
-// Раскладки в браузере — только в сборке: у dev-сервера адрес модуля с новым кодом раскладки тот же.
-const store = import.meta.env.DEV ? null : new LayoutStore(import.meta.url)
 
 function laidOf(map: XpmMap, model: Model, layout: PackedLayout): Laid {
   const message = map.nodes.length === 0 ? t('karta.holst.empty-first-run.empty') : ''

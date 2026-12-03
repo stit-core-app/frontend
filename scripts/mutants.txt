@@ -5287,8 +5287,8 @@ src/widgets/xpm-canvas/ui/map-canvas.tsx
 ## PF17 map-canvas — другой вид заранее не считается: смена вида ждёт воркер
 @ unit
 src/widgets/xpm-canvas/ui/map-canvas.tsx
--       if (!remembered(next.key)) void reckon(background, store, next, () => turn === asked.current)
-+       if (!remembered(next.key)) void next
+-         void reckon(background, layoutStore, next, () => turn === asked.current)
++         void next
 
 ## PF20 layout-runner — пока читали память браузера, пришёл новый запрос, а воркер всё равно считает прежний
 @ unit
@@ -8642,3 +8642,120 @@ src/widgets/xpm-canvas/ui/measure-layer.tsx
 -         <Measured key={lane.id} size={sizeKey.lane(lane.id)}>
 -           <LaneCell lane={lane} brief={false} />
 -         </Measured>,
+
+# --- Миниатюра карты в карточке: общий вид рисунком на холсте, раскладка — из памяти окна карты
+
+## PV01 preview — карта не вписана в холст: масштаб по большей стороне, часть карты за краем
+@ unit
+src/widgets/xpm-canvas/lib/preview.ts
+-   const scale = Math.min(width / layout.width, height / layout.height)
++   const scale = Math.max(width / layout.width, height / layout.height)
+
+## PV02 preview — карта не по центру холста, а в левом верхнем углу
+@ unit
+src/widgets/xpm-canvas/lib/preview.ts
+-   context.translate((width - at(layout.width)) / 2, (height - at(layout.height)) / 2)
++   context.translate(0, 0)
+
+## PV03 preview — на экране с плотными пикселями миниатюра размыта: холст в пикселях CSS
+@ unit
+src/widgets/xpm-canvas/lib/preview.ts
+-   canvas.width = Math.round(width * ratio)
+-   canvas.height = Math.round(height * ratio)
++   canvas.width = Math.round(width)
++   canvas.height = Math.round(height)
+
+## PV04 preview — белое пятно залито серым, как серая зона
+@ unit
+src/widgets/xpm-canvas/lib/preview.ts
+-     context.fillStyle = unknown ? paper : color('--map-zone')
++     context.fillStyle = color('--map-zone')
+
+## PV05 preview — острие не у открытого коридора, а у закрытого
+@ unit
+src/widgets/xpm-canvas/lib/preview.ts
+-     if (open) context.lineTo(at(x1 + 0.5), at(y))
++     if (!open) context.lineTo(at(x1 + 0.5), at(y))
+
+## PV06 preview — штриховой ток нарисован сплошным
+@ unit
+src/widgets/xpm-canvas/lib/preview.ts
+-     flows.filter(({ wire }) => wire.dashed).map(({ points }) => points),
+-     DASH,
++     flows.filter(({ wire }) => wire.dashed).map(({ points }) => points),
++     [],
+
+## PV07 preview — взаимодействия на миниатюре нет
+@ unit
+src/widgets/xpm-canvas/lib/preview.ts
+-       ...layout.lines.filter(({ wire }) => wire.kind !== 'flow').map(({ points }) => points),
++       ...layout.lines.filter(({ wire }) => wire.kind === 'leg').map(({ points }) => points),
+
+## PV08 preview — в маленькой миниатюре знаки пропадают: радиус без нижней границы
+@ unit
+src/widgets/xpm-canvas/lib/preview.ts
+-     const r = Math.max(at(point ? 0.5 : half(node)), DOT)
++     const r = Math.max(at(point ? 0.5 : half(node)), DOT / 10)
+
+## PV09 preview — точка вне контроля нарисована сплошной
+@ unit
+src/widgets/xpm-canvas/lib/preview.ts
+-     const solid = point && node.control !== 'вне контроля'
++     const solid = point
+
+## PV10 preview-queue — раскладка ушедшей карточки всё равно считается и занимает воркер
+@ unit
+src/widgets/xpm-canvas/lib/preview-queue.ts
+-     if (!wanted()) return null
+
+## PV11 preview-queue — раскладки не по очереди: следующая останавливает ту, что считается
+@ unit
+src/widgets/xpm-canvas/lib/preview-queue.ts
+-   tail = Promise.allSettled([next])
++   tail = Promise.resolve()
+
+## PV12 map-preview — миниатюра раскладывает карту с подробностями, а не общий вид
+@ unit
+src/widgets/xpm-canvas/ui/map-preview.tsx
+-         key: layoutKey(map, sizes, 'overview'),
+-         map,
+-         sizes,
+-         level: 'overview' as const,
++         key: layoutKey(map, sizes, 'details'),
++         map,
++         sizes,
++         level: 'details' as const,
+
+## PV13 map-preview — раскладку из памяти вкладки не берут: миниатюра считает заново
+@ unit
+src/widgets/xpm-canvas/ui/map-preview.tsx
+-       const kept = remembered(request.key)
++       const kept = remembered(`${request.key} `)
+
+## PV14 map-preview — тексты меряются запасным шрифтом: раскладка не ждёт загрузки начертания
+@ unit
+src/widgets/xpm-canvas/ui/map-preview.tsx
+-       if (fonts?.status === 'loading') {
++       if (fonts?.status === 'loaded') {
+
+## PV15 map-preview — холст сменил размер, а рисунок прежний
+@ unit
+src/widgets/xpm-canvas/ui/map-preview.tsx
+-     sizes.observe(canvas)
+
+## PV16 map-preview — запоздалый ответ для прежней карты стирает миниатюру новой
+@ unit
+src/widgets/xpm-canvas/ui/map-preview.tsx
+-         if (alive && answer && 'layout' in answer) put(answer.layout)
++         if (answer && 'layout' in answer) put(answer.layout)
+
+## PV17 map-preview — слой замера остаётся в карточке: тысячи скрытых узлов на миниатюру
+@ unit
+src/widgets/xpm-canvas/ui/map-preview.tsx
+-       {layout === null && <MeasureLayer ref={layer} model={buildModel(map)} />}
++       <MeasureLayer ref={layer} model={buildModel(map)} />
+
+## PV18 map-preview — та же карта снова в карточке меряется и считается заново
+@ unit
+src/widgets/xpm-canvas/ui/map-preview.tsx
+-       drawn.set(map, next)

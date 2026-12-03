@@ -1,9 +1,14 @@
 import type { LayoutAnswer, LayoutRequest } from './layout-job'
 import { type PackedLayout, remember } from './layout-memory'
+import { LayoutStore } from './layout-store'
 
 // Воркер раскладки: адрес записан так, что сборщик узнаёт его и собирает воркер отдельным файлом.
 export const layoutWorker = () =>
   new Worker(new URL('./layout.worker.ts', import.meta.url), { type: 'module' })
+
+// Раскладки в браузере — у окна карты и миниатюр одни. Только в сборке: адрес этого модуля несёт хеш чанка, а в чанке —
+// адрес воркера с хешем кода раскладки; у dev-сервера адрес модуля с новым кодом тот же.
+export const layoutStore = import.meta.env.DEV ? null : new LayoutStore(import.meta.url)
 
 interface Busy {
   key: string
