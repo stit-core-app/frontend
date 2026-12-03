@@ -162,8 +162,10 @@
   --ease-standard: var(--motion-easing-standard);
   --ease-screen: var(--motion-easing-screen);
 
-  /* Граница раскладки — значением: в условии @media `var()` не работает. Совпадает с `breakpoint.desktop` ДС. */
+  /* Границы раскладки — значением: в условии @media `var()` не работает. Совпадают с `breakpoint.desktop` и
+   * `breakpoint.wide` ДС. */
   --breakpoint-desktop: 1024px;
+  --breakpoint-wide: 1440px;
 }
 
 /* Цвета холста карты. Обычные переменные, а не @theme: холст — ленивый стиль со своими правилами, а из темы Tailwind

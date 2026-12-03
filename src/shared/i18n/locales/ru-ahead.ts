@@ -108,4 +108,10 @@ export const ahead = {
   'proekty.proekty-zakazchikov.no-maps.caption': ['Карт пока нет'],
   'proekty.proekty-zakazchikov.last-change.caption': ['Последняя правка: ', ['date']],
   'proekty.proekty-zakazchikov.changes.caption': ['Неразобранные правки: ', ['count']],
+  'obuchenie.obuchenie-metodu.figure-points.aria': [
+    'Точки записи к врачу по порядку. У пациента — «Дозвон в клинику» и «Подтверждение записи». У администратора — «Подбор врача и слота» и «Внесение записи в расписание». Линии между ними приглушены',
+  ],
+  'obuchenie.obuchenie-metodu.figure-lines.aria': [
+    'Линии на дорожках пациента и администратора. Сплошная ведёт к «Дозвону в клинику», от неё — штриховая «не всегда дозванивается». Линия точками — разговор с администратором. От «Подбора врача и слота» сплошная идёт к ромбу развилки «Слот ещё свободен?» и дальше по «Да». Точки приглушены',
+  ],
 } satisfies Messages

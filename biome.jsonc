@@ -235,6 +235,12 @@
       "linter": { "rules": { "security": { "noSecrets": "off" } } }
     },
     {
+      // Колонка статьи Базы знаний — прокручиваемый регион: по ДС и axe (scrollable-region-focusable) он в порядке Tab,
+      // иначе статью без ссылок с клавиатуры не прокрутить.
+      "includes": ["src/pages/_cabinet.learning.lazy.tsx"],
+      "linter": { "rules": { "a11y": { "noNoninteractiveTabindex": "off" } } }
+    },
+    {
       // Конфиги инструментов и окружение Vitest инструменты читают как default export; объявление модуля в
       // `.d.ts` описывает чужой default export (`declare module '*.svg'`).
       "includes": [

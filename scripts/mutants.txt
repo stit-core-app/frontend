@@ -3337,7 +3337,7 @@ src/widgets/app-shell/ui/app-sidebar.tsx
 ## K101 route — экран статей не объявляет свой раздел: в панели ничего не отмечено
 @ unit
 src/pages/_cabinet.learning.tsx
--   staticData: { section: 'help' },
+-     section: 'help',
 
 # --- Общий вид без подробностей: подписи, ровный шаг, клавиши и кнопка «Подробности»
 
@@ -5176,3 +5176,98 @@ src/shared/api/mock/handlers/changes.ts
 src/shared/api/mock/handlers/changes.ts
 -             ...(decision.placed && { content: JSON.stringify(content) }),
 +             ...(false && { content: JSON.stringify(content) }),
+
+# --- База знаний: оглавление статей с текстом, статья с доски, пройденное и место в статье
+
+## KB01 model — в оглавление идут и статьи без текста
+@ unit
+src/entities/xpm-hint/model/guide.ts
+-         articles: section.articles.filter(({ body }) => body !== undefined),
++         articles: section.articles,
+
+## KB02 model — раздел без статей с текстом остаётся в оглавлении
+@ unit
+src/entities/xpm-hint/model/guide.ts
+-       .filter(({ articles }) => articles.length > 0),
++       .filter(({ articles }) => articles.length >= 0),
+
+## KB03 model — пункт без выделенного начала попадает в «В этой статье»
+@ unit
+src/entities/xpm-hint/model/guide.ts
+-     block.kind === 'item' && block.lead !== undefined ? [{ id: block.id, title: block.lead }] : [],
++     block.kind === 'item' ? [{ id: block.id, title: block.lead }] : [],
+
+## KB04 model — «Начать за …» считает статьи, а не минуты
+@ unit
+src/entities/xpm-hint/model/guide.ts
+-   return articles.reduce((sum, { minutes }) => sum + (minutes ?? 0), 0)
++   return articles.reduce((sum, { minutes }) => sum + 1, 0)
+
+## KB05 model — статья отмечается пройденной при каждом «Дальше»
+@ unit
+src/entities/xpm-hint/model/progress.ts
+-         set((state) => (state.done.includes(lesson) ? state : { done: [...state.done, lesson] })),
++         set((state) => ({ done: [...state.done, lesson] })),
+
+## KB06 route — «Дальше» отмечает пройденными статьи всех разделов
+@ unit
+src/pages/_cabinet.learning.lazy.tsx
+-     if (open?.section === 'start') markDone(open.id)
++     if (open !== undefined) markDone(open.id)
+
+## KB07 route — открытая статья ещё раз прежнюю не открывает
+@ unit
+src/pages/_cabinet.learning.lazy.tsx
+-     void navigate({ search: { panel: back } })
+
+## KB08 route — статья не возвращается на прежнее место
+@ unit
+src/pages/_cabinet.learning.lazy.tsx
+-     const top = want === 'restore' ? (useLessonProgress.getState().places[openId] ?? 0) : 0
++     const top = 0
+
+## KB09 route — открытая статья фокус на название не берёт
+@ unit
+src/pages/_cabinet.learning.lazy.tsx
+-     if (focus) heading.current?.focus({ preventScroll: true })
+
+## KB10 route — «Дальше» ведёт к той же статье
+@ unit
+src/pages/_cabinet.learning.lazy.tsx
+-   const next = open === undefined ? undefined : lessons[lessons.indexOf(open) + 1]
++   const next = open === undefined ? undefined : lessons[lessons.indexOf(open)]
+
+## KB11 route — тот же пункт «В этой статье» ещё раз прежний раздел не возвращает
+@ unit
+src/pages/_cabinet.learning.lazy.tsx
+-     if (pinned?.part === id) {
++     if (pinned === undefined) {
+
+## KB12 route — у только что открытой статьи текущего раздела нет
+@ unit
+src/pages/_cabinet.learning.lazy.tsx
+-   const shownCurrent = parts.some(({ id }) => id === current) ? current : parts[0]?.id
++   const shownCurrent = current
+
+## KB13 route — тестовая карта открывается без проверки: сбой уводит с Базы знаний
+@ unit
+src/pages/_cabinet.learning.lazy.tsx
+-       await queryClient.ensureQueryData(xpmMapQueryOptions(TEST_MAP.project, TEST_MAP.map))
+
+## KB14 route — «Пройдено …» считает и статьи вне «Начать»
+@ unit
+src/pages/_cabinet.learning.lazy.tsx
+-                     done: lessons.filter(({ id }) => done.includes(id)).length,
++                     done: done.length,
+
+## KB15 route — «Пройден» стоит и у статей вне «Начать»
+@ unit
+src/pages/_cabinet.learning.lazy.tsx
+-                     {start && done.includes(lesson.id) && (
++                     {done.includes(lesson.id) && (
+
+## KB16 ui — рисунок точек назван как рисунок дорожек
+@ unit
+src/entities/xpm-hint/ui/article-body.tsx
+-     label: 'obuchenie.obuchenie-metodu.figure-points.aria',
++     label: 'obuchenie.obuchenie-metodu.figure-lanes.aria',

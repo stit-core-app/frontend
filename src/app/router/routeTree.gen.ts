@@ -48,7 +48,9 @@ const CabinetLearningRoute = CabinetLearningRouteImport.update({
   id: '/learning',
   path: '/learning',
   getParentRoute: () => CabinetRoute,
-} as any)
+} as any).lazy(() =>
+  import('./../../pages/_cabinet.learning.lazy').then((d) => d.Route),
+)
 const CabinetProjectsProjectRoute = CabinetProjectsProjectRouteImport.update({
   id: '/projects/$project',
   path: '/projects/$project',
