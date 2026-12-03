@@ -1,10 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { z } from 'zod'
+import { z } from 'zod/mini'
 import { projectsQueryOptions } from '@/entities/project'
 
 // Вкладка — в адресе: архив открывается ссылкой; без параметра — «В работе».
 const ProjectsSearch = z.object({
-  tab: z.literal('archived').optional().catch(undefined),
+  tab: z.catch(z.optional(z.literal('archived')), undefined),
 })
 
 // Список проектов — в _cabinet.index.lazy.tsx: в начальный чанк он не входит.

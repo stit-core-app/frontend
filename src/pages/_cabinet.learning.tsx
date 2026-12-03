@@ -1,10 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { z } from 'zod'
+import { z } from 'zod/mini'
 
 // Открытая статья — в адресе: ссылку на статью можно переслать, обновлённая страница откроет её же. Без параметра и с
 // неизвестной статьёй — первая статья оглавления.
 const LearningSearch = z.object({
-  panel: z.string().optional().catch(undefined),
+  panel: z.catch(z.optional(z.string()), undefined),
 })
 
 export const Route = createFileRoute('/_cabinet/learning')({

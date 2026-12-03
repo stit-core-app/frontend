@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from 'zod/mini'
 import { ApiError } from '@/shared/api'
 
 // Правка — одно действие над элементом по адресу: slug действия из словаря действий продукта, адрес элемента,
@@ -12,18 +12,18 @@ export interface ChangeDraft {
 }
 
 // Действующая правка места: последняя, что меняла его после вида автора; у переноса — его автор и время.
-const StampSchema = z.object({ n: z.number().int().min(1), by: z.string(), at: z.string() })
+const StampSchema = z.object({ n: z.int().check(z.minimum(1)), by: z.string(), at: z.string() })
 
 // Элемент правки: адрес, поле, вид, значения до и после. У столкновения before — что видел автор, after — что он хотел,
 // current — что на месте сейчас (места на карте нет — значения нет), change — действующая правка места.
 export const ChangeItemSchema = z.object({
   ref: z.string(),
-  field: z.string().optional(),
+  field: z.optional(z.string()),
   op: z.enum(['добавление', 'изменение', 'удаление', 'перестановка']),
-  before: z.unknown().optional(),
-  after: z.unknown().optional(),
-  current: z.unknown().optional(),
-  change: StampSchema.nullish(),
+  before: z.optional(z.unknown()),
+  after: z.optional(z.unknown()),
+  current: z.optional(z.unknown()),
+  change: z.nullish(StampSchema),
 })
 
 export type ChangeItem = z.infer<typeof ChangeItemSchema>
@@ -36,14 +36,14 @@ export const COLLISION = 'столкновение'
 // что изменилось.
 export const ChangeResultSchema = z.object({
   data: z.object({
-    n: z.number().int().min(1),
-    version: z.number().int().min(0),
-    state: z.string().nullish(),
+    n: z.int().check(z.minimum(1)),
+    version: z.int().check(z.minimum(0)),
+    state: z.nullish(z.string()),
     // Пустой список сервер отдаёт как null.
-    items: z
-      .array(ChangeItemSchema)
-      .nullable()
-      .transform((items) => items ?? []),
+    items: z.pipe(
+      z.nullable(z.array(ChangeItemSchema)),
+      z.transform((items) => items ?? []),
+    ),
   }),
 })
 
@@ -55,9 +55,9 @@ export type Decision = 'confirm' | 'reject'
 // Ответ на разбор столкновения: правка разбора (у confirm — пришедшее на месте действующего, у reject — след
 // отклонённого) и разобранное столкновение — номер и статус после разбора.
 export const DecisionResultSchema = z.object({
-  data: ChangeResultSchema.shape.data.extend({
+  data: z.extend(ChangeResultSchema.shape.data, {
     decided: z.object({
-      n: z.number().int().min(1),
+      n: z.int().check(z.minimum(1)),
       state: z.enum(['подтверждено', 'отклонено']),
     }),
   }),
@@ -81,25 +81,25 @@ export const PENDING_STATES: Readonly<Record<PendingFilter, readonly ChangeState
 // Правка журнала карты — как в файле правок: кто, когда, действие, статус и элементы; у разобранной — правка разбора,
 // кто, когда и какой правка была до разбора; у правки разбора — номера разобранных ею.
 export const JournalChangeSchema = z.object({
-  n: z.number().int().min(1),
+  n: z.int().check(z.minimum(1)),
   at: z.string(),
   by: z.string(),
   action: z.string(),
-  state: z.enum(CHANGE_STATES).nullable(),
-  decided: z
-    .object({
-      n: z.number().int().min(1),
+  state: z.nullable(z.enum(CHANGE_STATES)),
+  decided: z.nullish(
+    z.object({
+      n: z.int().check(z.minimum(1)),
       by: z.string(),
       at: z.string(),
-      from: z.enum(['допущение', 'столкновение']).optional(),
-    })
-    .nullish(),
+      from: z.optional(z.enum(['допущение', 'столкновение'])),
+    }),
+  ),
   // Пустые списки сервер отдаёт как null.
   items: ChangeResultSchema.shape.data.shape.items,
-  decides: z
-    .array(z.number().int().min(1))
-    .nullable()
-    .transform((decides) => decides ?? []),
+  decides: z.pipe(
+    z.nullable(z.array(z.int().check(z.minimum(1)))),
+    z.transform((decides) => decides ?? []),
+  ),
 })
 
 export type JournalChange = z.infer<typeof JournalChangeSchema>
@@ -109,19 +109,19 @@ export type JournalChange = z.infer<typeof JournalChangeSchema>
 export const MapChangesSchema = z.object({
   data: z.object({
     map: z.string(),
-    version: z.number().int().min(0),
+    version: z.int().check(z.minimum(0)),
     counts: z.object({
-      pending: z.number().int().min(0),
-      assumed: z.number().int().min(0),
-      collisions: z.number().int().min(0),
-      confirmed: z.number().int().min(0),
-      rejected: z.number().int().min(0),
-      matched: z.number().int().min(0),
+      pending: z.int().check(z.minimum(0)),
+      assumed: z.int().check(z.minimum(0)),
+      collisions: z.int().check(z.minimum(0)),
+      confirmed: z.int().check(z.minimum(0)),
+      rejected: z.int().check(z.minimum(0)),
+      matched: z.int().check(z.minimum(0)),
     }),
-    changes: z
-      .array(JournalChangeSchema)
-      .nullable()
-      .transform((changes) => changes ?? []),
+    changes: z.pipe(
+      z.nullable(z.array(JournalChangeSchema)),
+      z.transform((changes) => changes ?? []),
+    ),
   }),
 })
 

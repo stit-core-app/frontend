@@ -121,8 +121,8 @@ src/pages/login.tsx
 ## C01 config — prod-сборка без API_MODE стартует в mock-режиме (MSW вместо бэкенда)
 @ unit
 src/shared/config/index.ts
--   API_MODE: z.enum(['mock', 'real']).default(import.meta.env.DEV ? 'mock' : 'real'),
-+   API_MODE: z.enum(['mock', 'real']).default('mock'),
+-   API_MODE: z._default(z.enum(['mock', 'real']), import.meta.env.DEV ? 'mock' : 'real'),
++   API_MODE: z._default(z.enum(['mock', 'real']), 'mock'),
 
 ## C02 config — build-time env перекрывает runtime-конфиг контейнера (window.__APP_CONFIG__)
 @ unit
@@ -133,8 +133,8 @@ src/shared/config/index.ts
 ## C03 config — API_BASE_URL по умолчанию пустой: запросы идут мимо /api
 @ unit
 src/shared/config/index.ts
--   API_BASE_URL: z.string().default('/api'),
-+   API_BASE_URL: z.string().default(''),
+-   API_BASE_URL: z._default(z.string(), '/api'),
++   API_BASE_URL: z._default(z.string(), ''),
 
 ## I01 i18n — подстановки не доходят до строки: «Показать панель: {name}» вместо имени
 @ unit
@@ -380,8 +380,8 @@ src/pages/_cabinet.tsx
 ## K13 route — адрес возврата ведёт на чужой хост
 @ unit
 src/pages/login.tsx
--     .regex(/^\/(?![/\\])/)
-+     .regex(/^\//)
+-   redirect: z.catch(z.optional(z.string().check(z.regex(/^\/(?![/\\])/))), undefined),
++   redirect: z.catch(z.optional(z.string().check(z.regex(/^\//))), undefined),
 
 ## K14 route — проекта на сервере нет, а экран открывается
 @ unit
@@ -747,8 +747,8 @@ src/entities/xpm-map/model/schema.ts
 ## CH38 change — пустой список элементов ответа null роняет разбор: записанная правка считается сбоем
 @ unit
 src/entities/change/model/schema.ts
--       .transform((items) => items ?? []),
-+       .transform((items) => items),
+-       z.transform((items) => items ?? []),
++       z.transform((items) => items),
 
 ## CH39 change — проверка карты после правки не узнаётся: вместо её причины — общий сбой
 @ unit
@@ -1936,8 +1936,8 @@ src/shared/api/mock/handlers/maps.ts
 ## KA80 entity — страница списка выдаёт себя за весь список: «всего» — сколько на странице
 @ unit
 src/entities/project/model/schema.ts
--     .transform(({ data, total }) => ({ data, total: total ?? data.length }))
-+     .transform(({ data, total }) => ({ data, total: Math.min(total ?? data.length, data.length) }))
+-     z.transform(({ data, total }) => ({ data, total: total ?? data.length })),
++     z.transform(({ data, total }) => ({ data, total: Math.min(total ?? data.length, data.length) })),
 
 ## KA81 query — «всего» проектов без встроенного, а на странице он есть: «Показано 100 из 119»
 @ unit
@@ -5880,12 +5880,12 @@ src/entities/change/model/schema.ts
 ## CS07 change — у элемента столкновения теряется место на карте сейчас
 @ unit
 src/entities/change/model/schema.ts
--   current: z.unknown().optional(),
+-   current: z.optional(z.unknown()),
 
 ## CS08 change — у элемента столкновения теряется действующая правка места
 @ unit
 src/entities/change/model/schema.ts
--   change: StampSchema.nullish(),
+-   change: z.nullish(StampSchema),
 
 ## CS09 schema — правка без элементов у бэкенда без столкновений даёт не список
 @ unit

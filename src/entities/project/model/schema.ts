@@ -1,39 +1,40 @@
-import { z } from 'zod'
+import { z } from 'zod/mini'
 
 // Пустой список бэкенд отдаёт как null; total — сколько всего, страница бывает меньше списка.
-const list = <T extends z.ZodType>(item: T) =>
-  z
-    .object({
-      data: z
-        .array(item)
-        .nullable()
-        .transform((items) => items ?? []),
-      total: z.number().int().min(0).optional(),
-    })
-    .transform(({ data, total }) => ({ data, total: total ?? data.length }))
+const list = <T extends z.ZodMiniType>(item: T) =>
+  z.pipe(
+    z.object({
+      data: z.pipe(
+        z.nullable(z.array(item)),
+        z.transform((items) => items ?? []),
+      ),
+      total: z.optional(z.int().check(z.minimum(0))),
+    }),
+    z.transform(({ data, total }) => ({ data, total: total ?? data.length })),
+  )
 
 // Проект — как его отдаёт бэкенд (listProjects): адрес в кабинете — org, у API — id этой базы; в работе или в архиве.
 export const ProjectViewSchema = z.object({
-  id: z.string().min(1),
-  org: z.string().min(1),
-  name: z.string().min(1),
+  id: z.string().check(z.minLength(1)),
+  org: z.string().check(z.minLength(1)),
+  name: z.string().check(z.minLength(1)),
   state: z.enum(['active', 'archived']),
 })
 
 // Карта в перечне проекта (listMaps): папка, имя, статус слоя, модальность и цель картирования из паспорта, версия,
 // доступ к папке, последняя правка и сколько правок ждут разбора. Цели в паспорте нет — поля нет.
 export const MapCardSchema = z.object({
-  map: z.string().min(1),
-  name: z.string().min(1),
+  map: z.string().check(z.minLength(1)),
+  name: z.string().check(z.minLength(1)),
   status: z.enum(['draft', 'stable']),
   modality: z.enum(['как есть', 'как будет', 'гибрид']),
-  purpose: z.string().optional(),
-  version: z.number().int().min(0),
+  purpose: z.optional(z.string()),
+  version: z.int().check(z.minimum(0)),
   folder: z.object({ access: z.enum(['editable', 'read-only']) }),
-  last_change: z.object({ at: z.string(), by: z.string() }).optional(),
-  pending_count: z.number().int().min(0).default(0),
+  last_change: z.optional(z.object({ at: z.string(), by: z.string() })),
+  pending_count: z._default(z.int().check(z.minimum(0)), 0),
   // Карта по умолчанию — «Как работать со stit-core»: её кабинет открывает после первого входа.
-  default: z.boolean().default(false),
+  default: z._default(z.boolean(), false),
 })
 
 export const ProjectListSchema = list(ProjectViewSchema)
@@ -42,15 +43,15 @@ export const ProjectListSchema = list(ProjectViewSchema)
 // сколько карт в работе, неразобранные правки по всем картам и когда их правили последний раз. Бэкенд без сведений —
 // строка на одном имени.
 export const ProjectSummaryListSchema = list(
-  ProjectViewSchema.extend({
+  z.extend(ProjectViewSchema, {
     origin: z.enum(['connected', 'builtin']),
-    description: z
-      .string()
-      .optional()
-      .transform((text) => text || undefined),
-    maps: z.number().int().min(0).optional(),
-    pending: z.number().int().min(0).default(0),
-    last_change: z.object({ at: z.string() }).optional(),
+    description: z.pipe(
+      z.optional(z.string()),
+      z.transform((text) => text || undefined),
+    ),
+    maps: z.optional(z.int().check(z.minimum(0))),
+    pending: z._default(z.int().check(z.minimum(0)), 0),
+    last_change: z.optional(z.object({ at: z.string() })),
   }),
 )
 export const MapCardListSchema = list(MapCardSchema)

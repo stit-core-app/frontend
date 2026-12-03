@@ -1,5 +1,5 @@
 import { i18n, type Messages } from '@lingui/core'
-import { z } from 'zod'
+import { z } from 'zod/mini'
 import type ru from './locales/ru.json'
 import type { ahead } from './locales/ru-ahead'
 

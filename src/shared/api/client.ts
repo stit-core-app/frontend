@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from 'zod/mini'
 import { runtimeConfig } from '@/shared/config'
 
 // Общий HTTP-клиент поверх fetch. Cookie-auth: credentials 'include' гонит httpOnly-cookie сессии; CSRF-токен из
@@ -27,7 +27,7 @@ interface Problem {
   detail?: string | undefined
 }
 
-const ProblemSchema = z.object({ code: z.string().optional(), detail: z.string().optional() })
+const ProblemSchema = z.object({ code: z.optional(z.string()), detail: z.optional(z.string()) })
 
 // Тела нет или оно не JSON — ни кода, ни причины.
 async function problemOf(response: Response): Promise<Problem> {

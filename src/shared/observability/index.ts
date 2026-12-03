@@ -11,8 +11,9 @@ export function initObservability(): void {
 }
 
 async function initSentry(): Promise<void> {
-  const Sentry = await import('@sentry/react')
-  Sentry.init({
+  // Только init: весь пакет со Replay и Feedback в часть Sentry не попадает.
+  const { init } = await import('@sentry/react')
+  init({
     dsn: runtimeConfig.SENTRY_DSN,
     environment: runtimeConfig.SENTRY_ENVIRONMENT,
     release: runtimeConfig.RELEASE,

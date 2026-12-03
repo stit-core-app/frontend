@@ -1,10 +1,10 @@
-import { z } from 'zod'
+import { z } from 'zod/mini'
 
 // Учётная запись вошедшего — как её отдают вход и users/me бэкенда. Почту судит бэкенд: он принимает и домен без
 // точки, и кириллицу.
 export const SessionSchema = z.object({
-  id: z.string().min(1),
-  email: z.string().min(1),
+  id: z.string().check(z.minLength(1)),
+  email: z.string().check(z.minLength(1)),
   name: z.string(),
 })
 

@@ -1,12 +1,12 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
-import { z } from 'zod'
+import { z } from 'zod/mini'
 import { mapChangesQueryOptions, PENDING_STATES, type PendingFilter } from '@/entities/change'
 
 // Отбор и выбранная правка — в адресе: после перезагрузки разбор идёт с того же места. «Все» — без отбора в адресе.
 const ChangesSearch = z.object({
-  filter: z.enum(['assumed', 'collisions']).optional().catch(undefined),
-  panel: z.coerce.number().int().min(1).optional().catch(undefined),
+  filter: z.catch(z.optional(z.enum(['assumed', 'collisions'])), undefined),
+  panel: z.catch(z.optional(z.coerce.number().check(z.int(), z.minimum(1))), undefined),
 })
 
 // Карта нужна разбору: «где» и «поле» словами — из её содержания, столкновение — из её неразобранных правок. Сущность

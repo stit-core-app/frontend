@@ -1,13 +1,13 @@
-import { z } from 'zod'
+import { z } from 'zod/mini'
 
 const RuntimeConfigSchema = z.object({
-  API_BASE_URL: z.string().default('/api'),
+  API_BASE_URL: z._default(z.string(), '/api'),
   // Дефолт зависит от сборки: dev без env — mock, prod-образ — real
   // (иначе прод молча стартует с MSW). Override: VITE_API_MODE или __APP_CONFIG__.
-  API_MODE: z.enum(['mock', 'real']).default(import.meta.env.DEV ? 'mock' : 'real'),
+  API_MODE: z._default(z.enum(['mock', 'real']), import.meta.env.DEV ? 'mock' : 'real'),
   // Сценарий mock-режима — из списка FSD-карты (shared/api/mock/scenarios).
-  MOCK_SCENARIO: z
-    .enum([
+  MOCK_SCENARIO: z._default(
+    z.enum([
       'empty',
       'populated',
       'overflow-many',
@@ -21,12 +21,13 @@ const RuntimeConfigSchema = z.object({
       'stale',
       'offline',
       'error-action',
-    ])
-    .default('populated'),
-  MOCK_DEVTOOLS: z.boolean().default(false),
-  SENTRY_DSN: z.string().default(''),
-  SENTRY_ENVIRONMENT: z.string().default('development'),
-  RELEASE: z.string().default('dev'),
+    ]),
+    'populated',
+  ),
+  MOCK_DEVTOOLS: z._default(z.boolean(), false),
+  SENTRY_DSN: z._default(z.string(), ''),
+  SENTRY_ENVIRONMENT: z._default(z.string(), 'development'),
+  RELEASE: z._default(z.string(), 'dev'),
 })
 
 export type RuntimeConfig = z.infer<typeof RuntimeConfigSchema>
