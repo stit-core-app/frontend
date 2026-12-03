@@ -170,6 +170,38 @@ describe('окно «Добавить карту»', () => {
     await waitFor(() => expect(relation).toHaveFocus())
   })
 
+  it('«Пара или точка» снимают тем же пунктом списка: карта уходит без пары', {
+    timeout: 10_000,
+  }, async () => {
+    const sent: unknown[] = []
+    server.use(
+      http.post(CREATE, async ({ request }) => {
+        sent.push(await request.clone().json())
+        return undefined
+      }),
+    )
+    const { user, dialog } = await openDialog()
+    await fill(user, within(dialog).getByRole('textbox', { name: 'Название процесса' }), 'Дозвон')
+    await user.click(within(dialog).getByRole('radio', { name: 'Как будет' }))
+    await user.click(
+      within(dialog).getByRole('button', {
+        name: 'Цель, граница, контекст и пара — необязательно',
+      }),
+    )
+    const relation = within(dialog).getByRole('combobox', { name: 'Пара или точка' })
+    await user.click(relation)
+    await user.click(await screen.findByRole('option', { name: 'Дозвон в клинику, Как есть' }))
+    expect(relation).toHaveValue('Дозвон в клинику')
+
+    await user.click(relation)
+    await user.click(screen.getByRole('option', { name: 'Дозвон в клинику, Как есть' }))
+    expect(relation).toHaveValue('')
+    await user.click(within(dialog).getByRole('button', { name: 'Добавить' }))
+
+    await waitFor(() => expect(sent).toHaveLength(1))
+    expect(sent[0]).not.toHaveProperty('pair')
+  })
+
   it('точка другой карты — связь второй записью; не прошла — над холстом сообщение, «Повторить» её пишет', {
     timeout: 10_000,
   }, async () => {

@@ -18,11 +18,19 @@ const LANES: ListboxOption<Lane>[] = [
 interface LaneComboboxProps {
   initial?: Lane
   onChange?: (value: Lane) => void
+  // Поле необязательное: выбор можно снять.
+  clearable?: boolean
   error?: string
   disabled?: boolean
 }
 
-function LaneCombobox({ initial, onChange = vi.fn(), error, disabled = false }: LaneComboboxProps) {
+function LaneCombobox({
+  initial,
+  onChange = vi.fn(),
+  clearable = false,
+  error,
+  disabled = false,
+}: LaneComboboxProps) {
   const [value, setValue] = useState(initial)
   return (
     <Field label="Дорожка" error={error} disabled={disabled}>
@@ -36,6 +44,7 @@ function LaneCombobox({ initial, onChange = vi.fn(), error, disabled = false }: 
             setValue(lane)
             onChange(lane)
           }}
+          onClear={clearable ? () => setValue(undefined) : undefined}
           empty="Ничего не найдено"
           placeholder="Найдите дорожку"
           disabled={disabled}
@@ -149,5 +158,36 @@ describe('Combobox', () => {
     expect(field()).toBeDisabled()
     await user.type(field(), 'вр')
     expect(field()).toHaveValue('Лаборатория')
+  })
+  it('необязательное поле: выбранный пункт ещё раз снимает выбор, стёртый ввод — тоже', async () => {
+    const user = userEvent.setup()
+    render(<LaneCombobox initial="doctor" clearable />)
+    expect(field()).toHaveValue('Врач')
+
+    await user.click(field())
+    await user.click(option('Врач'))
+    expect(field()).toHaveValue('')
+    await user.click(field())
+    expect(option('Врач')).toHaveAttribute('aria-selected', 'false')
+
+    await user.click(option('Лаборатория'))
+    expect(field()).toHaveValue('Лаборатория')
+    await user.clear(field())
+    await user.tab()
+    await user.click(field())
+    expect(option('Лаборатория')).toHaveAttribute('aria-selected', 'false')
+  })
+
+  it('поле без снятия: выбранный пункт ещё раз оставляет выбор, стёртый ввод выбор не снимает', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<LaneCombobox initial="doctor" onChange={onChange} />)
+
+    await user.click(field())
+    await user.click(option('Врач'))
+    expect(field()).toHaveValue('Врач')
+    expect(onChange).toHaveBeenCalledWith('doctor')
+    await user.clear(field())
+    expect(option('Врач')).toHaveAttribute('aria-selected', 'true')
   })
 })

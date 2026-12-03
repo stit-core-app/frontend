@@ -2428,9 +2428,9 @@ src/shared/ui/combobox/combobox.tsx
 ## KA56 shared-ui — ввод в закрытое поле не открывает подсказки
 @ unit
 src/shared/ui/combobox/combobox.tsx
--           setTyped(event.target.value)
+-           setTyped(text)
 -           setOpen(true)
-+           setTyped(event.target.value)
++           setTyped(text)
 
 ## KA57 shared-ui — уход фокуса оставляет подсказки открытыми
 @ unit
@@ -6865,6 +6865,18 @@ src/pages/_cabinet.projects.$project.maps.$map.changes.lazy.tsx
 @ unit
 src/pages/_cabinet.projects.$project.maps.$map.changes.lazy.tsx
 -     answered.current = target.n
+
+## CB01 shared-ui — новый пункт необязательного поля снимает выбор вместо того, чтобы выбрать
+@ unit
+src/shared/ui/combobox/combobox.tsx
+-     if (option === value && onClear) onClear()
++     if (option !== value && onClear) onClear()
+
+## CB02 shared-ui — стёртый ввод необязательного поля выбор не снимает
+@ unit
+src/shared/ui/combobox/combobox.tsx
+-           if (text === '' && value !== undefined) onClear?.()
++           if (text === 'x' && value !== undefined) onClear?.()
 
 # --- База знаний: оглавление статей с текстом, статья с доски, пройденное и место в статье
 

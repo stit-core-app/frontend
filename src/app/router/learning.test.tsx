@@ -70,10 +70,11 @@ describe('База знаний', () => {
       within(region).getByText('Знаки карты. Легенда на карте показывает те, что на ней есть'),
     ).toBeInTheDocument()
     expect(within(region).getByText('линия тока')).toBeInTheDocument()
-    // Блок под точкой — имя и номер точки, как на доске; то же имя есть и на рисунках точек и линий.
-    expect(
-      within(region).getByText((_, element) => element?.textContent === 'Подбор врача и слота, 4'),
-    ).toBeInTheDocument()
+    // Блок под точкой — имя точки без номера, как на доске; номер — только у точки на рисунках точек и линий.
+    const under = (name: string) => (_: string, element: Element | null) =>
+      element?.tagName === 'SPAN' && element.textContent === name
+    expect(within(region).getByText(under('Подбор врача и слота'))).toBeInTheDocument()
+    expect(within(region).queryByText(under('Подбор врача и слота, 4'))).not.toBeInTheDocument()
     expect(within(region).getByText('«Пока ищу окно, на линии копятся звонки»')).toBeInTheDocument()
     expect(within(region).getByText('Средства')).toBeInTheDocument()
     expect(within(region).queryByRole('link', { name: 'Дальше' })).not.toBeInTheDocument()

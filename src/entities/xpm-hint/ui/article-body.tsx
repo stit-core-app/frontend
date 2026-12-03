@@ -82,10 +82,7 @@ function UnderBlock({ point }: { point: UnderPoint }) {
     <div className="overflow-hidden border border-(--map-rule) rounded-control bg-(--map-lane-2) text-(--map-ink) text-caption">
       <UnderMark />
       <div className="flex flex-col -mt-1.5 pr-4 pb-4 pl-16">
-        <span className="text-body font-bold">
-          {point.point}
-          <span className="font-normal text-(--map-note)">, {point.number}</span>
-        </span>
+        <span className="text-body font-bold">{point.point}</span>
         <div className="flex flex-col gap-3 mt-1.5">
           <Part label="karta.blok-pod-tochkoj.channels.label">
             {point.channels.map((text) => (

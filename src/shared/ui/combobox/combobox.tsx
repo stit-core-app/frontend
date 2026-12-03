@@ -13,6 +13,8 @@ interface ComboboxProps<T extends string> {
   options: readonly ListboxOption<T>[]
   value: T | undefined
   onChange: (value: T) => void
+  // Необязательное поле: выбор снимают выбранным пунктом ещё раз и стёртым вводом. Нет — выбор только меняют.
+  onClear?: (() => void) | undefined
   // Пусто по вводу — строка реестра текстов экрана.
   empty: string
   placeholder?: string
@@ -41,6 +43,7 @@ export function Combobox<T extends string>({
   options,
   value,
   onChange,
+  onClear,
   empty,
   placeholder,
   disabled = false,
@@ -70,7 +73,8 @@ export function Combobox<T extends string>({
   const choose = (option: T) => {
     close()
     setTyped(undefined)
-    onChange(option)
+    if (option === value && onClear) onClear()
+    else onChange(option)
   }
 
   // Home и End у поля ввода — ход по тексту, по списку ходят только стрелки.
@@ -113,9 +117,11 @@ export function Combobox<T extends string>({
         placeholder={placeholder}
         disabled={disabled}
         onChange={(event) => {
-          setTyped(event.target.value)
+          const text = event.target.value
+          setTyped(text)
           setOpen(true)
           setActive(undefined)
+          if (text === '' && value !== undefined) onClear?.()
         }}
         onClick={() => {
           if (!open) show(undefined)

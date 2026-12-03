@@ -319,6 +319,7 @@ function AddMapDialog({ project, open, onClose }: DialogProps) {
                   options={options}
                   value={draft.relation}
                   onChange={(value) => set('relation', value)}
+                  onClear={() => set('relation', undefined)}
                   empty={t('proekty.karty-proekta.relation-none.empty')}
                 />
               )}

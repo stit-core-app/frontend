@@ -7,11 +7,10 @@ export type Run = z.infer<typeof RunSchema>
 const MarkSchema = z.enum(['exists', 'building', 'candidate'])
 export type UnderMarkKind = z.infer<typeof MarkSchema>
 
-// Блок под точкой на рисунке — разделами холста: каналы, вход, действия, барьеры со средствами снятия, средства и
-// выход. Номер точки — серым после имени, как на доске.
+// Блок под точкой на рисунке — имя точки и разделы холста: каналы, вход, действия, барьеры со средствами снятия,
+// средства и выход.
 const UnderSchema = z.object({
   point: z.string(),
-  number: z.number().int(),
   channels: z.array(z.string()),
   in: z.array(z.string()),
   actions: z.array(z.string()),
