@@ -557,16 +557,16 @@ function refOf(map: string, element: MapElement): string {
 // Элемент в адресе — «вид-id», вид — как в адресе сущности карты: у дорожки и узла id бывает одинаковым. У линии id —
 // её концы через «>».
 function elementOf(content: XpmMap, { kind, id }: MapSelection): string {
-  if (kind === 'link') return `link-${id}`
+  if (kind === 'link' || kind === 'zone') return `${kind}-${id}`
   const node = kind === 'node' ? content.nodes.find((item) => item.id === id) : undefined
   return `${node?.type ?? 'lane'}-${id}`
 }
 
 function selectionOf(content: XpmMap, element = ''): MapSelection | null {
-  const [, kind, id] = /^(lane|point|trigger|event|link)-(.+)$/.exec(element) ?? []
+  const [, kind, id] = /^(lane|point|trigger|event|link|zone)-(.+)$/.exec(element) ?? []
   if (id === undefined) return null
-  // Линии, которой нет, холст просто не обведёт.
-  if (kind === 'lane' || kind === 'link') return { kind, id }
+  // Линии и зоны, которых нет, холст просто не обведёт.
+  if (kind === 'lane' || kind === 'link' || kind === 'zone') return { kind, id }
   return content.nodes.some((node) => node.type === kind && node.id === id)
     ? { kind: 'node', id }
     : null

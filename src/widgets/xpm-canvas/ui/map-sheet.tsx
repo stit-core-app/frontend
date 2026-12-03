@@ -13,6 +13,7 @@ import { lineId, type MapSelection, type Select } from '../model/selection'
 import { FilterLines, nodeMark, textMark } from './map-filter'
 import { MapLines } from './map-lines'
 import { type Hot, hotEnds, MapHits, MapPaths, type Point } from './map-paths'
+import { ZoneButton, ZoneHits } from './map-zones'
 import { Sign } from './sign'
 import {
   ChannelText,
@@ -94,6 +95,7 @@ export function MapSheet({
       <div className="xpm-ghost" aria-hidden="true" inert />
       <MapLines layout={layout} />
       {filter?.on && <FilterLines layout={layout} filter={filter} />}
+      <ZoneHits zones={layout.zones} selected={selected} onSelect={onSelect} />
       <MapPaths layout={layout} selected={selected} hot={hot} />
       <MapHits layout={layout} onPoint={point} />
       {layout.texts.map((text) => {
@@ -108,7 +110,13 @@ export function MapSheet({
             onPointerEnter={line ? (event) => point(event, { kind: 'line', id: line }) : undefined}
             onPointerLeave={line ? (event) => point(event, null) : undefined}
           >
-            <TextContent text={text} model={model} brief={layout.level === 'overview'} />
+            <TextContent
+              text={text}
+              model={model}
+              brief={layout.level === 'overview'}
+              selected={selected}
+              onSelect={onSelect}
+            />
           </div>
         )
       })}
@@ -240,7 +248,19 @@ function NodeView({
   )
 }
 
-function TextContent({ text, model, brief }: { text: MapText; model: Model; brief: boolean }) {
+function TextContent({
+  text,
+  model,
+  brief,
+  selected,
+  onSelect,
+}: {
+  text: MapText
+  model: Model
+  brief: boolean
+  selected: MapSelection | null
+  onSelect: Select
+}) {
   const { kind, key, width = 0 } = text
   const { channels } = model
   switch (kind) {
@@ -256,10 +276,25 @@ function TextContent({ text, model, brief }: { text: MapText; model: Model; brie
       return <span className="xpm-line-text">{find(model.corridors, key).note}</span>
     case 'joint':
       return <JointMark node={nodeOf(model, key)} model={model} />
-    case 'zone':
-      return <ZoneText zone={find(model.zones, key)} width={width} brief={brief} />
+    case 'zone': {
+      const zone = find(model.zones, key)
+      return (
+        <ZoneButton
+          id={key}
+          blank={zone.kind === 'белое пятно'}
+          selected={selected}
+          onSelect={onSelect}
+        >
+          <ZoneText zone={zone} width={width} brief={brief} />
+        </ZoneButton>
+      )
+    }
     case 'unknown':
-      return <span className="xpm-unknown">?</span>
+      return (
+        <ZoneButton id={key} blank mark selected={selected} onSelect={onSelect}>
+          <span className="xpm-unknown">?</span>
+        </ZoneButton>
+      )
     case 'channel':
       return <ChannelText wire={nth(model.wires, Number(key))} channels={channels} />
     case 'delay':

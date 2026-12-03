@@ -1379,6 +1379,78 @@ src/widgets/xpm-canvas/ui/stage-band.tsx
 -         const room = Math.min(x1, view.right - taken) - Math.max(x0, view.left) - 2 * PAD
 +         const room = Math.min(x1, view.right + taken * 0) - Math.max(x0, view.left) - 2 * PAD
 
+## ZN01 map — выбранными считаются все зоны, а не та, что справа в разборе
+@ unit
+src/widgets/xpm-canvas/ui/map-zones.tsx
+-   selected?.kind === 'zone' && selected.id === id
++   selected?.kind === 'zone' && id.length > 0
+
+## ZN02 map — повторное нажатие на зону не снимает выбор
+@ unit
+src/widgets/xpm-canvas/ui/map-zones.tsx
+-   onSelect(chosen(selected, id) ? null : { kind: 'zone', id })
++   onSelect({ kind: 'zone', id })
+
+## ZN03 map — нажатие на область зоны снимает выбор вместо выбора зоны
+@ unit
+src/widgets/xpm-canvas/ui/map-zones.tsx
+-       }}
+-       onClick={() => toggle(selected, id, onSelect)}
++       }}
++       onClick={() => onSelect(null)}
+
+## ZN04 map — у выбранной зоны область без отметки
+@ unit
+src/widgets/xpm-canvas/ui/map-zones.tsx
+-       data-on={chosen(selected, id) || undefined}
++       data-on={undefined}
+
+## ZN05 map — область зоны ловит Tab, хотя чтецу зону называет подпись
+@ unit
+src/widgets/xpm-canvas/ui/map-zones.tsx
+-       type="button"
+-       tabIndex={-1}
++       type="button"
++       tabIndex={0}
+
+## ZN06 map — подпись выбранной зоны не нажата для чтеца
+@ unit
+src/widgets/xpm-canvas/ui/map-zones.tsx
+-       aria-pressed={mark ? undefined : on}
++       aria-pressed={mark ? undefined : false}
+
+## ZN07 map — знак «?» белого пятна чтец слышит второй кнопкой
+@ unit
+src/widgets/xpm-canvas/ui/map-zones.tsx
+-       aria-hidden={mark || undefined}
++       aria-hidden={undefined}
+
+## ZN08 map — подсказка о виде зоны висит, когда справа уже её разбор
+@ unit
+src/widgets/xpm-canvas/ui/map-zones.tsx
+-       data-tip={on ? undefined : tip}
++       data-tip={tip}
+
+## ZN11 map — подпись зоны встаёт в порядок Tab: карта уже не одна остановка
+@ unit
+src/widgets/xpm-canvas/ui/map-zones.tsx
+-       aria-hidden={mark || undefined}
+-       tabIndex={-1}
++       aria-hidden={mark || undefined}
++       tabIndex={mark ? -1 : undefined}
+
+## ZN09 map — у серой зоны подсказка белого пятна
+@ unit
+src/widgets/xpm-canvas/ui/map-sheet.tsx
+-           blank={zone.kind === 'белое пятно'}
++           blank={zone.kind !== 'белое пятно'}
+
+## ZN10 map — у зон нет областей нажатия
+@ unit
+src/widgets/xpm-canvas/ui/map-sheet.tsx
+-       <ZoneHits zones={layout.zones} selected={selected} onSelect={onSelect} />
++       <ZoneHits zones={[]} selected={selected} onSelect={onSelect} />
+
 # --- Гейт на гейт: скрипты и конфиги гейта — их держит check:gate
 
 ## GG01 guard — флаг --no-veri… у git проходит из сессии
@@ -4049,8 +4121,8 @@ src/widgets/xpm-canvas/ui/map-paths.tsx
 ## KL05 route — выбранная линия попадает в адрес как дорожка
 @ unit
 src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
--   if (kind === 'link') return `link-${id}`
-+   if (kind === 'link') return `lane-${id}`
+-   if (kind === 'link' || kind === 'zone') return `${kind}-${id}`
++   if (kind === 'link' || kind === 'zone') return `lane-${id}`
 
 ## KP01 map-paths — у знака под указателем подсвечены только исходящие линии
 @ unit
@@ -4357,8 +4429,8 @@ src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
 ## K94 route — прямая ссылка на дорожку выбирает узел с тем же id
 @ unit
 src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
--   if (kind === 'lane' || kind === 'link') return { kind, id }
-+   if (kind === 'lane' || kind === 'link') return { kind: 'node', id }
+-   if (kind === 'lane' || kind === 'link' || kind === 'zone') return { kind, id }
++   if (kind === 'lane' || kind === 'link' || kind === 'zone') return { kind: 'node', id }
 
 ## K95 route — вид в адресе не сверяется с узлом: у точки открывается адрес события
 @ unit
@@ -4369,8 +4441,8 @@ src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
 ## K96 route — id с дефисом в адресе обрезается: такой узел по ссылке не выбрать
 @ unit
 src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
--   const [, kind, id] = /^(lane|point|trigger|event|link)-(.+)$/.exec(element) ?? []
-+   const [, kind, id] = /^(lane|point|trigger|event|link)-([^-]+)$/.exec(element) ?? []
+-   const [, kind, id] = /^(lane|point|trigger|event|link|zone)-(.+)$/.exec(element) ?? []
++   const [, kind, id] = /^(lane|point|trigger|event|link|zone)-([^-]+)$/.exec(element) ?? []
 
 ## K97 router — по «Назад» роутер возвращает окну карты прежнюю прокрутку: карта прыгает
 @ unit

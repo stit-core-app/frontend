@@ -1,0 +1,66 @@
+/* Серые зоны и белые пятна нажимаются: область, подпись и знак «?» белого пятна выбирают зону — справа её разбор.
+ * Наведение: у подписи — фон, над областью — рука, у серой зоны ещё линия по краю; белое пятно держит свой штрих.
+ * Выбранная зона — линией тушью. */
+
+.xpm-zone-hit {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.xpm-window[data-panning] .xpm-zone-hit {
+  cursor: grabbing;
+}
+
+.xpm-zone-hit:not([data-blank]):hover {
+  box-shadow: inset 0 0 0 calc(1px / var(--map-z, 1)) var(--map-note);
+}
+
+.xpm-zone-hit[data-on] {
+  box-shadow: inset 0 0 0 calc(2px / var(--map-z, 1)) var(--map-ink);
+}
+
+.xpm-zone-btn {
+  position: relative;
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+/* фон отклика — на 4 px шире подписи: место подписи на карте он не меняет */
+.xpm-zone-btn::before {
+  position: absolute;
+  inset: -4px;
+  border-radius: var(--radius-sm);
+  content: "";
+  pointer-events: none;
+}
+
+.xpm-zone-btn:hover::before {
+  background: var(--map-hover);
+}
+
+.xpm-zone-btn > * {
+  position: relative;
+}
+
+.xpm-zone-btn:focus-visible {
+  outline: calc(2px / var(--map-z, 1)) solid var(--map-ink);
+  outline-offset: calc(4px / var(--map-z, 1));
+}
+
+@media print {
+  .xpm-zone-hit {
+    display: none;
+  }
+}

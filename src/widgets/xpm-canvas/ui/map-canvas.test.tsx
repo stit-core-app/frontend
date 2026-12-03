@@ -78,13 +78,15 @@ afterEach(() => {
 })
 
 describe('карта на холсте', () => {
-  it('знаки узлов и дорожки — кнопками с именами', async () => {
+  it('знаки узлов, подписи зон и дорожки — кнопками с именами', async () => {
     const { container } = setup()
     const names = sheet()
       .getAllByRole('button')
       .map((button) => button.getAttribute('aria-label') ?? button.textContent)
 
     expect(names).toEqual([
+      'Серая зона',
+      'Белое пятно',
       ...['1', 'Т1', '2', '3', 'С1', 'С2'].map((id) => `Точка ${id}, ${id}`),
       'Пациент',
       'Сайт клиники',
