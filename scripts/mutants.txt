@@ -6214,6 +6214,139 @@ src/features/map-comments/api/actions.ts
 -         useCommentsUi.setState({ lost: { where, home } })
 +         showToast(t('karta.element.comment-restore-failed.inline-message'))
 
+# --- Находки карты и «Что разобрать»: ответ, черновик, разделы, «←» к списку
+
+## KF01 finding-schema — «находки уже нет» не узнаётся: вместо тихого списка заново — сообщение об ошибке
+@ unit
+src/entities/finding/model/schema.ts
+-   FINDING_NOT_FOUND: 'gone',
++   FINDING_NOT_FOUND: 'failed',
+
+## KF02 finding-lib — после ответа число без ответа не пересчитывается: островок и раздел врут
+@ unit
+src/entities/finding/lib/findings.ts
+-   return { ...list, findings, open: findings.filter(({ state }) => state === 'открыта').length }
++   return { ...list, findings, open: list.open }
+
+## KF03 finding-lib — поле не входит в ключ: ответ ложится не на ту находку того же правила
+@ unit
+src/entities/finding/lib/findings.ts
+-   a.code === b.code && a.ref === b.ref && (a.field ?? '') === (b.field ?? '')
++   a.code === b.code && a.ref === b.ref
+
+## KF04 finding-requests — пустая причина уходит строкой: «Нужна правка» записывается с пустым «почему»
+@ unit
+src/entities/finding/api/requests.ts
+-     ...(why !== '' && { why }),
++     why,
+
+## KF05 finding-requests — находка без поля уходит без field: сервер не находит её по ключу
+@ unit
+src/entities/finding/api/requests.ts
+-     field: field ?? null,
++     field,
+
+## KF06 map-review — карту загрузили из файлов, а ответ не повторяется: человек видит отказ
+@ unit
+src/features/map-review/api/findings.ts
+-       if (findingFailureOf(error) !== 'reloaded') throw error
++       throw error
+
+## KF07 map-review — находки уже нет, а под ответом — сообщение об ошибке
+@ unit
+src/features/map-review/api/findings.ts
+-     if (findingFailureOf(error) === 'gone') return null
++     if (findingFailureOf(error) === 'reloaded') return null
+
+## KF08 map-review — правку записали, а находки не перечитываются
+@ unit
+src/features/map-review/api/findings.ts
+-     if (version === seen.current) return
++     if (version !== seen.current) return
+
+## KF09 map-review — зона у одного узла называется участком «от … до …» самого себя
+@ unit
+src/features/map-review/lib/review.ts
+-     zone.from === zone.to
++     zone.from === zone.lanes?.[0]
+
+## KF10 map-review — правки агента без разбора не считаются: число на островке меньше
+@ unit
+src/features/map-review/lib/review.ts
+-     changes: data.pending.length,
++     changes: 0,
+
+## KF11 finding-answer — «Находка ложная» уходит без причины
+@ unit
+src/features/map-review/ui/finding-answer.tsx
+-       (draft.choice === 'принята' || draft.choice === 'ложная') && draft.why.trim() === ''
++       draft.choice === 'принята' && draft.why.trim() === ''
+
+## KF12 finding-answer — «Отменить» теряет записанный ответ: выбор и причину набирают заново
+@ unit
+src/features/map-review/ui/finding-answer.tsx
+-     if (result === null && answered) setDraft(answered)
+
+## KF13 finding-answer — причина уходит с пробелами по краям
+@ unit
+src/features/map-review/ui/finding-answer.tsx
+-     const result = await onAnswer(state, state === 'открыта' ? '' : draft.why.trim())
++     const result = await onAnswer(state, state === 'открыта' ? '' : draft.why)
+
+## KF14 review-view — на карте только для чтения разбор предлагает ответ, которого не записать
+@ unit
+src/features/map-review/ui/review-view.tsx
+-       {finding.closing === 'answer' && !readOnly && (
++       {finding.closing === 'answer' && (
+
+## KF15 review-view — находки не открылись, а раздел крутит заготовку без «Повторить»
+@ unit
+src/features/map-review/ui/review-view.tsx
+-   if (!findings.data && findings.isError) {
++   if (!findings.data && !findings.isError) {
+
+## KF16 canvas — кнопка «Что разобрать» молчит, сколько ждёт разбора
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-               review > 0
++               review > 99
+
+## KF17 canvas — выбор знака на карте оставляет «←» к списку, из которого его не открывали
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-     setMenu(null)
+-     setFrom(null)
++     setMenu(null)
+
+## KF18 mock — на правило с действием отвечают, как на находку с ответом
+@ unit
+src/shared/api/mock/handlers/findings.ts
+-         if (finding.closing !== 'answer') {
++         if (finding.closing === 'fix') {
+
+## KF19 mock — «Находка ложная» записывается без причины
+@ unit
+src/shared/api/mock/handlers/findings.ts
+-         if ((body.answer === 'принята' || body.answer === 'ложная') && why === '') {
++         if (body.answer === 'принята' && why === '') {
+
+## KF20 mock — аудит раньше проверки карты: порядок не как у сервиса
+@ unit
+src/shared/api/mock/handlers/findings.ts
+-         Number(a.finding.kind === 'audit') - Number(b.finding.kind === 'audit') ||
++         Number(b.finding.kind === 'audit') - Number(a.finding.kind === 'audit') ||
+
+## KF21 back-to-list — «←» ведёт к своему списку панели, а не к тому, из которого открыли элемент
+@ unit
+src/widgets/xpm-side-views/ui/back-to-list.tsx
+-   const to = back?.from ?? view
++   const to = view ?? back?.from
+
+## KF22 element-page — панель элемента из списка без «←» назад к нему
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-       <BackToList />
+
 # --- Срез момента: связь знаков одного столбца, фон коридора, кольца и подписи у выбранного знака
 
 ## SL01 entity — взаимодействие с задержкой — тоже «одновременно»

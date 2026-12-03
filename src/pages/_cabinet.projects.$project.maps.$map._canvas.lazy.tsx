@@ -31,6 +31,13 @@ import {
   spanDrafts,
 } from '@/features/element-edit'
 import { MapCommentsView, restoreRemoved, useMapComments } from '@/features/map-comments'
+import {
+  MapReviewView,
+  reviewCounts,
+  reviewTotal,
+  useAnswer,
+  useMapFindings,
+} from '@/features/map-review'
 import { SignatureDialog } from '@/features/signature'
 import { addedNodeId, type NewNode, newNodeDraft, type ZoneSpan } from '@/features/xpm-add-element'
 import { RelationRetry } from '@/features/xpm-add-map'
@@ -59,6 +66,7 @@ import {
   MapSideViews,
   SEARCH_FIELD_ID,
   type SideView,
+  SideViewReturnContext,
   sideViewTools,
 } from '@/widgets/xpm-side-views'
 
@@ -170,13 +178,19 @@ function OpenedMap({ data }: { data: XpmMapResponse }) {
   const [query, setQuery] = useState('')
   // Откуда открыли поиск клавишей «/»: туда вернётся фокус, когда вид закроют.
   const [back, setBack] = useState<HTMLElement | null>(null)
+  // Список вида, из которого открыли элемент: над его панелью «←» ведёт назад к этому списку.
+  const [from, setFrom] = useState<SideView | null>(null)
   const change = useMapChange(project, map)
   const live = useMapLive(project, map, change.unwritten)
   const { archived } = projectRoute.useLoaderData()
   const client = useQueryClient()
   const comments = useMapComments(project, map, data.comments?.changed_at)
   const talks = comments.data?.counts.open ?? data.comments?.open ?? 0
-  // Комментариев нет на карте, которую только читают: в архиве и в папке только для чтения.
+  const findings = useMapFindings(project, map, data.version)
+  const answer = useAnswer(project, map)
+  const counts = reviewCounts(data, findings.data?.open ?? 0)
+  const review = reviewTotal(counts)
+  // Карту только читают — в архиве и в папке только для чтения: комментариев нет, на находки не отвечают.
   const readOnly = archived || data.folder.access === 'read-only'
   // Правку не записали без подписи — окно подписи; подпись задана — правка уходит снова. Окно закрыли — правка ждёт
   // у знака, и её повтор без подписи откроет окно снова.
@@ -252,6 +266,7 @@ function OpenedMap({ data }: { data: XpmMapResponse }) {
 
   const select = (selection: MapSelection | null) => {
     setMenu(null)
+    setFrom(null)
     // Вид справа уступает выбору: знак открывает свою панель, а Esc и пустое место сначала закрывают вид.
     if (view !== null) {
       setView(null)
@@ -268,6 +283,16 @@ function OpenedMap({ data }: { data: XpmMapResponse }) {
             params: { project, map, element: next },
           },
     )
+  }
+
+  // Строка вида открывает элемент: вид уступает панели элемента, а «←» над ней помнит список.
+  const openFrom = (list: SideView, address: string) => {
+    open(null)
+    setFrom(list)
+    void navigate({
+      to: '/projects/$project/maps/$map/elements/$element',
+      params: { project, map, element: address },
+    })
   }
 
   // Правка — одна на холст, кнопки у знака и панель элемента: отмена знает правки отовсюду.
@@ -311,18 +336,21 @@ function OpenedMap({ data }: { data: XpmMapResponse }) {
             </IconButton>
           )
         }
-        tools={sideViewTools(
-          view,
-          open,
-          readOnly
-            ? {}
-            : {
-                comments: {
-                  label: t('karta.holst.comments-open.tooltip', { count: talks }),
-                  count: talks,
-                },
-              },
-        )}
+        tools={sideViewTools(view, open, {
+          ...(!readOnly && {
+            comments: {
+              label: t('karta.holst.comments-open.tooltip', { count: talks }),
+              count: talks,
+            },
+          }),
+          findings: {
+            label:
+              review > 0
+                ? t('karta.holst.findings-open.tooltip', { ...counts })
+                : t('karta.holst.findings-open.action'),
+            count: review,
+          },
+        })}
         onPassport={() => open('summary')}
         onAdd={editable ? add : undefined}
         onRecord={editable ? change.record : undefined}
@@ -372,7 +400,17 @@ function OpenedMap({ data }: { data: XpmMapResponse }) {
         />
       )}
       {view === null ? (
-        <Outlet />
+        <SideViewReturnContext
+          value={{
+            from,
+            open: (next) => {
+              setFrom(null)
+              open(next)
+            },
+          }}
+        >
+          <Outlet />
+        </SideViewReturnContext>
       ) : (
         <MapSideViews
           view={view}
@@ -391,13 +429,25 @@ function OpenedMap({ data }: { data: XpmMapResponse }) {
                   map={map}
                   content={content}
                   comments={comments.data}
-                  onOpen={(address) => {
-                    open(null)
+                  onOpen={(address) => openFrom('comments', address)}
+                />
+              ),
+            },
+            findings: {
+              count: review,
+              body: (
+                <MapReviewView
+                  data={data}
+                  findings={findings}
+                  onAnswer={answer}
+                  readOnly={readOnly}
+                  onOpenElement={(address) => openFrom('findings', address)}
+                  onOpenChanges={() =>
                     void navigate({
-                      to: '/projects/$project/maps/$map/elements/$element',
-                      params: { project, map, element: address },
+                      to: '/projects/$project/maps/$map/changes',
+                      params: { project, map },
                     })
-                  }}
+                  }
                 />
               ),
             },

@@ -5,6 +5,7 @@ import { changeHandlers } from './changes'
 import { commentHandlers, commentStore } from './comments'
 import { faultHandlers } from './faults'
 import { fileHandlers } from './files'
+import { findingHandlers } from './findings'
 import type { Journal } from './journal'
 import { mapHandlers } from './maps'
 import { projectHandlers } from './projects'
@@ -21,6 +22,7 @@ export function buildHandlers(db: DB, scenario: Scenario) {
     ...mapHandlers(db, journal, comments),
     ...changeHandlers(db, journal),
     ...commentHandlers(db, comments),
+    ...findingHandlers(db),
     ...fileHandlers(db, scenario),
     ...syncHandlers(db, scenario),
   ]

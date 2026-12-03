@@ -13,6 +13,7 @@ import { useEscape } from '@/shared/lib'
 import { Button } from '@/shared/ui/button'
 import { DescriptionList } from '@/shared/ui/description-list'
 import { SidePanel } from '@/shared/ui/side-panel'
+import { BackToList } from './back-to-list'
 import { SignSample } from './map-legend'
 
 // Что это за зона — тот же текст, что у её знака в легенде.
@@ -149,6 +150,7 @@ export function ZonePanel({ map, zone, onOpen, onClose }: ZonePanelProps) {
       title={title}
       head={
         <div className="flex-none flex flex-col gap-3 pt-6 pb-4 px-4">
+          <BackToList view="findings" />
           <h2 className="m-0 pr-12 text-section">{title}</h2>
           <div className="flex items-center gap-3">
             <Button

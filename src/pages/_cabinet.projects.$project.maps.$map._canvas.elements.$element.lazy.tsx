@@ -69,6 +69,7 @@ import { SidePanel } from '@/shared/ui/side-panel'
 import { showToast } from '@/shared/ui/toast'
 import { corridorWords, lightLine, nodeOrder } from '@/widgets/xpm-canvas'
 import {
+  BackToList,
   ChangeCollision,
   type Collision,
   type CollisionResult,
@@ -620,10 +621,12 @@ function addressHome(map: string, address: string): CommentHome | null {
 const LINK =
   'inline-flex items-center gap-2 h-control rounded-control border-0 bg-transparent text-label text-primary cursor-pointer hover:bg-control-hover active:bg-control-active active:transition-none'
 
-// Шапка элемента: справа сверху место под «Скрыть панель».
+// Шапка элемента: справа сверху место под «Скрыть панель». Первой над ней — «←» к списку, из которого открыли элемент:
+// она короткая, и места под кнопку ей не нужно.
 function Head({ children }: { children: ReactNode }) {
   return (
-    <div className="flex-none flex flex-col gap-2 pt-6 pb-4 pl-4 pr-4 [&>:first-child]:pr-12">
+    <div className="flex-none flex flex-col gap-2 pt-6 pb-4 pl-4 pr-4 [&>:first-child:not([data-back])]:pr-12">
+      <BackToList />
       {children}
     </div>
   )
