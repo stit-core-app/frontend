@@ -380,6 +380,41 @@ describe('смена экрана', () => {
     expect(sign).toHaveFocus()
   })
 
+  it('за листом следят, только пока на нём заголовок заготовки: пришёл заголовок экрана — наблюдатель отключён', async () => {
+    const observe = vi.spyOn(MutationObserver.prototype, 'observe')
+    const disconnect = vi.spyOn(MutationObserver.prototype, 'disconnect')
+    let release = (): void => undefined
+    const held = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    // Карта отвечает, когда тест отпустит: до того на холсте заготовка.
+    server.use(
+      http.get('/api/projects/:id/maps/zapis-k-vrachu', async () => {
+        await held
+      }),
+    )
+    const { go } = open('/')
+    await findScreen('Проекты')
+    const main = screen.getByRole('main')
+    const watchers = () =>
+      observe.mock.contexts.filter((_, index) => observe.mock.calls[index]?.[0] === main)
+
+    go('/projects/clinic')
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus())
+    expect(watchers()).toEqual([])
+
+    go(MAP)
+    await waitFor(() => expect(watchers()).toHaveLength(1))
+    expect(disconnect.mock.contexts).not.toContain(watchers()[0])
+    release()
+
+    await screen.findByRole('region', { name: 'Запись к врачу' })
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus())
+    expect(disconnect.mock.contexts).toContain(watchers()[0])
+    observe.mockRestore()
+    disconnect.mockRestore()
+  })
+
   it('карта — первый экран: заголовок заготовки сменился заголовком карты, а выбор знака фокус не уводит', async () => {
     const { user } = open(MAP)
     const region = await screen.findByRole('region', { name: 'Запись к врачу' })

@@ -17,7 +17,9 @@ export function PendingScreen() {
   if (loading === undefined) return null
   return (
     <div className="flex flex-col gap-4">
-      <h1 className={title}>{t(loading.title)}</h1>
+      <h1 data-placeholder="" className={title}>
+        {t(loading.title)}
+      </h1>
       <Skeleton label={t(loading.status)} />
     </div>
   )

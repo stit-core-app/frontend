@@ -83,7 +83,10 @@ function CanvasLayout() {
   if (error instanceof ApiError && error.status === 401) throw error
   return (
     <Sheet>
-      <h1 className="sr-only">{t('karta.karta-processa.title.title', { map: name })}</h1>
+      {/* Заголовок заготовки: придёт карта — его сменит заголовок открытой карты. */}
+      <h1 data-placeholder="" className="sr-only">
+        {t('karta.karta-processa.title.title', { map: name })}
+      </h1>
       {error ? (
         <div className="max-w-text-max">
           <Alert tone="error" title={t('app.shell.alert-error.label')} role="alert">

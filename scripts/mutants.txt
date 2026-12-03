@@ -2255,8 +2255,8 @@ src/widgets/app-shell/ui/service-screens.tsx
 ## KA23 widget — заголовок листа на время загрузки — словом статуса
 @ unit
 src/widgets/app-shell/ui/service-screens.tsx
--       <h1 className={title}>{t(loading.title)}</h1>
-+       <h1 className={title}>{t(loading.status)}</h1>
+-         {t(loading.title)}
++         {t(loading.status)}
 
 ## KA29 shared-ui — закрытый лист слышен чтецу: пункты закрытого меню попадают в обход
 @ unit
@@ -2842,6 +2842,22 @@ src/widgets/app-shell/lib/use-screen-focus.ts
 @ unit
 src/widgets/app-shell/lib/use-screen-focus.ts
 -       remember(next)
+
+## FS06 shell — заголовок экрана уже на месте, а за листом следят до смены адреса
+@ unit
+src/widgets/app-shell/lib/use-screen-focus.ts
+-     if (!placeholder(heading)) return
+
+## FS07 shell — заголовок экрана пришёл, а наблюдатель листа остаётся
+@ unit
+src/widgets/app-shell/lib/use-screen-focus.ts
+-       if (!placeholder(next)) observer.disconnect()
+
+## FS08 shell — заготовка не узнаётся: пока карта грузится, за листом не следят
+@ unit
+src/widgets/app-shell/lib/use-screen-focus.ts
+-   heading === null || heading.hasAttribute('data-placeholder')
++   heading === null
 
 ## ES01 shared-lib — Esc закрывает позднейший шаг порядка, а не самый ранний: выбор раньше меню
 @ unit
