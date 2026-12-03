@@ -70,16 +70,16 @@ describe('подсказки data-tip', () => {
       .mockReturnValue(new DOMRect(100, 200, 80, 32))
     point(target)
     wait(400)
-    const first = tip()?.style.translate
+    const first = tip()?.style.transform
 
     rect.mockReturnValue(new DOMRect(100, 120, 80, 32))
     fireEvent.scroll(window)
-    const scrolled = tip()?.style.translate
+    const scrolled = tip()?.style.transform
     expect(scrolled).not.toBe(first)
 
     rect.mockReturnValue(new DOMRect(300, 120, 80, 32))
     fireEvent(window, new Event('resize'))
-    expect(tip()?.style.translate).not.toBe(scrolled)
+    expect(tip()?.style.transform).not.toBe(scrolled)
   })
 
   it('по наведению — через 400 мс, уходит с указателем; соседняя сразу после неё — без задержки', () => {

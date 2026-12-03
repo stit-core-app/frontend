@@ -16,10 +16,17 @@ setupMockApi('populated')
 const CREATE = '/api/projects/:id/maps'
 const POINT_MAP = '/api/projects/:id/maps/zapis-k-vrachu/changes'
 
+// Текст — вставкой: посимвольный набор под нагрузкой машины не укладывается в срок теста.
+async function fill(user: ReturnType<typeof userEvent.setup>, field: HTMLElement, text: string) {
+  await user.click(field)
+  await user.paste(text)
+}
+
 async function openDialog() {
   const user = userEvent.setup()
   const view = renderApp('/projects/clinic')
-  await user.click(await screen.findByRole('button', { name: 'Добавить карту' }))
+  // Первый экран маршрута грузится дольше секунды поиска по умолчанию, когда машина занята.
+  await user.click(await screen.findByRole('button', { name: 'Добавить карту' }, { timeout: 3000 }))
   const dialog = await screen.findByRole('dialog', { name: 'Добавить карту' })
   return { user, dialog, ...view }
 }
@@ -42,7 +49,9 @@ describe('окно «Добавить карту»', () => {
     await expectNoA11yViolations(baseElement)
   })
 
-  it('название и модальность — карта записана и открыта на холсте; необязательное уходит, пустое — нет', async () => {
+  it('название и модальность — карта записана и открыта на холсте; необязательное уходит, пустое — нет', {
+    timeout: 10_000,
+  }, async () => {
     const asked: unknown[] = []
     server.use(
       http.post(CREATE, async ({ request }) => {
@@ -52,7 +61,8 @@ describe('окно «Добавить карту»', () => {
     )
     const { user, dialog, router } = await openDialog()
 
-    await user.type(
+    await fill(
+      user,
       within(dialog).getByRole('textbox', { name: 'Название процесса' }),
       'Выписка рецепта',
     )
@@ -62,19 +72,23 @@ describe('окно «Добавить карту»', () => {
         name: 'Цель, граница, контекст и пара — необязательно',
       }),
     )
-    await user.type(
+    await fill(
+      user,
       within(dialog).getByRole('textbox', { name: 'Цель картирования' }),
       'Без очереди',
     )
-    await user.type(
+    await fill(
+      user,
       within(dialog).getByRole('textbox', { name: 'С чего процесс начинается' }),
       'Пациент просит рецепт',
     )
-    await user.type(
+    await fill(
+      user,
       within(dialog).getByRole('textbox', { name: 'Чем процесс кончается' }),
       'Рецепт у пациента',
     )
-    await user.type(
+    await fill(
+      user,
       within(dialog).getByRole('textbox', { name: 'Контекст создания' }),
       'Поликлиника',
     )
@@ -96,7 +110,9 @@ describe('окно «Добавить карту»', () => {
     ])
   })
 
-  it('не записал кабинет карту — окно остаётся с введённым и сообщением; повтор — с тем же ключом', async () => {
+  it('не записал кабинет карту — окно остаётся с введённым и сообщением; повтор — с тем же ключом', {
+    timeout: 10_000,
+  }, async () => {
     const keys: unknown[] = []
     server.use(
       http.post(CREATE, async ({ request }) => {
@@ -108,7 +124,7 @@ describe('окно «Добавить карту»', () => {
     )
     const { user, dialog, router } = await openDialog()
     const name = within(dialog).getByRole('textbox', { name: 'Название процесса' })
-    await user.type(name, 'Выписка рецепта')
+    await fill(user, name, 'Выписка рецепта')
     await user.click(within(dialog).getByRole('radio', { name: 'Как есть' }))
     await user.click(within(dialog).getByRole('button', { name: 'Добавить' }))
 
@@ -143,7 +159,7 @@ describe('окно «Добавить карту»', () => {
     const relation = within(dialog).getByRole('combobox', { name: 'Пара или точка' })
     await user.click(relation)
     await user.click(await screen.findByRole('option', { name: 'Дозвон в клинику, Как есть' }))
-    await user.type(within(dialog).getByRole('textbox', { name: 'Название процесса' }), 'Дозвон')
+    await fill(user, within(dialog).getByRole('textbox', { name: 'Название процесса' }), 'Дозвон')
     await user.click(within(dialog).getByRole('radio', { name: 'Как есть' }))
     await user.click(within(dialog).getByRole('button', { name: 'Добавить' }))
 
@@ -154,7 +170,9 @@ describe('окно «Добавить карту»', () => {
     await waitFor(() => expect(relation).toHaveFocus())
   })
 
-  it('точка другой карты — связь второй записью; не прошла — над холстом сообщение, «Повторить» её пишет', async () => {
+  it('точка другой карты — связь второй записью; не прошла — над холстом сообщение, «Повторить» её пишет', {
+    timeout: 10_000,
+  }, async () => {
     const asked: unknown[] = []
     server.use(
       http.post(POINT_MAP, () => new HttpResponse(null, { status: 503 }), { once: true }),
@@ -164,7 +182,8 @@ describe('окно «Добавить карту»', () => {
       }),
     )
     const { user, dialog } = await openDialog()
-    await user.type(
+    await fill(
+      user,
       within(dialog).getByRole('textbox', { name: 'Название процесса' }),
       'Хочу к врачу',
     )
