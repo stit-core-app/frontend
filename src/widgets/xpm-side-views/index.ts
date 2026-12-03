@@ -1,4 +1,5 @@
 export { SEARCH_FIELD_ID, type SideView } from './config/views'
+export { ChangeCollision, type Collision, type CollisionResult } from './ui/change-collision'
 export type { LegendChannel } from './ui/map-legend'
 export type { SearchTarget } from './ui/map-search'
 export { MapSideViews } from './ui/map-side-views'

@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page } from '@playwright/test'
+import { z } from 'zod'
 import { expect, test } from './fixtures'
 
 const CLINIC = '/projects/clinic/maps/zapis-k-vrachu'
@@ -298,6 +299,47 @@ test('карта: Esc в панели элемента прячет её, фок
   await expect(page).toHaveURL(CLINIC)
   await expect(panel).toHaveCount(0)
   await expect(sign).toBeFocused()
+})
+
+test('карта: столкновение правок — выбор в панели точки, пришедшая встаёт на карту', async ({
+  page,
+}) => {
+  const projects = await page.request.get('/api/projects?org=clinic')
+  const [project] = z
+    .object({ data: z.array(z.object({ id: z.string() })) })
+    .parse(await projects.json()).data
+  // Столкновение: точку переименовали дважды, а «Б» пришла с вида, где она была «Хочу к врачу!».
+  for (const [value, seen] of [
+    ['А', 7],
+    ['В', 8],
+    ['Б', 7],
+  ] as const) {
+    const response = await page.request.post(
+      `/api/projects/${project?.id ?? ''}/maps/zapis-k-vrachu/changes`,
+      {
+        data: {
+          action: 'edit',
+          target: { ref: 'xpm:point:zapis-k-vrachu/1', field: 'name' },
+          value,
+          expected_version: seen,
+          seen_load: '2026-11-29T10:00:00Z',
+          request_id: crypto.randomUUID(),
+        },
+      },
+    )
+    expect(response.ok()).toBe(true)
+  }
+
+  await page.goto(`${CLINIC}/elements/point-1`)
+  const panel = page.getByRole('complementary', { name: 'Элемент карты' })
+  const collision = panel.getByRole('region', { name: 'Две правки в одном месте' })
+  await expect(collision.getByRole('group', { name: `Действующая` })).toContainText('В')
+  await expect(collision.getByRole('group', { name: 'Пришедшая' })).toContainText('Б')
+  await expectAccessible(page)
+
+  await collision.getByRole('button', { name: 'Подтвердить пришедшую' }).click()
+  await expect(collision.getByRole('status')).toHaveText('Оставлена пришедшая')
+  await expect(panel.getByRole('heading', { level: 2, name: 'Б' })).toBeVisible()
 })
 
 test('карта: «Назад» и «Вперёд» меняют выбор, а место и масштаб карты остаются', async ({

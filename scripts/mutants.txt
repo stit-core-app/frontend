@@ -8085,3 +8085,84 @@ src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.ts
 src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
 -     ...(corridor.note
 +     ...(corridor.from
+
+# --- Столкновение правок в панели элемента: выбор между действующей и пришедшей
+
+## CC01 widget — пришедшая сущность целиком названа JSON, а не именем
+@ unit
+src/widgets/xpm-side-views/ui/change-collision.tsx
+-   if (typeof value === 'object' && 'name' in value && typeof value.name === 'string')
+-     return value.name
+
+## CC02 widget — правка агента подписана словом из журнала, а не «Агент»
+@ unit
+src/widgets/xpm-side-views/ui/change-collision.tsx
+-   return `${by === 'агент' ? t('pravki.pravki-agenta.who-agent.caption') : by}, ${when}`
++   return `${by}, ${when}`
+
+## CC03 widget — сегодняшняя правка — датой, а не словом «сегодня»
+@ unit
+src/widgets/xpm-side-views/ui/change-collision.tsx
+-     day: at.slice(0, 10) === today ? 'today' : 'other',
++     day: at.slice(0, 10) === today ? 'other' : 'other',
+
+## CC04 widget — после ответа вместо итога всё та же подсказка выбора
+@ unit
+src/widgets/xpm-side-views/ui/change-collision.tsx
+-         {result
+-           ? t('karta.stolknovenie-pravok.result.status', { result })
+-           : t('karta.stolknovenie-pravok.choose.hint')}
++         {t('karta.stolknovenie-pravok.choose.hint')}
+
+## CC05 widget — кнопка записываемого выбора не ждёт: её можно нажать снова
+@ unit
+src/widgets/xpm-side-views/ui/change-collision.tsx
+-           loading={pending === choice}
++           loading={false}
+
+## CC06 widget — пока выбор записывается, вторую кнопку можно нажать
+@ unit
+src/widgets/xpm-side-views/ui/change-collision.tsx
+-           disabled={pending !== null && pending !== choice}
++           disabled={false}
+
+## CC07 widget — обе кнопки оставляют действующую
+@ unit
+src/widgets/xpm-side-views/ui/change-collision.tsx
+-           onClick={() => onChoose(choice)}
++           onClick={() => onChoose('kept')}
+
+## CC08 page — «Подтвердить пришедшую» отклоняет её, а «Подтвердить действующую» ставит пришедшую
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-     const failure = await change.decide(collision.n, result === 'taken' ? 'confirm' : 'reject')
++     const failure = await change.decide(collision.n, result === 'taken' ? 'reject' : 'confirm')
+
+## CC09 page — уведомление об отклонённой — после выбора пришедшей
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-     if (result === 'kept') showToast(t('karta.element.collision-kept.toast'))
++     if (result === 'taken') showToast(t('karta.element.collision-kept.toast'))
+
+## CC10 page — выбор столкновения — у каждого элемента карты, а не у его места
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-     (entry) => entry.state === 'столкновение' && entry.refs.includes(ref),
++     (entry) => entry.state === 'столкновение' && entry.refs.length > 0,
+
+## CC11 page — карта пришла заново — итог ответа пропадает вместе со столкновением
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-       ? [answered.collision, ...collisions]
++       ? collisions
+
+## CC12 page — «Повторить» после отказа оставляет действующую, какой бы выбор ни был
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-               <Button onClick={() => void choose(refused.collision, refused.result)}>
++               <Button onClick={() => void choose(refused.collision, 'kept')}>
+
+## CC13 page — отказ записи ответа молчит: ни ошибки, ни «Повторить»
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-       setRefused(next)

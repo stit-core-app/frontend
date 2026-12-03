@@ -9,6 +9,7 @@ import {
   corridorAt,
   type DecisionTable,
   elementAt,
+  elementRef,
   GROUP_LABEL,
   type LineRow,
   laneContacts,
@@ -19,6 +20,7 @@ import {
   PROPERTY_LABEL,
   propertiesOf,
   refsOf,
+  useMapChange,
   type XpmLane,
   type XpmLink,
   type XpmMap,
@@ -51,11 +53,18 @@ import { type TextKey, t } from '@/shared/i18n'
 import { cn, invariant, keyed, useEscape } from '@/shared/lib'
 import { Accordion } from '@/shared/ui/accordion'
 import { Alert } from '@/shared/ui/alert'
+import { Button } from '@/shared/ui/button'
 import { DescriptionList } from '@/shared/ui/description-list'
 import { TextLink } from '@/shared/ui/link'
 import { SidePanel } from '@/shared/ui/side-panel'
+import { showToast } from '@/shared/ui/toast'
 import { corridorWords, lightLine, nodeOrder } from '@/widgets/xpm-canvas'
-import { ZonePanel } from '@/widgets/xpm-side-views'
+import {
+  ChangeCollision,
+  type Collision,
+  type CollisionResult,
+  ZonePanel,
+} from '@/widgets/xpm-side-views'
 
 export const Route = createLazyFileRoute(
   '/_cabinet/projects/$project/maps/$map/_canvas/elements/$element',
@@ -118,6 +127,20 @@ const LINE_GROUPS = [
 ] as const satisfies readonly (readonly [keyof NodeLines, TextKey])[]
 
 type Open = (address: string) => void
+
+// Выбор в столкновении: какое и что выбрали.
+interface Choice {
+  collision: Collision
+  result: CollisionResult
+}
+
+// Адрес элемента в правках карты: у узла — его вид, у линии id — её концы через «>».
+function refOf(map: string, element: MapElement): string {
+  if (element.kind === 'lane') return elementRef(map, 'lane', element.lane.id)
+  if (element.kind === 'link')
+    return elementRef(map, 'link', `${element.link.from}>${element.link.to}`)
+  return elementRef(map, element.node.type, element.node.id)
+}
 
 function ElementPage() {
   const { element } = Route.useParams()
@@ -264,6 +287,25 @@ function ElementPanel({ address }: { address: string }) {
   const remove = removeNode ?? removeLink
   const pick = usePickNode(element)
   useRemoveKey(remove)
+  const change = useMapChange(project, map)
+  // Ответ на столкновение: пока он записывается — его выбор; записан — итог стоит на месте, хотя среди неразобранных
+  // столкновения уже нет; не записан — тот же выбор можно повторить.
+  const [choice, setChoice] = useState<Choice | null>(null)
+  const [answered, setAnswered] = useState<Choice | null>(null)
+  const [refused, setRefused] = useState<Choice | null>(null)
+  const choose = async (collision: Collision, result: CollisionResult) => {
+    const next = { collision, result }
+    setChoice(next)
+    setRefused(null)
+    const failure = await change.decide(collision.n, result === 'taken' ? 'confirm' : 'reject')
+    setChoice(null)
+    if (failure) {
+      setRefused(next)
+      return
+    }
+    setAnswered(next)
+    if (result === 'kept') showToast(t('karta.element.collision-kept.toast'))
+  }
 
   const panel = (title: string, head: ReactNode, body: ReactNode) => (
     <SidePanel
@@ -311,6 +353,41 @@ function ElementPanel({ address }: { address: string }) {
       to: '/projects/$project/maps/$map/elements/$element',
       params: { project, map, element: next },
     })
+
+  // Столкновения у элемента — неразобранные и то, на которое только что ответили.
+  const ref = refOf(map, element)
+  const collisions = data.pending.filter(
+    (entry) => entry.state === 'столкновение' && entry.refs.includes(ref),
+  )
+  const shown =
+    answered && !collisions.some(({ n }) => n === answered.collision.n)
+      ? [answered.collision, ...collisions]
+      : collisions
+  const conflict = (
+    <>
+      {refused && shown.some(({ n }) => n === refused.collision.n) && (
+        <div className="px-4 pb-4">
+          <Alert tone="error" title={t('app.shell.alert-error.label')} role="alert">
+            <p>{t('karta.element.error-action-panel.inline-message')}</p>
+            <div className="mt-3">
+              <Button onClick={() => void choose(refused.collision, refused.result)}>
+                {t('karta.element.panel-retry.action')}
+              </Button>
+            </div>
+          </Alert>
+        </div>
+      )}
+      {shown.map((collision) => (
+        <ChangeCollision
+          key={collision.n}
+          collision={collision}
+          result={answered?.collision.n === collision.n ? answered.result : null}
+          pending={choice?.collision.n === collision.n ? choice.result : null}
+          onChoose={(result) => void choose(collision, result)}
+        />
+      ))}
+    </>
+  )
 
   const properties = propertiesOf(element, content)
   // Блок под узлом: у события и триггера — если в нём есть пункты; таблица решений триггера — в «Свойствах».
@@ -437,6 +514,7 @@ function ElementPanel({ address }: { address: string }) {
     name,
     head,
     <>
+      {conflict}
       {element.kind === 'point' &&
         section(
           'block',
