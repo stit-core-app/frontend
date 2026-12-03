@@ -54,7 +54,7 @@ export function LaneTags({ lanes, places, selected, onSelect }: LaneTagsProps) {
       const map = rect(sheet)
       const zoom = sheet.offsetWidth > 0 ? (map.r - map.l) / sheet.offsetWidth : 1
       const boxes = [...own.querySelectorAll<HTMLElement>('.xpm-tag-lane')]
-      const tags = boxes.map((box) => need(box.querySelector<HTMLElement>('.xpm-tag')))
+      const tags = boxes.map((box) => need(box.querySelector<HTMLElement>('.xpm-lane-tag')))
       const names = [...sheet.querySelectorAll<HTMLElement>('.xpm-lane .xpm-role')]
       const seen: TagLane[] = places.slice(0, tags.length).map((place, index) => {
         const tag = nth(tags, index)
@@ -123,7 +123,7 @@ export function LaneTags({ lanes, places, selected, onSelect }: LaneTagsProps) {
           <div className="xpm-tag-hold">
             <button
               type="button"
-              className="xpm-tag"
+              className="xpm-lane-tag"
               // в порядке Tab — имя дорожки в столбце имён, ярлычок — только для указателя
               tabIndex={-1}
               aria-pressed={selected?.kind === 'lane' && selected.id === id}

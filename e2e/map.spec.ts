@@ -144,7 +144,7 @@ test('ярлычки дорожек: столбец имён ушёл за ле�
 }) => {
   const map = page.getByRole('region', { name: 'Запись к врачу' })
   // ярлычок первой дорожки: её имя у верха карты видно
-  const first = page.locator('.xpm-tag').first()
+  const first = page.locator('.xpm-lane-tag').first()
   await expect(first).not.toHaveAttribute('data-on')
 
   await map.evaluate((frame) => frame.scrollBy(400, 0))
@@ -153,11 +153,12 @@ test('ярлычки дорожек: столбец имён ушёл за ле�
   const [tag, view] = [await boxOf(first), await boxOf(map)]
   expect(Math.abs(tag.x - view.x)).toBeLessThan(1.5)
 
-  await first.click()
-  await expect(page).toHaveURL(/\/elements\/lane-/)
-
   await map.evaluate((frame) => frame.scrollBy(-400, 0))
   await expect(first).not.toHaveAttribute('data-on')
+
+  await map.evaluate((frame) => frame.scrollBy(400, 0))
+  await first.click()
+  await expect(page).toHaveURL(/\/elements\/lane-/)
 })
 
 test('длинное имя роли переносится без многоточия, слово без пробелов тоже рвётся; дорожка растёт под имя', async ({

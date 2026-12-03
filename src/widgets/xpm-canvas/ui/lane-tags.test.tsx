@@ -30,13 +30,13 @@ function geometry(at: { x: number; island?: DOMRect }) {
   vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (
     this: HTMLElement,
   ) {
-    if (this.classList.contains('xpm-tag')) return 120
+    if (this.classList.contains('xpm-lane-tag')) return 120
     return this.classList.contains('xpm-stage') ? 2000 : 0
   })
   vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (
     this: HTMLElement,
   ) {
-    return this.classList.contains('xpm-tag') ? 22 : 0
+    return this.classList.contains('xpm-lane-tag') ? 22 : 0
   })
   return at
 }

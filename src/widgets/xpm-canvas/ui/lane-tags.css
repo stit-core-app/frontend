@@ -27,7 +27,7 @@
 
 /* Имя переносится, а не обрезается: слово без пробелов тоже рвётся. Проявляется и гаснет за 130 мс линейно — это
    прозрачность, а не движение: и при сокращённом движении так же. */
-.xpm-tag {
+.xpm-lane-tag {
   display: flex;
   gap: 6px;
   align-items: flex-start;
@@ -55,32 +55,32 @@
     visibility 0s linear 130ms;
 }
 
-.xpm-tag[data-on] {
+.xpm-lane-tag[data-on] {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
   transition: opacity 130ms linear;
 }
 
-.xpm-tag[data-side="out"] {
+.xpm-lane-tag[data-side="out"] {
   border-color: var(--map-rule);
   border-right-color: transparent;
   border-radius: 6px 0 0 6px;
 }
 
-.xpm-tag > .xpm-icon {
+.xpm-lane-tag > .xpm-icon {
   flex: none;
 }
 
-.xpm-tag:hover {
+.xpm-lane-tag:hover {
   box-shadow: inset 0 0 0 1px var(--map-control);
 }
 
-.xpm-tag[aria-pressed="true"] {
+.xpm-lane-tag[aria-pressed="true"] {
   box-shadow: inset 0 0 0 2px currentcolor;
 }
 
-.xpm-tag:focus-visible {
+.xpm-lane-tag:focus-visible {
   outline: 2px solid var(--map-ink);
   outline-offset: 2px;
 }
