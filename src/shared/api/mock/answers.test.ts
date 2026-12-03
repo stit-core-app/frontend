@@ -113,6 +113,19 @@ describe('ответ на допущение агента', () => {
     })
   })
 
+  it('ответ виден и в списке проектов: правок без ответа у проекта на одну меньше', async () => {
+    const ProjectsSchema = z.object({ data: z.array(z.object({ pending: z.number() })) })
+    const pending = async () =>
+      ProjectsSchema.parse(
+        await json(await fetch('/api/projects?org=clinic', { credentials: 'include' })),
+      ).data.map((project) => project.pending)
+    expect(await pending()).toEqual([3])
+
+    await decide(1, 'reject')
+
+    expect(await pending()).toEqual([2])
+  })
+
   it('подтвердить удаление: до ответа оно не действовало, теперь встаёт на карту', async () => {
     expect(await node('10')).toHaveProperty('ideas')
 

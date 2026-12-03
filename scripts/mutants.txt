@@ -6412,7 +6412,7 @@ src/pages/_cabinet.index.lazy.tsx
 ## PJ09 mock — список проектов без сведений строки
 @ unit
 src/shared/api/mock/handlers/projects.ts
--             ...factsOf(db, project),
+-             ...factsOf(db, journal, project),
 
 ## PJ10 ui — с последней вкладки стрелка вправо не ведёт по кругу
 @ unit
@@ -6626,11 +6626,11 @@ src/shared/api/mock/handlers/maps.ts
 src/shared/api/mock/handlers/index.ts
 -     ...faultHandlers(scenario),
 -     ...authHandlers(db),
--     ...projectHandlers(db),
+-     ...projectHandlers(db, journal),
 -     ...mapHandlers(db, journal),
 -     ...changeHandlers(db, journal),
 +     ...authHandlers(db),
-+     ...projectHandlers(db),
++     ...projectHandlers(db, journal),
 +     ...mapHandlers(db, journal),
 +     ...changeHandlers(db, journal),
 +     ...faultHandlers(scenario),
@@ -6881,6 +6881,12 @@ src/pages/_cabinet.projects.$project.maps.$map.changes.lazy.tsx
 @ unit
 src/pages/_cabinet.projects.$project.maps.$map.changes.lazy.tsx
 -     answered.current = target.n
+
+## OA23 mock — ответ на правку агента не убавляет правок без ответа в списке проектов
+@ unit
+src/shared/api/mock/handlers/projects.ts
+-     pending: maps.reduce((sum, map) => sum + unresolved(entriesOf(journal, map)).length, 0),
++     pending: maps.reduce((sum, map) => sum + map.pending, 0),
 
 ## CB01 shared-ui — новый пункт необязательного поля снимает выбор вместо того, чтобы выбрать
 @ unit

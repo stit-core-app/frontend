@@ -1,6 +1,7 @@
 import { HttpResponse, http } from 'msw'
 import { z } from 'zod'
 import type { DB } from '../db'
+import { entriesOf, type Journal, unresolved } from './journal'
 import { problem, signedIn, unauthorized } from './session'
 
 const StateSchema = z.object({ state: z.enum(['active', 'archived']) })
@@ -15,7 +16,7 @@ type ProjectRow = ReturnType<DB['project']['getAll']>[number]
 
 // Сведения строки списка — по картам проекта, как у бэкенда: сколько карт, неразобранные правки по всем картам и
 // последняя правка в них; правок не было — поля нет, описания нет — тоже.
-function factsOf(db: DB, project: ProjectRow) {
+function factsOf(db: DB, journal: Journal, project: ProjectRow) {
   const maps = db.map.findMany({ where: { projectId: { equals: project.id } } })
   const last = maps
     .map(({ lastChangeAt }) => lastChangeAt)
@@ -25,7 +26,7 @@ function factsOf(db: DB, project: ProjectRow) {
   return {
     ...(project.description !== null && { description: project.description }),
     maps: maps.length,
-    pending: maps.reduce((sum, map) => sum + map.pending, 0),
+    pending: maps.reduce((sum, map) => sum + unresolved(entriesOf(journal, map)).length, 0),
     ...(last !== undefined && { last_change: { at: last } }),
   }
 }
@@ -39,7 +40,7 @@ function byOrder(a: ProjectRow, b: ProjectRow): number {
   return a.name.localeCompare(b.name, 'ru') || a.org.localeCompare(b.org)
 }
 
-export function projectHandlers(db: DB) {
+export function projectHandlers(db: DB, journal: Journal) {
   return [
     // Проект по org — адрес проекта в кабинете, одинаковый на любом устройстве.
     http.get('/api/projects', ({ request, cookies }) => {
@@ -62,7 +63,7 @@ export function projectHandlers(db: DB) {
             version: 1,
             created_at: project.createdAt,
             updated_at: project.createdAt,
-            ...factsOf(db, project),
+            ...factsOf(db, journal, project),
           })),
           url,
         ),

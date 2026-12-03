@@ -10,12 +10,12 @@ import { projectHandlers } from './projects'
 import { syncHandlers } from './sync'
 
 export function buildHandlers(db: DB, scenario: Scenario) {
-  // Журнал правок общий у карты и правки: столкновения правки карта отдаёт в pending.
+  // Журнал правок общий у проекта, карты и правки: правки без ответа считают по нему.
   const journal: Journal = new Map()
   return [
     ...faultHandlers(scenario),
     ...authHandlers(db),
-    ...projectHandlers(db),
+    ...projectHandlers(db, journal),
     ...mapHandlers(db, journal),
     ...changeHandlers(db, journal),
     ...fileHandlers(db, scenario),
