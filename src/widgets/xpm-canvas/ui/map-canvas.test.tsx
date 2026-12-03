@@ -382,11 +382,17 @@ describe('раскладка и замер', () => {
     return { closed, fire: () => act(() => fired.at(-1)?.()) }
   }
 
-  it('размеры текстов изменились — карта раскладывается заново, а те же — нет', () => {
+  it('размеры текстов изменились — карта раскладывается заново, а те же — нет; первое уведомление — без замера', () => {
     const { fire } = observer()
     const { container } = setup(makeMap({ lanes: [lane('a')], nodes: [point('1'), point('2')] }))
     const before = container.innerHTML
+    let measured = 0
+    stubTextSizes({}, () => {
+      measured += 1
+    })
 
+    fire()
+    expect(measured).toBe(0)
     fire()
     expect(container.innerHTML).toBe(before)
 
@@ -434,33 +440,52 @@ describe('раскладка и замер', () => {
     expect(screen.getByText(/^Здесь появится карта процесса\./)).toBeInTheDocument()
   })
 
-  it('пока грузится шрифт — «Карта открывается»; карта раскладывается один раз, когда он загрузится', async () => {
+  it('начертания текстов карты грузятся до замера; замер начал загрузку — раскладка одна, на своём шрифте', async () => {
+    let fetched: () => void = () => undefined
+    const fetching = new Promise<FontFace[]>((resolve) => {
+      fetched = () => resolve([])
+    })
     let loaded: () => void = () => undefined
     const ready = new Promise<void>((resolve) => {
       loaded = resolve
     })
-    Object.defineProperty(document, 'fonts', {
-      configurable: true,
-      value: { status: 'loading', ready },
-    })
+    const fonts = { status: 'loaded', ready, load: vi.fn(() => fetching) }
+    Object.defineProperty(document, 'fonts', { configurable: true, value: fonts })
     onTestFinished(() => {
       Reflect.deleteProperty(document, 'fonts')
     })
     const laid = vi.spyOn(Layout.prototype, 'result')
     setup()
 
+    expect(fonts.load).toHaveBeenCalledWith(
+      expect.stringMatching(/^16px/),
+      expect.stringContaining('Точка 1'),
+    )
+    expect(fonts.load).toHaveBeenCalledWith(
+      expect.stringMatching(/^italic 16px/),
+      expect.stringContaining('Точка 1'),
+    )
     expect(screen.getByText('Карта открывается')).toBeInTheDocument()
-    expect(screen.queryByRole('region', { name: 'Карта' })).not.toBeInTheDocument()
-    expect(laid).not.toHaveBeenCalled()
 
-    await act(async () => {
-      loaded()
-      await ready
+    // замер сам начинает загрузку начертания
+    stubTextSizes({}, () => {
+      fonts.status = 'loading'
     })
+    await act(async () => {
+      fetched()
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    expect(laid).not.toHaveBeenCalled()
+    expect(screen.getByText('Карта открывается')).toBeInTheDocument()
 
+    stubTextSizes()
+    await act(async () => {
+      fonts.status = 'loaded'
+      loaded()
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
     expect(screen.getByRole('region', { name: 'Карта' })).toBeInTheDocument()
-    expect(screen.queryByText('Карта открывается')).not.toBeInTheDocument()
-    expect(laid).toHaveBeenCalledTimes(1)
+    expect(laid).toHaveBeenCalledOnce()
   })
 
   it('линиям без места в сетке — запасной путь: сообщения нет, карта видна, журнал — в консоли', () => {

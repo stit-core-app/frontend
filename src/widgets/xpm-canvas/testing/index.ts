@@ -2,6 +2,11 @@
 import { type XpmMap, XpmMapSchema } from '@/entities/xpm-map'
 import { type Box, type Size, UNIT } from '../lib/geometry'
 import type { MapLayout } from '../lib/layout'
+import { loadJob } from '../lib/layout-fallback'
+
+// Холст без воркера раскладывает карту запасным путём, а его код грузится отдельно: здесь — заранее, и в тестах
+// раскладка встаёт сразу после отрисовки.
+await loadJob()
 
 type Extra = Record<string, unknown>
 

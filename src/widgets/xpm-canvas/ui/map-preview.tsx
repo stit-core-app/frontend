@@ -3,7 +3,7 @@ import type { XpmMap } from '@/entities/xpm-map'
 import { need } from '../lib/access'
 import type { MapLayout } from '../lib/layout'
 import { layoutKey, type PackedLayout, remembered, unpack } from '../lib/layout-memory'
-import { measureTexts } from '../lib/measure'
+import { loadFonts, measureTexts } from '../lib/measure'
 import { buildModel } from '../lib/model'
 import { drawPreview } from '../lib/preview'
 import { previewLayout } from '../lib/preview-queue'
@@ -35,7 +35,7 @@ export function MapPreview({ map }: { map: XpmMap }) {
     const lay = () => {
       if (!alive) return
       const sizes = measureTexts(need(layer.current))
-      // Замер мог начать загрузку начертания шрифта: размеры — по запасному, мерить снова, когда оно загрузится.
+      // Замер сам начал загрузку начертания: размеры — по запасному шрифту, мерить снова, когда оно загрузится.
       const fonts: FontFaceSet | undefined = document.fonts
       if (fonts?.status === 'loading') {
         void fonts.ready.then(lay)
@@ -56,7 +56,10 @@ export function MapPreview({ map }: { map: XpmMap }) {
         if (alive && answer && 'layout' in answer) put(answer.layout)
       })
     }
-    lay()
+    // начертания текстов карты — до замера, как у окна карты
+    const loading = loadFonts(need(layer.current))
+    if (loading) void loading.then(lay)
+    else lay()
     return () => {
       alive = false
     }

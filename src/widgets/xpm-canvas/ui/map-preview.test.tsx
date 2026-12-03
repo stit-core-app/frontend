@@ -117,12 +117,16 @@ describe('миниатюра карты', () => {
     await expectNoA11yViolations(container)
   })
 
-  it('замер начал загрузку шрифта — карта меряется снова, когда он загрузится', async () => {
+  it('начертания карты грузятся до замера; замер начал загрузку — карта меряется снова, когда она кончится', async () => {
+    let fetched: () => void = () => undefined
+    const fetching = new Promise<FontFace[]>((resolve) => {
+      fetched = () => resolve([])
+    })
     let loaded: () => void = () => undefined
     const ready = new Promise<void>((resolve) => {
       loaded = resolve
     })
-    const fonts = { status: 'loading', ready }
+    const fonts = { status: 'loaded', ready, load: vi.fn(() => fetching) }
     Object.defineProperty(document, 'fonts', { configurable: true, value: fonts })
     onTestFinished(() => {
       Reflect.deleteProperty(document, 'fonts')
@@ -130,12 +134,21 @@ describe('миниатюра карты', () => {
     const laid = vi.spyOn(Layout.prototype, 'result')
     const { signs } = drawing()
     render(<MapPreview map={own('в')} />)
+    expect(fonts.load).toHaveBeenCalledWith(
+      expect.stringMatching(/^italic 16px/),
+      expect.stringContaining('Точка в1'),
+    )
 
+    stubTextSizes({}, () => {
+      fonts.status = 'loading'
+    })
     await act(async () => {
-      await Promise.resolve()
+      fetched()
+      await new Promise((resolve) => setTimeout(resolve, 0))
     })
     expect(laid).not.toHaveBeenCalled()
 
+    stubTextSizes()
     await act(async () => {
       fonts.status = 'loaded'
       loaded()

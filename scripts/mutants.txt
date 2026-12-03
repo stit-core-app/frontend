@@ -5317,8 +5317,9 @@ src/widgets/xpm-canvas/lib/layout-job.ts
 ## PF04 map-canvas — карта раскладывается до загрузки шрифта и потом ещё раз
 @ unit
 src/widgets/xpm-canvas/ui/map-canvas.tsx
--     let ready = fonts?.status !== 'loading'
-+     let ready = true
+-         void fonts.ready.then(wake)
+-         return
++         void fonts.ready.then(wake)
 
 ## PF05 map-canvas — шрифт загрузился, а карта так и не раскладывается
 @ unit
@@ -8759,3 +8760,29 @@ src/widgets/xpm-canvas/ui/map-preview.tsx
 @ unit
 src/widgets/xpm-canvas/ui/map-preview.tsx
 -       drawn.set(map, next)
+
+# --- Один замер на открытие: начертания до замера, замер на запасном шрифте в раскладку не идёт
+
+## FN01 measure — курсив до замера не грузится: подписи ветвей меряются запасным шрифтом
+@ unit
+src/widgets/xpm-canvas/lib/measure.ts
+-     fonts.load(`italic 16px ${family}`, text),
++     fonts.load(`16px ${family}`, text),
+
+## FN02 map-canvas — замер не ждёт начертаний: первая раскладка — по запасному шрифту
+@ unit
+src/widgets/xpm-canvas/ui/map-canvas.tsx
+-     if (loading) void loading.then(wake)
++     if (loading) wake()
+
+## FN03 map-preview — миниатюра меряет, не дождавшись начертаний
+@ unit
+src/widgets/xpm-canvas/ui/map-preview.tsx
+-     if (loading) void loading.then(lay)
++     if (loading) lay()
+
+## FN04 map-canvas — первое уведомление наблюдателя мерит тексты ещё раз: на открытие два замера
+@ unit
+src/widgets/xpm-canvas/ui/map-canvas.tsx
+-     let primed = false
++     let primed = true

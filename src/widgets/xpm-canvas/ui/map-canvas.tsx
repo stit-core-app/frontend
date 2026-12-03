@@ -18,10 +18,11 @@ import { Fold, viewMoves } from '../lib/fold'
 import { type Size, UNIT } from '../lib/geometry'
 import { isDetailsKey } from '../lib/keys'
 import type { Level, MapLayout } from '../lib/layout'
-import { type LayoutAnswer, layOutJob } from '../lib/layout-job'
+import { loadedJob, loadJob } from '../lib/layout-fallback'
+import type { LayoutAnswer } from '../lib/layout-job'
 import { layoutKey, type PackedLayout, remembered, unpack } from '../lib/layout-memory'
 import { LayoutRunner, layoutStore, layoutWorker, reckon } from '../lib/layout-runner'
-import { measureTexts } from '../lib/measure'
+import { loadFonts, measureTexts } from '../lib/measure'
 import { buildModel, type Model } from '../lib/model'
 import type { MapSelection, Select } from '../model/selection'
 import { momentSlice } from '../model/slice'
@@ -154,7 +155,7 @@ export function MapCanvas({
   // Место плашки фильтра в ряду полосы этапов.
   const [room, setRoom] = useState(0)
   // Раскладку считает воркер холста; пока он считает, на экране прежняя раскладка, а до первой — «Карта
-  // открывается». Ответ на запрос, после которого был новый, не нужен. Без воркера раскладка считается сразу.
+  // открывается». Ответ на запрос, после которого был новый, не нужен. Без воркера — запасной путь в потоке экрана.
   // smooth — смена вида: раскладка другого вида встаёт плавно (lib/fold), когда готова, если движение вида не
   // сокращено.
   const runner = useRef<LayoutRunner | null>(null)
@@ -190,7 +191,9 @@ export function MapCanvas({
       return
     }
     if (typeof Worker === 'undefined') {
-      put(answered(source, model, layOutJob(request)))
+      const job = loadedJob()
+      if (job) put(answered(source, model, job(request)))
+      else void loadJob().then((load) => put(answered(source, model, load(request))))
       return
     }
     runner.current ??= new LayoutRunner(layoutWorker)
@@ -218,25 +221,38 @@ export function MapCanvas({
   useLayoutEffect(() => {
     const texts = need(layer.current)
     let last = ''
-    // Шрифт ещё грузится — размеры текстов не те: карту раскладывают один раз, когда он загрузится, а до того —
-    // «Карта открывается». Текст стал крупнее — размеры другие, и карта раскладывается заново.
-    const fonts: FontFaceSet | undefined = document.fonts
-    let ready = fonts?.status !== 'loading'
+    // Тексты меряются на своём шрифте: его начертания грузятся до замера, а если замер сам начал загрузку, размеры по
+    // запасному шрифту в раскладку не идут — замер повторяется, когда шрифт загрузится. До того — «Карта
+    // открывается», и раскладка на открытие одна. Текст стал крупнее — размеры другие, и карта раскладывается заново.
+    let ready = false
     let alive = true
-    const update = () => {
+    function update() {
       if (!ready) return
       const measured = measureTexts(texts)
+      const fonts: FontFaceSet | undefined = document.fonts
+      if (fonts?.status === 'loading') {
+        ready = false
+        void fonts.ready.then(wake)
+        return
+      }
       const print = JSON.stringify([...measured])
       if (print === last) return
       last = print
       lay(map, measured)
     }
-    update()
-    void fonts?.ready.then(() => {
+    function wake() {
       ready = true
       if (alive) update()
+    }
+    const loading = loadFonts(texts)
+    if (loading) void loading.then(wake)
+    else wake()
+    // Первое уведомление наблюдателя — о размерах, которые замер уже взял.
+    let primed = false
+    const observer = new ResizeObserver(() => {
+      if (primed) update()
+      primed = true
     })
-    const observer = new ResizeObserver(update)
     for (const text of texts.children) observer.observe(text)
     return () => {
       alive = false

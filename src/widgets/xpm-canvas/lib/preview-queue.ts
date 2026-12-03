@@ -1,3 +1,4 @@
+import { loadJob } from './layout-fallback'
 import type { LayoutAnswer, LayoutRequest } from './layout-job'
 import { LayoutRunner, layoutStore, layoutWorker, reckon } from './layout-runner'
 
@@ -12,8 +13,7 @@ export function previewLayout(
 ): Promise<LayoutAnswer | null> {
   const next = tail.then(async () => {
     if (!wanted()) return null
-    // Без воркера — в потоке экрана; код раскладки грузится только тогда: в браузере он в воркере.
-    if (typeof Worker === 'undefined') return (await import('./layout-job')).layOutJob(request)
+    if (typeof Worker === 'undefined') return (await loadJob())(request)
     runner ??= new LayoutRunner(layoutWorker)
     return reckon(runner, layoutStore, request, wanted)
   })

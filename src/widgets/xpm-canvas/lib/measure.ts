@@ -16,6 +16,19 @@ export function measureTexts(layer: Element): Map<string, Size> {
   return sizes
 }
 
+// Начертания и наборы знаков текстов слоя — до замера, прямое и курсив: курсив подписей и «₽», которых на экране ещё
+// не было, иначе начнут грузиться только с замером, и размеры выйдут по запасному шрифту. Без шрифтов браузера — null.
+export function loadFonts(layer: HTMLElement): Promise<unknown> | null {
+  const fonts: FontFaceSet | undefined = document.fonts
+  if (!fonts) return null
+  const family = getComputedStyle(layer).fontFamily
+  const text = layer.textContent
+  return Promise.allSettled([
+    fonts.load(`16px ${family}`, text),
+    fonts.load(`italic 16px ${family}`, text),
+  ])
+}
+
 // Правый край строк текста, пометок и таблиц.
 function textRight(item: Element, left: number): number {
   const edges = [...item.querySelectorAll('span, table')].map((x) => x.getBoundingClientRect())
