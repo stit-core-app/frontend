@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { db, setupMockApi } from '@/shared/lib/testing'
+import { db, setScenario, setupMockApi } from '@/shared/lib/testing'
 
 setupMockApi('populated')
 
@@ -298,15 +298,15 @@ describe('правка карты', () => {
 
   it.each([
     [
-      'карту изменили после того, как её открыли',
+      'версия вида больше журнальной: такой карты не было',
       {
         action: 'edit',
         target: { ref: 'xpm:point:zapis-k-vrachu/1', field: 'name' },
         value: 'А',
-        expected_version: 6,
+        expected_version: 8,
       },
       409,
-      'EXCHANGE_STALE_VERSION',
+      'EXCHANGE_VERSION_AHEAD',
     ],
     [
       'карту перезагрузили из файлов после того, как её открыли',
@@ -804,5 +804,139 @@ describe('правка карты', () => {
       expect(await json(response)).toMatchObject({ status: 409, code: 'EXCHANGE_ELEMENT_CHANGED' })
       expect(await node('1')).toMatchObject({ name: 'Агент переименовал' })
     })
+  })
+})
+
+describe('правка с устаревшего вида', () => {
+  const author = () => db.user.getAll()[0]?.name
+  const rename = (id: string, value: string, seen: number) =>
+    change({
+      action: 'edit',
+      target: { ref: `xpm:point:zapis-k-vrachu/${id}`, field: 'name' },
+      value,
+      expected_version: seen,
+    })
+  const ViewSchema = z.object({
+    data: z.object({
+      version: z.number(),
+      pending: z.array(z.looseObject({ n: z.number() })),
+      locked: z.array(z.string()),
+    }),
+  })
+  const view = async () => {
+    const response = await fetch(CLINIC(), { credentials: 'include' })
+    return ViewSchema.parse(await response.json()).data
+  }
+
+  it('без пересечения правка ложится на карту сейчас; другое поле того же узла — не пересечение', async () => {
+    await rename('1', 'А', 7)
+    await rename('2', 'Б', 7)
+
+    const response = await change({
+      action: 'edit',
+      target: { ref: 'xpm:point:zapis-k-vrachu/2', field: 'note' },
+      value: 'Заметка',
+      expected_version: 7,
+    })
+
+    expect(await json(response)).toMatchObject({ data: { n: 10, version: 10, state: null } })
+    expect(await node('1')).toMatchObject({ name: 'А' })
+    expect(await node('2')).toMatchObject({ name: 'Б', note: 'Заметка' })
+  })
+
+  it('то же место — столкновение: что видел автор и что хотел, место сейчас и действующая правка; карта прежняя', async () => {
+    await rename('1', 'А', 7)
+    await rename('1', 'В', 8)
+
+    const response = await rename('1', 'Б', 7)
+
+    // Время записи — любое: правки пишутся по часам мока.
+    const at: unknown = expect.any(String)
+    const item = {
+      ref: 'xpm:point:zapis-k-vrachu/1',
+      field: 'name',
+      op: 'изменение',
+      before: 'Хочу к врачу!',
+      after: 'Б',
+      current: 'В',
+      change: { n: 9, by: author(), at },
+    }
+    expect(await json(response)).toEqual({
+      data: { n: 10, version: 10, state: 'столкновение', items: [item] },
+    })
+    expect(await node('1')).toMatchObject({ name: 'В' })
+    const map = await view()
+    expect(map.version).toBe(10)
+    expect(map.pending.at(-1)).toEqual({
+      n: 10,
+      action: 'edit',
+      by: author(),
+      at,
+      state: 'столкновение',
+      refs: ['xpm:point:zapis-k-vrachu/1'],
+      items: [item],
+    })
+    expect(map.locked).toContain('xpm:point:zapis-k-vrachu/1')
+    const list = await fetch(`/api/projects/${idOf('clinic')}/maps`, { credentials: 'include' })
+    const counted: unknown = expect.arrayContaining([
+      expect.objectContaining({ map: 'zapis-k-vrachu', pending_count: 3 }),
+    ])
+    expect(await json(list)).toMatchObject({ data: counted })
+  })
+
+  it('место столкновения и правки агента держит разбор: свежая правка туда — 409 ELEMENT_LOCKED', async () => {
+    await rename('1', 'А', 7)
+    await rename('1', 'Б', 7)
+
+    const held = await rename('1', 'Г', 9)
+
+    expect(held.status).toBe(409)
+    expect(ProblemSchema.parse(await json(held))).toMatchObject({ code: 'EXCHANGE_ELEMENT_LOCKED' })
+    expect(await node('1')).toMatchObject({ name: 'А' })
+
+    setScenario('locked')
+    const agent = await rename('3', 'Д', 7)
+    expect(await json(agent)).toMatchObject({ status: 409, code: 'EXCHANGE_ELEMENT_LOCKED' })
+  })
+
+  it('пришедшее уже на месте — менять нечего: 422 NOTHING_CHANGED, столкновения нет', async () => {
+    await rename('1', 'А', 7)
+
+    const response = await rename('1', 'А', 7)
+
+    expect(await json(response)).toMatchObject({ status: 422, code: 'EXCHANGE_NOTHING_CHANGED' })
+    expect((await view()).version).toBe(8)
+  })
+
+  it('новый узел не сталкивается: номер выдаёт сервер — следующий за поздним', async () => {
+    const add = (name: string, seen: number) =>
+      change({
+        action: 'add',
+        target: { ref: 'xpm:point:zapis-k-vrachu' },
+        value: { type: 'point', lane: 'admin', name },
+        expected_version: seen,
+      })
+    await add('А', 7)
+
+    const response = await add('Б', 7)
+
+    expect(await json(response)).toMatchObject({
+      data: { n: 9, state: null, items: [{ ref: 'xpm:point:zapis-k-vrachu/19' }] },
+    })
+  })
+
+  it('своё столкновение не отменить: на карту оно не встало — 409 UNDO_UNAVAILABLE', async () => {
+    await rename('1', 'А', 7)
+    await rename('1', 'Б', 7)
+
+    const response = await change({
+      action: 'undo',
+      target: { ref: 'xpm:map:zapis-k-vrachu' },
+      value: 9,
+      expected_version: 9,
+    })
+
+    expect(await json(response)).toMatchObject({ status: 409, code: 'EXCHANGE_UNDO_UNAVAILABLE' })
+    expect(await node('1')).toMatchObject({ name: 'А' })
   })
 })

@@ -10,15 +10,29 @@ export interface ChangeDraft {
   value: unknown
 }
 
-const ItemSchema = z.object({
+// Действующая правка места: последняя, что меняла его после вида автора; у переноса — его автор и время.
+const StampSchema = z.object({ n: z.number().int().min(1), by: z.string(), at: z.string() })
+
+// Элемент правки: адрес, поле, вид, значения до и после. У столкновения before — что видел автор, after — что он хотел,
+// current — что на месте сейчас (места на карте нет — значения нет), change — действующая правка места.
+export const ChangeItemSchema = z.object({
   ref: z.string(),
   field: z.string().optional(),
   op: z.enum(['добавление', 'изменение', 'удаление', 'перестановка']),
   before: z.unknown().optional(),
   after: z.unknown().optional(),
+  current: z.unknown().optional(),
+  change: StampSchema.nullish(),
 })
 
-// Ответ на правку: номер в журнале, новая версия карты, статус (у правки человека его нет) и что изменилось.
+export type ChangeItem = z.infer<typeof ChangeItemSchema>
+
+// Статус правки, которая легла столкновением: её место изменили после вида автора, на карту она не встала и ждёт
+// выбора.
+export const COLLISION = 'столкновение'
+
+// Ответ на правку: номер в журнале, новая версия карты, статус (у правки человека его нет, столкновение — COLLISION) и
+// что изменилось.
 export const ChangeResultSchema = z.object({
   data: z.object({
     n: z.number().int().min(1),
@@ -26,7 +40,7 @@ export const ChangeResultSchema = z.object({
     state: z.string().nullish(),
     // Пустой список сервер отдаёт как null.
     items: z
-      .array(ItemSchema)
+      .array(ChangeItemSchema)
       .nullable()
       .transform((items) => items ?? []),
   }),
@@ -35,7 +49,8 @@ export const ChangeResultSchema = z.object({
 export type ChangeResult = z.infer<typeof ChangeResultSchema>['data']
 
 // Почему правку не записали — по коду отказа бэкенда:
-// stale — карту изменили после того, как её открыли; reloaded — её перезагрузили из файлов; locked — место держит
+// stale — у сервера другая версия карты, чем видел кабинет: её изменили после того, как открыли, или такой версии не
+// было; reloaded — её перезагрузили из файлов; locked — место держит
 // правка агента без ответа; files — файлы карты изменили мимо кабинета; stable — карта устойчивая; read-only —
 // встроенная карта; signature — правку нечем подписать; id-taken — такой id в карте был; reference — правка рвёт
 // ссылку внутри карты; missing — элемента или поля правки нет; map-missing — нет карты; rejected — правка не по виду
@@ -67,6 +82,7 @@ export type ChangeFailure =
 
 const CODES: Readonly<Record<string, ChangeFailure>> = {
   EXCHANGE_STALE_VERSION: 'stale',
+  EXCHANGE_VERSION_AHEAD: 'stale',
   EXCHANGE_MAP_VIEW_STALE: 'reloaded',
   EXCHANGE_ELEMENT_LOCKED: 'locked',
   EXCHANGE_MAP_FILES_CHANGED: 'files',

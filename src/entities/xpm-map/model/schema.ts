@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { ChangeItemSchema } from '@/entities/change/@x/xpm-map'
 
 // Карта процесса-опыта по схеме слоя КПО (map.schema.json скилла xpm-deep-dive, формат 4): только узлы и
 // связи, без координат и цветов — раскладку строит холст. Связи между частями (дорожка узла, концы линии)
@@ -224,7 +225,8 @@ const list = <T extends z.ZodType>(item: T) =>
     .nullable()
     .transform((items) => items ?? [])
 
-// Правка, которая ждёт разбора: номер в журнале карты, кто и когда, элементы, которых она касается.
+// Правка, которая ждёт разбора: номер в журнале карты, кто и когда, адреса элементов, которых она касается, и сами
+// элементы с местами на карте сейчас — у столкновения по ним выбор показывает «Было», «Действующую» и «Пришедшую».
 const PendingSchema = z.object({
   n: z.number().int().min(1),
   action: z.string(),
@@ -232,6 +234,11 @@ const PendingSchema = z.object({
   at: z.string(),
   state: z.enum(['допущение', 'столкновение']),
   refs: list(z.string()),
+  // Бэкенд без столкновений элементов не отдаёт.
+  items: z
+    .array(ChangeItemSchema)
+    .nullish()
+    .transform((items) => items ?? []),
 })
 
 // Ответ API карты (getMap, в конверте data): папка карты, файл слоя в JSON — content, версия карты, правки, которые

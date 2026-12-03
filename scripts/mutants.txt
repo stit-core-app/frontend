@@ -155,20 +155,6 @@ src/shared/api/mock/scenarios/index.ts
 -     [ACCESS_COOKIE, session?.access],
 +     [ACCESS_COOKIE, undefined],
 
-## H04 mock — сбои сценария стоят за обычными ручками: error-load и offline отвечают данными
-@ unit
-src/shared/api/mock/handlers/index.ts
--     ...faultHandlers(scenario),
--     ...authHandlers(db),
--     ...projectHandlers(db),
--     ...mapHandlers(db),
--     ...changeHandlers(db),
-+     ...authHandlers(db),
-+     ...projectHandlers(db),
-+     ...mapHandlers(db),
-+     ...changeHandlers(db),
-+     ...faultHandlers(scenario),
-
 ## SC01 mock — empty сеет проекты: первый запуск не пуст
 @ unit
 src/shared/api/mock/scenarios/index.ts
@@ -216,12 +202,6 @@ src/shared/api/mock/scenarios/index.ts
 src/shared/api/mock/handlers/maps.ts
 -             refs: map.locked.slice(index, index + 1),
 +             refs: map.locked.slice(0, 0),
-
-## SC11 mock — карта не говорит, что в ней заперто
-@ unit
-src/shared/api/mock/handlers/maps.ts
--           locked: map.locked,
-+           locked: [],
 
 ## SC12 mock — loading-initial отвечает сразу: долгого ответа нет
 @ unit
@@ -641,11 +621,6 @@ src/entities/xpm-map/lib/apply-change.ts
 -   if (kind === 'lane') {
 +   if (kind === 'дорожка') {
 
-## CH15 mock-changes — устаревший вид принимается: правка ложится поверх чужой
-@ unit
-src/shared/api/mock/handlers/changes.ts
--       if (change.expected_version !== map.version) return answer(refused('stale'))
-
 ## CH16 mock-changes — повтор с тем же ключом вносит правку второй раз
 @ unit
 src/shared/api/mock/handlers/changes.ts
@@ -887,18 +862,6 @@ src/entities/xpm-map/lib/apply-change.ts
 src/entities/xpm-map/lib/apply-change.ts
 -   if (action === 'add') return hasLane(now, fields.lane)
 +   if (action === 'add') return hasLane(before, fields.lane)
-
-## CZ01 change — после записанной отмены отменять есть что: второй Ctrl+Z отменяет отмену
-@ unit
-src/entities/change/api/record.ts
--       setLast(draft.action === 'undo' ? null : result.n)
-+       setLast(result.n)
-
-## CZ02 change — номер записанной правки не запоминается: отменять нечего
-@ unit
-src/entities/change/api/record.ts
--       setLast(draft.action === 'undo' ? null : result.n)
-+       setLast(draft.action === 'undo' ? null : last)
 
 ## CZ03 change — отказ отмены держит её как незаписанную правку: новые правки не идут
 @ unit
@@ -4951,3 +4914,158 @@ src/app/init.ts
 src/shared/observability/index.ts
 -   if (import.meta.env.DEV) void initWebVitals()
 +   void initWebVitals()
+
+# --- Столкновения правок: запись с устаревшего вида, места на карте, мок как у бэкенда
+
+## CZ01 change — после записанной отмены отменять есть что: второй Ctrl+Z отменяет отмену
+@ unit
+src/entities/change/api/record.ts
+-       setLast(draft.action === 'undo' || collision ? null : result.n)
++       setLast(collision ? null : result.n)
+
+## CZ02 change — номер записанной правки не запоминается: отменять нечего
+@ unit
+src/entities/change/api/record.ts
+-       setLast(draft.action === 'undo' || collision ? null : result.n)
++       setLast(draft.action === 'undo' || collision ? null : last)
+
+## CS01 change — столкновение ставит правку на карту, как записанную
+@ unit
+src/entities/change/api/record.ts
+-       const collision = result.state === COLLISION
++       const collision = false
+
+## CS02 change — кабинет не узнаёт, что правка легла столкновением: выбор не встаёт до карты заново
+@ unit
+src/entities/change/api/record.ts
+-       setCollided(collision ? result : null)
++       setCollided(null)
+
+## CS03 change — после столкновения отменять есть что: отмена уходит на чужую правку
+@ unit
+src/entities/change/api/record.ts
+-       setLast(draft.action === 'undo' || collision ? null : result.n)
++       setLast(draft.action === 'undo' ? null : result.n)
+
+## CS04 change — столкновение оставляет правку на карте до карты заново
+@ unit
+src/entities/change/api/record.ts
+-         client.setQueryData<Data>(queryKey, before)
+
+## CS05 change — столкновение прошлой правки держится и после новой
+@ unit
+src/entities/change/api/record.ts
+-       setCollided(null)
+
+## CS06 change — отказ «такой версии не было» не узнаётся: кабинет не обновляет карту и не повторяет правку
+@ unit
+src/entities/change/model/schema.ts
+-   EXCHANGE_VERSION_AHEAD: 'stale',
+
+## CS07 change — у элемента столкновения теряется место на карте сейчас
+@ unit
+src/entities/change/model/schema.ts
+-   current: z.unknown().optional(),
+
+## CS08 change — у элемента столкновения теряется действующая правка места
+@ unit
+src/entities/change/model/schema.ts
+-   change: StampSchema.nullish(),
+
+## CS09 schema — правка без элементов у бэкенда без столкновений даёт не список
+@ unit
+src/entities/xpm-map/model/schema.ts
+-     .transform((items) => items ?? []),
++     .transform((items) => items),
+
+## CH15 mock-changes — версия вида больше журнальной принимается: такой карты не было
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-       if (change.expected_version > map.version) return answer(refused('ahead'))
+
+## CS10 mock-changes — правка с устаревшего вида не сталкивается: ложится поверх поздней
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-   if (change.action === 'undo' || change.action === 'add' || later.length === 0) return null
++   if (true) return null
+
+## CS11 mock-changes — новый узел с устаревшего вида сталкивается с поздним: номер по виду автора
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-   if (change.action === 'undo' || change.action === 'add' || later.length === 0) return null
++   if (change.action === 'undo' || later.length === 0) return null
+
+## CS12 mock-changes — у столкновения before — карта сейчас, а не то, что видел автор
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-     for (const item of items.toReversed()) put(seen, inverse(item))
+
+## CS13 mock-changes — пришедшее уже на месте, а правка ложится столкновением
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-   if (wanted.every((item) => arrived(content, item))) throw refused('nothing')
+
+## CS14 mock-changes — место неразобранной правки меняется свежей правкой мимо разбора
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-           if (entry.items.some(({ ref }) => taken.has(ref))) throw refused('locked')
+
+## CS15 mock-changes — своё столкновение отменяется, как правка на карте
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-   if (own.state !== null) throw refused('undoUnavailable')
+
+## CS16 mock-journal — другое поле того же элемента считается пересечением
+@ unit
+src/shared/api/mock/handlers/journal.ts
+-   a.ref === b.ref && (a.field === undefined || b.field === undefined || a.field === b.field)
++   a.ref === b.ref
+
+## CS17 mock-journal — действующая правка места — первая поздняя, а не последняя
+@ unit
+src/shared/api/mock/handlers/journal.ts
+-   const last = placedAfter(entries, seen).findLast(({ items }) =>
++   const last = placedAfter(entries, seen).find(({ items }) =>
+
+## CS18 mock-journal — у элемента столкновения нет места на карте сейчас
+@ unit
+src/shared/api/mock/handlers/journal.ts
+-     current: valueAt(content, item) ?? null,
++     current: null,
+
+## CS19 mock-journal — места правок агента по описи не держат свежую правку
+@ unit
+src/shared/api/mock/handlers/journal.ts
+-   new Set([...locked, ...unresolved(entries).flatMap(({ items }) => items.map(({ ref }) => ref))])
++   new Set([...unresolved(entries).flatMap(({ items }) => items.map(({ ref }) => ref))])
+
+## CS20 mock — столкновение не попадает в неразобранные правки карты
+@ unit
+src/shared/api/mock/handlers/maps.ts
+-             ...pendingOf(content, entries),
+
+## SC11 mock — карта не говорит, что в ней заперто
+@ unit
+src/shared/api/mock/handlers/maps.ts
+-           locked: [...takenOf(map.locked, entries)],
++           locked: [],
+
+## CS21 mock — перечень карт не считает столкновения неразобранными правками
+@ unit
+src/shared/api/mock/handlers/maps.ts
+-     pending_count: map.pending + unresolved(journal.get(map.id)).length,
++     pending_count: map.pending,
+
+## H04 mock — сбои сценария стоят за обычными ручками: error-load и offline отвечают данными
+@ unit
+src/shared/api/mock/handlers/index.ts
+-     ...faultHandlers(scenario),
+-     ...authHandlers(db),
+-     ...projectHandlers(db),
+-     ...mapHandlers(db, journal),
+-     ...changeHandlers(db, journal),
++     ...authHandlers(db),
++     ...projectHandlers(db),
++     ...mapHandlers(db, journal),
++     ...changeHandlers(db, journal),
++     ...faultHandlers(scenario),

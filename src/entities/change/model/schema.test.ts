@@ -19,6 +19,25 @@ describe('ответ на правку', () => {
     expect(() => ChangeResultSchema.parse({ data: { ...data, n: 0 } })).toThrow()
   })
 
+  it('столкновение: у элемента — место на карте сейчас и действующая правка; места нет — null', () => {
+    const item = {
+      ref: 'xpm:point:m/3',
+      field: 'name',
+      op: 'изменение',
+      before: 'Звонок',
+      after: 'Запись',
+      current: 'Приём',
+      change: { n: 8, by: 'Анна', at: '2026-12-03 00:40' },
+    }
+    const gone = { ...item, ref: 'xpm:point:m/4', current: null, change: null }
+    const data = { n: 9, version: 9, state: 'столкновение', items: [item, gone] }
+
+    expect(ChangeResultSchema.parse({ data }).data).toEqual(data)
+    expect(() =>
+      ChangeResultSchema.parse({ data: { ...data, items: [{ ...item, change: { n: 0 } }] } }),
+    ).toThrow()
+  })
+
   it('пустой список элементов сервер отдаёт как null — это пустой список', () => {
     expect(
       ChangeResultSchema.parse({ data: { n: 3, version: 3, state: null, items: null } }).data.items,
@@ -29,6 +48,7 @@ describe('ответ на правку', () => {
 describe('почему правку не записали', () => {
   it.each([
     [409, 'EXCHANGE_STALE_VERSION', 'stale'],
+    [409, 'EXCHANGE_VERSION_AHEAD', 'stale'],
     [409, 'EXCHANGE_MAP_VIEW_STALE', 'reloaded'],
     [409, 'EXCHANGE_ELEMENT_LOCKED', 'locked'],
     [409, 'EXCHANGE_MAP_FILES_CHANGED', 'files'],

@@ -7,6 +7,7 @@ import {
   type ChangeFailure,
   type ChangeResult,
   ChangeResultSchema,
+  COLLISION,
   failureOf,
 } from '../model/schema'
 
@@ -95,6 +96,7 @@ export function useRecordChange<Data>({
   // Номер последней своей записанной правки: её отменяет отмена. После отмены отменять нечего — отмена отмены вернула
   // бы отменённое.
   const [last, setLast] = useState<number | null>(null)
+  const [collided, setCollided] = useState<ChangeResult | null>(null)
   const hash = hashKey(queryKey)
 
   const keep = (next: Unwritten<Data> | null) => {
@@ -147,14 +149,25 @@ export function useRecordChange<Data>({
       const shown = useSaveStatus.getState().status
       setStatus({ kind: 'saving' })
       setFailed(null)
+      setCollided(null)
       return { before, shown }
     },
-    onSuccess: (result, { draft }) => {
+    onSuccess: (result, attempt, context) => {
+      const { draft } = attempt
+      // Столкновение легло в журнал, а не на карту: под правкой остаётся карта сервера с её версией — в ней нет поздних
+      // правок, с которыми правка столкнулась.
+      const collision = result.state === COLLISION
+      const before = attempt.again && kept.current ? kept.current.before : context.before
       keep(null)
-      setLast(draft.action === 'undo' ? null : result.n)
-      client.setQueryData<Data>(queryKey, (data) =>
-        data === undefined ? data : withVersion(data, result.version),
-      )
+      setCollided(collision ? result : null)
+      setLast(draft.action === 'undo' || collision ? null : result.n)
+      if (!collision) {
+        client.setQueryData<Data>(queryKey, (data) =>
+          data === undefined ? data : withVersion(data, result.version),
+        )
+      } else if (before !== undefined) {
+        client.setQueryData<Data>(queryKey, before)
+      }
       setStatus({ kind: 'written', at: new Date() })
       void client.invalidateQueries({ queryKey, refetchType: 'all' })
     },
@@ -213,6 +226,9 @@ export function useRecordChange<Data>({
         : send({ draft, requestId: crypto.randomUUID(), again: false, auto: false }),
     failed,
     last,
+    // Последняя правка легла столкновением: номер и элементы с местами на карте — выбор встаёт по ним, не дожидаясь
+    // карты заново.
+    collided,
     // Правка не записана и лежит на карте.
     unwritten,
     retry: () =>

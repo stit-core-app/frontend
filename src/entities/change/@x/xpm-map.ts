@@ -1,2 +1,2 @@
 export { type ChangeFailed, type ChangeTarget, useRecordChange } from '../api/record'
-export type { ChangeDraft } from '../model/schema'
+export { type ChangeDraft, type ChangeItem, ChangeItemSchema } from '../model/schema'

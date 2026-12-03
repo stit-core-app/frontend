@@ -488,3 +488,62 @@ it('recordChange: тело — правка, версия, отметка заг
   )
   expect(seen).toEqual([{ ...DRAFT, expected_version: 4, seen_load: null, request_id: 'ключ' }])
 })
+
+describe('столкновение', () => {
+  const collided = (sent: Sent) =>
+    HttpResponse.json({
+      data: {
+        n: sent.expected_version + 2,
+        version: sent.expected_version + 2,
+        state: 'столкновение',
+        items: [
+          {
+            ref: 'doc:word:1',
+            op: 'изменение',
+            before: 'раз',
+            after: 'три',
+            current: 'один',
+            change: { n: sent.expected_version + 1, by: 'Анна', at: '2026-12-03 00:40' },
+          },
+        ],
+      },
+    })
+
+  it('правка легла в журнал, а не на карту: под ней карта сервера с прежней версией, отменять нечего', async () => {
+    const { result, doc, served } = setup(collided)
+    // Карта заново не приходит: в кеше — то, что оставила запись.
+    served.down = true
+
+    let outcome: unknown
+    await act(async () => {
+      outcome = await result.current.record(DRAFT)
+    })
+
+    expect(outcome).toMatchObject({ n: 3, state: 'столкновение', items: [{ current: 'один' }] })
+    expect(doc()).toEqual(START)
+    expect(result.current.collided).toMatchObject({
+      n: 3,
+      items: [{ after: 'три', change: { n: 2 } }],
+    })
+    expect(result.current.last).toBeNull()
+    expect(result.current.unwritten).toBe(false)
+    expect(status()).toMatchObject({ kind: 'written' })
+  })
+
+  it('следующая правка снимает столкновение прошлой — и записанная, и отказ', async () => {
+    const { result } = setup((sent, count) =>
+      count === 1 ? collided(sent) : refusal(409, 'EXCHANGE_MAP_STABLE'),
+    )
+
+    await act(async () => {
+      await result.current.record(DRAFT)
+    })
+    expect(result.current.collided).not.toBeNull()
+
+    await act(async () => {
+      await result.current.record(DRAFT)
+    })
+    expect(result.current.collided).toBeNull()
+    expect(result.current.failed?.reason).toBe('stable')
+  })
+})

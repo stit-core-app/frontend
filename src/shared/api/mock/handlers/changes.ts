@@ -1,6 +1,19 @@
 import { HttpResponse, http } from 'msw'
 import { z } from 'zod'
 import type { DB } from '../db'
+import {
+  ADDRESS,
+  type Content,
+  ContentSchema,
+  type Entry,
+  type Item,
+  type Journal,
+  overlaps,
+  placedAfter,
+  placedItems,
+  takenOf,
+  valueAt,
+} from './journal'
 import { contentOf, mapOf } from './maps'
 import { problem, signedIn, unauthorized } from './session'
 
@@ -18,12 +31,6 @@ const ChangeSchema = z.strictObject({
 
 const Kind = z.enum(['point', 'trigger', 'event'])
 type Kind = z.infer<typeof Kind>
-const ContentSchema = z.looseObject({
-  map: z.looseObject({ status: z.string().optional() }).optional(),
-  lanes: z.array(z.looseObject({ id: z.string() })),
-  nodes: z.array(z.looseObject({ id: z.string(), type: z.string() })),
-  links: z.array(z.looseObject({ from: z.string(), to: z.string() })).optional(),
-})
 const Fields = z.record(z.string(), z.unknown())
 const Ends = z.looseObject({ from: z.string().min(1), to: z.string().min(1) })
 // Место узла: дорожка, ряд и столбец; null — поле убрать, поля нет — оставить как есть.
@@ -33,8 +40,6 @@ const PlaceSchema = z.strictObject({
   at: z.unknown().optional(),
 })
 const PLACE = ['lane', 'row', 'at'] as const
-// Адрес элемента — xpm:<вид>:<карта>/<id>; у нового узла id нет — его выдаёт сервер.
-const ADDRESS = /^xpm:([a-z]+):([^/]+)(?:\/(.+))?$/
 
 // Карта после правки — по схеме слоя: узлы и линии той формы, ссылки — на то, что в карте есть. Как у бэкенда, это
 // судит разбор карты целиком после расчёта правки.
@@ -56,23 +61,7 @@ const ResultSchema = z.looseObject({
     .optional(),
 })
 
-type Content = z.infer<typeof ContentSchema>
 type Change = z.infer<typeof ChangeSchema>
-
-interface Item {
-  ref: string
-  field?: string | undefined
-  op: 'добавление' | 'изменение' | 'удаление'
-  before?: unknown
-  after?: unknown
-}
-
-// Правка в журнале мока: номер, кто правил и что изменилось — свою последнюю правку отменяет отмена.
-interface Written {
-  n: number
-  by: string
-  items: Item[]
-}
 
 // Отказ правки — статус, код и причина словами, как у бэкенда.
 class Refused extends Error {
@@ -104,10 +93,15 @@ const REFUSALS = {
     'EXCHANGE_MAP_STABLE',
     'Карта устойчивая, её не правят. Верните карту в работу и повторите правку.',
   ],
-  stale: [
+  ahead: [
     409,
-    'EXCHANGE_STALE_VERSION',
-    'Карту изменили после того, как вы её открыли. Обновите карту и повторите правку.',
+    'EXCHANGE_VERSION_AHEAD',
+    'Версия карты в правке больше версии её журнала: такой карты не было. Обновите карту и повторите правку.',
+  ],
+  locked: [
+    409,
+    'EXCHANGE_ELEMENT_LOCKED',
+    'Элемент — в неразобранной правке — столкновение или правка агента: его меняет только её разбор. Разберите её и повторите правку.',
   ],
   invalid: [
     422,
@@ -297,18 +291,6 @@ function planEdit(content: Content, kind: string, id: string | undefined, change
   ]
 }
 
-// Значение по адресу и полю элемента правки: элемент целиком или его поле; нет — undefined.
-function valueAt(content: Content, { ref, field }: Item): unknown {
-  const [, kind = '', , id] = ADDRESS.exec(ref) ?? []
-  const element: Record<string, unknown> | undefined =
-    kind === 'map'
-      ? content
-      : kind === 'lane'
-        ? content.lanes.find((lane) => lane.id === id)
-        : content.nodes.find((node) => node.id === id && node.type === kind)
-  return field === undefined ? element : element?.[field]
-}
-
 // Элемент правки ложится на карту: поле — значение или его нет, элемент целиком — в конец своего списка или прочь.
 function put(content: Content, item: Item) {
   const [, kind = '', , id] = ADDRESS.exec(item.ref) ?? []
@@ -327,10 +309,12 @@ function put(content: Content, item: Item) {
 
 // Отмена — обратные элементы своей последней правки в обратном порядке. Значение каждого сейчас — то, что правка
 // оставила, иначе отмена затёрла бы чужое изменение.
-function planUndo(content: Content, change: Change, own: Written | undefined) {
+function planUndo(content: Content, change: Change, own: Entry | undefined) {
   const n = z.number().int().safeParse(change.value).data
   if (change.target.field !== undefined || n === undefined) throw refused('invalid')
   if (own?.n !== n) throw refused('undoUnavailable')
+  // Столкновение на карту не встало: отменять в нём нечего.
+  if (own.state !== null) throw refused('undoUnavailable')
   return own.items.toReversed().map((item) => {
     const now = valueAt(content, item)
     const kept = item.op === 'удаление' ? now === undefined : same(now, item.after)
@@ -347,7 +331,7 @@ function planUndo(content: Content, change: Change, own: Written | undefined) {
   })
 }
 
-function plan(content: Content, map: string, change: Change, own: Written | undefined): Item[] {
+function plan(content: Content, map: string, change: Change, own: Entry | undefined): Item[] {
   if (content.map?.status === 'stable') throw refused('stable')
   const [, kind = '', slug, id] = ADDRESS.exec(change.target.ref) ?? []
   if (slug !== map) throw refused('invalid')
@@ -363,6 +347,44 @@ function plan(content: Content, map: string, change: Change, own: Written | unde
   if (change.action === 'edit' && (node || kind === 'lane'))
     return planEdit(content, kind, id, change)
   throw refused('invalid')
+}
+
+// Обратный элемент правки: возвращает место к тому, что было до неё.
+const inverse = ({ ref, field, op, before, after }: Item): Item =>
+  op === 'добавление'
+    ? { ref, field, op: 'удаление', before: after }
+    : op === 'удаление'
+      ? { ref, field, op: 'добавление', after: before }
+      : { ref, field, op: 'изменение', before: after, after: before }
+
+// Карта, какой её видел автор: элементы поздних правок сняты с копии карты в обратном порядке.
+function seenOf(content: Content, later: Entry[]): Content {
+  const seen = structuredClone(content)
+  for (const { items } of later.toReversed()) {
+    for (const item of items.toReversed()) put(seen, inverse(item))
+  }
+  return seen
+}
+
+// Пришедшее уже на месте: удалённого нет, у остального значение то же.
+const arrived = (content: Content, item: Item) =>
+  item.op === 'удаление'
+    ? valueAt(content, item) === undefined
+    : same(valueAt(content, item), item.after)
+
+// Правка с устаревшего вида считается на карте, какой её видел автор. Её элемент совпал с элементом поздней правки,
+// вставшей на карту, — правка ложится столкновением: before — что видел автор, after — что он хотел; иначе — на карту
+// сейчас. Отмена и новый элемент не сталкиваются: отмена сверяет карту сейчас, номер нового выдаёт сервер.
+function colliding(content: Content, map: string, change: Change, entries: Entry[]) {
+  const later = placedAfter(entries, change.expected_version)
+  if (change.action === 'undo' || change.action === 'add' || later.length === 0) return null
+  const wanted = plan(seenOf(content, later), map, change, undefined)
+  const hit = wanted.some((item) =>
+    later.some(({ items }) => items.some((other) => overlaps(item, other))),
+  )
+  if (!hit) return null
+  if (wanted.every((item) => arrived(content, item))) throw refused('nothing')
+  return wanted
 }
 
 function checkResult(content: Content) {
@@ -385,11 +407,9 @@ const unprocessable = () =>
     'Данные не прошли проверку. Исправьте указанные поля и повторите запрос.',
   )
 
-export function changeHandlers(db: DB) {
+export function changeHandlers(db: DB, journal: Journal) {
   // Итог по ключу запроса: ответ на повтор той же правки.
   const done = new Map<string, unknown>()
-  // Журнал правок по картам: правки, записанные этим моком.
-  const journal = new Map<string, Written[]>()
 
   return [
     http.post('/api/projects/:id/maps/:map/changes', async ({ params, request, cookies }) => {
@@ -410,30 +430,47 @@ export function changeHandlers(db: DB) {
       if (!map) return answer(refused('mapMissing'))
       if (map.readOnly) return answer(refused('readOnly'))
       if (change.seen_load !== map.loadedAt) return answer(refused('viewStale'))
+      // Версии больше журнальной у карты не было: такой вид кабинет видеть не мог.
+      if (change.expected_version > map.version) return answer(refused('ahead'))
 
       const content = ContentSchema.parse(contentOf(db, map))
-      const written = journal.get(map.id) ?? []
-      const own = written.findLast(({ by }) => by === user.name)
-      let items: Item[]
+      const entries = journal.get(map.id) ?? []
+      const own = entries.findLast(({ by }) => by === user.name)
+      const at = new Date().toISOString().slice(0, 16).replace('T', ' ')
+      let entry: Entry
       try {
-        items = plan(content, map.map, change, own)
-        checkResult(content)
+        const wanted = colliding(content, map.map, change, entries)
+        entry = {
+          n: map.version + 1,
+          by: user.name,
+          at,
+          action: change.action,
+          seen: change.expected_version,
+          items: wanted ?? plan(content, map.map, change, own),
+          state: wanted ? 'столкновение' : null,
+          placed: !wanted,
+        }
+        if (entry.state === null) {
+          const taken = takenOf(map.locked, entries)
+          if (entry.items.some(({ ref }) => taken.has(ref))) throw refused('locked')
+          checkResult(content)
+        }
       } catch (error) {
         return answer(error instanceof Refused ? error : refused('invalid'))
       }
-      if (change.expected_version !== map.version) return answer(refused('stale'))
-      const version = map.version + 1
+      // Столкновение карту не меняет: оно — в журнале, на карте — прежнее.
       db.map.update({
         where: { id: { equals: map.id } },
         data: {
-          content: JSON.stringify(content),
-          version,
-          lastChangeAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
+          ...(entry.state === null && { content: JSON.stringify(content) }),
+          version: entry.n,
+          lastChangeAt: at,
           lastChangeBy: user.name,
         },
       })
-      const result = { data: { n: version, version, state: null, items } }
-      journal.set(map.id, [...written, { n: version, by: user.name, items }])
+      journal.set(map.id, [...entries, entry])
+      const items = entry.state === null ? entry.items : placedItems(content, entries, entry)
+      const result = { data: { n: entry.n, version: entry.n, state: entry.state, items } }
       done.set(key, result)
       return HttpResponse.json(result)
     }),

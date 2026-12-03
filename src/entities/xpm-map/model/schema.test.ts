@@ -158,6 +158,7 @@ describe('XpmMapResponseSchema', () => {
             at: '2026-11-30 18:40',
             state: 'допущение',
             refs: [],
+            items: [],
           },
         ],
         locked: [],
@@ -178,6 +179,36 @@ describe('XpmMapResponseSchema', () => {
       ).success
     expect(at('2026-11-29T13:00:00.123456789+03:00')).toBe(true)
     expect(at('29.11')).toBe(false)
+  })
+
+  it('столкновение ждёт выбора: элементы — что видел автор, что хотел, место сейчас и действующая правка', () => {
+    const collision = {
+      n: 9,
+      action: 'edit',
+      by: 'Анна',
+      at: '2026-12-03 00:41',
+      state: 'столкновение',
+      refs: ['xpm:point:zapis-k-vrachu/3'],
+      items: [
+        {
+          ref: 'xpm:point:zapis-k-vrachu/3',
+          field: 'name',
+          op: 'изменение',
+          before: 'А',
+          after: 'Б',
+          current: 'В',
+          change: { n: 8, by: 'агент', at: '2026-12-03 00:40' },
+        },
+      ],
+    }
+
+    expect(XpmMapResponseSchema.parse(view({ pending: [collision] })).data.pending).toEqual([
+      collision,
+    ])
+    expect(
+      XpmMapResponseSchema.parse(view({ pending: [{ ...collision, items: null }] })).data.pending[0]
+        ?.items,
+    ).toEqual([])
   })
 
   it.each([

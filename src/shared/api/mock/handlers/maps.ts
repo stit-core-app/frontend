@@ -2,6 +2,7 @@ import { HttpResponse, http } from 'msw'
 import { z } from 'zod'
 import type { DB } from '../db'
 import clinicMap from '../seeds/clinic-map.json' with { type: 'json' }
+import { type Journal, pendingOf, takenOf, unresolved } from './journal'
 import { page } from './projects'
 import { notFound, signedIn, unauthorized } from './session'
 
@@ -57,7 +58,7 @@ function summaryOf(map: MapRow) {
 }
 
 // Карточка перечня: модальность — из паспорта карты, как у бэкенда: правка паспорта меняет и перечень.
-function cardOf(db: DB, map: MapRow) {
+function cardOf(db: DB, journal: Journal, map: MapRow) {
   return {
     ...summaryOf(map),
     modality: PassportSchema.parse(contentOf(db, map)).map.modality,
@@ -66,14 +67,14 @@ function cardOf(db: DB, map: MapRow) {
       map.lastChangeBy !== null && {
         last_change: { at: map.lastChangeAt, by: map.lastChangeBy },
       }),
-    pending_count: map.pending,
+    pending_count: map.pending + unresolved(journal.get(map.id)).length,
   }
 }
 
 export const mapOf = (db: DB, project: string, map: string) =>
   db.map.findFirst({ where: { projectId: { equals: project }, map: { equals: map } } })
 
-export function mapHandlers(db: DB) {
+export function mapHandlers(db: DB, journal: Journal) {
   return [
     http.get('/api/projects/:id/maps', ({ params, request, cookies }) => {
       if (!signedIn(db, cookies)) return unauthorized()
@@ -85,7 +86,7 @@ export function mapHandlers(db: DB) {
       })
       return HttpResponse.json(
         page(
-          maps.map((map) => cardOf(db, map)),
+          maps.map((map) => cardOf(db, journal, map)),
           new URL(request.url),
         ),
       )
@@ -95,21 +96,26 @@ export function mapHandlers(db: DB) {
       if (!signedIn(db, cookies)) return unauthorized()
       const map = mapOf(db, String(params.id), String(params.map))
       if (!map) return notFound()
+      const content = contentOf(db, map)
+      const entries = journal.get(map.id) ?? []
       return HttpResponse.json({
         data: {
           ...summaryOf(map),
           source: '',
-          content: contentOf(db, map),
+          content,
           order: { stages: [], channels: [], nodes: [], zones: [], corridors: [] },
-          pending: Array.from({ length: map.pending }, (_, index) => ({
-            n: index + 1,
-            action: 'изменить',
-            by: map.lastChangeBy ?? 'агент',
-            at: map.lastChangeAt ?? '',
-            state: 'допущение',
-            refs: map.locked.slice(index, index + 1),
-          })),
-          locked: map.locked,
+          pending: [
+            ...Array.from({ length: map.pending }, (_, index) => ({
+              n: index + 1,
+              action: 'изменить',
+              by: map.lastChangeBy ?? 'агент',
+              at: map.lastChangeAt ?? '',
+              state: 'допущение',
+              refs: map.locked.slice(index, index + 1),
+            })),
+            ...pendingOf(content, entries),
+          ],
+          locked: [...takenOf(map.locked, entries)],
         },
       })
     }),
