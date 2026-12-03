@@ -171,4 +171,5 @@ export const ahead = {
     ['total'],
   ],
   'karta.karta-processa.channel-filter-none.status': ['Ни один узел не подходит'],
+  'karta.versiya-karty.changes.section-title': ['Правки вне версии: ', ['count']],
 } satisfies Messages

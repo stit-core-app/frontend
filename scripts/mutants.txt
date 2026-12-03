@@ -1401,6 +1401,158 @@ src/shared/api/mock/handlers/auth.ts
 -       if (String(params.id) !== user.id) return problem(403, 'Forbidden', 'FORBIDDEN')
 +       if (String(params.id) === '') return problem(403, 'Forbidden', 'FORBIDDEN')
 
+# --- Версия карты: файлы, изменённые в обход кабинета, — разница и выбор с подтверждением; правки вне версии
+
+## VR01 version — файлы изменили в обход кабинета, а разницы и выбора на листе нет
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map.version.lazy.tsx
+-           {(files.data.sync === 'changed' || files.data.sync === 'missing') && (
++           {files.data.sync === 'missing' && (
+
+## VR02 version — карте только для чтения дан выбор: перенести или перезаписать
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map.version.lazy.tsx
+-               editable={map.data.folder.access === 'editable'}
++               editable={map.data.folder.access.length > 0}
+
+## VR03 version — пока версий нет, раздел правок стоит и без правок
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map.version.lazy.tsx
+-           {changes.data.changes.length > 0 && (
++           {changes.data.changes.length >= 0 && (
+
+## VR04 version — число правок в заголовке — по странице, а не по счётчику сервера
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map.version.lazy.tsx
+-               count={changes.data.counts.matched}
++               count={changes.data.changes.length}
+
+## VR05 version — элемент правки повторяется в «где» столько раз, сколько у него полей
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map.version.lazy.tsx
+-   [...new Set(row.items.map(({ ref }) => refName(content, ref)))].join(', ')
++   row.items.map(({ ref }) => refName(content, ref)).join(', ')
+
+## VR06 version — сеанс кончился, а лист предлагает «Повторить» вместо входа
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map.version.lazy.tsx
+-   if (expired) throw expired
++   if (expired?.message === '') throw expired
+
+## VR07 version — карты нет, а лист говорит об ошибке вместо «Карта не найдена»
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map.version.lazy.tsx
+-   if (map.data === undefined && notFound(map.error)) {
++   if (map.data === undefined && notFound(changes.error)) {
+
+## VR08 version — причина отказа — весь ответ сервера, а не его первая фраза
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map.version.lazy.tsx
+-     .split(/(?<=\.)\s/)
++     .split(/\n/)
+
+## VR09 files-choice — перенос подтверждается без файлов показа: сервер отказывает
+@ unit
+src/features/map-files-choice/ui/files-changed.tsx
+-             run: () => pull(asking.seen),
++             run: () => pull([]),
+
+## VR10 files-choice — перенос прошёл молча: тоста «Перенесено из файлов» нет
+@ unit
+src/features/map-files-choice/ui/files-changed.tsx
+-       showToast(t('karta.versiya-i-vygruzka.pulled.toast'))
+
+## VR11 files-choice — после переноса лист не перечитан: разница висит
+@ unit
+src/features/map-files-choice/ui/files-changed.tsx
+-       showToast(t('karta.versiya-i-vygruzka.pulled.toast'))
+-       await onDone()
++       showToast(t('karta.versiya-i-vygruzka.pulled.toast'))
+
+## VR12 files-choice — файлы изменились после показа перезаписи: окно закрыто ошибкой, показа заново нет
+@ unit
+src/features/map-files-choice/ui/files-changed.tsx
+-       if (error instanceof ApiError && error.code === 'EXCHANGE_OVERWRITE_PREVIEW_STALE') {
++       if (error instanceof ApiError && error.code === 'EXCHANGE_LOAD_PREVIEW_STALE') {
+
+## VR13 files-choice — у карты только для чтения кнопки переноса и перезаписи
+@ unit
+src/features/map-files-choice/ui/files-changed.tsx
+-       {editable && plan.data !== undefined && (
++       {(editable || content.lanes.length >= 0) && plan.data !== undefined && (
+
+## VR14 files-choice — «Повторить» после неудачного переноса не спрашивает снова
+@ unit
+src/features/map-files-choice/ui/files-changed.tsx
+-               <div className="mt-3">
+-                 <Button onClick={() => setAsking({ kind: 'pull', seen: files })}>
++               <div className="mt-3">
++                 <Button onClick={() => setFailed(null)}>
+
+## VR15 files-choice — слова сервера об отказе теряются: всегда «сервис ответил ошибкой»
+@ unit
+src/features/map-files-choice/ui/files-changed.tsx
+-   error instanceof ApiError && error.detail
++   error instanceof ApiError && error.detail === ''
+
+## VR16 files-choice — перезапись подтверждается не теми файлами, что показаны: сервер отказывает по кругу
+@ unit
+src/features/map-files-choice/api/files.ts
+-         seen_files: plan.files.map(({ name, sha256 }) => ({ name, sha256 })),
++         seen_files: plan.replaced.map((name) => ({ name, sha256: '' })),
+
+## VR17 files-choice — в разнице столбцы перепутаны: у кабинета значение файла
+@ unit
+src/features/map-files-choice/model/diff.ts
+-     cabinet: shown(item.before),
+-     strategy: shown(item.after),
++     cabinet: shown(item.after),
++     strategy: shown(item.before),
+
+## VR18 files-choice — потеря показана значением в стратегии, хотя в файлах её нет
+@ unit
+src/features/map-files-choice/model/diff.ts
+-     strategy: shown(undefined),
++     strategy: shown(item.after),
+
+## VR19 files-choice — «Перенести из файлов» и там, где файлы можно только перезаписать
+@ unit
+src/features/map-files-choice/model/diff.ts
+- export const canLoad = (plan: LoadPlan) => plan.case === 'load' || plan.case === 'load-or-overwrite'
++ export const canLoad = (plan: LoadPlan) => plan.case !== 'unchanged'
+
+## VR20 files-choice — в «где» вместо элемента и поля — одно поле
+@ unit
+src/features/map-files-choice/model/diff.ts
+-   return field === undefined ? own : `${own} · ${field}`
++   return field === undefined ? own : field
+
+## VR21 ref — элемент находится по id другого вида: точка 1 выдаёт себя за событие 1
+@ unit
+src/entities/xpm-map/lib/ref.ts
+-   return content.nodes.find((node) => node.type === kind && node.id === id)?.name ?? id
++   return content.nodes.find((node) => node.id === id)?.name ?? id
+
+## VR23 mock-sync — перенос и перезапись не сводят файлы: разница остаётся
+@ unit
+src/shared/api/mock/handlers/sync.ts
+-   scenario === 'stale' && !settled.get(db)?.has(map.id)
++   scenario === 'stale' && settled.get(db) !== undefined && map.id !== ''
+
+## VR24 mock-sync — перенос подтверждается без сверки с показом
+@ unit
+src/shared/api/mock/handlers/sync.ts
+-       if (!sameFiles(map, body.seen_files)) {
+-         return problem(
+-           409,
+-           'Conflict',
+-           'EXCHANGE_LOAD_PREVIEW_STALE',
++       if (map.readOnly && !sameFiles(map, body.seen_files)) {
++         return problem(
++           409,
++           'Conflict',
++           'EXCHANGE_LOAD_PREVIEW_STALE',
+
 ## KG01 place — узел второго ряда занимает столбец в первом ряду своей дорожки
 @ unit
 src/widgets/xpm-canvas/lib/place.ts
@@ -5218,7 +5370,7 @@ src/pages/_cabinet.projects.$project.maps.$map.files.lazy.tsx
 ## FL16 mock — stale: папка карты сверена, хотя файлы изменили в обход
 @ unit
 src/shared/api/mock/handlers/files.ts
--           sync: scenario === 'stale' ? 'changed' : 'ok',
+-           sync: filesChanged(db, scenario, map) ? 'changed' : 'ok',
 +           sync: 'ok',
 
 ## FL17 entity — запись без времени показывает пустое место, а не прочерк

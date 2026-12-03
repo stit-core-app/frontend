@@ -108,7 +108,11 @@ const CabinetProjectsProjectMapsMapVersionRoute =
     id: '/version',
     path: '/version',
     getParentRoute: () => CabinetProjectsProjectMapsMapRoute,
-  } as any)
+  } as any).lazy(() =>
+    import('./../../pages/_cabinet.projects.$project.maps.$map.version.lazy').then(
+      (d) => d.Route,
+    ),
+  )
 const CabinetProjectsProjectMapsMapCanvasIndexRoute =
   CabinetProjectsProjectMapsMapCanvasIndexRouteImport.update({
     id: '/',

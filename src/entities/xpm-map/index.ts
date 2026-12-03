@@ -24,6 +24,7 @@ export {
   refsOf,
 } from './lib/element'
 export { PASSPORT_LABEL, type PassportField, type PassportRow, passportRows } from './lib/passport'
+export { addressOf, refName } from './lib/ref'
 export { type Background, backgrounds, type SliceLink, sliceLink } from './lib/slice'
 export {
   EVENT_ROLES,

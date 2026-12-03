@@ -7,6 +7,7 @@ import { fileHandlers } from './files'
 import type { Journal } from './journal'
 import { mapHandlers } from './maps'
 import { projectHandlers } from './projects'
+import { syncHandlers } from './sync'
 
 export function buildHandlers(db: DB, scenario: Scenario) {
   // Журнал правок общий у карты и правки: столкновения правки карта отдаёт в pending.
@@ -18,5 +19,6 @@ export function buildHandlers(db: DB, scenario: Scenario) {
     ...mapHandlers(db, journal),
     ...changeHandlers(db, journal),
     ...fileHandlers(db, scenario),
+    ...syncHandlers(db, scenario),
   ]
 }

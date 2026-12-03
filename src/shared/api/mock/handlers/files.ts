@@ -4,6 +4,7 @@ import type { DB } from '../db'
 import type { ScenarioName } from '../scenarios'
 import { contentOf, type MapRow, mapOf } from './maps'
 import { problem, signedIn, unauthorized } from './session'
+import { filesChanged } from './sync'
 
 // Файлы папки карты — как их видит бэкенд на диске форка: карта и её текст — из базы, журнал правок — когда правки
 // были, подготовка — у «Записи к врачу». Комментариев, меток и находок в моке нет — их файлов нет на диске.
@@ -85,18 +86,18 @@ const writtenAt = (map: MapRow) =>
 const bytes = (text: string) => new TextEncoder().encode(text).length
 
 // Состояние записи — в порядке бэкенда. У map.md отпечатка нет: сверить его не с чем.
-function stateOf(spec: Spec, exists: boolean, scenario: ScenarioName): State {
+function stateOf(spec: Spec, exists: boolean, scenario: ScenarioName, changed: boolean): State {
   if (!exists) return 'missing'
   // partial-failure: текст карты больше 4 MiB — в дереве он есть, а текстом его не показать.
   if (scenario === 'partial-failure' && spec.name === 'map.md') return 'unreadable'
   if (spec.name === 'map.md') return 'unchecked'
-  if (scenario === 'stale' && spec.name === 'map.yaml') return 'changed'
+  if (changed && spec.name === 'map.yaml') return 'changed'
   return spec.writer === 'agent' ? 'outside' : 'written'
 }
 
 function fileOf(db: DB, map: MapRow, spec: Spec, scenario: ScenarioName) {
   const text = spec.text(db, map)
-  const state = stateOf(spec, text !== null, scenario)
+  const state = stateOf(spec, text !== null, scenario, filesChanged(db, scenario, map))
   const unreadable = state === 'unreadable'
   const modified =
     spec.group === 'prep' ? PREPARED_AT : (writtenAt(map) ?? map.loadedAt ?? SEEDED_AT)
@@ -130,7 +131,7 @@ export function fileHandlers(db: DB, scenario: ScenarioName) {
           map: map.map,
           name: map.name,
           ...(!builtin(map) && { root: ROOT }),
-          sync: scenario === 'stale' ? 'changed' : 'ok',
+          sync: filesChanged(db, scenario, map) ? 'changed' : 'ok',
           files_write: map.filesWrite,
           ...(written !== undefined && { written_at: written }),
           ...(map.loadedAt !== null && { loaded: { by: 'агент', at: map.loadedAt } }),
