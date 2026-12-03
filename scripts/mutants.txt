@@ -3626,8 +3626,8 @@ src/shared/lib/use-menu.ts
 ## MZ10 view — Esc, закрывший меню у знака, снимает ещё и выбор
 @ unit
 src/widgets/xpm-canvas/lib/view.ts
--     else if (event.key === 'Escape' && !event.defaultPrevented && !escapesBefore('selection')) {
-+     else if (event.key === 'Escape' && !escapesBefore('selection')) {
+-     else if (event.key === 'Escape' && !event.defaultPrevented && !escapeOpen()) {
++     else if (event.key === 'Escape' && !escapeOpen()) {
 
 ## EF01 element-edit — точка вехи у любого события, не только у вехи
 @ unit
@@ -7326,14 +7326,14 @@ src/shared/ui/tooltip/tooltip-layer.tsx
 ## SK01 side-panel — лист не видит ширину под панелью
 @ unit
 src/shared/ui/side-panel/slot.tsx
--       <CoverContext value={cover}>{children}</CoverContext>
-+       <CoverContext value={0}>{children}</CoverContext>
+-       <CoverContext value={show}>{children}</CoverContext>
++       <CoverContext value={NONE}>{children}</CoverContext>
 
 ## SK02 side-panel — ширина под панелью перерисовывает панель
 @ unit
 src/shared/ui/side-panel/slot.tsx
--     <CoverReportContext value={setCover}>
-+     <CoverReportContext value={(width: number) => setCover(width)}>
+-     <CoverReportContext value={reports}>
++     <CoverReportContext value={{ ...reports }}>
 
 # --- «Правки»: лист неразобранных правок карты — отбор, разбор, ответы и столкновение
 
@@ -7890,3 +7890,119 @@ src/widgets/xpm-canvas/lib/view.ts
 src/widgets/xpm-canvas/ui/map-canvas.tsx
 -             selected?.kind === 'zone' && !(add.mode ?? mode)
 +             selected?.kind === 'zone'
+
+## SP10 shared-ui — экран открылся сразу с панелью, а она выезжает
+@ unit
+src/shared/ui/side-panel/side-panel.tsx
+-   const [still, setStill] = useState(() => open && (slot === null || cover > 0))
++   const [still, setStill] = useState(() => false)
+
+## SP11 shared-ui — панель на месте другой выезжает заново
+@ unit
+src/shared/ui/side-panel/side-panel.tsx
+-   const [still, setStill] = useState(() => open && (slot === null || cover > 0))
++   const [still, setStill] = useState(() => open && slot === null)
+
+## SP12 shared-ui — спрятанная и снова показанная панель не выезжает
+@ unit
+src/shared/ui/side-panel/side-panel.tsx
+-   if (still && !open) setStill(false)
+
+## SP13 shared-ui — окну не сказано, что панель встала без движения: окно ужимается с задержкой
+@ unit
+src/shared/ui/side-panel/side-panel.tsx
+-     const measure = () => report(shown.getBoundingClientRect().width, still)
++     const measure = () => report(shown.getBoundingClientRect().width, false)
+
+## SP14 shared-ui — уходящая копия едет и тогда, когда её место заняла другая панель
+@ unit
+src/shared/ui/side-panel/side-panel.tsx
+-     if ((latest?.() ?? 0) > 0) return
+
+## SP15 shared-ui — у уходящей копии остаются id: на странице два элемента с одним id
+@ unit
+src/shared/ui/side-panel/side-panel.tsx
+-     for (const node of [ghost, ...ghost.querySelectorAll('[id]')]) node.removeAttribute('id')
++     for (const node of [ghost]) node.removeAttribute('id')
+
+## SP16 shared-ui — слот не замечает, что панель встала без движения при той же ширине
+@ unit
+src/shared/ui/side-panel/slot.tsx
+-         setShow((now) => (now.cover === cover && now.still === still ? now : { cover, still }))
++         setShow((now) => (now.cover === cover ? now : { cover, still }))
+
+## MW10 map — экран открылся с панелью, а окно ужимается с задержкой
+@ unit
+src/widgets/xpm-canvas/ui/map-window.tsx
+-   const side = open && (still || shrunk) ? cover : 0
++   const side = open && shrunk ? cover : 0
+
+## MW11 map — спрятали панель — при следующем показе окно ужимается сразу, до конца её движения
+@ unit
+src/widgets/xpm-canvas/ui/map-window.tsx
+-   if (shrunk && !open) setShrunk(false)
+
+## MW12 map — ужатое окно ещё считает, что его закрывает панель: знак видимый едет снова
+@ unit
+src/widgets/xpm-canvas/ui/map-window.tsx
+-   const covered = cover - side
++   const covered = cover
+
+## MW13 map — у листа нет запаса справа: панель ушла — прокрутка у края прыгает
+@ unit
+src/widgets/xpm-canvas/ui/map-window.tsx
+-   if (open && cover !== full) setFull(cover)
+
+## MW14 map — окно ужимается сразу, не дожидаясь конца движения панели
+@ unit
+src/widgets/xpm-canvas/ui/map-window.tsx
+-     const timer = window.setTimeout(() => setShrunk(true), duration)
++     const timer = window.setTimeout(() => setShrunk(true), 0)
+
+## MW15 map — знак под панелью из-под неё не выходит
+@ unit
+src/widgets/xpm-canvas/ui/map-window.tsx
+-     if (dx >= 1) need(view.current).bring(dx, 0)
++     if (dx >= 1) return
+
+## IL01 map — один значок сведений тоже уходит в «Ещё»
+@ unit
+src/widgets/xpm-canvas/lib/island.ts
+-   facts > 1 && wide > 0 && wide > room - 2 * ISLAND_EDGE
++   facts > 0 && wide > 0 && wide > room - 2 * ISLAND_EDGE
+
+## IL02 map — островок без раскладки прячет значки в «Ещё»
+@ unit
+src/widgets/xpm-canvas/lib/island.ts
+-   facts > 1 && wide > 0 && wide > room - 2 * ISLAND_EDGE
++   facts > 1 && wide > room - 2 * ISLAND_EDGE
+
+## IL03 map — островок встаёт вплотную к краям видимой части, без полей
+@ unit
+src/widgets/xpm-canvas/lib/island.ts
+-   facts > 1 && wide > 0 && wide > room - 2 * ISLAND_EDGE
++   facts > 1 && wide > 0 && wide > room
+
+## IL04 map — «Ещё» называет комментарии и там, где их нет
+@ unit
+src/widgets/xpm-canvas/ui/map-island.tsx
+-     tools.some(({ key }) => key === 'comments')
++     tools.length > 0
+
+## IL05 map — пункт «Ещё» открывает вид, а меню остаётся открытым
+@ unit
+src/widgets/xpm-canvas/ui/map-island.tsx
+-                 dismiss()
+
+## IL06 map — открытый вид в меню «Ещё» не отмечен
+@ unit
+src/widgets/xpm-canvas/ui/map-island.tsx
+-               aria-checked={expanded}
++               aria-checked={false}
+
+## PW01 map — место нового узла — у середины всего окна, а не видимой части левее панели
+@ unit
+src/widgets/xpm-canvas/ui/map-place.tsx
+-   const cover = useWindowCover()
++   const cover = 0
+

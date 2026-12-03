@@ -16,6 +16,7 @@ import { half, UNIT } from '../lib/geometry'
 import type { MapLayout } from '../lib/layout'
 import { type Cell, cellAt, cellStep } from '../lib/place'
 import { Sign } from './sign'
+import { useWindowCover } from './window-cover'
 import './map-place.css'
 
 interface PlaceLayerProps {
@@ -26,8 +27,6 @@ interface PlaceLayerProps {
   byKey: boolean
   // Что сделать в режиме — строка режима, она же имя кнопки для чтеца.
   label: string
-  // Сколько пикселей справа закрывает панель: середина окна — у того, что видно.
-  cover: number
   onCell: (cell: Cell, byKey: boolean) => void
   onPick: (cell: Cell) => void
   onCancel: () => void
@@ -41,13 +40,14 @@ export function PlaceLayer({
   cell,
   byKey,
   label,
-  cover,
   onCell,
   onPick,
   onCancel,
 }: PlaceLayerProps) {
   const button = useRef<HTMLButtonElement>(null)
   const ghost = useRef<HTMLSpanElement>(null)
+  // Середина окна — у того, что видно левее панели справа.
+  const cover = useWindowCover()
   // Лист под кнопкой — в масштабе окна: место ищется в d раскладки.
   const at = (sheet: DOMRect, clientX: number, clientY: number) =>
     sheet.width > 0 && sheet.height > 0

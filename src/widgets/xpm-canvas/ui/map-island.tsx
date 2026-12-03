@@ -8,11 +8,12 @@ import {
   useState,
 } from 'react'
 import { t } from '@/shared/i18n'
-import { cn, setOnlyMap, useEscape, useOnlyMap } from '@/shared/lib'
+import { cn, setOnlyMap, useEscape, useMenu, useOnlyMap } from '@/shared/lib'
 import { Counter } from '@/shared/ui/badge'
+import { menuRow } from '@/shared/ui/menu'
 import { liftToasts } from '@/shared/ui/toast'
 import { need } from '../lib/access'
-import { type Held, islandCover, roveTo } from '../lib/island'
+import { type Held, islandCover, islandNarrow, roveTo } from '../lib/island'
 import { zoomPercent } from '../lib/zoom'
 
 // Кнопка сведений карты, которую даёт страница: каждая открывает свой вид панели справа.
@@ -68,6 +69,13 @@ const WHOLE = (
     <path d="M16 20h2a2 2 0 0 0 2 -2v-2" />
   </>
 )
+const MORE = (
+  <>
+    <path d="M4 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" />
+    <path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" />
+    <path d="M18 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" />
+  </>
+)
 const ONLY_MAP = (
   <>
     <path d="M16 4h4v4" />
@@ -103,6 +111,10 @@ export function MapIsland({
   const moves = info.filter((tool) => tool.group === 'move')
   const place = { translate: `${-shown / 2}px 0` }
   const scale = zoomPercent(zoom)
+  // Ширина листа под островком и ширина островка со всеми значками сведений: меряется, пока они на нём.
+  const [space, setSpace] = useState(Number.POSITIVE_INFINITY)
+  const [wide, setWide] = useState(0)
+  const narrow = islandNarrow(wide, space - shown, facts.length)
 
   useEscape('mode', () => mode?.onCancel(), mode !== null)
 
@@ -125,6 +137,18 @@ export function MapIsland({
 
   // Остановку Tab ставит DOM, а не состояние: кнопки группы правки рисует страница.
   useLayoutEffect(() => settle(need(bar.current), last.current))
+
+  // Лист меряется после каждой отрисовки — панель справа её вызывает — и при смене размера окна.
+  useLayoutEffect(() => {
+    setSpace(need(dock.current).clientWidth)
+    if (!narrow) setWide(need(bar.current).offsetWidth)
+  })
+  useEffect(() => {
+    const lane = need(dock.current)
+    const update = () => setSpace(lane.clientWidth)
+    window.addEventListener('resize', update)
+    return () => window.removeEventListener('resize', update)
+  }, [])
 
   // Наведение, фокус и стрелки слушает сам островок — и на кнопках группы правки.
   useEffect(() => {
@@ -202,9 +226,11 @@ export function MapIsland({
         {facts.length > 0 && (
           <>
             <fieldset className="flex items-center gap-0.5 min-w-0">
-              {facts.map(({ key, ...tool }) => (
-                <Tool key={key} {...tool} />
-              ))}
+              {narrow ? (
+                <MoreTools tools={facts} />
+              ) : (
+                facts.map(({ key, ...tool }) => <Tool key={key} {...tool} />)
+              )}
             </fieldset>
             <span aria-hidden="true" className="self-stretch w-px m-1 bg-divider" />
           </>
@@ -278,6 +304,62 @@ function Tool({
       <ToolIcon icon={icon} />
       <Counter count={count} corner />
     </button>
+  )
+}
+
+const SHEET_MENU =
+  'absolute left-1/2 bottom-full z-10 flex flex-col gap-0.5 min-w-44 mb-3 p-1 -translate-x-1/2 rounded-sheet border border-strong bg-raised shadow-overlay'
+
+// Островку мало места левее панели: значки сведений — пунктами меню «Ещё». Имя кнопки называет то, что в меню.
+function MoreTools({ tools }: { tools: readonly IslandTool[] }) {
+  const { open, boxRef, buttonRef, toggle, dismiss, openOnArrow } = useMenu()
+  const id = useId()
+  const label = t(
+    tools.some(({ key }) => key === 'comments')
+      ? 'karta.holst.more.tooltip'
+      : 'karta.holst.more-no-comments.tooltip',
+  )
+  return (
+    <div ref={boxRef} className="relative">
+      <button
+        ref={buttonRef}
+        type="button"
+        data-tool=""
+        aria-label={label}
+        data-tip={label}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? id : undefined}
+        onClick={toggle}
+        onKeyDown={openOnArrow}
+        className={cn(TOOL, tools.some(({ expanded }) => expanded) && ON, INSIDE)}
+      >
+        <ToolIcon icon={MORE} />
+      </button>
+      {open && (
+        <div id={id} role="menu" aria-label={label} className={SHEET_MENU}>
+          {tools.map(({ key, label: name, icon, count = 0, expanded = false, onClick }) => (
+            <button
+              key={key}
+              type="button"
+              role="menuitemcheckbox"
+              aria-checked={expanded}
+              tabIndex={-1}
+              data-row=""
+              onClick={() => {
+                dismiss()
+                onClick()
+              }}
+              className={cn(menuRow, 'border-0 bg-transparent text-left')}
+            >
+              <ToolIcon icon={icon} />
+              <span className="flex-1">{name}</span>
+              <Counter count={count} />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   )
 }
 

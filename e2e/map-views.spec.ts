@@ -280,3 +280,49 @@ test('«Только карта»: шапка и разделы уходят, л
   await expect.poll(async () => near(await boxOf(sign), signAt)).toBe(true)
   expect(near(await boxOf(island), islandAt)).toBe(true)
 })
+
+test('панель справа: окно карты ужимается до неё, знак выходит из-под неё; спрятали — окно во всю ширину; узко — сведения в «Ещё»', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 800 })
+  const map = page.getByRole('region', { name: 'Запись к врачу' })
+  const sign = map.getByRole('button', { name: 'Точка «Дозвон в клинику»' })
+  // Знак — у правого края окна, там, где встанет панель.
+  const [view, mark] = await Promise.all([boxOf(map), boxOf(sign)])
+  await map.evaluate(
+    (node, dx) => {
+      node.scrollLeft += dx
+    },
+    mark.x + mark.width - (view.x + view.width - 120),
+  )
+  await sign.click()
+  // Тело панели — то, на что указывает «Скрыть панель»: у самой aside рамки нет.
+  const hide = page.getByRole('button', { name: 'Скрыть панель' })
+  const body = page.locator(`[id="${await hide.getAttribute('aria-controls')}"]`)
+  await expect(async () => {
+    const [frame, side, moved] = await Promise.all([boxOf(map), boxOf(body), boxOf(sign)])
+    expect(Math.abs(frame.x + frame.width - side.x)).toBeLessThanOrEqual(1)
+    expect(moved.x + moved.width).toBeLessThanOrEqual(side.x - 24 + 1)
+  }).toPass()
+
+  await hide.click()
+  const main = await boxOf(page.getByRole('main'))
+  const full = await boxOf(map)
+  expect(Math.abs(full.x + full.width - (main.x + main.width))).toBeLessThanOrEqual(1)
+
+  // Узко: окно 1024, панель разделов развёрнута, панель справа — во всю ширину 560.
+  await page.getByRole('button', { name: /^Показать панель/ }).click()
+  await page.setViewportSize({ width: 1024, height: 720 })
+  await page.getByRole('button', { name: 'Развернуть панель разделов' }).click()
+  await page.getByRole('separator', { name: 'Ширина панели' }).focus()
+  await page.keyboard.press('End')
+  const island = page.getByRole('toolbar', { name: 'Инструменты карты' })
+  await expect(island.getByRole('button', { name: 'Легенда', exact: true })).toHaveCount(0)
+  await island.getByRole('button', { name: /^Ещё: / }).click()
+  await expectAccessible(page, 'меню «Ещё» островка')
+  await page.getByRole('menuitemcheckbox', { name: 'Легенда' }).click()
+  await expect(
+    page.getByRole('complementary', { name: 'Легенда' }).getByRole('heading', { name: 'Клавиши' }),
+  ).toBeVisible()
+  await expect(page.getByRole('menu')).toHaveCount(0)
+})

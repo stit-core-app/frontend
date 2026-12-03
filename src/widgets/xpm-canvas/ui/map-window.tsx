@@ -1,6 +1,6 @@
-import { type ReactNode, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
-import { subscribeOnlyMap, useOnlyMapStep } from '@/shared/lib'
-import { useSidePanelCover } from '@/shared/ui/side-panel'
+import { type ReactNode, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
+import { motionOf, subscribeOnlyMap, useOnlyMapStep } from '@/shared/lib'
+import { useSidePanelShow } from '@/shared/ui/side-panel'
 import { need } from '../lib/access'
 import { UNIT } from '../lib/geometry'
 import { MapView } from '../lib/view'
@@ -11,10 +11,8 @@ import { nudge } from '../model/zone-spot'
 import { type IslandMode, type IslandTool, MapIsland } from './map-island'
 import { SliceLayer } from './slice-layer'
 import { StageBand } from './stage-band'
+import { WindowCover } from './window-cover'
 import { type MapSpot, SPOT_CAP, ZoneSpotLayer } from './zone-spot'
-
-// Поле до края видимой части, когда место выходит в неё.
-const MARGIN = 24
 
 interface MapWindowProps {
   name: string
@@ -33,13 +31,21 @@ interface MapWindowProps {
   slice?: MomentSlice | null | undefined
   // Место выбранной зоны: рамка и ярлык.
   spot?: MapSpot | null | undefined
+  // Выбранный знак: панель справа его не закрывает, карта отъезжает влево.
+  aim?: string | null | undefined
   onClear: () => void
   onLine: (id: string) => void
   children: ReactNode
 }
 
+// Поле до края видимой части, когда знак или место выходит в неё.
+const MARGIN = 24
+
 // Окно карты: прокрутка, перетаскивание, масштаб и островок. Обработчики указателя, колеса и клавиш вешает
 // MapView: колесо с Ctrl отменяет масштаб страницы, а пассивный обработчик React этого не может.
+// Открытая панель справа ужимает окно, когда доехала; первый показ и смена панели — сразу. Уходит панель — окно сразу
+// во всю ширину, уходящая копия едет поверх карты. Справа у листа запас на ширину панели: при любом окне прокрутка
+// та же, и карта не прыгает.
 export function MapWindow({
   name,
   width,
@@ -52,6 +58,7 @@ export function MapWindow({
   bandRoom,
   slice,
   spot,
+  aim,
   onClear,
   onLine,
   children,
@@ -64,7 +71,16 @@ export function MapWindow({
   const [zoom, setZoom] = useState<number>(ZOOM_START)
   const clear = useEffectEvent(onClear)
   const pick = useEffectEvent(onLine)
-  const cover = useSidePanelCover()
+  const { cover, still } = useSidePanelShow()
+  const open = cover > 0
+  const [shrunk, setShrunk] = useState(false)
+  if (shrunk && !open) setShrunk(false)
+  const side = open && (still || shrunk) ? cover : 0
+  // Сколько закрывает панель, пока окно не ужалось: слоям окна и виду видна только часть левее неё.
+  const covered = cover - side
+  // Ширина последней панели — запас справа у листа, пока окно шире.
+  const [full, setFull] = useState(0)
+  if (open && cover !== full) setFull(cover)
 
   useLayoutEffect(() => {
     const opened = new MapView(
@@ -85,8 +101,39 @@ export function MapWindow({
   }, [width, height])
 
   useLayoutEffect(() => {
-    need(view.current).cover(cover)
-  }, [cover])
+    need(view.current).cover(covered)
+  }, [covered])
+
+  useLayoutEffect(() => {
+    const node = need(root.current)
+    node.style.setProperty('--side', `${side}px`)
+    node.style.setProperty('--side-room', `${full - side}px`)
+  }, [side, full])
+
+  useEffect(() => {
+    if (!open || still) return
+    const { duration } = motionOf(document.documentElement, '--motion-transition-panelEnter')
+    const timer = window.setTimeout(() => setShrunk(true), duration)
+    return () => window.clearTimeout(timer)
+  }, [open, still])
+
+  // Знак выбрали при открытой панели или панель открылась у выбранного — он выходит из-под неё, если закрыт.
+  const reveal = useEffectEvent((id: string) => {
+    const node = need(frame.current)
+    const sign = [...node.querySelectorAll<HTMLElement>('[data-node]')].find(
+      (element) => element.dataset.node === id,
+    )
+    if (!sign) return
+    const box = sign.getBoundingClientRect()
+    const { left, top } = node.getBoundingClientRect()
+    const seen = [left, top, left + node.clientWidth - covered, top + node.clientHeight] as const
+    const [dx] = nudge(seen, [box.left, box.top, box.right, box.bottom], MARGIN)
+    if (dx >= 1) need(view.current).bring(dx, 0)
+  })
+  const target = open && aim ? aim : ''
+  useLayoutEffect(() => {
+    if (target) reveal(target)
+  }, [target])
 
   // Выбрали зону, а её не видно целиком с ярлыком, — карта едет к ней ровно на недостающее, масштаб прежний. Снова —
   // когда панель справа закрыла часть окна, но не от смены масштаба. Здесь, а не в слое места: на первом показе вид
@@ -111,8 +158,8 @@ export function MapWindow({
   })
   const zone = spot?.box
   useLayoutEffect(() => {
-    if (zone) place(zone, cover)
-  }, [zone, cover])
+    if (zone) place(zone, covered)
+  }, [zone, covered])
 
   // «Только карта» ставит лист во всё окно и возвращает обратно: начало окна сдвигается, прокрутка — на ту же
   // величину, и карта стоит на месте; островок отступает на тот же сдвиг и тоже стоит. Где окно было, слушатель
@@ -156,7 +203,7 @@ export function MapWindow({
             className="xpm-stage"
             style={{ left: FIELD_X, top: FIELD_Y, width, height }}
           >
-            {children}
+            <WindowCover value={covered}>{children}</WindowCover>
           </div>
         </div>
         {stages && (
@@ -165,7 +212,7 @@ export function MapWindow({
             zoom={zoom}
             frame={frame}
             sheet={stage}
-            cover={cover}
+            cover={covered}
             width={width}
             height={height}
             marked={slice?.stage}
@@ -178,7 +225,7 @@ export function MapWindow({
             zoom={zoom}
             frame={frame}
             sheet={stage}
-            cover={cover}
+            cover={covered}
             width={width}
             height={height}
           />

@@ -1,17 +1,9 @@
 import { type RefObject, useLayoutEffect, useRef } from 'react'
-import { settleOnlyMap, useOnlyMapStep } from '@/shared/lib'
+import { motionOf, settleOnlyMap, useOnlyMapStep } from '@/shared/lib'
 
 interface Parts {
   root: RefObject<HTMLElement | null>
   sheet: RefObject<HTMLElement | null>
-}
-
-// Длительность и кривая — из токена движения экрана, «280ms cubic-bezier(…)»; при «Уменьшить движение» — 0.
-function motionOf(node: HTMLElement, token: string): { duration: number; easing: string } {
-  const value = getComputedStyle(node).getPropertyValue(token).trim()
-  const [time = '', ...curve] = value.split(/\s+/)
-  const duration = Number.parseFloat(time) * (time.endsWith('ms') ? 1 : 1000)
-  return { duration: Number.isFinite(duration) ? duration : 0, easing: curve.join(' ') || 'linear' }
 }
 
 // «Только карта»: лист раскрывается из своей клетки во всё окно и складывается обратно одним движением, шапка и

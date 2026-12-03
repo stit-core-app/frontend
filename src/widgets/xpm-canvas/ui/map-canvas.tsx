@@ -336,6 +336,7 @@ export function MapCanvas({
               ? zoneSpot(map, laid.layout, selected.id)
               : null
           }
+          aim={selected?.kind === 'node' ? selected.id : null}
           onClear={() => onSelect(null)}
           onLine={(id) => onSelect({ kind: 'link', id })}
         >

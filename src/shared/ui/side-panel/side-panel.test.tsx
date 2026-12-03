@@ -1,8 +1,15 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { expectNoA11yViolations } from '@/shared/lib/testing'
-import { SidePanel, SidePanelProvider, SidePanelSlot, useSidePanelCover } from './index'
+import {
+  SidePanel,
+  SidePanelProvider,
+  SidePanelSlot,
+  useSidePanelCover,
+  useSidePanelShow,
+} from './index'
+import { useSidePanelCoverReport } from './slot'
 import { usePanelWidth } from './width'
 
 beforeEach(() => {
@@ -215,5 +222,156 @@ describe('SidePanel', () => {
       </>,
     )
     expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
+  })
+})
+
+// Справа: сколько закрывает панель и встала ли она без движения.
+function Show() {
+  const { cover, still } = useSidePanelShow()
+  return <output aria-label="справа">{`${cover} ${still ? 'сразу' : 'с движением'}`}</output>
+}
+
+// Одна панель или другая на её месте: key — новая панель, как у панелей разных элементов.
+function Panels({ shown }: { shown: 'нет' | 'Точка 3' | 'Точка 4' }) {
+  const [open, setOpen] = useState(true)
+  return (
+    <SidePanelProvider>
+      <main>
+        {shown !== 'нет' && (
+          <SidePanel
+            key={shown}
+            label="Элемент карты"
+            title={shown}
+            open={open}
+            onOpenChange={setOpen}
+          >
+            <p id="opisanie">{shown}</p>
+          </SidePanel>
+        )}
+        <Show />
+      </main>
+      <SidePanelSlot />
+    </SidePanelProvider>
+  )
+}
+
+// Выезд — классом @starting-style: он у тела, только когда панель выезжает.
+const slides = (html: string) => html.includes('starting:translate-x-full')
+
+interface Played {
+  keyframes: PropertyIndexedKeyframes
+  options: KeyframeAnimationOptions
+  animation: { onfinish: (() => void) | null; oncancel: (() => void) | null }
+}
+
+let played: Played[] = []
+
+// В happy-dom нет Web Animations: движение пишется в список, конец его тест зовёт сам.
+function animate(keyframes: PropertyIndexedKeyframes, options: KeyframeAnimationOptions) {
+  const animation = { onfinish: null, oncancel: null }
+  played.push({ keyframes, options, animation })
+  return animation
+}
+
+describe('движение панели', () => {
+  beforeEach(() => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, 360, 600),
+    )
+    played = []
+  })
+
+  afterEach(() => {
+    document.documentElement.style.removeProperty('--motion-transition-panelExit')
+    Reflect.deleteProperty(Element.prototype, 'animate')
+  })
+
+  it('экран открылся сразу с панелью — она на месте без движения; спрятали и показали — выезжает', async () => {
+    const user = userEvent.setup()
+    const { container } = render(<Panels shown="Точка 3" />)
+    expect(slides(container.innerHTML)).toBe(false)
+    expect(screen.getByRole('status', { name: 'справа' })).toHaveTextContent('360 сразу')
+
+    await user.click(screen.getByRole('button', { name: 'Скрыть панель' }))
+    expect(screen.getByRole('status', { name: 'справа' })).toHaveTextContent('0')
+    await user.click(screen.getByRole('button', { name: 'Показать панель: Точка 3' }))
+    expect(slides(container.innerHTML)).toBe(true)
+    expect(screen.getByRole('status', { name: 'справа' })).toHaveTextContent('360 с движением')
+  })
+
+  it('открылась потом — выезжает; другая панель на её месте — без движения', () => {
+    const { container, rerender } = render(<Panels shown="нет" />)
+    rerender(<Panels shown="Точка 3" />)
+    expect(slides(container.innerHTML)).toBe(true)
+    expect(screen.getByRole('status', { name: 'справа' })).toHaveTextContent('360 с движением')
+
+    rerender(<Panels shown="Точка 4" />)
+    expect(slides(container.innerHTML)).toBe(false)
+    expect(screen.getByRole('status', { name: 'справа' })).toHaveTextContent('360 сразу')
+  })
+
+  it('ушла или спрятана — копия доезжает до края, её не нажать и не прочесть; другая на её месте — копии нет', async () => {
+    Object.defineProperty(Element.prototype, 'animate', { value: animate, configurable: true })
+    document.documentElement.style.setProperty('--motion-transition-panelExit', '200ms ease-out')
+    const user = userEvent.setup()
+    const { container, rerender } = render(<Panels shown="Точка 3" />)
+    const copy = () => screen.getAllByText('Точка 3', { ignore: 'h2' }).map(({ id }) => id)
+
+    await user.click(screen.getByRole('button', { name: 'Скрыть панель' }))
+    const [gone] = played
+    expect(gone?.keyframes).toEqual({ translate: ['0 0', '100% 0'] })
+    expect(gone?.options).toEqual({ duration: 200, easing: 'ease-out' })
+    // Спрятанное тело на месте, копия — без id, вне дерева чтеца и без нажатия.
+    expect(copy()).toEqual(['opisanie', ''])
+    expect(container.innerHTML).toMatch(
+      /<div (?=[^>]*inert)(?=[^>]*aria-hidden="true")[^>]*class="@container/,
+    )
+    act(() => gone?.animation.onfinish?.())
+    expect(copy()).toEqual(['opisanie'])
+
+    await user.click(screen.getByRole('button', { name: 'Показать панель: Точка 3' }))
+    rerender(<Panels shown="Точка 4" />)
+    await act(() => Promise.resolve())
+    expect(played).toHaveLength(1)
+
+    rerender(<Panels shown="нет" />)
+    await act(() => Promise.resolve())
+    expect(played).toHaveLength(2)
+    act(() => played[1]?.animation.oncancel?.())
+    expect(screen.queryByText('Точка 4')).not.toBeInTheDocument()
+  })
+})
+
+// Что сообщает панель: та же ширина — с движением или без.
+function Reporter() {
+  const report = useSidePanelCoverReport()
+  return (
+    <>
+      <button type="button" onClick={() => report?.(320)}>
+        едет
+      </button>
+      <button type="button" onClick={() => report?.(320, true)}>
+        стоит
+      </button>
+      <Show />
+    </>
+  )
+}
+
+describe('слот панели', () => {
+  it('та же ширина, а панель встала без движения или поехала — слот это замечает', async () => {
+    const user = userEvent.setup()
+    render(
+      <SidePanelProvider>
+        <Reporter />
+      </SidePanelProvider>,
+    )
+
+    await user.click(screen.getByRole('button', { name: 'едет' }))
+    expect(screen.getByRole('status', { name: 'справа' })).toHaveTextContent('320 с движением')
+    await user.click(screen.getByRole('button', { name: 'стоит' }))
+    expect(screen.getByRole('status', { name: 'справа' })).toHaveTextContent('320 сразу')
+    await user.click(screen.getByRole('button', { name: 'едет' }))
+    expect(screen.getByRole('status', { name: 'справа' })).toHaveTextContent('320 с движением')
   })
 })

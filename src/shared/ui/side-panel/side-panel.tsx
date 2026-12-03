@@ -5,10 +5,16 @@ import {
   useId,
   useLayoutEffect,
   useRef,
+  useState,
 } from 'react'
 import { createPortal } from 'react-dom'
-import { cn, useEscape } from '@/shared/lib'
-import { useSidePanelCoverReport, useSidePanelNode } from './slot'
+import { cn, motionOf, useEscape } from '@/shared/lib'
+import {
+  useSidePanelCover,
+  useSidePanelCoverReport,
+  useSidePanelLatest,
+  useSidePanelNode,
+} from './slot'
 import { panelWidth, usePanelWidth, widthByKey } from './width'
 
 interface SidePanelProps {
@@ -32,8 +38,9 @@ interface SidePanelProps {
   children: ReactNode
 }
 
-// Панель справа ложится на край листа от шапки до низа окна, лист под ней не перестраивается. «Скрыть» прячет
-// содержимое, но не размонтирует: та же кнопка на том же месте возвращает его с прокруткой и набранным.
+// Панель справа ложится на край листа от шапки до низа окна. Выезжает от правого края и уходит за него; первый
+// показ экрана с панелью и смена одной панели другой — без движения. «Скрыть» прячет содержимое, но не размонтирует:
+// та же кнопка на том же месте возвращает его с прокруткой и набранным.
 export function SidePanel({
   id,
   label,
@@ -48,8 +55,16 @@ export function SidePanel({
   children,
 }: SidePanelProps) {
   const slot = useSidePanelNode()
+  const cover = useSidePanelCover()
   const report = useSidePanelCoverReport()
+  const latest = useSidePanelLatest()
+  // Слота ещё нет — экран открылся сразу с панелью; справа уже открыта другая — эта встаёт на её место.
+  const [still, setStill] = useState(() => open && (slot === null || cover > 0))
+  // Спрятали — следующий показ выезжает.
+  if (still && !open) setStill(false)
   const body = useRef<HTMLDivElement>(null)
+  // Прокрутка тела: у спрятанного её уже нет, а уходящая копия показывает то, что было на экране.
+  const scrolled = useRef(0)
   const drag = useRef<{ x: number; width: number } | null>(null)
   const saved = usePanelWidth((state) => state.width)
   const setWidth = usePanelWidth((state) => state.setWidth)
@@ -57,20 +72,21 @@ export function SidePanel({
   const generated = useId()
   const bodyId = id ?? generated
 
-  // Открытая панель говорит оболочке свою ширину: «Вся карта» и островок встают левее неё.
+  // Открытая панель говорит оболочке свою ширину: «Вся карта» и островок встают левее неё, окно карты ужимается.
   useLayoutEffect(() => {
     const shown = body.current
     // Тела нет, пока нет слота: появился слот — панель меряется заново.
     if (!open || !slot || !shown || !report) return
-    const measure = () => report(shown.getBoundingClientRect().width)
+    const measure = () => report(shown.getBoundingClientRect().width, still)
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(shown)
     return () => {
       observer.disconnect()
       report(0)
+      leave(shown, slot, scrolled.current, latest)
     }
-  }, [open, report, slot])
+  }, [open, report, slot, still, latest])
 
   useEscape('panel', () => onEscape?.(), open && onEscape !== undefined && slot !== null)
 
@@ -103,7 +119,10 @@ export function SidePanel({
         id={bodyId}
         hidden={!open}
         style={{ width }}
-        className="@container absolute inset-y-0 right-0 z-10 flex flex-col max-w-full border-l border-subtle bg-surface [transition:translate_var(--motion-transition-panelEnter)] starting:translate-x-full motion-reduce:transition-none"
+        className={cn(
+          '@container absolute inset-y-0 right-0 z-10 flex flex-col max-w-full border-l border-subtle bg-surface [transition:translate_var(--motion-transition-panelEnter)]',
+          !still && 'starting:translate-x-full',
+        )}
       >
         {resize && (
           <hr
@@ -129,6 +148,9 @@ export function SidePanel({
         <section
           aria-label={bodyLabel}
           tabIndex={bodyFocus ? 0 : undefined}
+          onScroll={({ currentTarget }) => {
+            scrolled.current = currentTarget.scrollTop
+          }}
           className="flex-1 min-h-0 pb-6 overflow-y-auto overscroll-contain [scrollbar-gutter:stable]"
         >
           {children}
@@ -164,4 +186,34 @@ export function SidePanel({
     </aside>,
     slot,
   )
+}
+
+// Ушедшая панель доезжает до края копией: нажать на неё нельзя, чтец её не видит. Её место заняла другая панель
+// или движение выключено — копии нет.
+function leave(
+  body: HTMLElement,
+  slot: HTMLElement,
+  scroll: number,
+  latest: (() => number) | null,
+) {
+  const { duration, easing } = motionOf(document.documentElement, '--motion-transition-panelExit')
+  if (duration <= 0) return
+  const ghost = body.cloneNode(true)
+  if (!(ghost instanceof HTMLElement)) return
+  queueMicrotask(() => {
+    if ((latest?.() ?? 0) > 0) return
+    for (const node of [ghost, ...ghost.querySelectorAll('[id]')]) node.removeAttribute('id')
+    ghost.hidden = false
+    ghost.inert = true
+    ghost.setAttribute('aria-hidden', 'true')
+    ghost.style.transition = 'none'
+    ghost.style.pointerEvents = 'none'
+    slot.append(ghost)
+    const part = ghost.querySelector('section')
+    if (part) part.scrollTop = scroll
+    const done = () => ghost.remove()
+    const move = ghost.animate({ translate: ['0 0', '100% 0'] }, { duration, easing })
+    move.onfinish = done
+    move.oncancel = done
+  })
 }

@@ -9,6 +9,7 @@ export {
 } from './escape'
 export { invariant } from './invariant'
 export { keyed } from './keyed'
+export { motionOf } from './motion'
 export {
   type OnlyMapStep,
   setOnlyMap,

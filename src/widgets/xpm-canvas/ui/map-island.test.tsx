@@ -344,4 +344,64 @@ describe('островок', () => {
     expect(result.current).toBe(0)
     height.mockRestore()
   })
+
+  it('левее панели мало места — значки сведений уходят в «Ещё»: имя называет, что в меню; пункт открывает вид', async () => {
+    // Лист под островком — 700 px, островок со всеми значками — 420.
+    const space = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(700)
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(420)
+    const user = userEvent.setup()
+    const onLegend = vi.fn()
+    const summary: IslandTool = {
+      key: 'summary',
+      label: 'Описание карты',
+      icon: <path d="M3 12h18" />,
+      onClick: noop,
+      expanded: true,
+    }
+    const info = [summary, { ...legend, onClick: onLegend }]
+    const { container, rerender, unmount } = render(island({ info, cover: 360 }))
+
+    // 700 − 360 − 2 × 16 = 308: значкам не хватает места.
+    expect(within(tools()).queryByRole('button', { name: 'Легенда' })).not.toBeInTheDocument()
+    const more = within(tools()).getByRole('button', {
+      name: 'Ещё: что разобрать, описание, легенда',
+    })
+    expect(more).toHaveAttribute('aria-haspopup', 'menu')
+    await user.click(more)
+    const menu = screen.getByRole('menu', { name: 'Ещё: что разобрать, описание, легенда' })
+    expect(within(menu).getByRole('menuitemcheckbox', { name: 'Описание карты' })).toBeChecked()
+    await user.click(within(menu).getByRole('menuitemcheckbox', { name: 'Легенда' }))
+    expect(onLegend).toHaveBeenCalledOnce()
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    await expectNoA11yViolations(container)
+
+    rerender(
+      island({
+        info: [...info, { ...legend, key: 'comments', label: 'Открытые комментарии: 2' }],
+        cover: 360,
+      }),
+    )
+    expect(
+      within(tools()).getByRole('button', {
+        name: 'Ещё: комментарии, что разобрать, описание, легенда',
+      }),
+    ).toBeInTheDocument()
+
+    // Панель закрыли, указатель ушёл с островка: 700 − 32 = 668 — значки снова на островке.
+    fireEvent.pointerLeave(tools())
+    rerender(island({ info, cover: 0 }))
+    expect(within(tools()).getByRole('button', { name: 'Легенда' })).toBeInTheDocument()
+    unmount()
+
+    // Поля у краёв в счёте: 450 − 2 × 16 = 418 — островку в 420 мало.
+    space.mockReturnValue(450)
+    const view = render(island({ info, cover: 0 }))
+    expect(within(tools()).queryByRole('button', { name: 'Легенда' })).not.toBeInTheDocument()
+    view.unmount()
+
+    // Один значок «Ещё» не прячет: на его месте ничего не выгадать.
+    space.mockReturnValue(300)
+    render(island({ info: [legend], cover: 0 }))
+    expect(within(tools()).getByRole('button', { name: 'Легенда' })).toBeInTheDocument()
+  })
 })

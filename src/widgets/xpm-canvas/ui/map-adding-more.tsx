@@ -170,7 +170,6 @@ interface ZonePickProps {
   cell: Cell | null
   byKey: boolean
   label: string
-  cover: number
   onCell: (cell: Cell, byKey: boolean) => void
   onPick: (point: string) => void
   onCancel: () => void

@@ -16,6 +16,8 @@
 .xpm-window {
   position: absolute;
   inset: 0;
+  /* окно — левее открытой панели справа */
+  right: var(--side, 0px);
   overflow: auto;
   overscroll-behavior: contain;
   /* знак в фокусе не уходит под панель вида */
@@ -42,6 +44,9 @@
 .xpm-sizer {
   position: relative;
   overflow: hidden;
+  /* запас справа на ширину панели, пока окно шире: прокрутка при любом окне одна */
+  box-sizing: content-box;
+  padding-right: var(--side-room, 0px);
 }
 
 .xpm-stage {

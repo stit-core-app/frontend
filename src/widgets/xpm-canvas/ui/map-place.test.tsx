@@ -9,6 +9,7 @@ import { buildModel } from '../lib/model'
 import { type Cell, freeCells } from '../lib/place'
 import { flow, lane, makeMap, point, sizeOf } from '../testing'
 import { NewNodeField, PlaceLayer } from './map-place'
+import { WindowCover } from './window-cover'
 
 // Две точки в верхней дорожке, средняя и нижняя пусты: середина листа — в средней.
 const MAP = makeMap({
@@ -34,14 +35,13 @@ function Place({
   const [cell, setCell] = useState<Cell | null>(null)
   const [byKey, setByKey] = useState(false)
   return (
-    <>
+    <WindowCover value={cover}>
       <PlaceLayer
         cells={CELLS}
         layout={LAYOUT}
         cell={cell}
         byKey={byKey}
         label={LABEL}
-        cover={cover}
         onCell={(next, key) => {
           setCell(next)
           setByKey(key)
@@ -52,7 +52,7 @@ function Place({
       <output aria-label="место">
         {cell ? `${cell.lane}${cell.column}${byKey ? ' клавишами' : ''}` : 'нет'}
       </output>
-    </>
+    </WindowCover>
   )
 }
 

@@ -10,6 +10,14 @@ export interface Held {
 export const islandCover = (cover: number, held: Held | null) =>
   held !== null && cover <= held.room ? held.cover : cover
 
+// Поле у краёв видимой части, ближе которого островок не встаёт.
+export const ISLAND_EDGE = 16
+
+// Значки сведений уходят в «Ещё», когда островок со всеми значками шире видимой части без полей. Один значок не
+// прячется: «Ещё» на его месте ничего не выгадает. Островок не намерен — раскладки нет, прятать нечего.
+export const islandNarrow = (wide: number, room: number, facts: number) =>
+  facts > 1 && wide > 0 && wide > room - 2 * ISLAND_EDGE
+
 // Следующая кнопка островка по стрелке, Home и End; другая клавиша — null.
 export function roveTo(key: string, at: number, count: number): number | null {
   if (key === 'ArrowRight') return (at + 1) % count

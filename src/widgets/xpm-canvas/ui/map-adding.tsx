@@ -14,7 +14,6 @@ import {
 } from '@/features/xpm-add-element'
 import { t } from '@/shared/i18n'
 import { invariant } from '@/shared/lib'
-import { useSidePanelCover } from '@/shared/ui/side-panel'
 import { get, need } from '../lib/access'
 import { addReasons, zoneSpan } from '../lib/add-rules'
 import { layoutColumns } from '../lib/columns'
@@ -70,7 +69,6 @@ export function useMapAdding({
   // Что сделать с новым знаком, когда он появится на карте: взять фокус, выбрать — справа его панель.
   const next = useRef<{ id: string; focus: boolean; select: boolean } | null>(null)
   const addId = useId()
-  const cover = useSidePanelCover()
 
   useLayoutEffect(() => {
     const wanted = next.current
@@ -181,7 +179,6 @@ export function useMapAdding({
             cell={adding.cell}
             byKey={adding.byKey}
             label={text}
-            cover={cover}
             onCell={(cell, byKey) =>
               setAdding((now) => (now?.step === 'place' ? { ...now, cell, byKey } : now))
             }
@@ -204,7 +201,6 @@ export function useMapAdding({
             cell={adding.cell}
             byKey={adding.byKey}
             label={zoneText}
-            cover={cover}
             onCell={(cell, byKey) => setAdding({ ...adding, cell, byKey })}
             onPick={(point) => {
               // Второе нажатие по первой точке снимает её выбор.

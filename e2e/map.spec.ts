@@ -191,7 +191,8 @@ test('карта: с панелью справа «Вся карта» и ост
     .click()
   const panel = page.getByRole('complementary', { name: 'Элемент карты' })
   await expect(panel.getByRole('heading', { level: 2 })).toBeVisible()
-  const view = await boxOf(page.getByRole('region', { name: 'Запись к врачу' }))
+  // Окно карты ужимается до панели, когда она доехала: мерка — весь лист, его не ужимает.
+  const view = await boxOf(page.getByRole('main'))
   // Панель выезжает справа: её край меряется, когда она встала на место.
   const edge = view.x + view.width - 360
   await expect.poll(async () => (await boxOf(panel.locator('> div'))).x).toBe(edge)
