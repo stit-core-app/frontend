@@ -42,7 +42,7 @@ test('охрана: гость уходит на вход, вошедший — 
   await api.scenario('populated')
   await page.goto('/login')
   await expect(page).toHaveURL('/')
-  await expect(page.getByRole('heading', { level: 1, name: 'Проекты заказчиков' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Проекты' })).toBeVisible()
 })
 
 test('выход: сессия кончается на сервере — кабинет снова за входом', async ({ page, api }) => {

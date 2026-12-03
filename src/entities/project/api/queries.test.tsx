@@ -132,6 +132,8 @@ describe('projectsQueryOptions', () => {
     created_at: '2026-12-01T10:00:00Z',
     updated_at: '2026-12-01T10:00:00Z',
   })
+  // Проект в списке без сведений о картах: правок нет, остальное не пришло.
+  const shown = (slug: string, name: string) => ({ id: `id-${slug}`, slug, name, pending: 0 })
   const answer = (data: unknown[] | null) =>
     http.get('/api/projects', () =>
       HttpResponse.json({ data, page: 1, size: 100, total: data?.length ?? 0 }),
@@ -146,8 +148,19 @@ describe('projectsQueryOptions', () => {
           name: 'stit-core',
           builtin: true,
           archived: false,
+          maps: 1,
+          pending: 0,
         },
-        { id: idOf('clinic'), slug: 'clinic', name: 'Сеть клиник', builtin: true, archived: false },
+        {
+          id: idOf('clinic'),
+          slug: 'clinic',
+          name: 'Сеть клиник',
+          builtin: true,
+          archived: false,
+          maps: 3,
+          pending: 2,
+          lastChange: '2026-11-30 18:40',
+        },
       ],
       total: 2,
     })
@@ -186,22 +199,10 @@ describe('projectsQueryOptions', () => {
 
     await expect(loadAll()).resolves.toEqual({
       projects: [
-        { id: 'id-zavod', slug: 'zavod', name: 'Завод', builtin: false, archived: false },
-        {
-          id: 'id-stit-core',
-          slug: 'stit-core',
-          name: 'stit-core',
-          builtin: true,
-          archived: false,
-        },
-        { id: 'id-apteka', slug: 'apteka', name: 'Аптека', builtin: false, archived: true },
-        {
-          id: 'id-bulochnaya',
-          slug: 'bulochnaya',
-          name: 'Булочная',
-          builtin: false,
-          archived: false,
-        },
+        { ...shown('zavod', 'Завод'), builtin: false, archived: false },
+        { ...shown('stit-core', 'stit-core'), builtin: true, archived: false },
+        { ...shown('apteka', 'Аптека'), builtin: false, archived: true },
+        { ...shown('bulochnaya', 'Булочная'), builtin: false, archived: false },
       ],
       total: 4,
     })

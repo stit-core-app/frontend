@@ -27,9 +27,7 @@ describe('куда ведёт вход без адреса возврата', ()
     expect(router.state.location.href).toBe('/login')
 
     await signIn()
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Проекты заказчиков' }),
-    ).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Проекты' })).toBeInTheDocument()
     expect(router.state.location.href).toBe('/')
   })
 

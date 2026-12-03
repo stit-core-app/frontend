@@ -93,4 +93,19 @@ export const ahead = {
     'Текущая — ',
     ['status', 'select', { stable: [`устойчивая`], other: ['черновик'] }],
   ],
+  'proekty.proekty-zakazchikov.title.title': ['Проекты'],
+  'proekty.vse-proekty.loading.title': ['Проекты'],
+  'app.ne-najdeno.to-projects.link': ['К проектам'],
+  'proekty.karty-v-proekte.not-found-to-projects.link': ['К проектам'],
+  'proekty.karty-v-proekte.read-only-projects.link': ['К проектам'],
+  'proekty.proekty-zakazchikov.maps.caption': [
+    [
+      'count',
+      'plural',
+      { one: ['#', ' карта'], few: ['#', ' карты'], many: ['#', ' карт'], other: ['#', ' карты'] },
+    ],
+  ],
+  'proekty.proekty-zakazchikov.no-maps.caption': ['Карт пока нет'],
+  'proekty.proekty-zakazchikov.last-change.caption': ['Последняя правка: ', ['date']],
+  'proekty.proekty-zakazchikov.changes.caption': ['Неразобранные правки: ', ['count']],
 } satisfies Messages

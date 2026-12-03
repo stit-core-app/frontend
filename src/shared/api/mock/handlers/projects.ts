@@ -10,6 +10,23 @@ export function page<T>(items: T[], url: URL) {
 
 type ProjectRow = ReturnType<DB['project']['getAll']>[number]
 
+// Сведения строки списка — по картам проекта, как у бэкенда: сколько карт, неразобранные правки по всем картам и
+// последняя правка в них; правок не было — поля нет, описания нет — тоже.
+function factsOf(db: DB, project: ProjectRow) {
+  const maps = db.map.findMany({ where: { projectId: { equals: project.id } } })
+  const last = maps
+    .map(({ lastChangeAt }) => lastChangeAt)
+    .filter((at) => at !== null)
+    .toSorted()
+    .at(-1)
+  return {
+    ...(project.description !== null && { description: project.description }),
+    maps: maps.length,
+    pending: maps.reduce((sum, map) => sum + map.pending, 0),
+    ...(last !== undefined && { last_change: { at: last } }),
+  }
+}
+
 // Порядок — как у бэкенда: встроенные первыми, по описи образа; за ними проекты заказчиков по имени, при равных — по
 // org.
 function byOrder(a: ProjectRow, b: ProjectRow): number {
@@ -42,6 +59,7 @@ export function projectHandlers(db: DB) {
             version: 1,
             created_at: project.createdAt,
             updated_at: project.createdAt,
+            ...factsOf(db, project),
           })),
           url,
         ),

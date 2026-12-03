@@ -1,4 +1,5 @@
 export { cn } from './cn'
+export { changeDay } from './day'
 export { addEscape, ESCAPE_STEPS, type EscapeStep, escapesBefore, useEscape } from './escape'
 export { invariant } from './invariant'
 export { keyed } from './keyed'

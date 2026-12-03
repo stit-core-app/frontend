@@ -1915,9 +1915,9 @@ src/pages/_cabinet.projects.$project.index.tsx
 -         {map.pending > 0 && (
 +         {map.pending >= 0 && (
 
-## KA70 route — день последней правки — на месяц позже
+## KA70 lib — день последней правки — на месяц позже
 @ unit
-src/pages/_cabinet.projects.$project.index.tsx
+src/shared/lib/day.ts
 -   return MONTHS.format(new Date(Date.UTC(Number(day[1]), Number(day[2]) - 1, Number(day[3]))))
 +   return MONTHS.format(new Date(Date.UTC(Number(day[1]), Number(day[2]), Number(day[3]))))
 
@@ -3765,14 +3765,14 @@ src/shared/api/mock/handlers/projects.ts
 ## KA24 query — встроенный учебный проект выпал из списка проектов
 @ unit
 src/entities/project/api/queries.ts
--         projects: data.map(({ id, org, name, origin, state }) => ({
-+         projects: data.slice(1).map(({ id, org, name, origin, state }) => ({
+-         projects: data.map(
++         projects: data.slice(1).map(
 
 ## KA25 query — кабинет сортирует проекты сам: встроенный уходит с первой строки
 @ unit
 src/entities/project/api/queries.ts
--         projects: data.map(({ id, org, name, origin, state }) => ({
-+         projects: data.toSorted((a, b) => a.name.localeCompare(b.name, 'ru')).map(({ id, org, name, origin, state }) => ({
+-         projects: data.map(
++         projects: data.toSorted((a, b) => a.name.localeCompare(b.name, 'ru')).map(
 
 ## KA26 query — проект в работе помечен архивным, архивный — в работе
 @ unit
@@ -3783,14 +3783,8 @@ src/entities/project/api/queries.ts
 ## KA27 route — проектов заказчиков нет, а на экране не первый вход: пути в базу знаний нет
 @ unit
 src/pages/_cabinet.index.tsx
--       {customers.length === 0 ? (
-+       {customers.length < 0 ? (
-
-## KA28 route — все проекты заказчиков в архиве, а на экране об этом ни слова
-@ unit
-src/pages/_cabinet.index.tsx
--       ) : customers.every(({ archived }) => archived) ? (
-+       ) : customers.every(({ archived }) => !archived) ? (
+-       {customers.length === 0 && (
++       {customers.length < 0 && (
 
 # --- Файлы карты: дерево папки, просмотр «Карта / Файл», сведения, полный путь, мок API файлов
 
@@ -4837,3 +4831,75 @@ src/widgets/app-shell/ui/app-header.tsx
 src/entities/project/ui/map-status.tsx
 -       {t(readOnly ? 'app.shell.map-switch.read-only.status' : 'app.shell.map-switch.stable.status')}
 +       {t('app.shell.map-switch.stable.status')}
+
+# --- Проекты: описание и сведения строки, вкладки — только при архиве; вкладки ДС
+
+## PJ01 entity — последняя правка проекта теряется: части «Последняя правка» нет
+@ unit
+src/entities/project/api/queries.ts
+-             lastChange: last_change?.at,
++             lastChange: undefined,
+
+## PJ02 route — у проекта без карт «0 карт» вместо «Карт пока нет»
+@ unit
+src/pages/_cabinet.index.tsx
+-       maps > 0
++       maps >= 0
+
+## PJ03 route — «Неразобранные правки: 0» и там, где разбирать нечего
+@ unit
+src/pages/_cabinet.index.tsx
+-   if (pending > 0) parts.push(t('proekty.proekty-zakazchikov.changes.caption', { count: pending }))
++   if (pending >= 0) parts.push(t('proekty.proekty-zakazchikov.changes.caption', { count: pending }))
+
+## PJ04 route — вкладки и без архива
+@ unit
+src/pages/_cabinet.index.tsx
+-   const tabs = projects.some(({ archived }) => archived)
++   const tabs = true
+
+## PJ05 route — без архива ?tab=archived открывает пустой архив
+@ unit
+src/pages/_cabinet.index.tsx
+-   const selected: Tab = tabs && tab === 'archived' ? 'archived' : 'active'
++   const selected: Tab = tab === 'archived' ? 'archived' : 'active'
+
+## PJ06 route — архивные проекты и на вкладке «В работе»
+@ unit
+src/pages/_cabinet.index.tsx
+-   const shown = projects.filter(({ archived }) => archived === (selected === 'archived'))
++   const shown = projects
+
+## PJ07 route — описания проекта в строке нет
+@ unit
+src/pages/_cabinet.index.tsx
+-         {project.description !== undefined && (
++         {false && (
+
+## PJ08 route — вкладка «В архиве» архив не открывает
+@ unit
+src/pages/_cabinet.index.tsx
+-     void navigate({ search: next === 'archived' ? { tab: 'archived' } : {} })
++     void navigate({ search: {} })
+
+## PJ09 mock — список проектов без сведений строки
+@ unit
+src/shared/api/mock/handlers/projects.ts
+-             ...factsOf(db, project),
+
+## PJ10 ui — с последней вкладки стрелка вправо не ведёт по кругу
+@ unit
+src/shared/ui/tabs/tabs.tsx
+-       ArrowRight: index === last ? 0 : index + 1,
++       ArrowRight: index + 1,
+
+## PJ11 ui — в порядке Tab все вкладки, а не только выбранная
+@ unit
+src/shared/ui/tabs/tabs.tsx
+-             tabIndex={active ? 0 : -1}
++             tabIndex={0}
+
+## PJ12 ui — стрелка выбирает вкладку, а фокус остаётся на прежней
+@ unit
+src/shared/ui/tabs/tabs.tsx
+-     buttons.current.get(item.id)?.focus()

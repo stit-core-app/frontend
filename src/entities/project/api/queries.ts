@@ -61,13 +61,19 @@ export function projectsQueryOptions() {
         await apiClient.get(`/projects?size=${PAGE_SIZE}`, { signal }),
       )
       return {
-        projects: data.map(({ id, org, name, origin, state }) => ({
-          id,
-          slug: org,
-          name,
-          builtin: origin === 'builtin',
-          archived: state === 'archived',
-        })),
+        projects: data.map(
+          ({ id, org, name, origin, state, description, maps, pending, last_change }) => ({
+            id,
+            slug: org,
+            name,
+            builtin: origin === 'builtin',
+            archived: state === 'archived',
+            description,
+            maps,
+            pending,
+            lastChange: last_change?.at,
+          }),
+        ),
         total,
       }
     },

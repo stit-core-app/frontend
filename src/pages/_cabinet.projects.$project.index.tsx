@@ -2,7 +2,7 @@ import { createFileRoute, getRouteApi, Link } from '@tanstack/react-router'
 import { useId, useRef, useState } from 'react'
 import type { ProjectMap } from '@/entities/project'
 import { t } from '@/shared/i18n'
-import { cn } from '@/shared/lib'
+import { changeDay, cn } from '@/shared/lib'
 import { Alert } from '@/shared/ui/alert'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
@@ -39,8 +39,6 @@ function columns(count: number): string {
 const STRETCHED =
   'text-primary no-underline outline-none after:absolute after:inset-0 after:rounded-sheet group-hover:underline decoration-[length:var(--border-width-default)] underline-offset-[var(--space-3xs)] focus-visible:after:outline-solid focus-visible:after:outline-focus focus-visible:after:outline-[length:calc(var(--border-width-focus)+var(--border-width-default))] focus-visible:after:outline-offset-[calc(0px-var(--border-width-focus)-var(--border-width-default))]'
 
-const MONTHS = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' })
-
 // Поиск — когда карт больше шести: меньше видно и так, поле над ними лишнее.
 const SEARCH_AFTER = 6
 
@@ -53,13 +51,6 @@ const MODALITY_TIP: Record<ProjectMap['modality'], string> = {
 
 // Подсказки в карточке — над растянутой ссылкой карточки: иначе наведение достаётся ссылке.
 const TIP = 'relative z-raised'
-
-// Время правки приходит строкой, как в файле правок; карточке нужен только день — без сдвига часовым поясом.
-function changeDay(at: string): string {
-  const day = /^(\d{4})-(\d{2})-(\d{2})/.exec(at)
-  if (!day) return at
-  return MONTHS.format(new Date(Date.UTC(Number(day[1]), Number(day[2]) - 1, Number(day[3]))))
-}
 
 function ProjectMapsPage() {
   const { slug, name, archived, maps, mapsTotal } = projectRoute.useLoaderData()

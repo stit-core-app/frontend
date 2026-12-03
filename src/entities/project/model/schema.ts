@@ -38,10 +38,19 @@ export const MapCardSchema = z.object({
 
 export const ProjectListSchema = list(ProjectViewSchema)
 
-// Строка списка проектов: чей проект — заказчика или встроенный — и в работе ли он.
+// Строка списка проектов: чей проект — заказчика или встроенный — и в работе ли он; сведения строки — описание,
+// сколько карт в работе, неразобранные правки по всем картам и когда их правили последний раз. Бэкенд без сведений —
+// строка на одном имени.
 export const ProjectSummaryListSchema = list(
   ProjectViewSchema.extend({
     origin: z.enum(['connected', 'builtin']),
+    description: z
+      .string()
+      .optional()
+      .transform((text) => text || undefined),
+    maps: z.number().int().min(0).optional(),
+    pending: z.number().int().min(0).default(0),
+    last_change: z.object({ at: z.string() }).optional(),
   }),
 )
 export const MapCardListSchema = list(MapCardSchema)
@@ -55,6 +64,10 @@ export interface ProjectSummary {
   name: string
   builtin: boolean
   archived: boolean
+  description: string | undefined
+  maps: number | undefined
+  pending: number
+  lastChange: string | undefined
 }
 
 // Карта проекта в кабинете: slug — папка карты в адресе; «только чтение» — не статус, а доступ: так открыты папки без

@@ -36,7 +36,7 @@ describe('«Карта» и «Файлы»', () => {
     const hrefs = () =>
       ['Карта', 'Файлы'].map((name) => sections().getByRole('link', { name }).getAttribute('href'))
 
-    await findScreen('Проекты заказчиков')
+    await findScreen('Проекты')
     expect(hrefs()).toEqual(['/', '/'])
     // Обе ведут на открытый экран, но он не их раздел.
     expect(sections().queryAllByRole('link', { current: 'page' })).toEqual([])
@@ -173,7 +173,7 @@ describe('шапка', () => {
     expect(maps.getByRole('link', { name: named('Как работать со stit-core') })).toBeInTheDocument()
 
     await user.click(maps.getByRole('link', { name: 'Проекты' }))
-    await findScreen('Проекты заказчиков')
+    await findScreen('Проекты')
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: /^(Проект|Карта): / })).not.toBeInTheDocument(),
     )
@@ -262,7 +262,7 @@ describe('левая панель', () => {
     await expectNoA11yViolations(container)
 
     go('/')
-    await findScreen('Проекты заказчиков')
+    await findScreen('Проекты')
     expect(sections().getByText('Файлы')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Свернуть панель разделов' }))
@@ -271,7 +271,7 @@ describe('левая панель', () => {
 
   it('«Помощь» открывает статьи и на их экране отмечена — только она', async () => {
     const { user, router } = open('/')
-    await findScreen('Проекты заказчиков')
+    await findScreen('Проекты')
     const help = sections().getByRole('link', { name: 'Помощь' })
     expect(help).not.toHaveAttribute('aria-current')
 
@@ -357,7 +357,7 @@ describe('карта и панель элемента', () => {
 describe('смена экрана', () => {
   it('фокус — на заголовке нового экрана; первый экран и выбор знака на карте его не берут', async () => {
     const { go, user } = open('/')
-    const projects = await findScreen('Проекты заказчиков')
+    const projects = await findScreen('Проекты')
     expect(projects).not.toHaveFocus()
 
     go('/projects/clinic')
@@ -392,7 +392,7 @@ describe('смена экрана', () => {
 describe('уведомления', () => {
   it('оболочка показывает их на любом экране; «Закрыть» убирает', async () => {
     const { user } = open('/')
-    await findScreen('Проекты заказчиков')
+    await findScreen('Проекты')
     let id = 0
     act(() => {
       id = showToast('Выгружено')

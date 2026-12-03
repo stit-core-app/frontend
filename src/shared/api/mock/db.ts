@@ -25,6 +25,8 @@ export const db = factory({
     origin: String,
     // В работе или в архиве — state проекта у бэкенда.
     state: String,
+    // Описание проекта для строки списка; нет — строка без описания.
+    description: nullable(String),
     // Место встроенного проекта в описи образа: встроенные идут в списке первыми, в её порядке.
     position: Number,
     createdAt: String,
