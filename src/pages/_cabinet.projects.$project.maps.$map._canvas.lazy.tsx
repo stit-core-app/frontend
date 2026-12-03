@@ -9,11 +9,16 @@ import {
   useRouter,
 } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useEffectEvent, useState } from 'react'
-import { ZodError } from 'zod'
-import type { ChangeFailed } from '@/entities/change'
+import { type ChangeFailed, writtenTime } from '@/entities/change'
 import {
   elementAt,
+  elementRef,
+  type MapElement,
+  type MapLive,
   useMapChange,
+  useMapLive,
+  useMapRefreshing,
+  useMapShownAt,
   type XpmMap,
   type XpmMapResponse,
   xpmMapQueryOptions,
@@ -23,7 +28,12 @@ import { addedNodeId, type NewNode, newNodeDraft } from '@/features/xpm-add-elem
 import { RelationRetry } from '@/features/xpm-add-map'
 import { ApiError } from '@/shared/api'
 import { t } from '@/shared/i18n'
-import { whenIdle } from '@/shared/lib'
+import { cn, whenIdle } from '@/shared/lib'
+import { Alert } from '@/shared/ui/alert'
+import { Banner } from '@/shared/ui/banner'
+import { Button } from '@/shared/ui/button'
+import { TextLink } from '@/shared/ui/link'
+import { Spinner } from '@/shared/ui/spinner'
 import { showToast } from '@/shared/ui/toast'
 import {
   CHANNEL_ICONS,
@@ -41,6 +51,7 @@ import {
 } from '@/widgets/xpm-side-views'
 
 const mapRoute = getRouteApi('/_cabinet/projects/$project/maps/$map')
+const projectRoute = getRouteApi('/_cabinet/projects/$project')
 
 export const Route = createLazyFileRoute('/_cabinet/projects/$project/maps/$map/_canvas')({
   component: CanvasLayout,
@@ -53,13 +64,17 @@ function CanvasLayout() {
 
   // Карта на экране остаётся, даже если обновить её не вышло.
   if (data) return <OpenedMap key={`${project}/${map}`} data={data} />
+  const toMaps = (label: string) => (
+    <TextLink to="/projects/$project" params={{ project }}>
+      {label}
+    </TextLink>
+  )
   if (error instanceof ApiError && error.status === 404) {
     return (
-      <Sheet>
-        <h1 className="m-0 text-title-lg">Карта не найдена</h1>
-        <p className="mt-3 text-secondary">
-          Возможно, в адресе опечатка или карты нет в этом проекте
-        </p>
+      <Sheet center>
+        <h1 className="m-0 text-section">{t('karta.holst.not-found.title')}</h1>
+        <p className="m-0 text-body text-secondary">{t('karta.holst.not-found.body')}</p>
+        {toMaps(t('karta.holst.not-found-to-maps.link'))}
       </Sheet>
     )
   }
@@ -67,24 +82,19 @@ function CanvasLayout() {
   if (error instanceof ApiError && error.status === 401) throw error
   return (
     <Sheet>
-      <h1 className="sr-only">Карта «{name}»</h1>
+      <h1 className="sr-only">{t('karta.karta-processa.title.title', { map: name })}</h1>
       {error ? (
-        <div role="alert" className="flex items-center gap-4">
-          <p className="m-0">
-            Кабинет не открыл карту: {reasonOf(error)}. Проект и его карты на месте
-          </p>
-          <button
-            type="button"
-            onClick={() => void refetch()}
-            className="flex-none h-control px-4 rounded-control border border-strong text-primary cursor-pointer hover:bg-control-hover active:bg-control-active"
-          >
-            Повторить
-          </button>
+        <div className="max-w-text-max">
+          <Alert tone="error" title={t('app.shell.alert-error.label')} role="alert">
+            <p>{t('karta.holst.error-load.inline-message', { reason: reasonOf(error) })}</p>
+            <p className="flex flex-wrap items-center gap-3">
+              <Button onClick={() => void refetch()}>{t('karta.holst.retry.action')}</Button>
+              {toMaps(t('karta.holst.error-to-maps.link'))}
+            </p>
+          </Alert>
         </div>
       ) : (
-        <p role="status" className="m-0 text-secondary">
-          Карта открывается
-        </p>
+        <Spinner label={t('karta.holst.loading-initial.status')} />
       )}
     </Sheet>
   )
@@ -96,14 +106,23 @@ const typing = (target: EventTarget | null) =>
   target instanceof HTMLElement && (FIELDS.has(target.tagName) || target.isContentEditable)
 
 // Пока карты нет, у листа свои поля и прокрутка: каркас полотна их не даёт.
-function Sheet({ children }: { children: ReactNode }) {
-  return <div className="h-full p-page overflow-auto">{children}</div>
+function Sheet({ center = false, children }: { center?: boolean; children: ReactNode }) {
+  return (
+    <div
+      className={cn(
+        'h-full p-page overflow-auto',
+        center && 'flex flex-col items-center justify-center gap-4 text-center',
+      )}
+    >
+      {children}
+    </div>
+  )
 }
 
+// Причина словами — первая фраза ответа сервера: она встаёт в середину сообщения. Без неё — общая причина реестра.
 function reasonOf(error: Error): string {
-  if (error instanceof ApiError) return `сервер ответил кодом ${error.status}`
-  if (error instanceof ZodError) return 'данные карты не подходят под её схему'
-  return 'нет связи с сервером'
+  if (error instanceof ApiError && error.detail) return reasonText(error.detail)
+  return t('app.shell.reason-server-error.label')
 }
 
 // Образцы плашек для легенды — первые каналы карты: слово и значок даёт правило полотна.
@@ -134,9 +153,17 @@ function OpenedMap({ data }: { data: XpmMapResponse }) {
   )
   const [view, setView] = useState<SideView | null>(null)
   const change = useMapChange(project, map)
+  const live = useMapLive(project, map, change.unwritten)
+  const { archived } = projectRoute.useLoaderData()
   // Править можно черновик в папке на запись: устойчивую и встроенную карты только читают. Пока правка не записана,
-  // новой не начинают — сначала её повторяют или отменяют.
-  const editable = data.folder.access === 'editable' && data.status === 'draft' && !change.unwritten
+  // новой не начинают — сначала её повторяют или отменяют. Без связи, в архиве и без файлов карту только смотрят.
+  const editable =
+    data.folder.access === 'editable' &&
+    data.status === 'draft' &&
+    !change.unwritten &&
+    !live.offline &&
+    !archived &&
+    data.folder.files_write !== 'unavailable'
   const add = async (node: NewNode) => addedNodeId(await change.record(newNodeDraft(map, node)))
   // «Соединить» и «Перенести» — у выбранного знака: выбор сменили или сняли — режима нет.
   const [pick, setPick] = useState<(MapPick & { at: string | undefined }) | null>(null)
@@ -146,6 +173,8 @@ function OpenedMap({ data }: { data: XpmMapResponse }) {
   // новое, чтобы меню у того же знака открылось снова.
   const [menu, setMenu] = useState<{ node: string; n: number } | null>(null)
   const chosen = element === undefined ? null : elementAt(content, element)
+  // Элемент неразобранной правки агента заперт: его меняют после разбора правки.
+  const held = chosen !== null && data.locked.includes(refOf(map, chosen))
 
   // Ctrl+Z (на Mac — Cmd+Z) — по коду клавиши, в любой раскладке; в поле ввода клавиша у поля. Незаписанную правку
   // снимает, как «Отменить правку», иначе отменяет последнюю записанную.
@@ -191,12 +220,13 @@ function OpenedMap({ data }: { data: XpmMapResponse }) {
   return (
     <MapEditProvider
       map={map}
-      editable={editable}
+      editable={editable && !held}
       change={change}
       begin={(kind, node) => setPick({ kind, node, at: element })}
     >
       <h1 className="sr-only">Карта «{name}»</h1>
       <RelationRetry project={project} map={map} />
+      <MapLines data={data} live={live} archived={archived} where={{ project, map }} />
       <MapCanvas
         name={name}
         slug={map}
@@ -220,14 +250,17 @@ function OpenedMap({ data }: { data: XpmMapResponse }) {
         onPickCancel={() => setPick(null)}
         near={
           chosen &&
-          'node' in chosen && (
+          'node' in chosen &&
+          (held ? (
+            <HeldNote where={{ project, map }} />
+          ) : (
             <SignTools
               key={`${chosen.node.id} ${menu?.n ?? 0}`}
               element={chosen}
               menu={menu?.node === chosen.node.id}
               onLeave={() => select(null)}
             />
-          )
+          ))
         }
         onSignMenu={(id) => {
           select({ kind: 'node', id })
@@ -379,6 +412,142 @@ function causeOf(failed: ChangeFailed, change: MapChange, where: Where): Cause {
     default:
       return { text: t('karta.holst.error-action.inline-message') }
   }
+}
+
+const REFRESH = (
+  <>
+    <path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4" />
+    <path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4" />
+  </>
+)
+
+interface Line {
+  key: string
+  text: string
+  more?: string | undefined
+  link?: ReactNode
+}
+
+// Строки над холстом — о карте целиком: связь, доступ и файлы; холст под ними сдвигается вниз. Обновление дольше
+// мгновения — плашкой поверх холста: карта под ней не прыгает.
+function MapLines({
+  data,
+  live,
+  archived,
+  where,
+}: {
+  data: XpmMapResponse
+  live: MapLive
+  archived: boolean
+  where: Where
+}) {
+  const { folder } = data
+  const version = (label: string) => (
+    <TextLink to="/projects/$project/maps/$map/version" params={where}>
+      {label}
+    </TextLink>
+  )
+  const lines: Line[] = []
+  if (archived) {
+    lines.push({ key: 'access', text: t('karta.holst.read-only-archived.inline-message') })
+  } else if (folder.access === 'read-only') {
+    lines.push({ key: 'access', text: t('karta.holst.read-only-builtin.inline-message') })
+  } else if (data.status === 'stable') {
+    lines.push({
+      key: 'access',
+      text: t('karta.holst.read-only-stable.inline-message'),
+      link: version(t('karta.holst.read-only-version.link')),
+    })
+  }
+  if (folder.sync === 'changed' || folder.sync === 'missing') {
+    lines.push({
+      key: 'files',
+      text: t('karta.holst.files-changed.inline-message'),
+      link: version(t('karta.holst.files-changed-version.link')),
+    })
+  }
+  if (folder.files_write === 'closed') {
+    lines.push({ key: 'folder', text: t('karta.holst.read-only-folder.inline-message') })
+  }
+  return (
+    <div className="relative flex-none">
+      {live.stale && !live.offline && <StaleBanner where={where} retry={live.retry} />}
+      {(live.offline || lines.length > 0) && (
+        <div className="flex flex-col gap-2 py-2 px-4">
+          {live.offline && <OfflineLine where={where} />}
+          {lines.map((line) => (
+            <MapAlert key={line.key} line={line} />
+          ))}
+        </div>
+      )}
+      <RefreshChip where={where} />
+    </div>
+  )
+}
+
+function MapAlert({ line }: { line: Line }) {
+  return (
+    <div className="max-w-text-max">
+      <Alert tone="info" title={t('app.shell.alert-info.label')} role="status">
+        <p>{line.text}</p>
+        {line.more !== undefined && <p className="text-secondary">{line.more}</p>}
+        {line.link !== undefined && <p>{line.link}</p>}
+      </Alert>
+    </div>
+  )
+}
+
+// Время карты на экране — только у строк, которым оно нужно: опрос перерисовывает их, а не холст.
+function OfflineLine({ where }: { where: Where }) {
+  const time = writtenTime(useMapShownAt(where.project, where.map))
+  const line = {
+    key: 'offline',
+    text: t('karta.holst.offline.inline-message'),
+    more: t('karta.holst.offline-view.inline-message', { time }),
+  }
+  return <MapAlert line={line} />
+}
+
+function StaleBanner({ where, retry }: { where: Where; retry: () => void }) {
+  const time = writtenTime(useMapShownAt(where.project, where.map))
+  return (
+    <Banner icon={REFRESH} action={{ label: t('karta.holst.stale-retry.action'), run: retry }}>
+      {t('karta.holst.stale.banner', { time })}
+    </Banner>
+  )
+}
+
+// Плашка нажатий не перехватывает: знак под ней остаётся под рукой.
+function RefreshChip({ where }: { where: Where }) {
+  if (!useMapRefreshing(where.project, where.map)) return null
+  return (
+    <div className="pointer-events-none absolute top-full left-1/2 z-raised mt-4 py-1 px-3 -translate-x-1/2 rounded-control border border-subtle bg-raised shadow-overlay">
+      <Spinner label={t('karta.holst.loading-refresh.status')} />
+    </div>
+  )
+}
+
+// Знак неразобранной правки агента: что мешает его менять и где эта правка.
+function HeldNote({ where }: { where: Where }) {
+  return (
+    <div
+      role="status"
+      className="flex flex-col items-start gap-2 w-field p-3 rounded-sheet border border-strong bg-raised shadow-overlay"
+    >
+      <p className="m-0 text-body text-primary">{t('karta.holst.locked.inline-message')}</p>
+      <TextLink to="/projects/$project/maps/$map/changes" params={where}>
+        {t('karta.holst.locked-open.link')}
+      </TextLink>
+    </div>
+  )
+}
+
+// Адрес элемента у сервера — им названы элементы, которые держат неразобранные правки агента. Линия — часть карты:
+// её правка — правка карты целиком.
+function refOf(map: string, element: MapElement): string {
+  if (element.kind === 'link') return elementRef(map, 'map')
+  if (element.kind === 'lane') return elementRef(map, 'lane', element.lane.id)
+  return elementRef(map, element.kind, element.node.id)
 }
 
 // Элемент в адресе — «вид-id», вид — как в адресе сущности карты: у дорожки и узла id бывает одинаковым. У линии id —

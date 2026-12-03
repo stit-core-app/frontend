@@ -122,16 +122,33 @@ describe('страница карты', () => {
       screen.getByText('Возможно, в адресе опечатка или карты нет в этом проекте'),
     ).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Повторить' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'К картам проекта' })).toHaveAttribute(
+      'href',
+      '/projects/clinic',
+    )
     expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: 'Разделы' })).toBeInTheDocument()
     await expectNoA11yViolations(container)
   })
 
   it.each([
-    ['сервер ответил кодом 500', () => new HttpResponse(null, { status: 500 })],
-    ['данные карты не подходят под её схему', () => HttpResponse.json(mapResponse({ xpm: 3 }))],
-    ['нет связи с сервером', () => HttpResponse.error()],
-  ])('не открылась: %s — причина и «Повторить»', async (reason, respond) => {
+    [
+      'причина от сервера — первой фразой',
+      'сервис стратегии недоступен',
+      () =>
+        HttpResponse.json(
+          { status: 503, detail: 'Сервис стратегии недоступен. Повторите позже.' },
+          { status: 503 },
+        ),
+    ],
+    ['ответ без причины', 'сервис ответил ошибкой', () => new HttpResponse(null, { status: 500 })],
+    [
+      'карта не по схеме',
+      'сервис ответил ошибкой',
+      () => HttpResponse.json(mapResponse({ xpm: 3 })),
+    ],
+    ['нет ответа', 'сервис ответил ошибкой', () => HttpResponse.error()],
+  ])('не открылась: %s — причина, «Повторить» и путь к картам', async (_, reason, respond) => {
     const user = userEvent.setup()
     server.use(http.get(API, respond, { once: true }))
     const { container } = renderApp(CLINIC)
@@ -140,6 +157,10 @@ describe('страница карты', () => {
       `Кабинет не открыл карту: ${reason}. Проект и его карты на месте`,
     )
     expect(await heading('Карта «Запись к врачу»')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'К картам проекта' })).toHaveAttribute(
+      'href',
+      '/projects/clinic',
+    )
     await expectNoA11yViolations(container)
 
     await user.click(screen.getByRole('button', { name: 'Повторить' }))

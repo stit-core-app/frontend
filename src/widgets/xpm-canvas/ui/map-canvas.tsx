@@ -367,14 +367,12 @@ interface Laid {
   message: string
 }
 
-const EMPTY =
-  'Здесь появится карта процесса. Расскажите о процессе агенту или добавьте первую дорожку'
-
 // Раскладки в браузере — только в сборке: у dev-сервера адрес модуля с новым кодом раскладки тот же.
 const store = import.meta.env.DEV ? null : new LayoutStore(import.meta.url)
 
 function laidOf(map: XpmMap, model: Model, layout: PackedLayout): Laid {
-  return { model, layout: unpack(layout, model), message: map.nodes.length === 0 ? EMPTY : '' }
+  const message = map.nodes.length === 0 ? t('karta.holst.empty-first-run.empty') : ''
+  return { model, layout: unpack(layout, model), message }
 }
 
 // Посчитанная раскладка. Что она ослабила, чтобы карта легла, — для разработчика и агента; человеку на холсте сказать

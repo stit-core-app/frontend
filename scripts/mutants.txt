@@ -1107,8 +1107,8 @@ src/widgets/xpm-canvas/ui/map-adding.tsx
 ## KD26 canvas-page — устойчивую карту можно править: «Добавить» на ней есть
 @ unit
 src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
--   const editable = data.folder.access === 'editable' && data.status === 'draft' && !change.unwritten
-+   const editable = data.folder.access === 'editable' && !change.unwritten
+-     data.status === 'draft' &&
++     true &&
 
 ## KD27 canvas-page — правку, которую не записали, у знака не объясняют
 @ unit
@@ -1125,8 +1125,8 @@ src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
 ## KD30 canvas-page — пока правка не записана, «Добавить» начинает новую
 @ unit
 src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
--   const editable = data.folder.access === 'editable' && data.status === 'draft' && !change.unwritten
-+   const editable = data.folder.access === 'editable' && data.status === 'draft'
+-     !change.unwritten &&
++     true &&
 
 ## KD31 canvas-page — перезагрузку из файлов у знака называют чужой правкой
 @ unit
@@ -6401,3 +6401,221 @@ src/shared/api/mock/handlers/projects.ts
 src/shared/api/mock/handlers/maps.ts
 -         return again.body === sent
 +         return true
+
+# --- Состояния холста: опрос карты, связь, строки над холстом о доступе и файлах, запертые элементы, тексты реестра
+## HS01 map-live — карту не опрашивают: правки агента не встают, пока её не откроют заново
+@ unit
+src/entities/xpm-map/api/live.ts
+- const POLL = 5_000
++ const POLL = 50_000
+
+## HS02 map-live — опрос идёт поверх незаписанной правки
+@ unit
+src/entities/xpm-map/api/live.ts
+-     if (hold || client.isMutating() > 0 || !focusManager.isFocused()) return
++     if (client.isMutating() > 0 || !focusManager.isFocused()) return
+
+## HS03 map-live — опрос идёт, пока правка в пути: карта сервера затирает её на экране
+@ unit
+src/entities/xpm-map/api/live.ts
+-     if (hold || client.isMutating() > 0 || !focusManager.isFocused()) return
++     if (hold || !focusManager.isFocused()) return
+
+## HS04 map-live — опрос идёт и в скрытой вкладке
+@ unit
+src/entities/xpm-map/api/live.ts
+-     if (hold || client.isMutating() > 0 || !focusManager.isFocused()) return
++     if (hold || client.isMutating() > 0) return
+
+## HS05 map-live — опрос перебивает долгий ответ: на медленной связи карта не приходит никогда
+@ unit
+src/entities/xpm-map/api/live.ts
+-     void refetch({ cancelRefetch: false })
++     void refetch()
+
+## HS06 map-live — наблюдатель опроса берёт карту заново при открытии: два запроса вместо одного
+@ unit
+src/entities/xpm-map/api/live.ts
+-     refetchOnMount: false,
++     refetchOnMount: true,
+
+## HS07 map-live — браузер без сети не считается «без связи»
+@ unit
+src/entities/xpm-map/api/live.ts
+-     offline: !connected || lost,
++     offline: lost,
+
+## HS08 map-live — сервер не ответил, а кабинет считает, что связь есть
+@ unit
+src/entities/xpm-map/api/live.ts
+-     offline: !connected || lost,
++     offline: !connected,
+
+## HS09 map-live — обрыв связи называют ошибкой сервера
+@ unit
+src/entities/xpm-map/api/live.ts
+-     stale: error !== null && !lost,
++     stale: error !== null,
+
+## HS10 map-live — время карты на экране — время последней попытки, а не ответа
+@ unit
+src/entities/xpm-map/api/live.ts
+-   return new Date(dataUpdatedAt)
++   return new Date()
+
+## HS11 map-live — «Карта обновляется» мигает на каждом опросе
+@ unit
+src/entities/xpm-map/api/live.ts
+-   return fetching && slow === stamp
++   return fetching
+
+## HS12 map-live — долгое обновление не видно
+@ unit
+src/entities/xpm-map/api/live.ts
+- const SLOW = 800
++ const SLOW = 8_000
+
+## HS13 canvas-page — без связи карту правят
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-     !live.offline &&
+-     !archived &&
++     !archived &&
+
+## HS14 canvas-page — карту проекта в архиве правят
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-     !archived &&
++     true &&
+
+## HS15 canvas-page — карту без файлов на устройстве правят: каждая правка получает отказ
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-     data.folder.files_write !== 'unavailable'
++     true
+
+## HS16 canvas-page — элемент неразобранной правки агента правят: отказ приходит после правки
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-       editable={editable && !held}
++       editable={editable}
+
+## HS17 canvas-page — запертого знака кабинет не видит: у знака нет причины и пути к правке агента
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-   const held = chosen !== null && data.locked.includes(refOf(map, chosen))
++   const held = chosen !== null && data.locked.includes(chosen.kind)
+
+## HS18 canvas-page — дорожку ищут среди запертых под чужим видом
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-   if (element.kind === 'lane') return elementRef(map, 'lane', element.lane.id)
++   if (element.kind === 'lane') return elementRef(map, 'node', element.lane.id)
+
+## HS19 canvas-page — линию ищут среди запертых своим адресом, а правят её правкой карты
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-   if (element.kind === 'link') return elementRef(map, 'map')
++   if (element.kind === 'link') return elementRef(map, 'link')
+
+## HS20 canvas-page — знак ищут среди запертых по имени, а не по номеру
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-   return elementRef(map, element.kind, element.node.id)
++   return elementRef(map, element.kind, element.node.name)
+
+## HS21 canvas-page — без связи строки над холстом нет
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-           {live.offline && <OfflineLine where={where} />}
++           {live.offline && live.stale && <OfflineLine where={where} />}
+
+## HS22 canvas-page — без связи не сказано, на какое время карта
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-       more: t('karta.holst.offline-view.inline-message', { time }),
++       more: undefined,
+
+## HS23 canvas-page — проект в архиве называют картой-примером
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-   if (archived) {
++   if (!archived && data.version < 0) {
+
+## HS24 canvas-page — папка только для чтения без строки: карта молча не правится
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-   } else if (folder.access === 'read-only') {
++   } else if (folder.access === 'editable') {
+
+## HS25 canvas-page — устойчивая карта без строки и пути к версии
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-   } else if (data.status === 'stable') {
++   } else if (data.status === 'draft') {
+
+## HS26 canvas-page — пропавшие файлы карты не называют изменёнными в обход кабинета
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-   if (folder.sync === 'changed' || folder.sync === 'missing') {
++   if (folder.sync === 'changed') {
+
+## HS27 canvas-page — папка закрыта для записи, а строки нет: правки молча ждут в кабинете
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-   if (folder.files_write === 'closed') {
++   if (folder.files_write === 'unavailable') {
+
+## HS28 canvas-page — без связи над холстом ещё и баннер ошибки сервера
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-       {live.stale && !live.offline && <StaleBanner where={where} retry={live.retry} />}
++       {live.stale && <StaleBanner where={where} retry={live.retry} />}
+
+## HS29 canvas-page — «Повторить» баннера карту не берёт
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-     <Banner icon={REFRESH} action={{ label: t('karta.holst.stale-retry.action'), run: retry }}>
++     <Banner icon={REFRESH} action={{ label: t('karta.holst.stale-retry.action'), run: () => retry }}>
+
+## HS30 canvas-page — «Карта обновляется» не показывают
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-   if (!useMapRefreshing(where.project, where.map)) return null
++   if (!useMapRefreshing(where.project, where.map) || where.map !== '') return null
+
+## HS31 canvas-page — карты нет, а сказано, что её не открыли, с «Повторить»
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-   if (error instanceof ApiError && error.status === 404) {
++   if (error instanceof ApiError && error.status === 410) {
+
+## HS32 canvas-page — причину сервера в сообщении о сбое не называют
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-   if (error instanceof ApiError && error.detail) return reasonText(error.detail)
++   if (error instanceof ApiError && error.detail) return t('app.shell.reason-server-error.label')
+
+## HS33 canvas-page — «Повторить» после сбоя карту не берёт
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-               <Button onClick={() => void refetch()}>{t('karta.holst.retry.action')}</Button>
++               <Button onClick={() => undefined}>{t('karta.holst.retry.action')}</Button>
+
+## HS34 mock-maps — запись файлов на устройстве в getMap не приходит
+@ unit
+src/shared/api/mock/handlers/maps.ts
+-       : { access: 'editable', sync: 'ok', files_write: map.filesWrite, ...loaded },
++       : { access: 'editable', sync: 'ok', ...loaded },
+
+## HS35 mock-maps — папка карты по умолчанию закрыта для записи
+@ unit
+src/shared/api/mock/db.ts
+-     filesWrite: (): string => 'open',
++     filesWrite: (): string => 'closed',
+
+## HS36 map-schema — «файлов нет на устройстве» не разбирается: карта не открывается
+@ unit
+src/entities/xpm-map/model/schema.ts
+-       files_write: z.enum(['open', 'closed', 'unavailable']).optional(),
++       files_write: z.enum(['open', 'closed']).optional(),

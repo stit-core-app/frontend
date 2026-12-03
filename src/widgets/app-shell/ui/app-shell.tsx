@@ -44,7 +44,7 @@ export function AppShell() {
             ref={main}
             className={cn(
               'isolate flex-1 min-w-0',
-              canvas ? 'overflow-hidden' : 'p-page overflow-auto overscroll-contain',
+              canvas ? 'flex flex-col overflow-hidden' : 'p-page overflow-auto overscroll-contain',
             )}
           >
             <Outlet />

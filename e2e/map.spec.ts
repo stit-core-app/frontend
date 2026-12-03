@@ -387,6 +387,47 @@ test('новая карта: сказано, что делать дальше; �
   await expectAccessible(page)
 })
 
+test('без связи: над холстом — только чтение и время карты, правки нет; связь вернулась — правка есть', async ({
+  page,
+  context,
+}) => {
+  await context.setOffline(true)
+  await expect(
+    page.getByText(
+      'Без связи карта только для чтения: правки не записываются, а введённое остаётся в поле до повтора',
+    ),
+  ).toBeVisible()
+  await expect(page.getByText(/^Карта показана на \d\d:\d\d: /)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Добавить' })).toHaveCount(0)
+  await expectAccessible(page)
+
+  await context.setOffline(false)
+  await expect(page.getByRole('button', { name: 'Добавить' })).toBeVisible()
+})
+
+test('карта только для чтения: строка над холстом; знак правки агента — причина и путь к правке; axe с контрастом', async ({
+  page,
+  api,
+}) => {
+  await api.scenario('read-only')
+  await page.goto(CLINIC)
+  await expect(page.getByText('Это карта-пример, её можно только читать')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Добавить' })).toHaveCount(0)
+  await expectAccessible(page)
+
+  await api.scenario('locked')
+  await page.goto(`${CLINIC}/elements/point-3`)
+  await expect(
+    page.getByText('Чтобы изменить это место, сначала подтвердите или отклоните правку агента'),
+  ).toBeVisible()
+  const canvas = page.getByRole('region', { name: 'Запись к врачу' })
+  await expect(canvas.getByRole('link', { name: 'Открыть правку' })).toHaveAttribute(
+    'href',
+    `${CLINIC}/changes`,
+  )
+  await expectAccessible(page)
+})
+
 test('карта: подсказка кнопки островка — над ней через 8, по середине; нажатие её убирает', async ({
   page,
 }) => {

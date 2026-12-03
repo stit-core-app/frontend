@@ -1,4 +1,5 @@
 export { useMapChange } from './api/change'
+export { type MapLive, useMapLive, useMapRefreshing, useMapShownAt } from './api/live'
 export { xpmMapQueryKey, xpmMapQueryOptions } from './api/queries'
 export { applyChange, elementRef, nextNodeId } from './lib/apply-change'
 export {

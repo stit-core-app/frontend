@@ -51,9 +51,10 @@ function summaryOf(map: MapRow) {
           access: 'read-only',
           read_only_reason: 'встроенный проект кабинета',
           sync: 'ok',
+          files_write: map.filesWrite,
           ...loaded,
         }
-      : { access: 'editable', sync: 'ok', ...loaded },
+      : { access: 'editable', sync: 'ok', files_write: map.filesWrite, ...loaded },
   }
 }
 
