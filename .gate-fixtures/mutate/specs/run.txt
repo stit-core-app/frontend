@@ -4,6 +4,12 @@ src/sum.mjs
 -   return a + b
 +   return a - b
 
+## F1 greeting — тест читает файл с диска: related его не находит, убивает полный прогон
+@ unit
+src/greeting.txt
+- привет
++ пока
+
 ## S1 sign — ноль становится отрицательным: теста на sign нет
 @ unit
 src/sum.mjs

@@ -1428,6 +1428,12 @@ scripts/mutate.mjs
 scripts/mutate.mjs
 -       if (seen.has(id)) throw new SpecError(`${where}: id ${id} уже занят (${seen.get(id)})`)
 
+## GR06 mutate — без упавшего теста среди связанных полного прогона нет: тест, которого related не видит, не убивает
+@ gate
+scripts/mutate.mjs
+-       if (related.tests > 0) return related
++       return related
+
 ## GC01 config — console.log в коде проходит lint
 @ gate
 biome.jsonc

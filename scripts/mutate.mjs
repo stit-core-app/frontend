@@ -1,8 +1,10 @@
 // Мутационный прогон по scripts/mutants.txt (формат блока — шапка файла, правила — rule tests-pipeline § Мутации).
 // Мутация вносится в рабочее дерево, тронутый файл форматирует Biome: правка, которая не разбирается, — ошибка
 // спецификации, а не убитая мутация. Затем идёт шаг из строки «@» блока, и файл возвращается байт в байт. Шаг
-// unit — Vitest без порогов покрытия: мутацию убивает упавший тест, а не счёт строк; шаг gate — гейт на гейт
-// (scripts/check-gate.mjs): мутацию скрипта или конфига гейта убивает расхождение с expected.json.
+// unit — Vitest без порогов покрытия: мутацию убивает упавший тест, а не счёт строк. Сначала идут тесты, связанные
+// с файлами мутации (vitest related), до первого упавшего; без упавшего теста среди них исход решает полный прогон.
+// Шаг gate — гейт на гейт (scripts/check-gate.mjs): мутацию скрипта или конфига гейта убивает расхождение с
+// expected.json.
 //
 //   pnpm mutate [<id> …]   все мутации или названные; код 1 — есть выжившие или таймауты
 //   pnpm mutate --strict   код 1 ещё и на устаревшем якоре, правке, которая не разбирается, и убитой эквивалентной
@@ -25,13 +27,17 @@ const bin = (name) => join(ROOT, 'node_modules/.bin', name)
 const seconds = (value) => `${value.toFixed(1).replace('.', ',')} с`
 
 const STAGES = {
-  // Без --coverage пороги покрытия прогон не роняют: мутацию убивает только упавший тест.
-  unit: async () => {
-    const report = join(ROOT, 'node_modules/.cache/mutate/vitest.json')
-    mkdirSync(dirname(report), { recursive: true })
-    rmSync(report, { force: true })
-    const run = await execute(bin('vitest'), ['run', '--reporter=json', `--outputFile=${report}`])
-    return { ...run, failures: run.code === 0 ? [] : vitestFailures(report, run.output) }
+  // Без --coverage пороги покрытия прогон не роняют: мутацию убивает только упавший тест. Тесты, связанные с
+  // файлами мутации, до первого упавшего (--bail) — секунды против полного прогона, где каждый упавший тест ещё
+  // ждёт своих сроков. Связь related видит только по импортам, поэтому без упавшего теста среди связанных
+  // (зелёный, тестов нет, красный без теста, обрыв) выжившую судит полный прогон.
+  unit: async (mutation) => {
+    if (mutation) {
+      const files = new Set(mutation.groups.map((group) => group.file))
+      const related = await vitest(['related', ...files, '--run', '--passWithNoTests', '--bail=1'])
+      if (related.tests > 0) return related
+    }
+    return vitest(['run'])
   },
   gate: async () => {
     const run = await execute(process.execPath, [join(ROOT, 'scripts/check-gate.mjs')])
@@ -189,24 +195,36 @@ function stopChild() {
   }
 }
 
+// Прогон Vitest с отчётом JSON: failures — что назвать убийцей, tests — сколько среди них упавших тестов.
+async function vitest(args) {
+  const report = join(ROOT, 'node_modules/.cache/mutate/vitest.json')
+  mkdirSync(dirname(report), { recursive: true })
+  rmSync(report, { force: true })
+  const run = await execute(bin('vitest'), [...args, '--reporter=json', `--outputFile=${report}`])
+  if (run.code === 0) return { ...run, failures: [], tests: 0 }
+  return { ...run, ...vitestFailures(report, run.output) }
+}
+
 function vitestFailures(report, output) {
   let data
   try {
     data = JSON.parse(readFileSync(report, 'utf8'))
   } catch {
-    return [`отчёт Vitest не записан: ${firstError(output)}`]
+    return { failures: [`отчёт Vitest не записан: ${firstError(output)}`], tests: 0 }
   }
   const failures = []
+  let tests = 0
   for (const file of data.testResults ?? []) {
     const name = relative(ROOT, file.name)
-    const tests = (file.assertionResults ?? []).filter((test) => test.status === 'failed')
-    for (const test of tests) failures.push(`${name} › ${test.fullName}`)
-    if (tests.length === 0 && file.status === 'failed')
+    const failed = (file.assertionResults ?? []).filter((test) => test.status === 'failed')
+    tests += failed.length
+    for (const test of failed) failures.push(`${name} › ${test.fullName}`)
+    if (failed.length === 0 && file.status === 'failed')
       failures.push(`${name} — файл не загрузился`)
   }
-  return failures.length > 0
-    ? failures
-    : [`прогон красный без упавшего теста: ${firstError(output)}`]
+  if (failures.length === 0)
+    failures.push(`прогон красный без упавшего теста: ${firstError(output)}`)
+  return { failures, tests }
 }
 
 function gateFailures(output) {
@@ -319,7 +337,7 @@ async function main() {
     let run
     try {
       apply(mutation)
-      run = await STAGES[mutation.stage]()
+      run = await STAGES[mutation.stage](mutation)
     } catch (error) {
       if (!(error instanceof SpecError)) throw error
       outcome.broken.push(mutation.id)
