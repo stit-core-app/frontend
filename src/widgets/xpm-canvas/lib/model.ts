@@ -76,8 +76,23 @@ export const legWire = (from: string, to: string): Wire => ({
 
 // Карта из файла, приведённая к тому, что можно разложить. Битая ссылка холст не роняет: линию, зону или
 // коридор без узла на карте он не рисует — их называет проверка слоя.
+// Каналы карты — по самому списку каналов: правка узла его не меняет, и подписи получают те же справочники.
+const books = new WeakMap<object, Pick<Model, 'channels' | 'channelInfo'>>()
+const NO_CHANNELS: NonNullable<XpmMap['channels']> = []
+
+function bookOf(list: NonNullable<XpmMap['channels']>) {
+  const known = books.get(list)
+  if (known) return known
+  const book = {
+    channels: new Map(list.map((channel) => [channel.id, channel.name])),
+    channelInfo: new Map(list.map((channel) => [channel.id, channel])),
+  }
+  books.set(list, book)
+  return book
+}
+
 export function buildModel(map: XpmMap): Model {
-  const channels = new Map((map.channels ?? []).map((channel) => [channel.id, channel.name]))
+  const { channels, channelInfo } = bookOf(map.channels ?? NO_CHANNELS)
   const rows = map.lanes.flatMap((lane): Row[] =>
     (lane.rows?.length ? lane.rows : [{ id: '', name: '', channel: '' }]).map((row) => ({
       lane: lane.id,
@@ -161,7 +176,7 @@ export function buildModel(map: XpmMap): Model {
     ),
     stages: (map.stages ?? []).filter((stage) => nodes.has(stage.from)),
     channels,
-    channelInfo: new Map((map.channels ?? []).map((channel) => [channel.id, channel])),
+    channelInfo,
     links,
   }
 }

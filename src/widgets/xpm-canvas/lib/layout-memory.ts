@@ -18,15 +18,21 @@ export const unpack = ({ nodes, ...layout }: PackedLayout, model: Model): MapLay
   nodes: nodes.map(({ id, ...place }) => ({ node: nodeOf(model, id), ...place })),
 })
 
+// Хеш последних карты и размеров: ключ другого вида — без второго прохода по всей карте.
+let last: { map: XpmMap; sizes: ReadonlyMap<string, Size>; hash: string } | null = null
+
 // Ключ раскладки: всё в карте, от чего зависят места и пути, размеры текстов и вид. Паспорт, легенда и ссылки на
 // другие слои со статусом формулировки раскладку не меняют: в ключ они не входят, и их правка её не сбрасывает.
 export function layoutKey(map: XpmMap, sizes: ReadonlyMap<string, Size>, level: Level): string {
-  const { lanes, stages, channels, nodes, links, zones, corridors } = map
-  const text = JSON.stringify(
-    [level, lanes, stages, channels, nodes, links, zones, corridors, [...sizes]],
-    (key, value: unknown) => (key === 'refs' ? undefined : value),
-  )
-  return cyrb53(text).toString(36)
+  if (last?.map !== map || last.sizes !== sizes) {
+    const { lanes, stages, channels, nodes, links, zones, corridors } = map
+    const text = JSON.stringify(
+      [lanes, stages, channels, nodes, links, zones, corridors, [...sizes]],
+      (key, value: unknown) => (key === 'refs' ? undefined : value),
+    )
+    last = { map, sizes, hash: cyrb53(text).toString(36) }
+  }
+  return `${level}-${last.hash}`
 }
 
 // Хеш строки в 53 бита (cyrb53): на тысячи раскладок совпадение ключей невероятно.

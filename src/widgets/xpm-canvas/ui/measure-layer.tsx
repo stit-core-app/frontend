@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from 'react'
+import type { ComponentProps, ReactNode, Ref } from 'react'
 import { nth } from '../lib/access'
 import { type Model, nodeOf } from '../lib/model'
 import { STRIP_WIDTHS, sizeKey, ZONE_WIDTHS } from '../lib/sizes'
@@ -17,36 +17,49 @@ import {
 // Все тексты карты на 100 %, скрыто, в обоих видах: по их размерам строится раскладка, а рисует лист те же
 // компоненты. Смена вида не ждёт замера.
 export function MeasureLayer({ model, ref }: { model: Model; ref: Ref<HTMLDivElement> }) {
-  const { channels, wires } = model
+  const { channels, channelInfo, wires } = model
   const nodes = model.placed.map((id) => nodeOf(model, id))
+  const book = { channels, channelInfo }
   return (
     <div ref={ref} className="xpm-measure" aria-hidden="true" inert>
       {nodes.map((node) => (
-        <Measured key={node.id} size={sizeKey.label(node.id)}>
-          <NodeLabel node={node} model={model} strip={null} spare />
-        </Measured>
+        <MeasuredLabel
+          key={node.id}
+          size={sizeKey.label(node.id)}
+          node={node}
+          {...book}
+          strip={null}
+        />
       ))}
       {nodes.map((node) => (
-        <Measured key={node.id} size={sizeKey.brief(node.id)}>
-          <NodeLabel node={node} model={model} strip={null} spare brief />
-        </Measured>
+        <MeasuredLabel
+          key={node.id}
+          size={sizeKey.brief(node.id)}
+          node={node}
+          {...book}
+          strip={null}
+          brief
+        />
       ))}
       {model.strip.map((id) => (
-        <Measured key={id} size={sizeKey.brief(id)}>
-          <NodeLabel
-            node={nodeOf(model, id)}
-            model={model}
-            strip={nth(STRIP_WIDTHS, -1)}
-            spare
-            brief
-          />
-        </Measured>
+        <MeasuredLabel
+          key={id}
+          size={sizeKey.brief(id)}
+          node={nodeOf(model, id)}
+          {...book}
+          strip={nth(STRIP_WIDTHS, -1)}
+          brief
+        />
       ))}
       {model.strip.flatMap((id) =>
         STRIP_WIDTHS.map((width) => (
-          <Measured key={`${id} ${width}`} size={sizeKey.strip(id, width)}>
-            <NodeLabel node={nodeOf(model, id)} model={model} strip={width} spare />
-          </Measured>
+          <MeasuredLabel
+            key={`${id} ${width}`}
+            size={sizeKey.strip(id, width)}
+            node={nodeOf(model, id)}
+            {...book}
+            strip={width}
+          />
         )),
       )}
       {nodes.filter(hasAnswers).map((node) => (
@@ -130,3 +143,28 @@ export function MeasureLayer({ model, ref }: { model: Model; ref: Ref<HTMLDivEle
 const Measured = ({ size, children }: { size: string; children: ReactNode }) => (
   <div data-size={size}>{children}</div>
 )
+
+// Подпись узла в замере — своим компонентом с узкими пропсами: после правки компилятор отдаёт прежнюю разметку подписей
+// неизменённых узлов, и React их не перерисовывает. Пропсы — поимённо: остаток пропсов — новый объект на каждый рендер,
+// и кеш компилятора по нему не срабатывал бы.
+function MeasuredLabel({
+  size,
+  node,
+  channels,
+  channelInfo,
+  strip,
+  brief = false,
+}: { size: string } & Omit<ComponentProps<typeof NodeLabel>, 'marks' | 'spare'>) {
+  return (
+    <Measured size={size}>
+      <NodeLabel
+        node={node}
+        channels={channels}
+        channelInfo={channelInfo}
+        strip={strip}
+        brief={brief}
+        spare
+      />
+    </Measured>
+  )
+}

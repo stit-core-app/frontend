@@ -39,6 +39,24 @@ describe('ключ раскладки', () => {
 
     expect(new Set(keys).size).toBe(keys.length)
   })
+
+  it('ключ другого вида той же карты и тех же размеров — без второго прохода по карте', () => {
+    const text = vi.spyOn(JSON, 'stringify')
+    const sizes = new Map(SIZES)
+
+    const [details, overview] = [
+      layoutKey(MAP, sizes, 'details'),
+      layoutKey(MAP, sizes, 'overview'),
+    ]
+
+    expect(text).toHaveBeenCalledOnce()
+    expect(details).not.toBe(overview)
+    vi.restoreAllMocks()
+    // та же карта, другие размеры — другой ключ
+    expect(layoutKey(MAP, new Map<string, Size>([['label:1', [6, 2]]]), 'details')).not.toBe(
+      details,
+    )
+  })
 })
 
 it('раскладка без узлов карты: узлы возвращает модель — та же раскладка, узлы — модели', () => {

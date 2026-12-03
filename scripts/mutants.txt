@@ -4718,8 +4718,13 @@ src/entities/xpm-map/lib/element.ts
 ## KM10 component — замер без места под временные плашки: при выборе точки карта прыгает
 @ unit
 src/widgets/xpm-canvas/ui/measure-layer.tsx
--           <NodeLabel node={node} model={model} strip={null} spare />
-+           <NodeLabel node={node} model={model} strip={null} />
+-         strip={strip}
+-         brief={brief}
+-         spare
+-       />
++         strip={strip}
++         brief={brief}
++       />
 
 ## KM11 component — выбор точки каналы не зажигает
 @ unit
@@ -5067,8 +5072,8 @@ src/widgets/xpm-canvas/ui/texts.tsx
 ## KO14 texts — без подробностей блок остаётся под точкой
 @ unit
 src/widgets/xpm-canvas/ui/texts.tsx
--   const sections = brief ? [] : blockSections(node, model.channels)
-+   const sections = blockSections(node, model.channels)
+-   const sections = brief ? [] : blockSections(node, channels)
++   const sections = blockSections(node, channels)
 
 ## KO15 texts — без подробностей у задержки и причина
 @ unit
@@ -5091,8 +5096,17 @@ src/widgets/xpm-canvas/lib/measure.ts
 ## KO18 measure-layer — подписи общего вида меряются с уточнением и блоком
 @ unit
 src/widgets/xpm-canvas/ui/measure-layer.tsx
--           <NodeLabel node={node} model={model} strip={null} spare brief />
-+           <NodeLabel node={node} model={model} strip={null} spare brief={false} />
+-           size={sizeKey.brief(node.id)}
+-           node={node}
+-           {...book}
+-           strip={null}
+-           brief
++           size={sizeKey.brief(node.id)}
++           node={node}
++           {...book}
++           strip={null}
++           brief={false}
+
 
 ## KO19 keys — Ctrl и Alt вместе — тоже «Подробности»
 @ unit
@@ -9438,3 +9452,34 @@ src/widgets/xpm-canvas/ui/map-sheet.tsx
 src/widgets/xpm-canvas/ui/map-sheet.tsx
 -   const lit = useStore(hover, (state) => state.ends.has(node.id))
 +   const lit = useStore(hover, (state) => state.ends.size > 0)
+
+# --- Правка без перерисовки всех подписей: справочники каналов по списку каналов, хеш карты один на оба вида
+
+## RD01 layout-memory — ключ другого вида снова проходит всю карту
+@ unit
+src/widgets/xpm-canvas/lib/layout-memory.ts
+-   if (last?.map !== map || last.sizes !== sizes) {
++   if (last?.map !== map || last.sizes !== sizes || level === 'overview') {
+
+## RD02 layout-memory — та же карта с другими размерами текстов — прежний ключ: раскладка по старым размерам
+@ unit
+src/widgets/xpm-canvas/lib/layout-memory.ts
+-   if (last?.map !== map || last.sizes !== sizes) {
++   if (last?.map !== map) {
+
+## RD03 layout-memory — вид в ключ не входит: подробности и общий вид делят одну раскладку
+@ unit
+src/widgets/xpm-canvas/lib/layout-memory.ts
+-   return `${level}-${last.hash}`
++   return last.hash
+
+## RD04 model — справочники каналов на каждую сборку новые: после правки перерисовываются все подписи
+@ unit
+src/widgets/xpm-canvas/lib/model.ts
+-   books.set(list, book)
+
+## RD05 model — у карты без каналов справочники на каждую сборку новые
+@ unit
+src/widgets/xpm-canvas/lib/model.ts
+-   const { channels, channelInfo } = bookOf(map.channels ?? NO_CHANNELS)
++   const { channels, channelInfo } = bookOf(map.channels ?? [])

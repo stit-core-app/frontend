@@ -281,7 +281,8 @@ function NodeView({
       <div style={labelMargin(node, strip !== null)}>
         <NodeLabel
           node={node}
-          model={model}
+          channels={model.channels}
+          channelInfo={model.channelInfo}
           strip={strip}
           marks={marks}
           quiet={quiet}

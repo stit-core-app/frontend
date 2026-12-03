@@ -25,10 +25,12 @@ const WIDTH = 256
 
 // Подпись узла: имя с номером, плашки каналов, уточнение, источник сигнала и разделы блока. У триггера с таблицей
 // решений имя стоит рядом с ней. strip — ширина подписи события в ряду вех: имя там одной строкой. brief — без
-// подробностей: имя и плашки колонкой 4,8 d, у точки без номера; у события и триггера номер остаётся.
+// подробностей: имя и плашки колонкой 4,8 d, у точки без номера; у события и триггера номер остаётся. Из модели — только
+// справочники каналов: после правки у прежних узлов те же пропсы, и их подписи не перерисовываются.
 export function NodeLabel({
   node,
-  model,
+  channels,
+  channelInfo,
   strip,
   marks,
   glow,
@@ -37,7 +39,8 @@ export function NodeLabel({
   brief = false,
 }: {
   node: XpmNode
-  model: Model
+  channels: Model['channels']
+  channelInfo: Model['channelInfo']
   strip: number | null
   // Каналы, которые горят при выборе узла, или — при quiet — тихие знаки его «Входа» и «Выхода» без подробностей.
   marks?: ChannelMarks | undefined
@@ -50,15 +53,15 @@ export function NodeLabel({
 }) {
   const maxWidth = strip ?? WIDTH
   const notes = brief ? [] : [node.note ?? '', signalSource(node)].filter(Boolean)
-  const sections = brief ? [] : blockSections(node, model.channels)
+  const sections = brief ? [] : blockSections(node, channels)
   const plates = {
-    known: model.channelInfo,
-    words: channelWords(model.channelInfo.values(), channelsOf(node.channels, model.channelInfo)),
+    known: channelInfo,
+    words: channelWords(channelInfo.values(), channelsOf(node.channels, channelInfo)),
   }
   return (
     <div className={brief ? 'xpm-label xpm-brief' : 'xpm-label'}>
       {hasAnswers(node) ? <Question node={node} /> : <Name node={node} line={strip !== null} />}
-      <ChannelRow chips={chipsOf(node, model, marks, spare)} glow={glow} quiet={quiet} />
+      <ChannelRow chips={chipsOf(node, channelInfo, marks, spare)} glow={glow} quiet={quiet} />
       {keyed(notes, String).map(({ key, item }) => (
         <div key={key} className="xpm-dim" style={{ maxWidth }}>
           {item}
@@ -132,16 +135,16 @@ const sideOf = (id: string, marks: ChannelMarks | undefined): Side => {
 // временные стоят всегда: место под них держится заранее.
 function chipsOf(
   node: XpmNode,
-  model: Model,
+  channelInfo: Model['channelInfo'],
   marks: ChannelMarks | undefined,
   spare: boolean,
 ): Chip[] {
-  const own = channelsOf(node.channels, model.channelInfo)
+  const own = channelsOf(node.channels, channelInfo)
   const ids = new Set(own.map(({ id }) => id))
   const lit = spare ? spareChannels(node) : [...(marks?.in ?? []), ...(marks?.out ?? [])]
   const extra = channelsOf(
     [...new Set(lit)].filter((id) => !ids.has(id)),
-    model.channelInfo,
+    channelInfo,
   )
   return [
     ...own.map((channel) => ({ channel, side: sideOf(channel.id, marks), extra: false })),
@@ -221,7 +224,7 @@ export function channelsDescription(
   model: Model,
   marks?: ChannelMarks,
 ): string | undefined {
-  const chips = chipsOf(node, model, marks, false)
+  const chips = chipsOf(node, model.channelInfo, marks, false)
   const names = (list: readonly Chip[]) => list.map(({ channel }) => channel.name).join(', ')
   const own = chips.filter(({ extra }) => !extra)
   const ins = chips.filter(({ side }) => side === 'in' || side === 'both')

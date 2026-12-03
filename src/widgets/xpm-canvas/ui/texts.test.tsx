@@ -33,7 +33,14 @@ function label(node: Record<string, unknown>, strip: number | null = null) {
     ],
   })
   const id = need(built.ids[0])
-  return render(<NodeLabel node={nodeOf(built, id)} model={built} strip={strip} />)
+  return render(
+    <NodeLabel
+      node={nodeOf(built, id)}
+      channels={built.channels}
+      channelInfo={built.channelInfo}
+      strip={strip}
+    />,
+  )
 }
 
 describe('подпись узла', () => {
@@ -186,7 +193,13 @@ describe('имя узла без номера', () => {
   it('в подробностях и у выбранной точки — имя, без номера точки и кода события и триггера', () => {
     for (const [id, name] of Object.entries(names)) {
       const view = render(
-        <NodeLabel node={nodeOf(built, id)} model={built} strip={null} marks={chosen} />,
+        <NodeLabel
+          node={nodeOf(built, id)}
+          channels={built.channels}
+          channelInfo={built.channelInfo}
+          strip={null}
+          marks={chosen}
+        />,
       )
       expect(screen.getByText(name)).toHaveTextContent(new RegExp(`^${name}$`))
       view.unmount()
@@ -195,7 +208,14 @@ describe('имя узла без номера', () => {
 
   it('без подробностей — тоже имя, а блок уходит', () => {
     const { container } = render(
-      <NodeLabel node={nodeOf(built, '16')} model={built} strip={null} marks={chosen} brief />,
+      <NodeLabel
+        node={nodeOf(built, '16')}
+        channels={built.channels}
+        channelInfo={built.channelInfo}
+        strip={null}
+        marks={chosen}
+        brief
+      />,
     )
     expect(screen.getByText('Получение результата')).toHaveTextContent(/^Получение результата$/)
     expect(container.innerHTML).not.toContain('xpm-block')
@@ -206,7 +226,15 @@ describe('подпись без подробностей', () => {
   function brief(node: Record<string, unknown>, strip: number | null = null) {
     const built = model({ nodes: [node], channels: [{ id: 'mail', name: 'Почта' }] })
     const id = need(built.ids[0])
-    return render(<NodeLabel node={nodeOf(built, id)} model={built} strip={strip} brief />)
+    return render(
+      <NodeLabel
+        node={nodeOf(built, id)}
+        channels={built.channels}
+        channelInfo={built.channelInfo}
+        strip={strip}
+        brief
+      />,
+    )
   }
 
   it('у точки — имя без номера и плашки каналов; уточнения и блока нет', () => {
@@ -347,7 +375,8 @@ describe('подсветка каналов в подписи', () => {
     render(
       <NodeLabel
         node={nodeOf(built, '1')}
-        model={built}
+        channels={built.channels}
+        channelInfo={built.channelInfo}
         strip={null}
         marks={{ in: new Set(['mail']), out: new Set(['mail', 'tg']) }}
       />,
@@ -371,7 +400,8 @@ describe('подсветка каналов в подписи', () => {
     render(
       <NodeLabel
         node={nodeOf(built, '1')}
-        model={built}
+        channels={built.channels}
+        channelInfo={built.channelInfo}
         strip={null}
         marks={{ in: new Set(['mail']), out: new Set() }}
       />,
@@ -386,7 +416,8 @@ describe('подсветка каналов в подписи', () => {
     render(
       <NodeLabel
         node={nodeOf(built, '1')}
-        model={built}
+        channels={built.channels}
+        channelInfo={built.channelInfo}
         strip={null}
         marks={{ in: new Set(), out: new Set(['tg']) }}
         quiet
@@ -404,10 +435,25 @@ describe('подсветка каналов в подписи', () => {
 
   it('без выбора не свой канал выхода плашки не получает, а в замере место под неё есть', () => {
     const node = nodeOf(built, '1')
-    const { rerender } = render(<NodeLabel node={node} model={built} strip={null} />)
+    const { rerender } = render(
+      <NodeLabel
+        node={node}
+        channels={built.channels}
+        channelInfo={built.channelInfo}
+        strip={null}
+      />,
+    )
     expect(row()).toEqual(['Почта'])
 
-    rerender(<NodeLabel node={node} model={built} strip={null} spare />)
+    rerender(
+      <NodeLabel
+        node={node}
+        channels={built.channels}
+        channelInfo={built.channelInfo}
+        strip={null}
+        spare
+      />,
+    )
     expect(row()).toEqual(['Почта', 'Telegram'])
     expect(chip('Telegram')).not.toHaveAttribute('data-side')
   })

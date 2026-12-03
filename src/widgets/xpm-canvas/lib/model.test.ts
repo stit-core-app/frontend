@@ -197,3 +197,21 @@ describe('битые ссылки карту не роняют', () => {
     expect(model.stages.map((stage) => stage.id)).toEqual(['s1'])
   })
 })
+
+it('справочники каналов — по списку каналов карты: правка узла их не меняет, другой список — меняет', () => {
+  const map = makeMap({ nodes: [point('1')], channels: [{ id: 'web', name: 'Сайт' }] })
+  const before = buildModel(map)
+  const edited = buildModel({
+    ...map,
+    nodes: map.nodes.map((node) => ({ ...node, name: 'Другое' })),
+  })
+  const other = buildModel({ ...map, channels: [{ id: 'web', name: 'Сайт клиники' }] })
+
+  expect(edited.channels).toBe(before.channels)
+  expect(edited.channelInfo).toBe(before.channelInfo)
+  expect(other.channels.get('web')).toBe('Сайт клиники')
+  expect(other.channelInfo).not.toBe(before.channelInfo)
+  expect(buildModel(makeMap({ nodes: [point('2')] })).channels).toBe(
+    buildModel(makeMap({ nodes: [point('3')] })).channels,
+  )
+})
