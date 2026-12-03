@@ -37,7 +37,7 @@
   border-bottom: 1px solid var(--map-rule);
   background: var(--map-paper);
   opacity: 0;
-  transition: opacity var(--motion-duration-default) linear;
+  transition: opacity var(--motion-transition-fade);
 }
 
 .xpm-stage-cut + .xpm-stage-cut {
@@ -84,12 +84,6 @@
 .xpm-stage-cut:not([data-show]) .xpm-stage-cut-name,
 .xpm-stage-cut:not([data-fit]) .xpm-stage-cut-name {
   visibility: hidden;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .xpm-stage-cut {
-    transition: none;
-  }
 }
 
 @media print {
