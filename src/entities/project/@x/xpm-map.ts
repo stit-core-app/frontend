@@ -1,1 +1,1 @@
-export { projectQueryOptions } from '../api/queries'
+export { mapPath } from '../api/map-path'

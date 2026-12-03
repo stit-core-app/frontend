@@ -46,7 +46,7 @@ describe('«Карта» и «Файлы»', () => {
     await waitFor(() => expect(hrefs()).toEqual(['/projects/clinic', '/projects/clinic']))
 
     go(`${MAP}/changes`)
-    await findScreen('Неразобранные правки')
+    await findScreen('Неразобранные правки: 2')
     await waitFor(() => expect(hrefs()).toEqual([MAP, `${MAP}/files`]))
 
     go('/learning')

@@ -3520,7 +3520,7 @@ src/entities/xpm-map/model/schema.ts
 
 ## K41 query — имена из адреса страницы не кодируются: «../» ведёт запрос на чужой путь API
 @ unit
-src/entities/xpm-map/api/queries.ts
+src/entities/project/api/map-path.ts
 -       const path = `/projects/${encodeURIComponent(found?.id ?? project)}/maps/${encodeURIComponent(map)}`
 +       const path = `/projects/${encodeURIComponent(found?.id ?? project)}/maps/${map}`
 
@@ -4599,7 +4599,7 @@ src/entities/project/model/schema.ts
 
 ## KA03 query — карту спрашивают, когда проекта нет: в путь API уходит org вместо id
 @ unit
-src/entities/xpm-map/api/queries.ts
+src/entities/project/api/map-path.ts
 -       if (!found) throw new ApiError(404, path)
 
 ## KA04 mock — обновление не закрывает прежнюю пару: старый доступ входит и после обновления
@@ -6211,3 +6211,119 @@ src/shared/ui/side-panel/slot.tsx
 src/shared/ui/side-panel/slot.tsx
 -     <CoverReportContext value={setCover}>
 +     <CoverReportContext value={(width: number) => setCover(width)}>
+
+# --- «Правки»: лист неразобранных правок карты — отбор, разбор, ответы и столкновение
+
+## PR01 route — выбранная правка из адреса не открывается
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map.changes.lazy.tsx
+-   const selected = changes.find(({ n }) => n === panel)
++   const selected = changes.find(({ n }) => n !== panel)
+
+## PR02 route — без неразобранных правок лист показывает пустой список
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map.changes.lazy.tsx
+-   if (counts.pending === 0) {
++   if (counts.pending < 0) {
+
+## PR03 route — после разбора всех правок лист говорит, что правок не было
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map.changes.lazy.tsx
+-         {decided === 0 ? (
++         {decided >= 0 ? (
+
+## PR04 route — проект в архиве, а кнопки ответа есть
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map.changes.lazy.tsx
+-   const answering = online && !archived
++   const answering = online
+
+## PR05 route — без связи кнопки ответа есть
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map.changes.lazy.tsx
+-   const answering = online && !archived
++   const answering = !archived
+
+## PR06 route — отклонённая правка без уведомления
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map.changes.lazy.tsx
+-     if (decision === 'reject') {
++     if (decision === 'confirm') {
+
+## PR07 route — у столкновения уведомление об отклонённой правке, а не об оставленной действующей
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map.changes.lazy.tsx
+-           target.state === COLLISION
++           target.state === null
+
+## PR08 route — после ответа выбрана та же правка, а не следующая
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map.changes.lazy.tsx
+-     const next = changes[changes.indexOf(target) + 1]
++     const next = changes[changes.indexOf(target)]
+
+## PR09 route — «Подтвердить и изменить» не открывает место правки
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map.changes.lazy.tsx
+-     if (edit && address !== undefined) {
++     if (address === undefined) {
+
+## PR10 route — удалённое правкой не отмечено
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map.changes.lazy.tsx
+-           const removed = before.filter((word) => !after.includes(word))
++           const removed = before.filter((word) => after.includes(word))
+
+## PR11 route — добавленное правкой не отмечено
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map.changes.lazy.tsx
+-           const added = after.filter((word) => !before.includes(word))
++           const added = after.filter((word) => before.includes(word))
+
+## PR12 route — список не обновился, а сообщения нет
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map.changes.lazy.tsx
+-       {list.isRefetchError && (
++       {false && (
+
+## PR13 route — «Кто» у правки агента — служебное слово, а не «Агент»
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map.changes.lazy.tsx
+- const whoOf = (by: string) => (by === 'агент' ? t('pravki.pravki-agenta.who-agent.caption') : by)
++ const whoOf = (by: string) => (by === '' ? t('pravki.pravki-agenta.who-agent.caption') : by)
+
+## PR14 route — Esc выбор правки не снимает
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map.changes.lazy.tsx
+-     if (event.key === 'Escape' && selected !== undefined) {
++     if (event.key === 'Esc' && selected !== undefined) {
+
+## PR15 route — у столкновения нет колонки выбора
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map.changes.lazy.tsx
+-   const clash = selected?.state === COLLISION
++   const clash = selected?.state === null
+
+## PR16 mock — отбор по адресу элемента не работает
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-           (ref === undefined || change.items.some((item) => item.ref === ref)),
++           (ref === undefined || true),
+
+## PR17 mock — порядок desc не переворачивает список
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-       const ordered = order === 'desc' ? matched.toReversed() : matched
++       const ordered = order === 'asc' ? matched.toReversed() : matched
+
+## PR18 entity — лист с отбором и без лежит под одним ключом: «Правки» видят чужой отбор
+@ unit
+src/entities/change/api/list.ts
+-     queryKey: ['xpm-map', project, map, 'changes', states ? states.join(',') : 'all'],
++     queryKey: ['xpm-map', project, map, 'changes', 'all'],
+
+## PR19 entity — отбор статусов не уходит в запрос: лист «Правок» — весь журнал
+@ unit
+src/entities/change/api/list.ts
+-       const filter = states ? `state=${encodeURIComponent(states.join(','))}&` : ''
++       const filter = ''

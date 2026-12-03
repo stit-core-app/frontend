@@ -65,6 +65,68 @@ export const DecisionResultSchema = z.object({
 
 export type DecisionResult = z.infer<typeof DecisionResultSchema>['data']
 
+// Статус правки в журнале: допущение агента и столкновение ждут ответа, разобранная — подтверждена или отклонена; у
+// правки человека статуса нет.
+export const CHANGE_STATES = ['допущение', 'столкновение', 'подтверждено', 'отклонено'] as const
+export type ChangeState = (typeof CHANGE_STATES)[number]
+
+// Отбор листа «Правки»: все неразобранные, только допущения или только столкновения.
+export type PendingFilter = 'all' | 'assumed' | 'collisions'
+export const PENDING_STATES: Readonly<Record<PendingFilter, readonly ChangeState[]>> = {
+  all: ['допущение', 'столкновение'],
+  assumed: ['допущение'],
+  collisions: ['столкновение'],
+}
+
+// Правка журнала карты — как в файле правок: кто, когда, действие, статус и элементы; у разобранной — правка разбора,
+// кто, когда и какой правка была до разбора; у правки разбора — номера разобранных ею.
+export const JournalChangeSchema = z.object({
+  n: z.number().int().min(1),
+  at: z.string(),
+  by: z.string(),
+  action: z.string(),
+  state: z.enum(CHANGE_STATES).nullable(),
+  decided: z
+    .object({
+      n: z.number().int().min(1),
+      by: z.string(),
+      at: z.string(),
+      from: z.enum(['допущение', 'столкновение']).optional(),
+    })
+    .nullish(),
+  // Пустые списки сервер отдаёт как null.
+  items: ChangeResultSchema.shape.data.shape.items,
+  decides: z
+    .array(z.number().int().min(1))
+    .nullable()
+    .transform((decides) => decides ?? []),
+})
+
+export type JournalChange = z.infer<typeof JournalChangeSchema>
+
+// Лист правок карты: версия журнала — по ней виден устаревший список; счётчики — по всему журналу, кроме matched:
+// столько правок под отбором без учёта страницы.
+export const MapChangesSchema = z.object({
+  data: z.object({
+    map: z.string(),
+    version: z.number().int().min(0),
+    counts: z.object({
+      pending: z.number().int().min(0),
+      assumed: z.number().int().min(0),
+      collisions: z.number().int().min(0),
+      confirmed: z.number().int().min(0),
+      rejected: z.number().int().min(0),
+      matched: z.number().int().min(0),
+    }),
+    changes: z
+      .array(JournalChangeSchema)
+      .nullable()
+      .transform((changes) => changes ?? []),
+  }),
+})
+
+export type MapChanges = z.infer<typeof MapChangesSchema>['data']
+
 // Почему правку не записали — по коду отказа бэкенда:
 // stale — у сервера другая версия карты, чем видел кабинет: её изменили после того, как открыли, или такой версии не
 // было; reloaded — её перезагрузили из файлов; locked — место держит

@@ -1,8 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useRecordChange } from '@/entities/change/@x/xpm-map'
+import { mapPath } from '@/entities/project/@x/xpm-map'
 import { applyChange, elementRef, sameTarget } from '../lib/apply-change'
 import type { XpmMapResponse } from '../model/schema'
-import { mapPath, xpmMapQueryKey } from './queries'
+import { xpmMapQueryKey } from './queries'
 
 // Запись правок открытой карты: правка сразу на карте, на сервер — с версией и отметкой загрузки, которые видел
 // кабинет. Отмена — своей последней записанной правки, действием над картой целиком.

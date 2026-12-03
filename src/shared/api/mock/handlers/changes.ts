@@ -15,7 +15,7 @@ import {
   valueAt,
 } from './journal'
 import { contentOf, mapOf } from './maps'
-import { problem, signedIn, unauthorized } from './session'
+import { notFound, problem, signedIn, unauthorized } from './session'
 
 // Правка карты — как у бэкенда: действие над элементом по адресу, новое значение, версия и отметка загрузки, с
 // которыми кабинет видел карту, и ключ запроса. Повтор с тем же ключом отвечает прежним итогом и карту второй раз не
@@ -549,11 +549,85 @@ const unprocessable = () =>
     'Данные не прошли проверку. Исправьте указанные поля и повторите запрос.',
   )
 
+const STATES = ['допущение', 'столкновение', 'подтверждено', 'отклонено'] as const
+
+// Запрос листа правок — как у бэкенда: статусы через запятую, адрес элемента, порядок и страница до ста правок.
+const ListQuerySchema = z.object({
+  state: z
+    .string()
+    .optional()
+    .transform((state) => (state ? state.split(',') : []))
+    .pipe(z.array(z.enum(STATES))),
+  ref: z.string().max(200).regex(ADDRESS).optional(),
+  order: z.enum(['asc', 'desc']).default('asc'),
+  page: z.coerce.number().int().min(1).default(1),
+  size: z.coerce.number().int().min(1).max(100).default(20),
+})
+
 export function changeHandlers(db: DB, journal: Journal) {
   // Итог по ключу запроса: ответ на повтор той же правки.
   const done = new Map<string, unknown>()
 
   return [
+    // Лист правок — журнал карты по отбору, страницей. Правки агента без ответа мок держит числом у карты, как в
+    // getMap: они идут первыми, по запертому элементу на правку. Счётчики — по всему журналу, matched — под отбором.
+    http.get('/api/projects/:id/maps/:map/changes', ({ params, request, cookies }) => {
+      if (!signedIn(db, cookies)) return unauthorized()
+      const map = mapOf(db, String(params.id), String(params.map))
+      if (!map) return notFound()
+      const query = ListQuerySchema.safeParse(
+        Object.fromEntries(new URL(request.url).searchParams.entries()),
+      )
+      if (!query.success) return unprocessable()
+      const { state, ref, order, page, size } = query.data
+      const assumed = Array.from({ length: map.pending }, (_, index) => ({
+        n: index + 1,
+        at: map.lastChangeAt ?? '',
+        by: map.lastChangeBy ?? 'агент',
+        action: 'edit',
+        state: 'допущение',
+        decided: null,
+        items: map.locked
+          .slice(index, index + 1)
+          .map((locked) => ({ ref: locked, op: 'изменение' })),
+        decides: [],
+      }))
+      const logged = (journal.get(map.id) ?? []).map((entry) => ({
+        n: entry.n,
+        at: entry.at,
+        by: entry.by,
+        action: entry.action,
+        state: entry.state,
+        decided: entry.decided ?? null,
+        items: entry.items,
+        decides: [],
+      }))
+      const all = [...assumed, ...logged]
+      const count = (wanted: string) => all.filter((change) => change.state === wanted).length
+      const matched = all.filter(
+        (change) =>
+          (state.length === 0 || state.some((wanted) => wanted === change.state)) &&
+          (ref === undefined || change.items.some((item) => item.ref === ref)),
+      )
+      const ordered = order === 'desc' ? matched.toReversed() : matched
+      return HttpResponse.json({
+        data: {
+          map: map.map,
+          version: map.version,
+          counts: {
+            pending: count('допущение') + count('столкновение'),
+            assumed: count('допущение'),
+            collisions: count('столкновение'),
+            confirmed: count('подтверждено'),
+            rejected: count('отклонено'),
+            matched: matched.length,
+          },
+          changes: ordered.slice((page - 1) * size, page * size),
+        },
+        page,
+        size,
+      })
+    }),
     http.post('/api/projects/:id/maps/:map/changes', async ({ params, request, cookies }) => {
       const user = signedIn(db, cookies)
       if (!user) return unauthorized()

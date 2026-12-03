@@ -5,7 +5,6 @@ const MAP = '/projects/clinic/maps/zapis-k-vrachu'
 
 for (const [path, heading] of [
   ['/learning', 'База знаний'],
-  [`${MAP}/changes`, 'Неразобранные правки'],
   [`${MAP}/files`, 'Файлы карты «Запись к врачу»'],
   [`${MAP}/preps/pervaya`, 'Подготовка к встрече'],
   [`${MAP}/version`, 'Версия карты «Запись к врачу»'],
