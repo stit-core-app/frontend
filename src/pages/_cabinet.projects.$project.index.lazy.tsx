@@ -1,9 +1,9 @@
 import { createLazyFileRoute, getRouteApi, Link } from '@tanstack/react-router'
-import { useId, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react'
 import type { ProjectMap } from '@/entities/project'
 import { AddMap } from '@/features/xpm-add-map'
 import { t } from '@/shared/i18n'
-import { changeDay, cn } from '@/shared/lib'
+import { changeDay, cn, invariant } from '@/shared/lib'
 import { Alert } from '@/shared/ui/alert'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
@@ -135,6 +135,44 @@ function ProjectMapsPage() {
   )
 }
 
+// Холст карты — отдельная часть приложения: она грузится, когда первая карточка подходит к экрану.
+const ProjectMapPreview = lazy(() =>
+  import('@/widgets/xpm-canvas').then((canvas) => ({ default: canvas.ProjectMapPreview })),
+)
+
+// Миниатюра карты — «Вся карта» маленькой и неподвижной, без островка и нажатий. Карта запрашивается, когда карточка
+// подходит к экрану; до того и пока карта грузится — бумага рамки.
+function MapThumb({ project, map, version }: { project: string; map: string; version: number }) {
+  const frame = useRef<HTMLDivElement>(null)
+  const [near, setNear] = useState(false)
+  useEffect(() => {
+    if (near) return
+    const node = frame.current
+    invariant(node, 'рамка миниатюры на странице')
+    const seen = new IntersectionObserver(
+      (entries) => {
+        if (entries.some(({ isIntersecting }) => isIntersecting)) setNear(true)
+      },
+      { rootMargin: '200px' },
+    )
+    seen.observe(node)
+    return () => seen.disconnect()
+  }, [near])
+  return (
+    <div
+      ref={frame}
+      aria-hidden="true"
+      className="w-[calc(100%-4px)] aspect-[9/7] max-h-[max(240px,calc(100vh-436px))] px-0.5 box-content overflow-hidden bg-sheet"
+    >
+      {near && (
+        <Suspense fallback={null}>
+          <ProjectMapPreview project={project} map={map} version={version} />
+        </Suspense>
+      )}
+    </div>
+  )
+}
+
 // Вся карточка ведёт на карту: ссылка названия растянута на неё, ссылка на правки лежит над ней.
 function MapCard({ project, map }: { project: string; map: ProjectMap }) {
   const params = { project, map: map.slug }
@@ -149,10 +187,7 @@ function MapCard({ project, map }: { project: string; map: ProjectMap }) {
           {map.name}
         </Link>
       </h2>
-      <div
-        aria-hidden="true"
-        className="w-[calc(100%-4px)] aspect-[9/7] max-h-[max(240px,calc(100vh-436px))] px-0.5 box-content overflow-hidden bg-sheet"
-      />
+      <MapThumb project={project} map={map.slug} version={map.version} />
       <div className="flex flex-1 flex-col items-start gap-2 pt-4 px-5 pb-5">
         {/* Метки — одной строкой плашками: модальность у каждой карты, «Устойчивая» и «Только для чтения» — только у
             таких; у черновика метки статуса нет. */}

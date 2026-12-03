@@ -8932,3 +8932,21 @@ src/widgets/xpm-canvas/ui/map-window.tsx
 src/widgets/xpm-canvas/ui/map-canvas.tsx
 -               chosen: selected?.kind === 'node' ? selected.id : null,
 +               chosen: null,
+
+# --- Миниатюра карты в карточке списка карт: холст — лениво, когда карточка подходит к экрану
+
+## MT01 projects — карта запрашивается для каждой карточки, и далёкой от экрана
+@ unit
+src/pages/_cabinet.projects.$project.index.lazy.tsx
+-         if (entries.some(({ isIntersecting }) => isIntersecting)) setNear(true)
++         setNear(true)
+
+## MT02 projects — карточка у экрана, а миниатюры нет: рамку никто не смотрит
+@ unit
+src/pages/_cabinet.projects.$project.index.lazy.tsx
+-     seen.observe(node)
+
+## MT03 project-map-preview — версия в списке карт другая, а миниатюра рисует прежнюю карту из кеша
+@ unit
+src/widgets/xpm-canvas/ui/project-map-preview.tsx
+-     if (behind) void refetch()
