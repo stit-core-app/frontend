@@ -20,6 +20,9 @@ export const sizeKey = {
   wait: (n: number) => `wait:${n}`,
   stage: (id: string) => `stage:${id}`,
   row: (lane: string, row: string) => `row:${lane}/${row}`,
+  // имя дорожки в ячейке столбца имён, с пометкой «внешний»; без подробностей — без неё
+  lane: (id: string) => `lane:${id}`,
+  laneBrief: (id: string) => `lane-brief:${id}`,
   corridor: (id: string) => `corridor:${id}`,
   zone: (id: string, width: number) => `zone-${width}:${id}`,
   // подпись зоны без подробностей: только имя

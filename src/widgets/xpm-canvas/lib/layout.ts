@@ -618,6 +618,9 @@ export class Layout {
     let y = this.stripHeight
     for (const lane of model.lanes) {
       this.laneTop.set(lane.id, y)
+      const top = y
+      // дорожка не ниже имени в столбце имён: длинное имя растит её, а не налезает на соседнюю
+      const name = this.size(this.brief ? sizeKey.laneBrief(lane.id) : sizeKey.lane(lane.id))[1]
       const busy: Busy[] = []
       let above: number | null = null
       for (const [r, row] of model.rows.entries()) {
@@ -637,7 +640,10 @@ export class Layout {
         above = at
         busy.push(...profile.map((p) => ({ x0: p.x0, x1: p.x1, low: at + p.down })))
       }
-      y = Math.max(...busy.map((other) => other.low)) + SPACE.lane + (this.#more.get(lane.id) ?? 0)
+      y = Math.max(
+        Math.max(...busy.map((other) => other.low)) + SPACE.lane + (this.#more.get(lane.id) ?? 0),
+        top + name,
+      )
       this.laneBottom.set(lane.id, y)
     }
     this.height = y

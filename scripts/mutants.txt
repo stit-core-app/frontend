@@ -8510,3 +8510,105 @@ src/widgets/xpm-canvas/ui/map-adding.tsx
 src/widgets/xpm-canvas/ui/stage-band.tsx
 -     const node = frame.current ?? own?.parentElement
 +     const node = frame.current
+
+# --- Ярлычки дорожек у левого края окна и длинные имена ролей
+
+## TG01 role-tags — ярлычок у видимого начала дорожки встаёт на имя, а не снаружи
+@ unit
+src/widgets/xpm-canvas/lib/role-tags.ts
+-     const x = Math.max(lane.l - w, view.l)
++     const x = Math.max(lane.l, view.l)
+
+## TG02 role-tags — имя мельче 10 px считается прочитанным: ярлычка нет
+@ unit
+src/widgets/xpm-canvas/lib/role-tags.ts
+-       name.px > TAG.px - 0.01 &&
++       name.px > 0 &&
+
+## TG03 role-tags — имя под полосой этапов считается прочитанным
+@ unit
+src/widgets/xpm-canvas/lib/role-tags.ts
+-       name.t > view.t - 1 &&
+
+## TG04 role-tags — ярлычок виден, хотя видимая часть полосы ниже него
+@ unit
+src/widgets/xpm-canvas/lib/role-tags.ts
+-       !read && tall > h - 0.01 && right - x > w - 0.01 && right - Math.max(lane.l, view.l) > TAG.gap
++       !read && tall > 0 && right - x > w - 0.01 && right - Math.max(lane.l, view.l) > TAG.gap
+
+## TG05 role-tags — ярлычок виден, хотя дорожка кончилась левее его правого края
+@ unit
+src/widgets/xpm-canvas/lib/role-tags.ts
+-       !read && tall > h - 0.01 && right - x > w - 0.01 && right - Math.max(lane.l, view.l) > TAG.gap
++       !read && tall > h - 0.01 && right > x && right - Math.max(lane.l, view.l) > TAG.gap
+
+## TG06 role-tags — ярлычок обходит островок снизу, под краем окна
+@ unit
+src/widgets/xpm-canvas/lib/role-tags.ts
+-       y = hit.t - TAG.free - h
++       y = hit.b + TAG.free
+
+## TG07 role-tags — ярлычок выше островка встаёт и над своей полосой
+@ unit
+src/widgets/xpm-canvas/lib/role-tags.ts
+-       on = y >= top
++       on = true
+
+## TG08 role-tags — у низкой полосы sticky ставит ярлычок выше её верха
+@ unit
+src/widgets/xpm-canvas/lib/role-tags.ts
+-   Math.min(Math.max(lane.t, view.t) + TAG.gap, Math.max(lane.t + TAG.gap, lane.b - h))
++   Math.min(Math.max(lane.t, view.t) + TAG.gap, lane.b - h)
+
+## TG09 lane-tags — при видимой полосе этапов ярлычки встают под неё
+@ unit
+src/widgets/xpm-canvas/ui/lane-tags.tsx
+-       own.style.setProperty('--tag-top', px(above + TAG.gap))
++       own.style.setProperty('--tag-top', px(TAG.gap))
+
+## TG10 lane-tags — островок поверх места ярлычка не мешает ему
+@ unit
+src/widgets/xpm-canvas/ui/lane-tags.tsx
+-       roleTags(seen, view, island ? [rect(island)] : []).forEach((to, index) => {
++       roleTags(seen, view, island ? [{ ...rect(island), t: -9999, b: -9998 }] : []).forEach((to, index) => {
+
+## TG11 lane-tags — ярлычок у края окна скруглён, как снаружи у начала дорожки
+@ unit
+src/widgets/xpm-canvas/ui/lane-tags.tsx
+-         if (to.x > view.l) tag.dataset.side = 'out'
++         if (to.x >= view.l) tag.dataset.side = 'out'
+
+## TG12 lane-tags — погасший ярлычок держит фокус
+@ unit
+src/widgets/xpm-canvas/ui/lane-tags.tsx
+-         if (!to.on && document.activeElement === tag) frame.focus({ preventScroll: true })
+
+## TG13 lane-tags — после прокрутки окна ярлычки не пересчитываются
+@ unit
+src/widgets/xpm-canvas/ui/lane-tags.tsx
+-     frame.addEventListener('scroll', place, { passive: true, signal: off.signal })
+
+## TG14 lane-tags — полосы дорожек считаются от верха карты, а не от своих мест в раскладке
+@ unit
+src/widgets/xpm-canvas/ui/lane-tags.tsx
+-           t: map.t + place.top * UNIT * zoom,
++           t: map.t,
+
+## LN01 layout — длинное имя дорожки налезает на соседнюю: дорожка по рядам, а не по имени
+@ unit
+src/widgets/xpm-canvas/lib/layout.ts
+-         top + name,
++         top + Math.min(name, 0),
+
+## LN02 layout — без подробностей дорожка по имени с пометкой «внешний»
+@ unit
+src/widgets/xpm-canvas/lib/layout.ts
+-       const name = this.size(this.brief ? sizeKey.laneBrief(lane.id) : sizeKey.lane(lane.id))[1]
++       const name = this.size(sizeKey.lane(lane.id))[1]
+
+## LN03 measure-layer — имя дорожки с подробностями не меряется
+@ unit
+src/widgets/xpm-canvas/ui/measure-layer.tsx
+-         <Measured key={lane.id} size={sizeKey.lane(lane.id)}>
+-           <LaneCell lane={lane} brief={false} />
+-         </Measured>,

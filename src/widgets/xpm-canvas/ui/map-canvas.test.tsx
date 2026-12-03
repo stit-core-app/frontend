@@ -408,6 +408,25 @@ describe('раскладка и замер', () => {
     expect(closed).toHaveBeenCalledTimes(2)
   })
 
+  it('имя дорожки меряется в ячейке столбца имён, в обоих видах: длинное имя растит дорожку', () => {
+    stubTextSizes({ 'lane:a': [4, 20] })
+    const { container } = setup(makeMap({ lanes: [lane('a')], nodes: [point('1')] }))
+
+    expect(container.innerHTML).toContain('data-size="lane:a"')
+    expect(container.innerHTML).toContain('data-size="lane-brief:a"')
+    const lanes = within(screen.getByRole('list', { name: 'Дорожки' }))
+    expect(lanes.getByRole('listitem')).toHaveStyle({ height: '640px' })
+  })
+
+  it('у каждой дорожки — ярлычок в окне карты; нажатие на него выбирает дорожку', async () => {
+    const { user, selection } = setup(CLINIC)
+    const tags = screen.getAllByRole('button', { name: 'Сайт клиники', hidden: true })
+
+    expect(tags).toHaveLength(2)
+    await user.click(tags[1] ?? tags[0] ?? document.body)
+    expect(selection()).toHaveTextContent('lane b')
+  })
+
   it('карта без узлов — дорожки и что делать дальше', () => {
     setup(makeMap({ lanes: [lane('a', { name: 'Пациент' })], nodes: [] }))
 

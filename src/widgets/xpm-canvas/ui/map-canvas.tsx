@@ -29,6 +29,7 @@ import { momentSlice } from '../model/slice'
 import { stageMarks } from '../model/stages'
 import { CorridorHits } from './corridor-hits'
 import { LaneColumn } from './lane-column'
+import { LaneTags } from './lane-tags'
 import { useMapAdding } from './map-adding'
 import { type IslandMode, IslandToggle, type IslandTool } from './map-island'
 import { NearSign } from './map-near'
@@ -319,6 +320,14 @@ export function MapCanvas({
           mode={add.mode ?? picking.mode ?? mode}
           stages={stageMarks(laid.layout, laid.model.stages)}
           bandRoom={room}
+          beside={
+            <LaneTags
+              lanes={laid.model.lanes}
+              places={laid.layout.lanes}
+              selected={selected}
+              onSelect={onSelect}
+            />
+          }
           slice={
             selected?.kind === 'node' && !(add.mode ?? mode)
               ? momentSlice(

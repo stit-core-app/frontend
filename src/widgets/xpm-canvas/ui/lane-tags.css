@@ -1,0 +1,92 @@
+/* Ярлычки дорожек — слой окна карты над листом, как полоса этапов: во всё содержимое окна. Коробка дорожки — от
+ * начала столбца имён (минус ширина ярлычка) до правого края карты, ярлычок в ней держит position: sticky у левого
+ * края окна; --tag-top — отступ сверху, под полосой этапов, когда она видна. На картинку и в PDF слой не попадает. */
+
+.xpm-tags {
+  --tag-top: 6px;
+
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.xpm-tag-lane {
+  position: absolute;
+  box-sizing: border-box;
+  padding-top: 6px;
+}
+
+.xpm-tag-hold {
+  position: sticky;
+  top: var(--tag-top);
+  left: 0;
+  width: max-content;
+}
+
+/* Имя переносится, а не обрезается: слово без пробелов тоже рвётся. Проявляется и гаснет за 130 мс линейно — это
+   прозрачность, а не движение: и при сокращённом движении так же. */
+.xpm-tag {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  box-sizing: border-box;
+  min-height: 22px;
+  max-width: 180px;
+  margin: 0;
+  padding: 2px 8px;
+  border: 1px solid var(--map-rule);
+  border-left-color: transparent;
+  border-radius: 0 6px 6px 0;
+  color: var(--map-ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 130ms linear,
+    visibility 0s linear 130ms;
+}
+
+.xpm-tag[data-on] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 130ms linear;
+}
+
+.xpm-tag[data-side="out"] {
+  border-color: var(--map-rule);
+  border-right-color: transparent;
+  border-radius: 6px 0 0 6px;
+}
+
+.xpm-tag > .xpm-icon {
+  flex: none;
+}
+
+.xpm-tag:hover {
+  box-shadow: inset 0 0 0 1px var(--map-control);
+}
+
+.xpm-tag[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px currentcolor;
+}
+
+.xpm-tag:focus-visible {
+  outline: 2px solid var(--map-ink);
+  outline-offset: 2px;
+}
+
+@media print {
+  .xpm-tags {
+    display: none;
+  }
+}

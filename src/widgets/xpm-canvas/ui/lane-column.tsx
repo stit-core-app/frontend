@@ -15,6 +15,19 @@ interface LaneColumnProps {
   brief?: boolean
 }
 
+// Ячейка имени дорожки для замера: те же поля и строки, что у ячейки столбца, — по ней дорожка не ниже имени.
+export function LaneCell({ lane, brief }: { lane: Model['lanes'][number]; brief: boolean }) {
+  return (
+    <div className="xpm-lane-cell">
+      <span className="xpm-role">
+        <Icon form={lane.form} size={16} />
+        {lane.name}
+      </span>
+      {lane.external && !brief && <span className="xpm-external">внешний</span>}
+    </div>
+  )
+}
+
 // Имена дорожек слева на карте.
 export function LaneColumn({ lanes, places, selected, onSelect, brief = false }: LaneColumnProps) {
   return (

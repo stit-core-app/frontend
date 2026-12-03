@@ -1,6 +1,8 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page } from '@playwright/test'
 import { z } from 'zod'
+import { db } from '../src/shared/api/mock/db'
+import { contentOf } from '../src/shared/api/mock/handlers/maps'
 import { expect, test } from './fixtures'
 
 const CLINIC = '/projects/clinic/maps/zapis-k-vrachu'
@@ -135,6 +137,49 @@ test('смена вида плавная: знаки переезжают, пр�
   await expect(details).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('body')).toHaveAttribute('data-folds', 'a·')
   await expect(page.locator('.xpm-ghost > *')).toHaveCount(0)
+})
+
+test('ярлычки дорожек: столбец имён ушёл за левый край — имена дорожек у края окна; нажатие выбирает дорожку', async ({
+  page,
+}) => {
+  const map = page.getByRole('region', { name: 'Запись к врачу' })
+  // ярлычок первой дорожки: её имя у верха карты видно
+  const first = page.locator('.xpm-tag').first()
+  await expect(first).not.toHaveAttribute('data-on')
+
+  await map.evaluate((frame) => frame.scrollBy(400, 0))
+  await expect(first).toHaveAttribute('data-on')
+  await expect(first).toBeVisible()
+  const [tag, view] = [await boxOf(first), await boxOf(map)]
+  expect(Math.abs(tag.x - view.x)).toBeLessThan(1.5)
+
+  await first.click()
+  await expect(page).toHaveURL(/\/elements\/lane-/)
+
+  await map.evaluate((frame) => frame.scrollBy(-400, 0))
+  await expect(first).not.toHaveAttribute('data-on')
+})
+
+test('длинное имя роли переносится без многоточия, слово без пробелов тоже рвётся; дорожка растёт под имя', async ({
+  page,
+}) => {
+  const row = db.map.findFirst({ where: { map: { equals: 'zapis-k-vrachu' } } })
+  if (!row) throw new Error('карты нет')
+  // слово без пробелов шире столбца имён и ещё несколько слов
+  const long = `${'Опекун'.repeat(9)} пациента и администратор клиники`
+  const content = JSON.stringify(contentOf(db, row)).replace('"name":"Пациент"', `"name":"${long}"`)
+  db.map.update({ where: { id: { equals: row.id } }, data: { content } })
+  await page.reload()
+
+  const lanes = page
+    .getByRole('region', { name: 'Запись к врачу' })
+    .getByRole('list', { name: 'Дорожки' })
+  const name = lanes.getByRole('button', { name: long })
+  await expect(name).toBeVisible()
+  const [box, cell] = [await boxOf(name), await boxOf(lanes.getByRole('listitem').first())]
+  expect(box.height).toBeGreaterThan(40)
+  expect(await name.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
+  expect(box.y + box.height).toBeLessThanOrEqual(cell.y + cell.height)
 })
 
 test('карта: масштаб колесом и клавишами, на островке — «Вся карта»', async ({ page }) => {

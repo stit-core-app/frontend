@@ -435,13 +435,18 @@
 
 /* Столбец имён дорожек — часть карты: двигается и меняет масштаб вместе с ней */
 
-.xpm-lane {
-  position: absolute;
-  left: 0;
+/* ячейка имени дорожки — одна и на листе, и в замере: длинное имя растит дорожку, а не налезает на соседнюю */
+.xpm-lane,
+.xpm-lane-cell {
   width: 180px;
   box-sizing: border-box;
   padding: 8px 12px 8px 16px;
   border-top: 1px solid var(--map-rule);
+}
+
+.xpm-lane {
+  position: absolute;
+  left: 0;
   border-right: 1px solid var(--map-rule);
 }
 
@@ -459,6 +464,8 @@
   font: inherit;
   font-weight: 600;
   text-align: left;
+  /* длинное имя переносится без многоточия, слово без пробелов — тоже */
+  overflow-wrap: anywhere;
 }
 
 .xpm-role > .xpm-icon {

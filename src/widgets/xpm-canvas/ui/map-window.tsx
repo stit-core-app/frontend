@@ -27,6 +27,8 @@ interface MapWindowProps {
   stages?: StageMarks | undefined
   // Место справа в ряду полосы этапов, занятое плашкой фильтра.
   bandRoom?: number | undefined
+  // Слой окна рядом с листом, над полосой этапов: ярлычки дорожек.
+  beside?: ReactNode
   // Срез момента у выбранного знака.
   slice?: MomentSlice | null | undefined
   // Место выбранной зоны: рамка и ярлык.
@@ -59,6 +61,7 @@ export function MapWindow({
   slice,
   spot,
   aim,
+  beside,
   onClear,
   onLine,
   children,
@@ -240,6 +243,7 @@ export function MapWindow({
             onClose={onClear}
           />
         )}
+        {beside}
       </section>
       <MapIsland
         zoom={zoom}

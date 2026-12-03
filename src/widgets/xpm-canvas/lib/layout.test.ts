@@ -24,6 +24,28 @@ const placeOf = (layout: ReturnType<typeof layOut>, id: string) => {
   return found && [found.x, found.y]
 }
 
+describe('дорожки', () => {
+  it('длинное имя дорожки растит её: имя не налезает на соседнюю; без подробностей — по имени без пометки', () => {
+    const map = makeMap({
+      lanes: [lane('a'), lane('b')],
+      nodes: [point('1', 'a'), point('2', 'b')],
+      links: [flow('1', '2')],
+    })
+    const [short] = layOut(map).lanes
+    const [a, b] = layOut(map, { 'lane:a': [4, 12] }).lanes
+    const [brief] = layoutMap(
+      map,
+      (key) => sizeOf(key, { 'lane-brief:a': [4, 14] }),
+      'overview',
+    ).lanes
+
+    expect((short?.bottom ?? 0) - (short?.top ?? 0)).toBeLessThan(12)
+    expect((a?.bottom ?? 0) - (a?.top ?? 0)).toBeCloseTo(12)
+    expect(b?.top).toBe(a?.bottom)
+    expect((brief?.bottom ?? 0) - (brief?.top ?? 0)).toBeCloseTo(14)
+  })
+})
+
 describe('координаты', () => {
   it('точки одного ряда: шаг столбца 9 d, знак — на линии ряда, блок — под ней', () => {
     const layout = layOut(

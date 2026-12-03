@@ -59,6 +59,7 @@ const SIZES: Record<string, Size> = {
   wait: [2, 0.75],
   stage: [6, 1.375],
   row: [2, 0.5],
+  lane: [4, 0.5],
   corridor: [5, 0.75],
   zone: [6, 1.5],
   strip: [5, 0.75],

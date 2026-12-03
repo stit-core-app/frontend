@@ -2,6 +2,7 @@ import type { ReactNode, Ref } from 'react'
 import { nth } from '../lib/access'
 import { type Model, nodeOf } from '../lib/model'
 import { STRIP_WIDTHS, sizeKey, ZONE_WIDTHS } from '../lib/sizes'
+import { LaneCell } from './lane-column'
 import {
   ChannelText,
   DelayText,
@@ -94,6 +95,14 @@ export function MeasureLayer({ model, ref }: { model: Model; ref: Ref<HTMLDivEle
           <span className="xpm-row-name">{name}</span>
         </Measured>
       ))}
+      {model.lanes.flatMap((lane) => [
+        <Measured key={lane.id} size={sizeKey.lane(lane.id)}>
+          <LaneCell lane={lane} brief={false} />
+        </Measured>,
+        <Measured key={`${lane.id} brief`} size={sizeKey.laneBrief(lane.id)}>
+          <LaneCell lane={lane} brief />
+        </Measured>,
+      ])}
       {model.corridors.map(({ id, note }) => (
         <Measured key={id} size={sizeKey.corridor(id)}>
           <span className="xpm-line-text">{note}</span>
