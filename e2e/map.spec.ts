@@ -88,6 +88,8 @@ test('карта без подробностей: «Подробности» и 
   await expect(details).toHaveAttribute('aria-pressed', 'true')
   await details.click()
   await expect(details).toHaveAttribute('aria-pressed', 'false')
+  // места сверяются, когда знаки доехали
+  await expect(page.locator('.xpm-map')).not.toHaveAttribute('data-fold')
   await expect(page.locator('.xpm-stage .xpm-block')).toHaveCount(0)
   expect(await problemsOf(page)).toEqual([])
   await expect(page.getByText('Этим линиям на карте нет места')).toHaveCount(0)
@@ -95,6 +97,43 @@ test('карта без подробностей: «Подробности» и 
   await page.keyboard.press('Alt+KeyQ')
   await expect(details).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('.xpm-stage .xpm-block').first()).toBeVisible()
+})
+
+test('смена вида плавная: знаки переезжают, прежний вид гаснет; при сокращённом движении — сразу', async ({
+  page,
+}) => {
+  const details = page.getByRole('button', { name: 'Подробности' })
+  // В каждом кадре — место последнего знака карты, а в body — смена data-fold листа.
+  await page.evaluate(() => {
+    const map = document.querySelector('.xpm-map')
+    const sign = [...document.querySelectorAll('.xpm-sign')].at(-1)
+    const { dataset } = document.body
+    dataset.folds = ''
+    dataset.path = ''
+    if (!map || !sign) return
+    new MutationObserver(() => {
+      dataset.folds += map.getAttribute('data-fold') ?? '·'
+    }).observe(map, { attributeFilter: ['data-fold'] })
+    const track = () => {
+      const { x, y } = sign.getBoundingClientRect()
+      dataset.path += `${Math.round(x)},${Math.round(y)} `
+      if (dataset.folds !== 'a·') requestAnimationFrame(track)
+    }
+    requestAnimationFrame(track)
+  })
+
+  await details.click()
+  await expect(page.locator('body')).toHaveAttribute('data-folds', 'a·')
+  const path = ((await page.locator('body').getAttribute('data-path')) ?? '').trim().split(' ')
+  // начало, конец и места между ними: знак ехал, а не прыгнул
+  expect(new Set(path).size).toBeGreaterThanOrEqual(3)
+  await expect(page.locator('.xpm-ghost > *')).toHaveCount(0)
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await details.click()
+  await expect(details).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('body')).toHaveAttribute('data-folds', 'a·')
+  await expect(page.locator('.xpm-ghost > *')).toHaveCount(0)
 })
 
 test('карта: масштаб колесом и клавишами, на островке — «Вся карта»', async ({ page }) => {

@@ -1,9 +1,11 @@
 import { type ReactNode, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import type { XpmMap } from '@/entities/xpm-map'
 import type { NewNode } from '@/features/xpm-add-element'
 import { t } from '@/shared/i18n'
 import { Button } from '@/shared/ui/button'
 import { need } from '../lib/access'
+import { Fold, viewMoves } from '../lib/fold'
 import { type Size, UNIT } from '../lib/geometry'
 import { isDetailsKey } from '../lib/keys'
 import type { Level, MapLayout } from '../lib/layout'
@@ -89,9 +91,17 @@ export function MapCanvas({
   const [plate, setPlate] = useState<readonly [number, number]>([0, 0])
   // Раскладку считает воркер холста; пока он считает, на экране прежняя раскладка, а до первой — «Карта
   // открывается». Ответ на запрос, после которого был новый, не нужен. Без воркера раскладка считается сразу.
+  // smooth — смена вида: раскладка другого вида встаёт плавно (lib/fold), когда готова, если движение вида не
+  // сокращено.
   const runner = useRef<LayoutRunner | null>(null)
   const asked = useRef(0)
-  const show = (source: XpmMap, measured: ReadonlyMap<string, Size>, view: Level) => {
+  const [fold] = useState(() => new Fold())
+  const show = (
+    source: XpmMap,
+    measured: ReadonlyMap<string, Size>,
+    view: Level,
+    smooth = false,
+  ) => {
     asked.current += 1
     const turn = asked.current
     const model = buildModel(source)
@@ -101,20 +111,29 @@ export function MapCanvas({
       sizes: measured,
       level: view,
     }
+    const put = (next: Laid) => {
+      if (!smooth || next.layout === null || !viewMoves()) {
+        setLaid(next)
+        return
+      }
+      // тень снимается с прежнего вида, и новый встаёт в том же кадре
+      fold.start(need(root.current))
+      flushSync(() => setLaid(next))
+    }
     const kept = remembered(request.key)
     if (kept) {
-      setLaid(laidOf(source, model, kept))
+      put(laidOf(source, model, kept))
       return
     }
     if (typeof Worker === 'undefined') {
-      setLaid(answered(source, model, layOutJob(request)))
+      put(answered(source, model, layOutJob(request)))
       return
     }
     runner.current ??= new LayoutRunner(layoutWorker)
     const background = runner.current
     void reckon(background, store, request, () => turn === asked.current).then((answer) => {
       if (answer === null || turn !== asked.current) return
-      setLaid(answered(source, model, answer))
+      put(answered(source, model, answer))
       if (!('layout' in answer)) return
       // Другой вид — заранее: смена вида возьмёт его из памяти.
       const otherView: Level = view === 'details' ? 'overview' : 'details'
@@ -123,6 +142,7 @@ export function MapCanvas({
     })
   }
   useEffect(() => () => runner.current?.stop(), [])
+  useEffect(() => () => fold.stop(), [fold])
 
   const lay = useEffectEvent((source: XpmMap, measured: ReadonlyMap<string, Size>) => {
     sizes.current = measured
@@ -166,7 +186,7 @@ export function MapCanvas({
   const flip = () => {
     const next = level === 'details' ? 'overview' : 'details'
     setLevel(next)
-    if (sizes.current) show(map, sizes.current, next)
+    if (sizes.current) show(map, sizes.current, next, true)
   }
 
   // Клавиши «Подробностей» слушает весь холст: и окно карты, и островок.
@@ -181,8 +201,8 @@ export function MapCanvas({
     return () => off.abort()
   }, [])
 
-  // Смена вида — сразу: на её кадр переезд знаков и линий выключен, и стили с новыми местами считаются без него.
-  // Правка карты в том же виде переезжает плавно.
+  // Смена вида без плавного переезда — сразу: на её кадр переезд знаков и линий выключен, и стили с новыми местами
+  // считаются без него. Правка карты в том же виде переезжает плавно.
   const shown = laid?.layout?.level ?? null
   const last = useRef<Level | null>(null)
   useLayoutEffect(() => {
@@ -190,10 +210,14 @@ export function MapCanvas({
     last.current = shown
     if (was === null || shown === null || was === shown) return
     const sheet = need(root.current)
+    if (sheet.dataset.fold !== undefined) {
+      fold.settle(sheet)
+      return
+    }
     sheet.dataset.instant = ''
     sheet.getBoundingClientRect()
     delete sheet.dataset.instant
-  }, [shown])
+  }, [shown, fold])
 
   // Табличка паспорта — только с подробностями.
   const passport = shown === 'details' ? onPassport : undefined

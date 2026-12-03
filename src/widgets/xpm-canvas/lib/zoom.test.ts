@@ -1,12 +1,4 @@
-import {
-  easeStandard,
-  fitZoom,
-  mapPointAt,
-  scrollFor,
-  wheelZoom,
-  zoomPercent,
-  zoomStep,
-} from './zoom'
+import { easeOut, fitZoom, mapPointAt, scrollFor, wheelZoom, zoomPercent, zoomStep } from './zoom'
 
 describe('ступени масштаба', () => {
   it.each([
@@ -31,10 +23,10 @@ describe('ступени масштаба', () => {
   })
 })
 
-it('движение масштаба — по кривой ДС: разгон и долгое замедление к концу', () => {
-  const path = [-0.1, 0, 0.25, 0.5, 0.75, 1, 1.1].map((time) => easeStandard(time))
+it('движение масштаба — ease-out cubic, как в демо: быстрый старт и мягкая остановка', () => {
+  const path = [-0.1, 0, 0.25, 0.5, 0.75, 1, 1.1].map((time) => easeOut(time))
   expect(path.map((share) => Math.round(share * 1000) / 1000)).toEqual([
-    0, 0, 0.237, 0.776, 0.959, 1, 1,
+    0, 0, 0.578, 0.875, 0.984, 1, 1,
   ])
 })
 

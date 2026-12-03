@@ -319,7 +319,41 @@ describe('подробности', () => {
     expect(sheet().queryByRole('button', { name: 'Описание карты' })).not.toBeInTheDocument()
   })
 
-  it('смена вида — сразу: на её кадр переезд выключен; новая карта в том же виде переезжает, как прежде', async () => {
+  it('смена вида плавно: прежний вид гаснет тенью, знаки в ней не найти; после переезда тени нет', () => {
+    vi.useFakeTimers()
+    const root = document.documentElement.style
+    root.setProperty('--motion-transition-mapView', '200ms ease')
+    onTestFinished(() => {
+      root.removeProperty('--motion-transition-mapView')
+      vi.useRealTimers()
+    })
+    const instant: boolean[] = []
+    stubTextSizes({}, (element) => {
+      if (element.classList.contains('xpm-map')) instant.push(element.hasAttribute('data-instant'))
+    })
+    const { container } = setup(NOTED)
+    const addresses = () => {
+      const { innerHTML } = container
+      return innerHTML.split('data-node="').length - 1
+    }
+
+    fireEvent.click(details())
+    expect(details()).toHaveAttribute('aria-pressed', 'false')
+    expect(container.innerHTML).toContain('data-fold="a"')
+    expect(instant.filter(Boolean)).toHaveLength(0)
+    expect(sheet().getByText('с телефона')).toBeInTheDocument()
+    expect(sheet().getAllByRole('button', { name: 'Запись, 1' })).toHaveLength(1)
+    expect(addresses()).toBe(4)
+
+    act(() => {
+      vi.advanceTimersByTime(280)
+    })
+    expect(container.innerHTML).not.toContain('data-fold')
+    expect(sheet().queryByText('с телефона')).not.toBeInTheDocument()
+    expect(addresses()).toBe(4)
+  })
+
+  it('смена вида без движения вида — сразу: на её кадр переезд выключен; новая карта в том же виде переезжает, как прежде', async () => {
     const { user, container, show } = setup(NOTED)
     const instant: boolean[] = []
     stubTextSizes({}, (element) => {
@@ -588,6 +622,57 @@ describe('раскладка в фоне', () => {
     expect(screen.queryByText('Карта открывается')).not.toBeInTheDocument()
     await asked(made, 0, 2)
     expect(made[0]?.posted[1]?.level).toBe('overview')
+  })
+
+  it('смена вида, пока воркер считает другой вид: прежний вид стоит, плавная смена — когда он ответит', async () => {
+    const root = document.documentElement.style
+    root.setProperty('--motion-transition-mapView', '200ms ease')
+    onTestFinished(() => {
+      root.removeProperty('--motion-transition-mapView')
+    })
+    const made = workers()
+    const { user, container } = setup(own('ж'))
+    await asked(made, 0, 1)
+    made[0]?.answer()
+    await screen.findByRole('region', { name: 'Карта' })
+    await asked(made, 0, 2)
+
+    await user.click(screen.getByRole('button', { name: 'Подробности' }))
+    await waitFor(() => expect(made.at(-1)?.posted.at(-1)?.level).toBe('overview'))
+    expect(container.innerHTML).not.toContain('data-fold')
+    expect(sheet().getAllByText('Ряд ж')).toHaveLength(1)
+    await act(async () => {
+      made.at(-1)?.answer()
+      await new Promise((done) => setTimeout(done, 0))
+    })
+
+    expect(container.innerHTML).toContain('data-fold="a"')
+    expect(sheet().getAllByText('Ряд ж')).toHaveLength(1)
+  })
+
+  it('смена вида, которую воркер не посчитал: сообщение со «Повторить», плавной смены нет', async () => {
+    const root = document.documentElement.style
+    root.setProperty('--motion-transition-mapView', '200ms ease')
+    onTestFinished(() => {
+      root.removeProperty('--motion-transition-mapView')
+    })
+    const made = workers()
+    const { user, container } = setup(own('з'))
+    await asked(made, 0, 1)
+    made[0]?.answer()
+    await screen.findByRole('region', { name: 'Карта' })
+    await asked(made, 0, 2)
+
+    await user.click(screen.getByRole('button', { name: 'Подробности' }))
+    await waitFor(() => expect(made.at(-1)?.posted.at(-1)?.level).toBe('overview'))
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    await act(async () => {
+      made.at(-1)?.fail('сбой')
+      await new Promise((done) => setTimeout(done, 0))
+    })
+
+    expect(await screen.findByRole('button', { name: 'Повторить' })).toBeInTheDocument()
+    expect(container.innerHTML).not.toContain('data-fold')
   })
 
   it('посчитанный заранее вид смена вида берёт из памяти, другой холст с той же картой — тоже', async () => {

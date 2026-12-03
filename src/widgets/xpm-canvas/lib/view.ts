@@ -1,6 +1,6 @@
 import { escapesBefore } from '@/shared/lib'
 import {
-  easeStandard,
+  easeOut,
   FIELD_X,
   FIELD_Y,
   fitZoom,
@@ -197,7 +197,7 @@ export class MapView {
         this.#show(goal, end)
         return
       }
-      const eased = easeStandard(share)
+      const eased = easeOut(share)
       const zoom = from * (goal / from) ** eased
       // место меняется вместе с масштабом, иначе точка под серединой окна в пути уплывает
       const way = goal === from ? eased : (zoom - from) / (goal - from)

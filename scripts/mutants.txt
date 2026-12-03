@@ -2206,11 +2206,11 @@ src/widgets/xpm-canvas/ui/map-island.tsx
 +         const buttons = [...sheet.querySelectorAll<HTMLElement>('[data-tool][aria-label]')]
 +         const at = event.target instanceof HTMLElement ? buttons.indexOf(event.target) : -1
 
-## IS07 widget — переход вида идёт не по кривой ДС
+## IS07 widget — переход масштаба идёт не по кривой демо ease-out cubic
 @ unit
 src/widgets/xpm-canvas/lib/zoom.ts
--     if (bezier(0.4, 0.2, middle) < time) low = middle
-+     if (bezier(0.2, 0.4, middle) < time) low = middle
+-   return 1 - rest ** 3
++   return 1 - rest ** 2
 
 ## FS01 shell — выбор знака на той же карте уводит фокус со знака на заголовок карты
 @ unit
@@ -3543,8 +3543,8 @@ src/widgets/xpm-canvas/ui/map-canvas.tsx
 ## KO28 map-canvas — смена вида раскладывает карту по прежнему виду: на кнопке общий вид, на карте — подробности
 @ unit
 src/widgets/xpm-canvas/ui/map-canvas.tsx
--     if (sizes.current) show(map, sizes.current, next)
-+     if (sizes.current) show(map, sizes.current, level)
+-     if (sizes.current) show(map, sizes.current, next, true)
++     if (sizes.current) show(map, sizes.current, level, true)
 
 ## KO29 map-canvas — новая карта раскладывается с подробностями, хотя выбран общий вид
 @ unit
@@ -4676,3 +4676,71 @@ src/widgets/app-shell/ui/app-header.tsx
 src/widgets/app-shell/ui/app-header.tsx
 -         data-tip-overflow=""
 
+
+# --- Смена вида плавно: переезд, тень прежнего вида, повтор посреди пути
+
+## VS01 fold — при сокращённом движении (токен 0 мс) вид всё равно переезжает
+@ unit
+src/widgets/xpm-canvas/lib/fold.ts
+-   ) > 0
++   ) >= 0
+
+## VS02 fold — без стилей ДС (токена нет) вид переезжает: тень и data-fold там, где движения нет
+@ unit
+src/widgets/xpm-canvas/lib/fold.ts
+-   ) > 0
++   ) !== 0
+
+## VS03 fold — в тени остаются адреса узлов: стрелки и поиск знака находят копию
+@ unit
+src/widgets/xpm-canvas/lib/fold.ts
+-       element.removeAttribute('id')
+-       element.removeAttribute('data-node')
++       element.removeAttribute('id')
+
+## VS04 fold — повтор посреди пути идёт полное время, а не обратный путь узлов
+@ unit
+src/widgets/xpm-canvas/lib/fold.ts
+-       this.#factor = foldEase(share) * this.#factor + 1 - this.#factor
++       this.#factor = Math.max(foldEase(share), 1)
+
+## VS05 fold — у повтора посреди пути остаётся тень вида, к которому вернулись
+@ unit
+src/widgets/xpm-canvas/lib/fold.ts
+-       ghost?.replaceChildren()
+
+## VS06 fold — повтор посреди пути не начинает проявление заново
+@ unit
+src/widgets/xpm-canvas/lib/fold.ts
+-       sheet.dataset.fold = sheet.dataset.fold === 'a' ? 'b' : 'a'
++       sheet.dataset.fold = 'a'
+
+## VS07 fold — после переезда тень прежнего вида остаётся на листе
+@ unit
+src/widgets/xpm-canvas/lib/fold.ts
+-       sheet.querySelector('.xpm-ghost')?.replaceChildren()
+
+## VS08 fold — кривая переезда не cubic in-out
+@ unit
+src/widgets/xpm-canvas/lib/fold.ts
+-   return share < 0.5 ? 4 * share ** 3 : 1 - (2 - 2 * share) ** 3 / 2
++   return share < 0.5 ? 3 * share ** 3 : 1 - (2 - 2 * share) ** 3 / 2
+
+## VS09 map-canvas — плавная смена вида ещё и выключает переезд, как мгновенная
+@ unit
+src/widgets/xpm-canvas/ui/map-canvas.tsx
+-       fold.settle(sheet)
+-       return
++       fold.settle(sheet)
+
+## VS10 map-canvas — сбой раскладки при смене вида оставляет лист в смене вида
+@ unit
+src/widgets/xpm-canvas/ui/map-canvas.tsx
+-       if (!smooth || next.layout === null || !viewMoves()) {
++       if (!smooth || !viewMoves()) {
+
+## VS11 map-canvas — плавно встаёт любая раскладка, а не только смена вида: первая так и остаётся в смене вида
+@ unit
+src/widgets/xpm-canvas/ui/map-canvas.tsx
+-     smooth = false,
++     smooth = true,

@@ -76,6 +76,8 @@ export function MapSheet({ slug, model, layout, selected, onSelect }: MapSheetPr
           style={{ top: top * UNIT, height: (bottom - top) * UNIT, background: laneTone(index) }}
         />
       ))}
+      {/* тень прежнего вида при смене вида (lib/fold): над полосами дорожек, под линиями и узлами */}
+      <div className="xpm-ghost" aria-hidden="true" inert />
       <MapLines layout={layout} />
       <MapPaths layout={layout} selected={selected} hot={hot} />
       <MapHits layout={layout} onPoint={point} />

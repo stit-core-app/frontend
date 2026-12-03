@@ -525,10 +525,78 @@
     height var(--motion-transition-mapView);
 }
 
-/* Смена вида — сразу: на её кадр переезд выключен. */
+/* Смена вида без плавного переезда — сразу: на её кадр переезд выключен. */
 .xpm-map[data-instant] :is(.xpm-band, .xpm-lane, .xpm-node, .xpm-text, .xpm-plate),
 .xpm-map[data-instant] :is(.xpm-lines, .xpm-paths, .xpm-hits) :is(path, rect) {
   transition: none;
+}
+
+/* Смена вида плавно (lib/fold.ts): узлы, дорожки и их полосы переезжают за 280 мс по кривой cubic in-out. Тень
+   прежнего вида гаснет за первые 34 % времени — в ней видны подробности, линии и подписи, а узлы и дорожки едут
+   сами; линии, подписи и подробности нового вида проявляются за последние 34 %. --fold-time короче 280 мс, когда
+   смену вида повторили посреди пути. */
+.xpm-ghost {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.xpm-ghost :is(.xpm-node, .xpm-lane) {
+  visibility: hidden;
+}
+
+.xpm-ghost :is(.xpm-dim, .xpm-block, .xpm-external) {
+  visibility: visible;
+}
+
+.xpm-map[data-fold] .xpm-ghost {
+  animation: xpm-fold-out var(--fold-time) linear both;
+}
+
+.xpm-map[data-fold] .xpm-stage > :is(.xpm-band, .xpm-node),
+.xpm-map[data-fold] .xpm-stage > ul > .xpm-lane {
+  transition-duration: 280ms;
+  transition-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.xpm-map[data-fold] .xpm-stage > :is(.xpm-text, .xpm-plate),
+.xpm-map[data-fold] .xpm-stage > :is(.xpm-lines, .xpm-paths, .xpm-hits) :is(path, rect) {
+  transition: none;
+}
+
+.xpm-map[data-fold] .xpm-stage > :is(.xpm-lines, .xpm-paths, .xpm-text, .xpm-plate),
+.xpm-map[data-fold] .xpm-stage > .xpm-node :is(.xpm-dim, .xpm-block),
+.xpm-map[data-fold] .xpm-stage > ul .xpm-external {
+  animation: xpm-fold-in var(--fold-time) linear both;
+}
+
+/* повтор посреди пути: другое имя — проявление начинается заново */
+.xpm-map[data-fold="b"] .xpm-stage > :is(.xpm-lines, .xpm-paths, .xpm-text, .xpm-plate),
+.xpm-map[data-fold="b"] .xpm-stage > .xpm-node :is(.xpm-dim, .xpm-block),
+.xpm-map[data-fold="b"] .xpm-stage > ul .xpm-external {
+  animation-name: xpm-fold-in-again;
+}
+
+@keyframes xpm-fold-out {
+  34%,
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes xpm-fold-in {
+  from,
+  66% {
+    opacity: 0;
+  }
+}
+
+@keyframes xpm-fold-in-again {
+  from,
+  66% {
+    opacity: 0;
+  }
 }
 
 /* Табличка паспорта — кнопка: к её переезду добавлены цвета наведения, как у всех кнопок. */

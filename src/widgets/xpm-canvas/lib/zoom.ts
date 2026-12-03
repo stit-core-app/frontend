@@ -55,20 +55,8 @@ export const scrollFor = (mapPoint: Point, at: Point, z: number): Point => ({
   y: FIELD_Y + mapPoint.y * z - at.y,
 })
 
-// Кривая перехода вида — motion-easing-standard ДС, cubic-bezier(0.4, 0, 0.2, 1): по доле времени — доля пути.
-export function easeStandard(time: number): number {
-  if (time <= 0) return 0
-  if (time >= 1) return 1
-  let low = 0
-  let high = 1
-  for (let turn = 0; turn < 30; turn += 1) {
-    const middle = (low + high) / 2
-    if (bezier(0.4, 0.2, middle) < time) low = middle
-    else high = middle
-  }
-  return bezier(0, 1, (low + high) / 2)
+// Кривая перехода масштаба — ease-out cubic, как в демо: по доле времени — доля пути; быстрый старт, мягкая остановка.
+export function easeOut(time: number): number {
+  const rest = 1 - Math.min(1, Math.max(0, time))
+  return 1 - rest ** 3
 }
-
-// Координата кривой Безье с концами 0 и 1 и опорами first и second в точке s.
-const bezier = (first: number, second: number, s: number) =>
-  3 * first * s * (1 - s) ** 2 + 3 * second * s ** 2 * (1 - s) + s ** 3
