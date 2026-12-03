@@ -2,6 +2,7 @@ export { useMapChange } from './api/change'
 export { type MapLive, useMapLive, useMapRefreshing, useMapShownAt } from './api/live'
 export { xpmMapQueryKey, xpmMapQueryOptions } from './api/queries'
 export { applyChange, elementRef, nextNodeId } from './lib/apply-change'
+export { corridorAt, type MapCorridor } from './lib/corridor'
 export {
   type BlockBarrier,
   type BlockGroup,
@@ -41,6 +42,7 @@ export {
 } from './lib/zone'
 export {
   EVENT_ROLES,
+  type XpmCorridor,
   type XpmLane,
   type XpmLink,
   type XpmMap,

@@ -6,12 +6,14 @@ import {
   type BlockGroup,
   type BlockItem,
   blockGroups,
+  corridorAt,
   type DecisionTable,
   elementAt,
   GROUP_LABEL,
   type LineRow,
   laneContacts,
   linesOf,
+  type MapCorridor,
   type MapElement,
   type NodeLines,
   PROPERTY_LABEL,
@@ -52,7 +54,7 @@ import { Alert } from '@/shared/ui/alert'
 import { DescriptionList } from '@/shared/ui/description-list'
 import { TextLink } from '@/shared/ui/link'
 import { SidePanel } from '@/shared/ui/side-panel'
-import { lightLine, nodeOrder } from '@/widgets/xpm-canvas'
+import { corridorWords, lightLine, nodeOrder } from '@/widgets/xpm-canvas'
 import { ZonePanel } from '@/widgets/xpm-side-views'
 
 export const Route = createLazyFileRoute(
@@ -122,7 +124,95 @@ function ElementPage() {
   // Другой элемент всегда открывает панель, даже если прежнюю скрыли. У зоны своей панели элемента нет: её адрес
   // открывает разбор зоны.
   if (element.startsWith('zone-')) return <ZonePage key={element} address={element} />
+  if (element.startsWith('corridor-')) return <CorridorPage key={element} address={element} />
   return <ElementPanel key={element} address={element} />
+}
+
+function CorridorPage({ address }: { address: string }) {
+  const { project, map } = Route.useParams()
+  const { data } = useQuery({ ...xpmMapQueryOptions(project, map), enabled: false })
+  const found = data ? corridorAt(data.content, address) : null
+  if (!data || !found) return <ElementPanel address={address} />
+  return <CorridorPanel map={data.content} found={found} />
+}
+
+// Панель коридора: вид, «от «…» до «…»» и свойства — событие внутри, начало, конец и уточнение; события — ссылками.
+function CorridorPanel({ map: content, found }: { map: XpmMap; found: MapCorridor }) {
+  const [open, setOpen] = useState(true)
+  const { project, map } = Route.useParams()
+  const navigate = useNavigate()
+  useEscape(
+    'selection',
+    () => void navigate({ to: '/projects/$project/maps/$map', params: { project, map } }),
+  )
+  const go: Open = (next) =>
+    void navigate({
+      to: '/projects/$project/maps/$map/elements/$element',
+      params: { project, map, element: next },
+    })
+  const { corridor } = found
+  const title = t('karta.element.corridor-title.caption', corridorWords(content, corridor.id))
+  const event = (node: XpmNode | undefined, id: string) =>
+    node ? (
+      <button
+        type="button"
+        onClick={() => go(`${node.type}-${node.id}`)}
+        className={cn(LINK, 'min-w-0 -ml-1 px-1')}
+      >
+        <Sign node={node} />
+        <span className="[overflow-wrap:anywhere]">{node.name}</span>
+      </button>
+    ) : (
+      id
+    )
+  const items = [
+    {
+      label: t('karta.pravka-karty.corridor-event.label'),
+      value: event(found.event, corridor.event),
+    },
+    {
+      label: t('karta.pravka-karty.corridor-from.label'),
+      value: event(found.from, corridor.from),
+    },
+    {
+      label: t('karta.pravka-karty.corridor-to.label'),
+      value:
+        corridor.to === undefined ? (
+          <span className="text-secondary">{t('karta.pravka-karty.corridor-to.hint')}</span>
+        ) : (
+          event(found.to, corridor.to)
+        ),
+    },
+    ...(corridor.note
+      ? [{ label: t('karta.pravka-karty.corridor-note.label'), value: corridor.note }]
+      : []),
+  ]
+  return (
+    <SidePanel
+      label={t('karta.element.panel.section-title')}
+      title={title}
+      head={
+        <Head>
+          <p className="m-0 text-caption text-secondary">
+            {t('karta.element.kind.caption', { kind: 'corridor' })}
+          </p>
+          <h2 className="m-0 text-section [overflow-wrap:anywhere]">{title}</h2>
+        </Head>
+      }
+      bodyLabel={t('karta.podrobnosti-elementa.content.aria')}
+      resize={{
+        label: t('karta.podrobnosti-elementa.width.aria'),
+        tip: t('karta.podrobnosti-elementa.width.tooltip'),
+      }}
+      open={open}
+      onOpenChange={setOpen}
+      onEscape={() => setOpen(false)}
+    >
+      <div className="px-4">
+        <DescriptionList layout="auto" items={items} />
+      </div>
+    </SidePanel>
+  )
 }
 
 function ZonePage({ address }: { address: string }) {

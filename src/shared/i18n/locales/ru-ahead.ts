@@ -195,4 +195,24 @@ export const ahead = {
     ['point'],
     '»',
   ],
+  'karta.element.corridor-title.caption': [
+    [
+      'open',
+      'select',
+      {
+        true: ['после «', ['from'], '»'],
+        other: ['от «', ['from'], '» до «', ['to'], '»'],
+      },
+    ],
+  ],
+  'karta.karta-processa.corridor.aria': [
+    [
+      'open',
+      'select',
+      {
+        true: ['Коридор после «', ['from'], '»'],
+        other: ['Коридор от «', ['from'], '» до «', ['to'], '»'],
+      },
+    ],
+  ],
 } satisfies Messages

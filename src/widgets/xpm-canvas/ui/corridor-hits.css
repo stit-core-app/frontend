@@ -1,0 +1,37 @@
+/* Полоса коридора нажимается мимо знаков её событий: кнопка поверх полосы пропускает нажатие к знакам, куски между
+   ними его берут. Зона нажатия куска — не меньше 24 px на экране при любом масштабе. */
+.xpm-corridor-hit {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  pointer-events: none;
+}
+
+.xpm-corridor-part {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.xpm-corridor-part::after {
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  height: max(100%, calc(24px / var(--map-z, 1)));
+  transform: translateY(-50%);
+  content: "";
+}
+
+.xpm-corridor-hit:has(> .xpm-corridor-part:hover) {
+  outline: calc(var(--border-width-default) / var(--map-z, 1)) solid var(--map-note);
+  outline-offset: calc(var(--space-2xs) / var(--map-z, 1));
+}
+
+.xpm-corridor-hit[aria-pressed="true"] {
+  outline: calc(var(--border-width-strong) / var(--map-z, 1)) solid var(--border-color-emphasis);
+  outline-offset: calc(var(--space-2xs) / var(--map-z, 1));
+}

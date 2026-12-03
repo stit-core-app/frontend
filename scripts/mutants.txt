@@ -4537,8 +4537,8 @@ src/widgets/xpm-canvas/ui/map-paths.tsx
 ## KL05 route — выбранная линия попадает в адрес как дорожка
 @ unit
 src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
--   if (kind === 'link' || kind === 'zone') return `${kind}-${id}`
-+   if (kind === 'link' || kind === 'zone') return `lane-${id}`
+-   if (kind === 'link' || kind === 'zone' || kind === 'corridor') return `${kind}-${id}`
++   if (kind === 'link' || kind === 'zone' || kind === 'corridor') return `lane-${id}`
 
 ## KP01 map-paths — у знака под указателем подсвечены только исходящие линии
 @ unit
@@ -4943,8 +4943,10 @@ src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
 ## K94 route — прямая ссылка на дорожку выбирает узел с тем же id
 @ unit
 src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
--   if (kind === 'lane' || kind === 'link' || kind === 'zone') return { kind, id }
-+   if (kind === 'lane' || kind === 'link' || kind === 'zone') return { kind: 'node', id }
+-   if (kind === 'lane' || kind === 'link' || kind === 'zone' || kind === 'corridor')
+-     return { kind, id }
++   if (kind === 'lane' || kind === 'link' || kind === 'zone' || kind === 'corridor')
++     return { kind: 'node', id }
 
 ## K95 route — вид в адресе не сверяется с узлом: у точки открывается адрес события
 @ unit
@@ -4955,8 +4957,8 @@ src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
 ## K96 route — id с дефисом в адресе обрезается: такой узел по ссылке не выбрать
 @ unit
 src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
--   const [, kind, id] = /^(lane|point|trigger|event|link|zone)-(.+)$/.exec(element) ?? []
-+   const [, kind, id] = /^(lane|point|trigger|event|link|zone)-([^-]+)$/.exec(element) ?? []
+-   const [, kind, id] = /^(lane|point|trigger|event|link|zone|corridor)-(.+)$/.exec(element) ?? []
++   const [, kind, id] = /^(lane|point|trigger|event|link|zone|corridor)-([^-]+)$/.exec(element) ?? []
 
 ## K97 router — по «Назад» роутер возвращает окну карты прежнюю прокрутку: карта прыгает
 @ unit
@@ -6421,7 +6423,11 @@ src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
 @ unit
 src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
 -       onEscape={() => setOpen(false)}
+-     >
+-       {body}
 +       onEscape={undefined}
++     >
++       {body}
 
 ## EQ02 page — спрятанная панель элемента оставляет линию подсвеченной
 @ unit
@@ -8006,3 +8012,76 @@ src/widgets/xpm-canvas/ui/map-place.tsx
 -   const cover = useWindowCover()
 +   const cover = 0
 
+# --- Коридор: нажатие полосы, адрес и панель
+
+## KR01 entity — конец коридора — событие его начала
+@ unit
+src/entities/xpm-map/lib/corridor.ts
+-     to: node(corridor.to),
++     to: node(corridor.from),
+
+## KR02 widget — коридор без события конца не открыт: имя полосы «от «…» до «»»
+@ unit
+src/widgets/xpm-canvas/ui/corridor-hits.tsx
+-     open: corridor?.to === undefined ? 'true' : 'false',
++     open: corridor?.to === '' ? 'true' : 'false',
+
+## KR03 widget — в словах о коридоре id событий, а не их имена
+@ unit
+src/widgets/xpm-canvas/ui/corridor-hits.tsx
+-     from: found?.from?.name ?? corridor?.from ?? id,
++     from: corridor?.from ?? id,
+
+## KR04 widget — знак у края полосы режет её: кусок у начала короче
+@ unit
+src/widgets/xpm-canvas/ui/corridor-hits.tsx
+-   const cuts = event && event.x > x0 && event.x < x1 ? [[event.x - step, event.x + step]] : []
++   const cuts = event && event.x >= x0 && event.x < x1 ? [[event.x - step, event.x + step]] : []
+
+## KR05 widget — открытый коридор нажимается только до конца полосы
+@ unit
+src/widgets/xpm-canvas/ui/corridor-hits.tsx
+-   const end = x1 + (open ? 0.5 : 0)
++   const end = x1
+
+## KR06 widget — нажатие полосы снимает выбор, а не выбирает коридор
+@ unit
+src/widgets/xpm-canvas/ui/corridor-hits.tsx
+-         onClick={() => onSelect(pressed ? null : { kind: 'corridor', id })}
++         onClick={() => onSelect(!pressed ? null : { kind: 'corridor', id })}
+
+## KR07 widget — кнопка открытого коридора короче полосы, закрытого — длиннее
+@ unit
+src/widgets/xpm-canvas/ui/corridor-hits.tsx
+-           width: (x1 - x0 + (open ? 0.5 : 0)) * UNIT,
++           width: (x1 - x0 + (open ? 0 : 0.5)) * UNIT,
+
+## KR08 route — выбранный коридор уходит в адрес дорожки
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-   if (kind === 'link' || kind === 'zone' || kind === 'corridor') return `${kind}-${id}`
++   if (kind === 'link' || kind === 'zone') return `${kind}-${id}`
+
+## KR09 route — коридор в адресе на холсте не выбран
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-   if (kind === 'lane' || kind === 'link' || kind === 'zone' || kind === 'corridor')
++   if (kind === 'lane' || kind === 'link' || kind === 'zone')
+
+## KR10 page — адрес коридора открывает «Элемента нет на карте»
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-   if (element.startsWith('corridor-')) return <CorridorPage key={element} address={element} />
++   if (element.startsWith('corridors-')) return <CorridorPage key={element} address={element} />
+
+## KR11 page — у открытого коридора в строке конца пусто, без подсказки
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-         corridor.to === undefined ? (
++         corridor.to === '' ? (
+
+## KR12 page — строка уточнения и у коридора без уточнения
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-     ...(corridor.note
++     ...(corridor.from

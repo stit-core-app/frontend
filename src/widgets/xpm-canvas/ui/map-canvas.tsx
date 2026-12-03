@@ -27,6 +27,7 @@ import { buildModel, type Model } from '../lib/model'
 import type { MapSelection, Select } from '../model/selection'
 import { momentSlice } from '../model/slice'
 import { stageMarks } from '../model/stages'
+import { CorridorHits } from './corridor-hits'
 import { LaneColumn } from './lane-column'
 import { useMapAdding } from './map-adding'
 import { type IslandMode, IslandToggle, type IslandTool } from './map-island'
@@ -350,6 +351,7 @@ export function MapCanvas({
             onMenu={calm ? onSignMenu : undefined}
             filter={filtered}
           />
+          <CorridorHits map={map} layout={laid.layout} selected={selected} onSelect={onSelect} />
           <LaneColumn
             lanes={laid.model.lanes}
             places={laid.layout.lanes}

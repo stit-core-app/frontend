@@ -180,6 +180,29 @@ test('разбор зоны по адресу: справа — «Что раз�
   await expect(review).toHaveCount(0)
 })
 
+test('коридор: нажатие полосы открывает его панель, событие внутри — ссылка в панель события', async ({
+  page,
+}) => {
+  const map = page.getByRole('region', { name: 'Запись к врачу' })
+  const band = map.getByRole('button', {
+    name: 'Коридор от «Запись создана» до «Пациент пришёл»',
+    exact: true,
+  })
+  // Кнопка полосы пропускает нажатие к знакам на ней, нажимаются куски между ними.
+  await band.locator('.xpm-corridor-part').first().click()
+  await expect(page).toHaveURL(`${CLINIC}/elements/corridor-k1`)
+  await expect(band).toHaveAttribute('aria-pressed', 'true')
+  const panel = page.getByRole('complementary', { name: 'Элемент карты' })
+  await expect(
+    panel.getByRole('heading', { level: 2, name: 'от «Запись создана» до «Пациент пришёл»' }),
+  ).toBeVisible()
+  await expectAccessible(page, 'панель коридора')
+
+  await panel.getByRole('button', { name: 'Запись отменена', exact: true }).click()
+  await expect(page).toHaveURL(/\/elements\/event-/)
+  await expect(band).toHaveAttribute('aria-pressed', 'false')
+})
+
 test('легенда справа: плашка канала и свои знаки на листе, клавиши; Esc закрывает, фокус — на иконке', async ({
   page,
 }) => {

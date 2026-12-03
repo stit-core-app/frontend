@@ -1,8 +1,8 @@
 import type { Wire } from '../lib/model'
 
-// Что выбрано на карте: узел, дорожка, линия или зона. У линии id — её концы через «>».
+// Что выбрано на карте: узел, дорожка, линия, зона или коридор. У линии id — её концы через «>».
 export interface MapSelection {
-  kind: 'node' | 'lane' | 'link' | 'zone'
+  kind: 'node' | 'lane' | 'link' | 'zone' | 'corridor'
   id: string
 }
 
