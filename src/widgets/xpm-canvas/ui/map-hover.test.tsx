@@ -27,7 +27,7 @@ const canvas = (map: XpmMap) => (
   <MapCanvas name="Карта" slug="zapis" map={map} selected={null} onSelect={vi.fn()} />
 )
 const sheet = () => within(screen.getByRole('region', { name: 'Карта' }))
-const sign = (id: string) => sheet().getByRole('button', { name: new RegExp(`, ${id}$`) })
+const sign = (id: string) => sheet().getByRole('button', { name: `Точка «Точка ${id}»` })
 // Рамки наведения у знаков — разметка без ролей: смотрим её.
 const ends = (container: HTMLElement) =>
   [...container.innerHTML.matchAll(/data-node="([^"]+)"[^>]*data-put=""/g)].map(([, id]) => id)

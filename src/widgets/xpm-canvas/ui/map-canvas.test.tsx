@@ -303,7 +303,7 @@ describe('подробности', () => {
     await user.click(details())
     expect(fold).toHaveBeenLastCalledWith(expect.objectContaining({ level: 'overview' }), null)
 
-    await user.click(sheet().getByRole('button', { name: 'Запись, 1' }))
+    await user.click(sheet().getByRole('button', { name: 'Точка «Запись»' }))
     await user.click(details())
     expect(fold).toHaveBeenLastCalledWith(expect.objectContaining({ level: 'details' }), '1')
   })

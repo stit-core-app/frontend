@@ -362,11 +362,11 @@ describe('подсказки обозначений', () => {
   it('знак, линия, подпись, заголовок раздела и пометка средства говорят, что значат', () => {
     const { container } = setup(TIPS)
 
-    expect(sign(/, 1$/)).toHaveAttribute(
+    expect(sign(/«Точка 1»$/)).toHaveAttribute(
       'data-tip',
       'Ключевая точка — участник решает, что-то меняется или участники встречаются',
     )
-    expect(sign(/, 2$/)).toHaveAttribute(
+    expect(sign(/«Точка 2»$/)).toHaveAttribute(
       'data-tip',
       'Опциональная точка — бывает не всегда, «шляпка» её обходит. Когда бывает — под точкой',
     )
@@ -389,10 +389,10 @@ describe('подсказки обозначений', () => {
   it('у выбранных знака и линии подсказки нет: о них говорит панель', async () => {
     const { container, user } = setup(TIPS)
 
-    await user.click(sign(/, 1$/))
-    expect(sign(/, 1$/)).not.toHaveAttribute('data-tip')
+    await user.click(sign(/«Точка 1»$/))
+    expect(sign(/«Точка 1»$/)).not.toHaveAttribute('data-tip')
     await user.click(sheet().getByText('да'))
-    expect(sign(/, 1$/)).toHaveAttribute('data-tip')
+    expect(sign(/«Точка 1»$/)).toHaveAttribute('data-tip')
     expect(tipIn(container, HIT, '2>3')).toBeUndefined()
     expect(tipIn(container, LABEL, '2>3')).toBeUndefined()
     expect(tipIn(container, HIT, '1>2')).toBeDefined()
