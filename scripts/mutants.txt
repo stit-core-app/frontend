@@ -1159,6 +1159,158 @@ src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
 -           void change.refresh()
 +           void change.refresh()
 
+## DB01 add-element — недоступный пункт «Добавить» нажимается: начинается добавление без нужного выбора
+@ unit
+src/features/xpm-add-element/ui/add-menu.tsx
+-                   if (why) return
+
+## DB02 add-element — у недоступного пункта причины нет у чтеца
+@ unit
+src/features/xpm-add-element/ui/add-menu.tsx
+-                 aria-description={why}
++                 aria-description={undefined}
+
+## DB03 add-element — недоступный пункт не помечен недоступным
+@ unit
+src/features/xpm-add-element/ui/add-menu.tsx
+-                 aria-disabled={why ? true : undefined}
++                 aria-disabled={undefined}
+
+## DB04 add-element — новый барьер затирает прежние барьеры точки
+@ unit
+src/features/xpm-add-element/model/more.ts
+-   value: [...(point.barriers ?? []), { text }],
++   value: [{ text }],
+
+## DB05 add-element — «Серая зона» добавляет белое пятно
+@ unit
+src/features/xpm-add-element/model/more.ts
+-   value: { kind: 'серая зона', from, to, lanes: [...lanes] },
++   value: { kind: 'белое пятно', from, to, lanes: [...lanes] },
+
+## DB06 add-element — у коридора начало и событие внутри местами
+@ unit
+src/features/xpm-add-element/model/more.ts
+-   value: { from, event },
++   value: { from: event, event: from },
+
+## DB07 add-rules — барьер доступен у события и триггера
+@ unit
+src/widgets/xpm-canvas/lib/add-rules.ts
+-   if (node?.type !== 'point') reasons.barrier = 'karta.pravka-karty.need-point.tooltip'
++   if (!node) reasons.barrier = 'karta.pravka-karty.need-point.tooltip'
+
+## DB08 add-rules — «Этап» доступен у столбца, с которого этап уже начинается
+@ unit
+src/widgets/xpm-canvas/lib/add-rules.ts
+- const COLUMN = 0.6
++ const COLUMN = 0
+
+## DB09 add-rules — серая зона доступна на карте без точек
+@ unit
+src/widgets/xpm-canvas/lib/add-rules.ts
+-   if (pointsOf(layout).length === 0) reasons.zone = 'karta.pravka-karty.need-points.tooltip'
++   if (pointsOf(layout).length < 0) reasons.zone = 'karta.pravka-karty.need-points.tooltip'
+
+## DB10 add-rules — коридор доступен у точки
+@ unit
+src/widgets/xpm-canvas/lib/add-rules.ts
+-   if (node?.type !== 'event') reasons.corridor = 'karta.pravka-karty.need-event.tooltip'
++   if (!node) reasons.corridor = 'karta.pravka-karty.need-event.tooltip'
+
+## DB11 add-rules — последняя точка левее первой не ставится местами: участок задом наперёд
+@ unit
+src/widgets/xpm-canvas/lib/add-rules.ts
+-     from: swap ? b : a,
+-     to: swap ? a : b,
++     from: a,
++     to: b,
+
+## DB12 add-rules — зона теряет дорожку последней точки
+@ unit
+src/widgets/xpm-canvas/lib/add-rules.ts
+-     lanes: lanes.slice(Math.min(...ends), Math.max(...ends) + 1),
++     lanes: lanes.slice(Math.min(...ends), Math.max(...ends)),
+
+## DB13 map-adding — повторное нажатие по первой точке участка её не снимает
+@ unit
+src/widgets/xpm-canvas/ui/map-adding.tsx
+-                 setAdding({ ...adding, first: adding.first === null ? point : null })
++                 setAdding({ ...adding, first: point })
+
+## DB14 map-adding — новая серая зона не выбрана: справа нет её разбора
+@ unit
+src/widgets/xpm-canvas/ui/map-adding.tsx
+-       if (id !== null) onSelect({ kind: 'zone', id })
++       if (id === null) onSelect({ kind: 'zone', id: '' })
+
+## DB15 map-adding — после записи барьера по Enter фокус не возвращается на точку
+@ unit
+src/widgets/xpm-canvas/ui/map-adding.tsx
+-     if (!blur) next.current = { id: node, focus: true, select: false }
++     if (blur) next.current = { id: node, focus: true, select: false }
+
+## DB16 map-adding — событие, с которого начат коридор, предлагается и внутри
+@ unit
+src/widgets/xpm-canvas/ui/map-adding.tsx
+-             events={map.nodes.filter(({ id, type }) => type === 'event' && id !== adding.node)}
++             events={map.nodes.filter(({ type }) => type === 'event')}
+
+## DB17 map-adding — первая точка участка выбрана, а строка режима просит первую
+@ unit
+src/widgets/xpm-canvas/ui/map-adding.tsx
+-       ? 'karta.pravka-karty.mode-zone.status'
++       ? 'karta.pravka-karty.mode-zone-first.status'
+
+## DB18 map-adding — пустое имя этапа или барьер уходят в правку
+@ unit
+src/widgets/xpm-canvas/ui/map-adding-more.tsx
+-                 if (text) close(() => onSave(text, false))
+-                 else setWrong(true)
++                 close(() => onSave(text, false))
+
+## DB19 map-adding — карточка коридора закрывается, когда фокус ходит по событиям
+@ unit
+src/widgets/xpm-canvas/ui/map-adding-more.tsx
+-     if (next instanceof Node && need(box.current).contains(next)) return
++     if (next instanceof Node && need(box.current) === next) return
+
+## DB20 map-adding — Esc в карточке коридора снимает выбор события
+@ unit
+src/widgets/xpm-canvas/ui/map-adding-more.tsx
+-   useEscape('field', () => close(() => onDrop(false)))
++   useEscape('field', () => close(() => onDrop(false)), false)
+
+## DB21 canvas-page — страница не даёт холсту записать барьер, этап, зону и коридор
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-         onRecord={editable ? change.record : undefined}
++         onRecord={undefined}
+
+## DB22 mock-changes — новый элемент со ссылкой на узел, которого нет, принимается
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-   if (ends.some((end) => !nodes.has(end))) throw refused('broken')
++   if (ends.some((end) => !nodes.has(end) && end === '')) throw refused('broken')
+
+## DB23 mock-changes — пустая ссылка нового элемента считается ссылкой на узел
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-   if (!ends.every((end): end is string => typeof end === 'string' && end !== '')) {
++   if (!ends.every((end): end is string => typeof end === 'string')) {
+
+## DB24 mock-changes — номер новой зоны — уже занятый
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-   const number = id ?? `${letter}${top + 1}`
++   const number = id ?? `${letter}${top}`
+
+## DB25 mock-changes — отмена новой зоны ищет её среди узлов: зона остаётся
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-     kind === 'lane' ? content.lanes : part ? listOf(content, part) : content.nodes
++     kind === 'lane' ? content.lanes : content.nodes
+
 ## KG01 place — узел второго ряда занимает столбец в первом ряду своей дорожки
 @ unit
 src/widgets/xpm-canvas/lib/place.ts

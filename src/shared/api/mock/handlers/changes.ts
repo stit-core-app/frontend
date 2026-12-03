@@ -8,7 +8,9 @@ import {
   type Entry,
   type Item,
   type Journal,
+  LISTS,
   overlaps,
+  Part,
   placedAfter,
   placedItems,
   takenOf,
@@ -305,6 +307,49 @@ function planChannel(content: Content, map: string, id: string | undefined, chan
   return [{ ref: `xpm:channel:${map}/${own}`, op: 'добавление', after: channel } satisfies Item]
 }
 
+// Номер нового элемента списка — с буквой вида, как у бэкенда у зоны и коридора; у этапа бэкенд пишет id латиницей из
+// имени, мок — номером: id этапа кабинет только сравнивает.
+const PART_LETTER = { stage: 's', zone: 'z', corridor: 'k' } as const
+// Ссылки нового элемента на узлы: этап начинается с узла, зона — участок между точками, коридор — с события и
+// событие внутри.
+const PART_ENDS = { stage: ['from'], zone: ['from', 'to'], corridor: ['from', 'event'] } as const
+
+function listOf(content: Content, part: Part): Record<string, unknown>[] {
+  const key = LISTS[part]
+  const list = content[key] ?? []
+  content[key] = list
+  return list
+}
+
+// Новый этап, зона или коридор — в конце своего списка, id первым полем. Ссылка на узел, которого нет, рвёт карту.
+function planAddPart(
+  content: Content,
+  map: string,
+  part: Part,
+  id: string | undefined,
+  change: Change,
+) {
+  const value = Fields.safeParse(change.value).data
+  if (!value || 'id' in value || change.target.field !== undefined) throw refused('invalid')
+  const ends = PART_ENDS[part].map((key) => value[key])
+  if (!ends.every((end): end is string => typeof end === 'string' && end !== '')) {
+    throw refused('invalid')
+  }
+  const nodes = new Set(content.nodes.map((node) => node.id))
+  if (ends.some((end) => !nodes.has(end))) throw refused('broken')
+  const list = listOf(content, part)
+  const letter = PART_LETTER[part]
+  const top = Math.max(
+    0,
+    ...list.map((item) => Number(/^\D*(\d+)$/.exec(String(item.id))?.[1] ?? 0)),
+  )
+  const number = id ?? `${letter}${top + 1}`
+  if (list.some((item) => item.id === number)) throw refused('idTaken')
+  const element = { id: number, ...value }
+  list.push(element)
+  return [{ ref: `xpm:${part}:${map}/${number}`, op: 'добавление', after: element } satisfies Item]
+}
+
 // Соединение — правка поля links карты целиком: до и после — весь список. Между парой узлов линия одна: обратная
 // линия тока — возврат, остальное на той же паре — повтор.
 function planConnect(content: Content, map: string, change: Change) {
@@ -403,7 +448,9 @@ function planRemove(content: Content, map: string, kind: string, id: string | un
 // Элемент правки ложится на карту: поле — значение или его нет, элемент целиком — в конец своего списка или прочь.
 function put(content: Content, item: Item) {
   const [, kind = '', , id] = ADDRESS.exec(item.ref) ?? []
-  const list: Record<string, unknown>[] = kind === 'lane' ? content.lanes : content.nodes
+  const part = Part.safeParse(kind).data
+  const list: Record<string, unknown>[] =
+    kind === 'lane' ? content.lanes : part ? listOf(content, part) : content.nodes
   if (item.field === undefined) {
     const at = list.findIndex((element) => element.id === id)
     if (at >= 0) list.splice(at, 1)
@@ -453,6 +500,8 @@ function plan(content: Content, map: string, change: Change, own: Entry | undefi
   if (change.action === 'add' && kind === 'channel') return planChannel(content, map, id, change)
   const node = Kind.safeParse(kind).data
   if (change.action === 'add' && node) return planAdd(content, map, node, id, change)
+  const part = Part.safeParse(kind).data
+  if (change.action === 'add' && part) return planAddPart(content, map, part, id, change)
   if (change.action === 'move' && node) return planMove(content, kind, id, change)
   if (change.action === 'edit' && (node || kind === 'lane'))
     return planEdit(content, kind, id, change)

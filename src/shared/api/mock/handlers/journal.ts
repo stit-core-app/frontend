@@ -1,12 +1,23 @@
 import { z } from 'zod'
 
-// Содержание карты, которое разбирает мок: дорожки и узлы с id, у узла — вид, остальное — как есть.
+const Elements = z.array(z.looseObject({ id: z.string() })).optional()
+
+// Содержание карты, которое разбирает мок: дорожки и узлы с id, у узла — вид; этапы, серые зоны и коридоры — свои
+// списки элементов с id; остальное — как есть.
 export const ContentSchema = z.looseObject({
   map: z.looseObject({ status: z.string().optional() }).optional(),
   lanes: z.array(z.looseObject({ id: z.string() })),
   nodes: z.array(z.looseObject({ id: z.string(), type: z.string() })),
   links: z.array(z.looseObject({ from: z.string(), to: z.string() })).optional(),
+  stages: Elements,
+  zones: Elements,
+  corridors: Elements,
 })
+
+// Этап, серая зона и коридор — элементы своих списков карты: stages, zones, corridors.
+export const Part = z.enum(['stage', 'zone', 'corridor'])
+export type Part = z.infer<typeof Part>
+export const LISTS = { stage: 'stages', zone: 'zones', corridor: 'corridors' } as const
 
 export type Content = z.infer<typeof ContentSchema>
 
@@ -42,12 +53,15 @@ export type Journal = Map<string, Entry[]>
 // Значение по адресу и полю элемента правки: элемент целиком или его поле; нет — undefined.
 export function valueAt(content: Content, { ref, field }: Item): unknown {
   const [, kind = '', , id] = ADDRESS.exec(ref) ?? []
+  const part = Part.safeParse(kind).data
   const element: Record<string, unknown> | undefined =
     kind === 'map'
       ? content
       : kind === 'lane'
         ? content.lanes.find((lane) => lane.id === id)
-        : content.nodes.find((node) => node.id === id && node.type === kind)
+        : part
+          ? content[LISTS[part]]?.find((item) => item.id === id)
+          : content.nodes.find((node) => node.id === id && node.type === kind)
   return field === undefined ? element : element?.[field]
 }
 

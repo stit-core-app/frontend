@@ -1,18 +1,22 @@
 import { useId } from 'react'
 import { type TextKey, t } from '@/shared/i18n'
 import { cn, useMenu } from '@/shared/lib'
-import type { NewKind } from '../model/new-node'
+import type { AddKind } from '../model/more'
 
-const ITEMS: readonly (readonly [NewKind, TextKey])[] = [
+const ITEMS: readonly (readonly [AddKind, TextKey])[] = [
   ['point', 'karta.pravka-karty.add-point.action'],
   ['trigger', 'karta.pravka-karty.add-trigger.action'],
   ['event', 'karta.pravka-karty.add-event.action'],
+  ['barrier', 'karta.pravka-karty.add-barrier.action'],
+  ['stage', 'karta.pravka-karty.add-stage.action'],
+  ['zone', 'karta.pravka-karty.add-zone.action'],
+  ['corridor', 'karta.pravka-karty.add-corridor.action'],
 ]
 
 const SHEET =
   'absolute left-0 bottom-full z-10 flex flex-col gap-0.5 min-w-44 mb-3 p-1 rounded-sheet border border-strong bg-raised shadow-overlay'
 const ROW =
-  'flex flex-none items-center h-row-menu px-2 border-0 rounded-control bg-transparent text-body text-primary text-left whitespace-nowrap cursor-pointer hover:bg-row-hover active:bg-control-active'
+  'flex flex-none items-center h-row-menu px-2 border-0 rounded-control bg-transparent text-body text-primary text-left whitespace-nowrap cursor-pointer hover:bg-row-hover active:bg-control-active aria-disabled:text-disabled aria-disabled:cursor-default aria-disabled:hover:bg-transparent aria-disabled:active:bg-transparent'
 // Кольцо фокуса — внутри кнопки, как у кнопок островка.
 const INSIDE =
   'focus-visible:outline-[length:calc(var(--border-width-focus)+var(--border-width-default))] focus-visible:outline-offset-[calc(0px-var(--border-width-focus)-var(--border-width-default))]'
@@ -23,12 +27,14 @@ interface AddMenuProps {
   // id кнопки: на неё возвращается фокус, когда добавление отменили.
   buttonId: string
   // byKey — пункт выбрали с клавиатуры: место нового элемента тогда сразу ведут стрелки.
-  onPick: (kind: NewKind, byKey: boolean) => void
+  onPick: (kind: AddKind, byKey: boolean) => void
+  // Почему пункт недоступен: он остаётся в меню, причина — в подсказке и у чтеца.
+  reasons?: Partial<Record<AddKind, TextKey>> | undefined
 }
 
 // «Добавить» — кнопка группы правки на островке и меню видов элемента над ней. Кнопка ходит стрелками островка
 // (data-tool), остановку Tab ей ставит островок.
-export function AddMenu({ buttonId, onPick }: AddMenuProps) {
+export function AddMenu({ buttonId, onPick, reasons = {} }: AddMenuProps) {
   const { open, boxRef, buttonRef, toggle, dismiss, openOnArrow } = useMenu()
   const id = useId()
   const label = t('karta.pravka-karty.add.action')
@@ -64,22 +70,31 @@ export function AddMenu({ buttonId, onPick }: AddMenuProps) {
       </button>
       {open && (
         <div id={id} role="menu" aria-label={label} className={SHEET}>
-          {ITEMS.map(([kind, key]) => (
-            <button
-              key={kind}
-              type="button"
-              role="menuitem"
-              tabIndex={-1}
-              data-row=""
-              onClick={(event) => {
-                dismiss()
-                onPick(kind, event.detail === 0)
-              }}
-              className={ROW}
-            >
-              {t(key)}
-            </button>
-          ))}
+          {ITEMS.map(([kind, key]) => {
+            const reason = reasons[kind]
+            const why = reason && t(reason)
+            return (
+              <button
+                key={kind}
+                type="button"
+                role="menuitem"
+                tabIndex={-1}
+                data-row=""
+                aria-disabled={why ? true : undefined}
+                aria-description={why}
+                data-tip={why}
+                data-tip-place={why && 'right'}
+                onClick={(event) => {
+                  if (why) return
+                  dismiss()
+                  onPick(kind, event.detail === 0)
+                }}
+                className={ROW}
+              >
+                {t(key)}
+              </button>
+            )
+          })}
         </div>
       )}
     </div>

@@ -445,6 +445,10 @@ test('карта: подсказка кнопки островка — над н
   const tip = page.getByRole('tooltip')
   await whole.hover()
   await expect(tip).toHaveText('Вся карта')
+  // Подсказка появляется с подъёмом: место меряют, когда он кончился.
+  await tip.evaluate((element) =>
+    Promise.all(element.getAnimations().map((animation) => animation.finished)),
+  )
   const button = await boxOf(whole)
   const sheet = await boxOf(tip)
   expect(button.y - (sheet.y + sheet.height)).toBeCloseTo(8, 0)

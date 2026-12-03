@@ -1,0 +1,5 @@
+/* Участок серой зоны: первая точка отмечена рамкой выбора, пока выбирают последнюю. */
+.xpm-cell[data-first] {
+  outline: calc(var(--border-width-focus) / var(--map-z, 1)) solid var(--map-ink);
+  outline-offset: calc(var(--space-2xs) / var(--map-z, 1));
+}

@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import type { ChangeDraft, ChangeResult } from '@/entities/change'
 import type { XpmMap } from '@/entities/xpm-map'
 import {
   ChannelFilter,
@@ -55,6 +56,8 @@ interface MapCanvasProps {
   onPassport?: (() => void) | undefined
   // Запись нового узла: его номер или null, если правку не записали. Нет — «Добавить» нет.
   onAdd?: ((node: NewNode) => Promise<string | null>) | undefined
+  // Запись барьера, этапа, серой зоны и коридора из «Добавить»: итог правки или null.
+  onRecord?: ((draft: ChangeDraft) => Promise<ChangeResult | null>) | undefined
   // Сообщение у знака нового узла, правку которого не записали.
   notice?: SignNotice | null | undefined
   // «Соединить» и «Перенести» у знака: что выбирают на карте; правку пишет страница.
@@ -91,6 +94,7 @@ export function MapCanvas({
   mode,
   onPassport,
   onAdd,
+  onRecord,
   notice,
   pick,
   onConnect,
@@ -107,11 +111,13 @@ export function MapCanvas({
   const [laid, setLaid] = useState<Laid | null>(null)
   const add = useMapAdding({
     map,
+    slug,
     model: laid?.model ?? null,
     layout: laid?.layout ?? null,
     selected,
     onSelect,
     onAdd,
+    onRecord,
     notice,
     sheet: root,
   })

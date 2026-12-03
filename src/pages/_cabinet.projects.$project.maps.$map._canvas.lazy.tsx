@@ -238,6 +238,7 @@ function OpenedMap({ data }: { data: XpmMapResponse }) {
         tools={sideViewTools(view, setView)}
         onPassport={() => setView('summary')}
         onAdd={editable ? add : undefined}
+        onRecord={editable ? change.record : undefined}
         notice={noticeOf(change, { project, map })}
         pick={picking}
         onConnect={(from, to) => {
