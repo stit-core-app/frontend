@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react'
-import { addEscape, escapesBefore, useEscape } from './escape'
+import { addEscape, escapeOpen, escapesBefore, useEscape } from './escape'
 
 const press = (target: Element = document.body) => {
   const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
@@ -32,6 +32,7 @@ describe('Esc по шагам', () => {
     ]
     expect(escapesBefore('selection')).toBe(true)
     expect(escapesBefore('mode')).toBe(false)
+    expect(escapeOpen()).toBe(true)
 
     expect(press().defaultPrevented).toBe(true)
     offs[2]?.()
@@ -48,6 +49,7 @@ describe('Esc по шагам', () => {
     press()
     expect(closed.at(-1)).toBe('только карта')
     screen()
+    expect(escapeOpen()).toBe(false)
 
     expect(press().defaultPrevented).toBe(false)
     expect(closed).toHaveLength(5)

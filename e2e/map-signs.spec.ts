@@ -127,6 +127,8 @@ test('линия: полоса нажатия и подпись выбирают
 
   await label(page, 'Т1>2').filter({ hasText: /^Да$/ }).click()
   await expect(page).toHaveURL(/\/elements\/link-%D0%A21%3E2$/)
+  // Esc по шагам: первый прячет панель, второй снимает выбор.
+  await page.keyboard.press('Escape')
   await page.keyboard.press('Escape')
   await expect(page).toHaveURL(CLINIC)
   // Указатель остался на подписи: у линии контур наведения, контура выбора нет.
@@ -174,6 +176,8 @@ test('выбор точки зажигает каналы: у неё — вхо�
   await expect(point).toHaveAttribute('aria-description', 'Каналы: Почта. Вход по каналам: Почта')
   expect(await places(page)).toEqual(before)
 
+  // Esc по шагам: первый прячет панель, второй снимает выбор.
+  await page.keyboard.press('Escape')
   await page.keyboard.press('Escape')
   await expect(page.locator('.xpm-chip[data-side]')).toHaveCount(0)
 })

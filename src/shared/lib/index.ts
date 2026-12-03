@@ -1,5 +1,12 @@
 export { cn } from './cn'
-export { addEscape, ESCAPE_STEPS, type EscapeStep, escapesBefore, useEscape } from './escape'
+export {
+  addEscape,
+  ESCAPE_STEPS,
+  type EscapeStep,
+  escapeOpen,
+  escapesBefore,
+  useEscape,
+} from './escape'
 export { invariant } from './invariant'
 export { keyed } from './keyed'
 export {

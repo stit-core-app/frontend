@@ -1,3 +1,4 @@
+import { addEscape } from '@/shared/lib'
 import { MapView } from './view'
 import { FIELD_X, FIELD_Y } from './zoom'
 
@@ -437,6 +438,17 @@ describe('клавиши', () => {
 
     key('Escape')
     expect(onClear).not.toHaveBeenCalled()
+  })
+
+  it('открыт шаг Esc — «Только карта», панель, — Esc идёт общему стеку шагов, выбор окно не снимает', () => {
+    const { key, onClear } = setup()
+    const close = vi.fn()
+    const off = addEscape('screen', close)
+
+    expect(key('Escape')).toBe(true)
+    expect(close).toHaveBeenCalledOnce()
+    expect(onClear).not.toHaveBeenCalled()
+    off()
   })
 
   it('Shift со стрелкой сдвигает вид на 120 px', () => {

@@ -2907,6 +2907,12 @@ src/shared/lib/escape.ts
 -   return next !== undefined && rank(next.step) < rank(step)
 +   return next !== undefined && rank(next.step) <= rank(step)
 
+## ES10 shared-lib — шаг считается открытым, даже когда ни одного нет: Esc на карте не снимает выбор
+@ unit
+src/shared/lib/escape.ts
+- export const escapeOpen = () => opened.length > 0
++ export const escapeOpen = () => opened.length >= 0
+
 ## ES09 shared-lib — шаг открыт и тогда, когда он не активен
 @ unit
 src/shared/lib/escape.ts
@@ -2918,10 +2924,10 @@ src/widgets/xpm-canvas/ui/map-island.tsx
 -   useEscape('mode', () => mode?.onCancel(), mode !== null)
 +   useEscape('mode', () => mode?.onCancel(), mode === null)
 
-## IS13 widget — Esc на карте снимает выбор, когда открыт шаг раньше — режим или панель
+## IS13 widget — Esc на карте снимает выбор, когда открыт шаг — режим, панель или «Только карта»
 @ unit
 src/widgets/xpm-canvas/lib/view.ts
--     else if (event.key === 'Escape' && !event.defaultPrevented && !escapesBefore('selection')) {
+-     else if (event.key === 'Escape' && !event.defaultPrevented && !escapeOpen()) {
 +     else if (event.key === 'Escape' && !event.defaultPrevented) {
 
 ## EP11 page — Esc в панели элемента выбора не снимает

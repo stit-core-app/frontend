@@ -44,6 +44,9 @@ export function escapesBefore(step: EscapeStep): boolean {
   return next !== undefined && rank(next.step) < rank(step)
 }
 
+// Открыт ли хоть один шаг: Esc тогда идёт ему, а не тому, кто ловит его сам.
+export const escapeOpen = () => opened.length > 0
+
 const lost = (element: Element | null) =>
   element === null ||
   element === document.body ||

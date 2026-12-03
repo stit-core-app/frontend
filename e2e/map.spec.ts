@@ -227,6 +227,8 @@ test('карта: перетаскивание двигает карту и ни
   await sign.click()
   await expect(sign).toHaveAttribute('aria-pressed', 'true')
   await expect(page).toHaveURL(`${CLINIC}/elements/point-1`)
+  // Esc по шагам: первый прячет панель, второй снимает выбор.
+  await page.keyboard.press('Escape')
   await page.keyboard.press('Escape')
   await expect(sign).toHaveAttribute('aria-pressed', 'false')
   await expect(page).toHaveURL(CLINIC)
@@ -275,7 +277,9 @@ test('карта: «Линии» в панели точки — образец �
   await expect(panel.getByRole('heading', { level: 2, name: 'Хочу к врачу!' })).toBeVisible()
 })
 
-test('карта: Esc в панели элемента снимает выбор, фокус возвращается на знак', async ({ page }) => {
+test('карта: Esc в панели элемента прячет её, фокус возвращается на знак; второй Esc снимает выбор', async ({
+  page,
+}) => {
   const sign = page.getByRole('button', { name: /^Точка «Хочу к врачу!»$/ }).first()
   await sign.click()
   const panel = page.getByRole('complementary', { name: 'Элемент карты' })
@@ -283,6 +287,12 @@ test('карта: Esc в панели элемента снимает выбор
   await panel.getByText('Ключевая точка').click()
   await expect(sign).not.toBeFocused()
 
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: /^Показать панель/ })).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  )
+  await expect(sign).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(page).toHaveURL(CLINIC)
   await expect(panel).toHaveCount(0)

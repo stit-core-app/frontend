@@ -238,7 +238,9 @@ test('островок: правка, сведения, движение; луп
 
   await search.getByRole('button', { name: /^Дозвон в клинику/ }).click()
   await expect(page).toHaveURL(/\/elements\/point-3$/)
-  await expect(page.getByRole('complementary', { name: 'Элемент карты' })).toBeVisible()
+  await expect(
+    page.getByRole('complementary', { name: 'Элемент карты' }).getByRole('heading', { level: 2 }),
+  ).toBeVisible()
 
   // Первый Esc прячет панель — выбор и срез остаются, второй снимает выбор.
   await map.focus()
