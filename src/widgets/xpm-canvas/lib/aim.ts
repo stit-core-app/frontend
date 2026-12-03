@@ -113,9 +113,9 @@ export function wholeAim(seen: Seen, size: Size, tags: Tags): Aim {
 }
 
 // Первый вид — общий вид от начала карты: столбец имён дорожек у левого края видимой части, сверху ряд этапов и первая
-// дорожка, над картой — above под подсказку. Масштаб — правило общего вида от ZOOM_START: шесть дорожек с первой вместе
-// с рядом этапов, имена дорожек не мельче 10 px, но четыре дорожки видны всегда; у карты дорожек меньше — недостающие
-// считаются по самой высокой.
+// дорожка, над картой — above под подсказку. Масштаб — от ZOOM_START: не крупнее, а мельче ровно настолько, чтобы
+// поместились шесть дорожек с первой вместе с рядом этапов, и не мельче, чем держит имена дорожек в 10 px: имена в
+// столбце читаются, ярлычков нет. У карты дорожек меньше — недостающие считаются по самой высокой.
 export function startAim(
   seen: Seen,
   tags: Tags,
@@ -130,14 +130,11 @@ export function startAim(
   if (all > 0 && high > 0) {
     const tall = Math.max(...lanes.map(({ top: a, bottom: b }) => b - a))
     // от верха карты: ряд этапов над первой дорожкой — тоже на экране
-    const rows = (count: number, most: number) => {
-      const real = Math.min(count, all)
-      const reach = nth(lanes, real - 1).bottom + (count - real) * tall
-      return { zoom: Math.min(most, high / reach) }
-    }
-    zoom = clampZoom(laneRows(rows, ZOOM_START, nameZoom(tags, ZOOM_START), all).zoom)
+    const real = Math.min(LANES_FIT, all)
+    const reach = nth(lanes, real - 1).bottom + (LANES_FIT - real) * tall
+    zoom = clampZoom(Math.max(Math.min(ZOOM_START, high / reach), nameZoom(tags, ZOOM_START)))
   }
-  return { zoom, edge: { x: Math.max(VIEW_PAD, tagWant(tags, zoom)), y: top } }
+  return { zoom, edge: { x: VIEW_PAD, y: top } }
 }
 
 // Масштаб, при котором имена дорожек — ровно 10 px, но не крупнее most; кегля имён не знаем — правила про имена нет.

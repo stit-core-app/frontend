@@ -93,9 +93,10 @@ test('вход на карту: общий вид от начала карты, 
     await boxOf(page.locator('.xpm-stage')),
     await boxOf(hint),
   ]
-  // слева — поле 24, а имена дорожек мельче 10 px — ещё и место под их ярлычки
-  expect(stage.x - view.x).toBeGreaterThan(23)
+  expect(Math.abs(stage.x - view.x - 24)).toBeLessThan(1.5)
   expect(Math.abs(note.y - view.y - 24)).toBeLessThan(1.5)
+  // имена дорожек в столбце читаются — ярлычков у края окна нет
+  await expect(page.locator('.xpm-lane-tag[data-on]')).toHaveCount(0)
   expect(Math.abs(note.x - stage.x)).toBeLessThan(1.5)
   expect(Math.abs(stage.y - note.y - note.height - 12)).toBeLessThan(1.5)
 

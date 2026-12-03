@@ -78,7 +78,10 @@ describe('подсказка у начала карты', () => {
     expect(sheet().queryByRole('note')).toBeNull()
   })
 
-  it('картинка карты в «Файлах» — с подробностями и без подсказки', () => {
+  it('картинка карты в «Файлах» — с подробностями и без подсказки; масштаб 75 % и в невысоком окне', () => {
+    // в окне 800 × 300 правило первого вида взяло бы масштаб мельче
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(800)
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(300)
     render(
       <MapCanvas
         name="Карта"
@@ -95,6 +98,9 @@ describe('подсказка у начала карты', () => {
       'aria-pressed',
       'true',
     )
+    expect(
+      within(screen.getByRole('toolbar', { name: 'Инструменты карты' })).getByRole('status'),
+    ).toHaveTextContent('75 %')
   })
 
   it('вход на карту — общий вид: «Подробности» отжаты', () => {

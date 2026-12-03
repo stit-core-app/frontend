@@ -9694,20 +9694,14 @@ src/widgets/xpm-canvas/lib/aim.ts
 ## VH04 aim — первый вид считает дорожки без ряда этапов: этапы уходят за верх окна
 @ unit
 src/widgets/xpm-canvas/lib/aim.ts
--       const reach = nth(lanes, real - 1).bottom + (count - real) * tall
-+       const reach = nth(lanes, real - 1).bottom - nth(lanes, 0).top + (count - real) * tall
+-     const reach = nth(lanes, real - 1).bottom + (LANES_FIT - real) * tall
++     const reach = nth(lanes, real - 1).bottom - nth(lanes, 0).top + (LANES_FIT - real) * tall
 
-## VH05 aim — первый вид держит шесть дорожек, хотя их имена мельче 10 px
+## VH05 aim — первый вид мельче, чем держит имена дорожек в 10 px: имена уходят в ярлычки
 @ unit
 src/widgets/xpm-canvas/lib/aim.ts
--     zoom = clampZoom(laneRows(rows, ZOOM_START, nameZoom(tags, ZOOM_START), all).zoom)
-+     zoom = clampZoom(laneRows(rows, ZOOM_START, 0 * nameZoom(tags, ZOOM_START), all).zoom)
-
-## VH06 aim — первый вид без места под ярлычки дорожек: ярлычки ложатся на столбец имён
-@ unit
-src/widgets/xpm-canvas/lib/aim.ts
--   return { zoom, edge: { x: Math.max(VIEW_PAD, tagWant(tags, zoom)), y: top } }
-+   return { zoom, edge: { x: Math.max(VIEW_PAD, 0 * tagWant(tags, zoom)), y: top } }
+-     zoom = clampZoom(Math.max(Math.min(ZOOM_START, high / reach), nameZoom(tags, ZOOM_START)))
++     zoom = clampZoom(Math.min(ZOOM_START, high / reach) + 0 * nameZoom(tags, ZOOM_START))
 
 ## VH07 map-canvas — подсказка на карте без знаков и закрытая подсказка снова видна
 @ unit
@@ -9740,6 +9734,12 @@ src/widgets/xpm-canvas/ui/map-canvas.tsx
 +               top: top * UNIT,
 +               bottom: bottom * UNIT,
 +             }))
+
+## VH14 aim — у карты меньше шести дорожек первый вид крупнее, чем у карты с шестью
+@ unit
+src/widgets/xpm-canvas/lib/aim.ts
+-     const reach = nth(lanes, real - 1).bottom + (LANES_FIT - real) * tall
++     const reach = nth(lanes, real - 1).bottom + 0 * (LANES_FIT - real) * tall
 
 ## VH09 start-hint — крестик прячет подсказку, но браузер этого не помнит
 @ unit

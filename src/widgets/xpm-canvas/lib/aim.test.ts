@@ -78,22 +78,21 @@ describe('первый вид', () => {
     })
   })
 
-  it('имена дорожек не мельче 10 px: дорожек на экране меньше, но не меньше четырёх', () => {
-    const { zoom } = startAim(SEEN, NAMES, lanes(10), 0)
-    expect(zoom * 14).toBeCloseTo(10)
-    expect(704 * zoom).toBeLessThanOrEqual(552)
-    const low = startAim({ ...SEEN, height: 500 }, NAMES, lanes(10), 0)
-    expect(low.zoom).toBeCloseTo(452 / 704)
+  it('имена дорожек не мельче 10 px, даже если шести дорожек на экране тогда нет', () => {
+    expect(startAim(SEEN, NAMES, lanes(10), 0).zoom * 14).toBeCloseTo(10)
+    expect(startAim({ ...SEEN, height: 300 }, NAMES, lanes(10), 0)).toEqual({
+      zoom: 10 / 14,
+      edge: { x: 24, y: 24 },
+    })
   })
 
   it('у карты меньше шести дорожек — масштаб тот же, что у карты с шестью', () => {
     expect(startAim(TALL, NAMES, lanes(3), 0)).toEqual(startAim(TALL, NAMES, lanes(6), 0))
   })
 
-  it('имён в столбце не прочитать — слева место под ярлычки', () => {
-    const tags = { w: 200, px: 14, col: 180 }
-    const { zoom, edge } = startAim({ ...SEEN, height: 500 }, tags, lanes(10), 0)
-    expect(edge).toEqual({ x: 200 - 180 * zoom + 4, y: 24 })
+  it('кегля имён не знаем — шесть дорожек на экране', () => {
+    const { zoom } = startAim(SEEN, { w: 0, px: 0, col: 0 }, lanes(10), 0)
+    expect(zoom).toBe(552 / 1024)
   })
 })
 
