@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import { expectNoA11yViolations } from '@/shared/lib/testing'
 import type { MomentSlice } from '../model/slice'
 import { SliceLayer } from './slice-layer'
@@ -59,6 +59,42 @@ const placed = (html: string) =>
 afterEach(() => vi.restoreAllMocks())
 
 describe('срез момента', () => {
+  it('первый показ: ref окна ещё пуст — подписи ставит окно-родитель слоя и ходят за его прокруткой', () => {
+    const frame = document.createElement('section')
+    for (const [key, value] of Object.entries({
+      scrollLeft: 1500,
+      scrollTop: 900,
+      clientWidth: 900,
+      clientHeight: 600,
+    })) {
+      Object.defineProperty(frame, key, { configurable: true, value })
+    }
+    document.body.append(frame)
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(100)
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(18)
+    const { container, unmount } = render(
+      <SliceLayer
+        slice={SLICE}
+        zoom={1}
+        frame={{ current: null }}
+        sheet={{ current: document.createElement('div') }}
+        cover={0}
+        width={800}
+        height={480}
+      />,
+      { container: frame },
+    )
+
+    expect(placed(container.innerHTML)).toBe(2)
+    Object.defineProperty(frame, 'scrollLeft', { configurable: true, value: 0 })
+    act(() => {
+      frame.dispatchEvent(new Event('scroll'))
+    })
+    expect(placed(container.innerHTML)).toBe(0)
+    unmount()
+    frame.remove()
+  })
+
   it('столбец знака во всю высоту карты, знаки столбца — в кольце по виду связи, у каждого — подпись связи', async () => {
     const { container } = layer(SLICE)
 

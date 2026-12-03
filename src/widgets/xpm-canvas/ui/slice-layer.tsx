@@ -58,8 +58,9 @@ export function SliceLayer({ slice, zoom, frame, sheet, cover, width, height }: 
   const [spots, setSpots] = useState<readonly (Spot | null)[]>([])
 
   useLayoutEffect(() => {
-    const node = frame.current
     const own = layer.current
+    // Ref окна React ставит после эффектов вложенных слоёв: на первом показе со срезом окно — родитель слоя.
+    const node = frame.current ?? own?.parentElement
     const paper = sheet.current
     if (!node || !own || !paper) return
     let shown = zoom

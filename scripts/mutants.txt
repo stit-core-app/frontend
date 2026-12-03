@@ -6160,6 +6160,12 @@ src/entities/xpm-map/lib/slice.ts
 -       to: to !== undefined && node(to) ? to : null,
 +       to: to ?? null,
 
+## SL10 map — срез есть на первом показе: ref окна ещё пуст, подписи не встают и за прокруткой не ходят
+@ unit
+src/widgets/xpm-canvas/ui/slice-layer.tsx
+-     const node = frame.current ?? own?.parentElement
++     const node = frame.current
+
 ## SM01 map — в столбец среза попадает всё, что в полосе столбца: знак на 0,8 d — тоже «тот же момент»
 @ unit
 src/widgets/xpm-canvas/model/slice.ts
