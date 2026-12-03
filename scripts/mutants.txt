@@ -6191,3 +6191,23 @@ src/pages/_cabinet.learning.lazy.tsx
 src/entities/xpm-hint/ui/article-body.tsx
 -     label: 'obuchenie.obuchenie-metodu.figure-points.aria',
 +     label: 'obuchenie.obuchenie-metodu.figure-lanes.aria',
+
+# --- Мелочи оболочки: подсказка слушает прокрутку открытой, ширина под панелью — своим контекстом
+
+## TL01 tooltip — прокрутку слушает закрытая подсказка, а открытая нет
+@ unit
+src/shared/ui/tooltip/tooltip-layer.tsx
+-     if (!opened) return
++     if (opened) return
+
+## SK01 side-panel — лист не видит ширину под панелью
+@ unit
+src/shared/ui/side-panel/slot.tsx
+-       <CoverContext value={cover}>{children}</CoverContext>
++       <CoverContext value={0}>{children}</CoverContext>
+
+## SK02 side-panel — ширина под панелью перерисовывает панель
+@ unit
+src/shared/ui/side-panel/slot.tsx
+-     <CoverReportContext value={setCover}>
++     <CoverReportContext value={(width: number) => setCover(width)}>

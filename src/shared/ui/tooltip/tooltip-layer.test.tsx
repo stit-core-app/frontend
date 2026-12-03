@@ -48,6 +48,40 @@ afterEach(() => {
 })
 
 describe('подсказки data-tip', () => {
+  it('прокрутку и размер окна слушает только открытая подсказка', () => {
+    const listen = vi.spyOn(window, 'addEventListener')
+    const scrolls = () => listen.mock.calls.filter(([type]) => type === 'scroll').length
+    setup()
+    expect(scrolls()).toBe(0)
+
+    point(button('Отменить'))
+    wait(400)
+
+    expect(tip()).toHaveTextContent('Отменить (Ctrl+Z)')
+    expect(scrolls()).toBe(1)
+    listen.mockRestore()
+  })
+
+  it('открытая подсказка встаёт у элемента заново: лист прокрутили, окно сменило размер', () => {
+    setup()
+    const target = button('Отменить')
+    const rect = vi
+      .spyOn(target, 'getBoundingClientRect')
+      .mockReturnValue(new DOMRect(100, 200, 80, 32))
+    point(target)
+    wait(400)
+    const first = tip()?.style.translate
+
+    rect.mockReturnValue(new DOMRect(100, 120, 80, 32))
+    fireEvent.scroll(window)
+    const scrolled = tip()?.style.translate
+    expect(scrolled).not.toBe(first)
+
+    rect.mockReturnValue(new DOMRect(300, 120, 80, 32))
+    fireEvent(window, new Event('resize'))
+    expect(tip()?.style.translate).not.toBe(scrolled)
+  })
+
   it('по наведению — через 400 мс, уходит с указателем; соседняя сразу после неё — без задержки', () => {
     setup()
     point(button('Отменить'))

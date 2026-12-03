@@ -164,15 +164,23 @@ export function TooltipLayer() {
       },
       { signal },
     )
-    // Лист прокрутили или окно сменило размер — подсказка встаёт у элемента заново.
-    const follow = () => setTip((old) => old && { ...old })
-    window.addEventListener('scroll', follow, { signal, capture: true, passive: true })
-    window.addEventListener('resize', follow, { signal })
     return () => {
       window.clearTimeout(timer)
       off.abort()
     }
   }, [])
+
+  // Лист прокрутили или окно сменило размер — открытая подсказка встаёт у элемента заново. Без открытой подсказки
+  // прокрутку не слушаем: каждое её событие рисовало бы слой подсказок заново.
+  const opened = tip?.open === true
+  useEffect(() => {
+    if (!opened) return
+    const off = new AbortController()
+    const follow = () => setTip((old) => old && { ...old })
+    window.addEventListener('scroll', follow, { signal: off.signal, capture: true, passive: true })
+    window.addEventListener('resize', follow, { signal: off.signal })
+    return () => off.abort()
+  }, [opened])
 
   useLayoutEffect(() => {
     const node = sheet.current
