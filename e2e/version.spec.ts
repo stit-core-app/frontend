@@ -13,6 +13,9 @@ test('лист версии: файлы изменили в обход каби�
     page.getByRole('heading', { level: 1, name: 'Версия карты «Запись к врачу»' }),
   ).toBeVisible()
   await expect(page.getByText('Версию этой карты ещё не фиксировали')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Проверка карты' })).toContainText(
+    'XPM-E07 точка 14',
+  )
   const diff = page.getByRole('region', { name: 'Что изменилось в файлах' })
   await expect(diff.getByText('Появились симптомы · name')).toBeVisible()
   await expect(diff.getByText('Появились симптомы — по файлам')).toBeVisible()

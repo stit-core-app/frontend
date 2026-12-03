@@ -6379,6 +6379,32 @@ src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
 -       target: { where: `${project}/${map}`, home: talk.ref, id: talk.first },
 +       target: { where: 'другая карта', home: talk.ref, id: talk.first },
 
+# --- Проверка карты на листе версии
+
+## VK01 check-findings — в «Проверке карты» стоят и находки смыслового аудита
+@ unit
+src/features/map-review/ui/check-findings.tsx
+- const pending = (finding: Finding) => finding.kind === 'check' && finding.state === 'открыта'
++ const pending = (finding: Finding) => finding.state === 'открыта'
+
+## VK02 check-findings — отвеченная находка проверки ждёт, как открытая
+@ unit
+src/features/map-review/ui/check-findings.tsx
+- const pending = (finding: Finding) => finding.kind === 'check' && finding.state === 'открыта'
++ const pending = (finding: Finding) => finding.kind === 'check'
+
+## VK03 check-findings — при одних предупреждениях «Ошибок нет» не сказано
+@ unit
+src/features/map-review/ui/check-findings.tsx
+-       {!left.some((finding) => finding.severity === 'ошибка') && (
++       {left.length === 0 && (
+
+## VK04 check-findings — проверку не запускали, а лист говорит «Ошибок нет»
+@ unit
+src/features/map-review/ui/check-findings.tsx
+-   if (!findings.data.check) {
++   if (findings.data.findings.length < 0) {
+
 # --- Срез момента: связь знаков одного столбца, фон коридора, кольца и подписи у выбранного знака
 
 ## SL01 entity — взаимодействие с задержкой — тоже «одновременно»

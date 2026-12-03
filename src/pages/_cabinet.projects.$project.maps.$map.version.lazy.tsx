@@ -2,9 +2,11 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { createLazyFileRoute, getRouteApi } from '@tanstack/react-router'
 import { useId } from 'react'
 import { type MapChanges, mapChangesQueryOptions } from '@/entities/change'
+import { mapFindingsQueryOptions } from '@/entities/finding'
 import { mapFilesQueryKey, mapFilesQueryOptions } from '@/entities/map-file'
 import { refName, type XpmMap, xpmMapQueryKey, xpmMapQueryOptions } from '@/entities/xpm-map'
 import { FilesChanged, loadPlanQueryKey } from '@/features/map-files-choice'
+import { CheckFindings } from '@/features/map-review'
 import { ApiError } from '@/shared/api'
 import { t } from '@/shared/i18n'
 import { Alert } from '@/shared/ui/alert'
@@ -42,7 +44,7 @@ function rethrowExpired(...errors: (Error | null)[]) {
 }
 
 // Лист версии карты: фиксации в кабинете пока нет, версию ещё не фиксировали. Файлы карты изменили в обход кабинета —
-// разница и выбор; ниже — правки вне версии.
+// разница и выбор; ниже — правки вне версии и проверка карты.
 function MapVersionPage() {
   const project = projectRoute.useLoaderData()
   const { slug, name } = mapRoute.useLoaderData()
@@ -50,8 +52,9 @@ function MapVersionPage() {
   const map = useQuery(xpmMapQueryOptions(project.slug, slug))
   const files = useQuery(mapFilesQueryOptions(project.id, slug))
   const changes = useQuery(mapChangesQueryOptions(project.slug, slug))
+  const findings = useQuery(mapFindingsQueryOptions(project.slug, slug))
   const titleId = useId()
-  rethrowExpired(map.error, files.error, changes.error)
+  rethrowExpired(map.error, files.error, changes.error, findings.error)
 
   if (map.data === undefined && notFound(map.error)) {
     return (
@@ -112,6 +115,7 @@ function MapVersionPage() {
               content={map.data.content}
             />
           )}
+          <CheckFindings findings={findings} content={map.data.content} />
         </>
       ) : error ? (
         <div className="max-w-text-max">

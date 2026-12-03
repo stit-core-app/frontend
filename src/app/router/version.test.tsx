@@ -395,3 +395,57 @@ describe('«Версия карты»', () => {
     ).toBeInTheDocument()
   })
 })
+
+const CHECKS = 'Проверка карты'
+const finding = (code: string, severity: string, state = 'открыта') => ({
+  kind: 'check',
+  code,
+  ref: 'xpm:point:zapis-k-vrachu/14',
+  audit: 'xpm.py',
+  lens: 'check',
+  severity,
+  title: `${code}: находка проверки`,
+  at: '2026-12-03T01:41:07Z',
+  state,
+  closing: 'fix',
+})
+const serveFindings = (data: object) =>
+  server.use(http.get(`${API}/findings`, () => HttpResponse.json({ data })))
+
+describe('«Версия карты»: проверка карты', () => {
+  it('ошибка проверки — находкой с тяжестью и местом; «Ошибок нет» нет, находок аудита в разделе нет', async () => {
+    open()
+    const checks = await screen.findByRole('region', { name: CHECKS })
+
+    await waitFor(() => expect(checks).toHaveTextContent('XPM-E07 точка 14'))
+    expect(checks).toHaveTextContent('Ошибка')
+    expect(checks).toHaveTextContent('Сверка результатов')
+    expect(checks).toHaveTextContent('XPM-W12 точка 8')
+    expect(checks).not.toHaveTextContent('Ошибок нет')
+    expect(checks).not.toHaveTextContent('Имя точки называет канал')
+  })
+
+  it('ошибок нет — так и сказано; предупреждения ниже, отвеченная находка не ждёт', async () => {
+    serveFindings({
+      open: 1,
+      check: { checked_at: '2026-12-03T01:41:07Z', revision: 3 },
+      audits: [],
+      findings: [finding('XPM-W12', 'предупреждение'), finding('XPM-E07', 'ошибка', 'принята')],
+    })
+    open()
+    const checks = await screen.findByRole('region', { name: CHECKS })
+
+    await waitFor(() => expect(checks).toHaveTextContent('Ошибок нет'))
+    expect(checks).toHaveTextContent('XPM-W12: находка проверки')
+    expect(checks).not.toHaveTextContent('XPM-E07')
+  })
+
+  it('проверку не запускали — так и сказано, «Ошибок нет» нет', async () => {
+    serveFindings({ open: 0, audits: [], findings: [] })
+    open()
+    const checks = await screen.findByRole('region', { name: CHECKS })
+
+    await waitFor(() => expect(checks).toHaveTextContent('Проверка карты ещё не запускалась'))
+    expect(checks).not.toHaveTextContent('Ошибок нет')
+  })
+})
