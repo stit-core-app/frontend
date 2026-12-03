@@ -172,6 +172,11 @@ const REFUSALS = {
     'EXCHANGE_CHANGE_NOT_PENDING',
     'Правка с этим номером — не столкновение: разбирать в ней нечего. Обновите карту и выберите столкновение среди неразобранных правок.',
   ],
+  noSignature: [
+    409,
+    'EXCHANGE_NO_SIGNATURE',
+    'Правку нечем подписать: учётной записи нет. Войдите снова и повторите правку.',
+  ],
   requestId: [
     422,
     'EXCHANGE_INVALID_REQUEST_ID',
@@ -683,6 +688,8 @@ export function changeHandlers(db: DB, journal: Journal) {
       const parsed = ChangeSchema.safeParse(await request.json().catch(() => null))
       if (!parsed.success) return unprocessable()
       const change = parsed.data
+      // Подпись правки — имя учётной записи: без него правку нечем подписать.
+      if (user.name.trim() === '') return answer(refused('noSignature'))
       // UUID ключа — только в каноническом виде: строчными буквами.
       if (change.request_id !== change.request_id.toLowerCase()) return answer(refused('requestId'))
       const key = `${String(params.id)}/${String(params.map)}:${change.request_id}`

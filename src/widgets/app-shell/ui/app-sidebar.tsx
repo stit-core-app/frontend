@@ -1,6 +1,7 @@
 import { createLink, linkOptions, useNavigate } from '@tanstack/react-router'
-import { type ComponentProps, type ReactNode, useRef } from 'react'
+import { type ComponentProps, lazy, type ReactNode, Suspense, useRef, useState } from 'react'
 import { useLogoutMutation } from '@/entities/session'
+import { t } from '@/shared/i18n'
 import { cn, useMenu } from '@/shared/lib'
 import { IconButton } from '@/shared/ui/icon-button'
 import { menuRow } from '@/shared/ui/menu'
@@ -84,12 +85,18 @@ const NavLink = createLink(
   ),
 )
 
+// Окно подписи грузится, когда его открыли: начальной загрузке оно не нужно.
+const SignatureDialog = lazy(() =>
+  import('@/features/signature').then((module) => ({ default: module.SignatureDialog })),
+)
+
 interface ProfileMenuProps {
   motion: NavMotion
 }
 
 function ProfileMenu({ motion }: ProfileMenuProps) {
-  const { open, boxRef, buttonRef, toggle, openOnArrow } = useMenu()
+  const { open, boxRef, buttonRef, toggle, openOnArrow, close } = useMenu()
+  const [signing, setSigning] = useState(false)
   const logout = useLogoutMutation()
   const navigate = useNavigate()
 
@@ -126,6 +133,19 @@ function ProfileMenu({ motion }: ProfileMenuProps) {
             role="menuitem"
             tabIndex={-1}
             data-row=""
+            onClick={() => {
+              close()
+              setSigning(true)
+            }}
+            className={menuRow}
+          >
+            {t('app.shell.signature.action')}
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            tabIndex={-1}
+            data-row=""
             onClick={() => void signOut().catch(() => undefined)}
             className={menuRow}
           >
@@ -138,6 +158,11 @@ function ProfileMenu({ motion }: ProfileMenuProps) {
           </p>
         )}
       </div>
+      {signing && (
+        <Suspense fallback={null}>
+          <SignatureDialog reason="other" onClose={() => setSigning(false)} />
+        </Suspense>
+      )}
     </div>
   )
 }

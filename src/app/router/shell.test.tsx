@@ -292,7 +292,8 @@ describe('выход', () => {
     expect(screen.queryByRole('menu', { name: 'Меню кабинета' })).not.toBeInTheDocument()
     await user.click(profile)
     const menu = within(screen.getByRole('menu', { name: 'Меню кабинета' }))
-    expect(menu.getByRole('menuitem', { name: 'Выйти' })).toHaveFocus()
+    // В меню подпись и выход: фокус — на первом пункте.
+    expect(menu.getByRole('menuitem', { name: 'Подпись' })).toHaveFocus()
     await expectNoA11yViolations(container)
 
     await user.click(menu.getByRole('menuitem', { name: 'Выйти' }))

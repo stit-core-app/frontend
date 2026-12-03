@@ -1311,6 +1311,96 @@ src/shared/api/mock/handlers/changes.ts
 -     kind === 'lane' ? content.lanes : part ? listOf(content, part) : content.nodes
 +     kind === 'lane' ? content.lanes : content.nodes
 
+# --- Подпись: окно «Задать подпись» из меню кабинета и перед первой записью, правка без подписи — окно и повтор
+
+## SG01 signature — пустая подпись уходит на сервер
+@ unit
+src/features/signature/ui/signature-dialog.tsx
+-     if (name === '') return
++     if (name.length < 0) return
+
+## SG02 signature — подпись задана перед первой записью, а правка не повторяется
+@ unit
+src/features/signature/ui/signature-dialog.tsx
+-         onSet?.()
+
+## SG03 signature — окно из меню ведёт себя как окно перед записью, и наоборот
+@ unit
+src/features/signature/ui/signature-dialog.tsx
+-       if (reason === 'first') {
++       if (reason === 'other') {
+
+## SG04 signature — подпись задана молча: «Подпись задана» нет
+@ unit
+src/features/signature/ui/signature-dialog.tsx
+-       setDone(true)
+
+## SG05 signature — после записи в поле прежняя подпись
+@ unit
+src/features/signature/ui/signature-dialog.tsx
+-       client.setQueryData(signatureQueryOptions.queryKey, await saveSignature(current, name))
++       await saveSignature(current, name)
+
+## SG06 signature — сессия кабинета не узнаёт новую подпись
+@ unit
+src/features/signature/ui/signature-dialog.tsx
+-       void client.invalidateQueries({ queryKey: sessionQueryKey })
+
+## SG07 signature — отказ записи молчит: сообщения нет
+@ unit
+src/features/signature/ui/signature-dialog.tsx
+-       setFailed(true)
++       setFailed(false)
+
+## SG08 signature — поле принимает подпись длиннее предела сервера
+@ unit
+src/features/signature/ui/signature-dialog.tsx
+-                 maxLength={MAX}
++                 maxLength={MAX * 2}
+
+## SG09 signature — «Повторить» не открывает подпись снова, а закрывает окно
+@ unit
+src/features/signature/ui/signature-dialog.tsx
+-               <Button variant="tertiary" onClick={() => void signature.refetch()}>
++               <Button variant="tertiary" onClick={onClose}>
+
+## SG10 signature — поле пустое, хотя подпись задана раньше
+@ unit
+src/features/signature/ui/signature-dialog.tsx
+-   const value = draft ?? signature.data?.name ?? ''
++   const value = draft ?? ''
+
+## SG11 shell — «Подпись» в меню кабинета не открывает окно
+@ unit
+src/widgets/app-shell/ui/app-sidebar.tsx
+-               setSigning(true)
++               setSigning(false)
+
+## SG12 canvas — окно подписи не закрыть: оно открывается снова, пока правка ждёт
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-   const signing = change.failed?.reason === 'signature' && change.failed !== unsigned
++   const signing = change.failed?.reason === 'signature' && unsigned === null
+
+## SG13 canvas — подпись задана, а правка не уходит снова
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.lazy.tsx
+-             setUnsigned(change.failed)
+-             void change.retry()
++             setUnsigned(change.failed)
+
+## SG14 mock-changes — подпись из одних пробелов подписывает правку
+@ unit
+src/shared/api/mock/handlers/changes.ts
+-       if (user.name.trim() === '') return answer(refused('noSignature'))
++       if (user.name === '') return answer(refused('noSignature'))
+
+## SG15 mock-users — подпись меняют чужой учётной записи
+@ unit
+src/shared/api/mock/handlers/auth.ts
+-       if (String(params.id) !== user.id) return problem(403, 'Forbidden', 'FORBIDDEN')
++       if (String(params.id) === '') return problem(403, 'Forbidden', 'FORBIDDEN')
+
 ## KG01 place — узел второго ряда занимает столбец в первом ряду своей дорожки
 @ unit
 src/widgets/xpm-canvas/lib/place.ts

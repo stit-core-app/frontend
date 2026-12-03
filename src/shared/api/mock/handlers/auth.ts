@@ -1,7 +1,31 @@
 import { HttpResponse, http } from 'msw'
+import { z } from 'zod'
 import type { DB } from '../db'
 import { makeSession } from '../seeds/factories'
-import { sessionByRefresh, sessionCookies, signedIn, unauthorized } from './session'
+import { problem, sessionByRefresh, sessionCookies, signedIn, unauthorized } from './session'
+
+type User = NonNullable<ReturnType<typeof signedIn>>
+
+// Учётная запись — как её отдаёт users бэкенда. Версию записи мок не ведёт.
+const viewOf = (user: User) => ({
+  data: {
+    id: user.id,
+    email: user.email,
+    email_verified: true,
+    name: user.name,
+    role: 'admin',
+    status: 'active',
+    version: 1,
+    created_at: user.createdAt,
+    updated_at: user.createdAt,
+  },
+})
+
+const UpdateSchema = z.strictObject({
+  name: z.string().optional(),
+  status: z.enum(['active', 'blocked']).optional(),
+  version: z.number().int(),
+})
 
 export function authHandlers(db: DB) {
   return [
@@ -36,19 +60,28 @@ export function authHandlers(db: DB) {
     http.get('/api/users/me', ({ cookies }) => {
       const user = signedIn(db, cookies)
       if (!user) return unauthorized()
-      return HttpResponse.json({
-        data: {
-          id: user.id,
-          email: user.email,
-          email_verified: true,
-          name: user.name,
-          role: 'admin',
-          status: 'active',
-          version: 1,
-          created_at: user.createdAt,
-          updated_at: user.createdAt,
-        },
-      })
+      return HttpResponse.json(viewOf(user))
+    }),
+
+    // Подпись кабинета — имя учётной записи: его меняют только себе.
+    http.patch('/api/users/:id', async ({ params, request, cookies }) => {
+      const user = signedIn(db, cookies)
+      if (!user) return unauthorized()
+      if (String(params.id) !== user.id) return problem(403, 'Forbidden', 'FORBIDDEN')
+      const body = UpdateSchema.safeParse(await request.json().catch(() => null)).data
+      if (!body) return problem(422, 'Unprocessable Entity', 'VALIDATION_FAILED')
+      if (body.name === undefined) return problem(400, 'Bad Request', 'USER_NO_UPDATE_FIELDS')
+      const name = body.name.trim()
+      if (name === '' || name.length > 200) {
+        return problem(
+          422,
+          'Unprocessable Entity',
+          'USER_INVALID_NAME',
+          'Имя пустое, длиннее 200 знаков или содержит недопустимый символ. Укажите имя от 1 до 200 знаков.',
+        )
+      }
+      const saved = db.user.update({ where: { id: { equals: user.id } }, data: { name } })
+      return HttpResponse.json(viewOf(saved ?? user))
     }),
   ]
 }

@@ -24,6 +24,7 @@ import {
   xpmMapQueryOptions,
 } from '@/entities/xpm-map'
 import { connectDraft, MapEditProvider, moveDraft, SignTools } from '@/features/element-edit'
+import { SignatureDialog } from '@/features/signature'
 import { addedNodeId, type NewNode, newNodeDraft } from '@/features/xpm-add-element'
 import { RelationRetry } from '@/features/xpm-add-map'
 import { ApiError } from '@/shared/api'
@@ -155,6 +156,10 @@ function OpenedMap({ data }: { data: XpmMapResponse }) {
   const change = useMapChange(project, map)
   const live = useMapLive(project, map, change.unwritten)
   const { archived } = projectRoute.useLoaderData()
+  // Правку не записали без подписи — окно подписи; подпись задана — правка уходит снова. Окно закрыли — правка ждёт
+  // у знака, и её повтор без подписи откроет окно снова.
+  const [unsigned, setUnsigned] = useState<ChangeFailed | null>(null)
+  const signing = change.failed?.reason === 'signature' && change.failed !== unsigned
   // Править можно черновик в папке на запись: устойчивую и встроенную карты только читают. Пока правка не записана,
   // новой не начинают — сначала её повторяют или отменяют. Без связи, в архиве и без файлов карту только смотрят.
   const editable =
@@ -270,6 +275,16 @@ function OpenedMap({ data }: { data: XpmMapResponse }) {
           setMenu({ node: id, n: (menu?.n ?? 0) + 1 })
         }}
       />
+      {signing && (
+        <SignatureDialog
+          reason="first"
+          onClose={() => setUnsigned(change.failed)}
+          onSet={() => {
+            setUnsigned(change.failed)
+            void change.retry()
+          }}
+        />
+      )}
       {view === null ? (
         <Outlet />
       ) : (
