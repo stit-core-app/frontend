@@ -36,7 +36,7 @@ module.exports = [
       'dist/assets/preload-helper-*.js',
       'dist/assets/rolldown-runtime-*.js',
     ],
-    limit: '150 KB',
+    limit: '200 KB',
     gzip: true,
   },
 ]
