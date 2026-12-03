@@ -260,6 +260,7 @@ function AddMapDialog({ project, open, onClose }: DialogProps) {
               label={t('proekty.karty-proekta.purpose.label')}
               hint={t('proekty.karty-proekta.purpose.hint')}
               error={errorOf('purpose')}
+              counter={{ count: draft.purpose.length, max: LIMITS.purpose }}
             >
               {(control) => (
                 <Textarea

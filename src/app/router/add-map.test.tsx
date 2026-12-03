@@ -143,6 +143,28 @@ describe('окно «Добавить карту»', () => {
     expect(keys[1]).toBe(keys[0])
   })
 
+  it('у «Цели» счётчик знаков: от 80 % предела «240 из 300», сверх предела рядом ошибка поля', async () => {
+    const { user, dialog } = await openDialog()
+    await user.click(
+      within(dialog).getByRole('button', {
+        name: 'Цель, граница, контекст и пара — необязательно',
+      }),
+    )
+    const purpose = within(dialog).getByRole('textbox', { name: 'Цель картирования' })
+    const counter = (text: string) =>
+      within(dialog).queryByText(text, { selector: '[aria-hidden="true"]' })
+    await user.click(purpose)
+    await user.paste('ц'.repeat(239))
+    expect(counter('239 из 300')).not.toBeInTheDocument()
+
+    await user.type(purpose, 'ц')
+    expect(counter('240 из 300')).toBeInTheDocument()
+
+    await user.paste('ц'.repeat(61))
+    expect(counter('301 из 300')).toBeInTheDocument()
+    expect(purpose).toHaveAccessibleDescription('Сократите до 300 знаков')
+  })
+
   it('длинная цель — ошибка сразу при вводе; пара той же модальности — ошибка поля после «Добавить»', async () => {
     const { user, dialog } = await openDialog()
     await user.click(

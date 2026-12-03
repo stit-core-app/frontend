@@ -36,6 +36,7 @@ export const ahead = {
   'karta.element.undo-failed-retry.action': ['Повторить'],
   'app.shell.alert-error.label': ['Ошибка'],
   'app.shell.alert-info.label': ['К сведению'],
+  'app.shell.field-counter.caption': [['count'], ' из ', ['max']],
   'app.shell.reason-server-error.label': ['сервис ответил ошибкой'],
   'pravki.spisok-pravok.undo-unavailable.toast': [
     'Ответ уже не отменить: отменить можно только последнюю свою правку',

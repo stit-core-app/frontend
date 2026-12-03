@@ -343,8 +343,8 @@ src/shared/ui/field/field.tsx
 ## KA16 field — при ошибке остаётся подсказка, а текст ошибки не показан
 @ unit
 src/shared/ui/field/field.tsx
--       {invalid ? (
-+       {invalid && hint === undefined ? (
+-   const note = invalid ? (
++   const note = invalid && hint === undefined ? (
 
 ## KA17 text-input — ввод не уходит наружу: поле не зовёт onChange
 @ unit
@@ -7546,6 +7546,42 @@ src/shared/ui/combobox/combobox.tsx
 src/shared/ui/combobox/combobox.tsx
 -           if (text === '' && value !== undefined) onClear?.()
 +           if (text === 'x' && value !== undefined) onClear?.()
+
+# --- Счётчик знаков поля с пределом: от 80 % предела, чтецу — по паузе ввода
+
+## FC01 shared-ui — ровно 80 % предела, а счётчика нет
+@ unit
+src/shared/ui/field/field.tsx
+-   const shown = count * 5 >= max * 4
++   const shown = count * 5 > max * 4
+
+## FC02 shared-ui — счётчик виден только сверх предела
+@ unit
+src/shared/ui/field/field.tsx
+-   const shown = count * 5 >= max * 4
++   const shown = count > max
+
+## FC03 shared-ui — ниже 80 % предела чтец всё равно слышит счётчик
+@ unit
+src/shared/ui/field/field.tsx
+-     const timer = setTimeout(() => setSpoken(shown ? text : ''), PAUSE)
++     const timer = setTimeout(() => setSpoken(text), PAUSE)
+
+## FC04 shared-ui — ввод не сбрасывает паузу: чтец слышит счётчик посреди набора
+@ unit
+src/shared/ui/field/field.tsx
+-     return () => clearTimeout(timer)
+
+## FC05 shared-ui — чтец слышит счётчик на каждый знак, без паузы
+@ unit
+src/shared/ui/field/field.tsx
+- const PAUSE = 1000
++ const PAUSE = 0
+
+## FC06 feature — у «Цели» окна «Добавить карту» счётчика нет
+@ unit
+src/features/xpm-add-map/ui/add-map.tsx
+-               counter={{ count: draft.purpose.length, max: LIMITS.purpose }}
 
 # --- База знаний: оглавление статей с текстом, статья с доски, пройденное и место в статье
 
