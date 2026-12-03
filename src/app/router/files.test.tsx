@@ -255,10 +255,16 @@ describe('«Файлы карты»', () => {
 
   it('карта картинкой не открылась — причина и «Повторить»; пока открывается — слово статуса', async () => {
     let fail = true
+    // Ответ карты держится, пока тест не увидел «Файл открывается»: карта и дерево файлов грузятся вместе, и под
+    // нагрузкой задержка ответа кончалась раньше, чем появлялось дерево.
+    const answer = { now: (): void => undefined }
+    const held = new Promise<void>((resolve) => {
+      answer.now = resolve
+    })
     server.use(
       http.get('/api/projects/:id/maps/zapis-k-vrachu', async () => {
-        await delay(50)
         if (!fail) return undefined
+        await held
         return HttpResponse.json({ status: 500, title: 'x', code: 'INTERNAL' }, { status: 500 })
       }),
     )
@@ -266,6 +272,7 @@ describe('«Файлы карты»', () => {
     await findTree()
 
     expect(preview().getByText('Файл открывается')).toBeInTheDocument()
+    answer.now()
     const alert = await preview().findByRole('alert')
     expect(alert).toHaveTextContent(
       'Кабинет не открыл файл: сервис ответил ошибкой. Сам файл на месте',
