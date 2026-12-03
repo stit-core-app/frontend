@@ -1,7 +1,7 @@
 import type { XpmNode } from '@/entities/xpm-map'
 import type { Model } from './model'
 
-// Каналы точки, которые горят при выборе: по входу и по выходу.
+// Каналы узла, которые горят при выборе: по входу и по выходу.
 export interface ChannelMarks {
   in: ReadonlySet<string>
   out: ReadonlySet<string>
@@ -38,15 +38,12 @@ function passed(a: Ends, b: Ends): Set<string> {
   return common.size > 0 ? common : both(both(new Set([...a.out, ...b.in]), a.own), b.own)
 }
 
-// Подсветка каналов при выборе точки: у неё горят каналы её «Входа» и «Выхода», у соседей по линиям — каналы передачи.
-// Выбрана не точка — ничего не горит.
+// Подсветка каналов при выборе узла — точки, события или триггера: у него горят каналы его «Входа» и «Выхода», у соседей
+// по линиям — каналы передачи. Выбран не узел — ничего не горит.
 export function channelMarks(model: Model, selected: string | null): Map<string, ChannelMarks> {
   const marks = new Map<string, { in: Set<string>; out: Set<string> }>()
-  const point = (id: string) => {
-    const node = model.nodes.get(id)
-    return node?.type === 'point' ? node : undefined
-  }
-  const chosen = selected === null ? undefined : point(selected)
+  const nodeAt = (id: string) => model.nodes.get(id)
+  const chosen = selected === null ? undefined : nodeAt(selected)
   if (!chosen) return marks
   const add = (id: string, side: Side, channels: ReadonlySet<string>) => {
     const entry = marks.get(id) ?? { in: new Set<string>(), out: new Set<string>() }
@@ -57,7 +54,7 @@ export function channelMarks(model: Model, selected: string | null): Map<string,
   add(chosen.id, 'in', self.in)
   add(chosen.id, 'out', self.out)
   for (const { from, to } of model.links) {
-    const other = from === chosen.id ? point(to) : to === chosen.id ? point(from) : undefined
+    const other = from === chosen.id ? nodeAt(to) : to === chosen.id ? nodeAt(from) : undefined
     if (!other || other.id === chosen.id) continue
     if (to === chosen.id) {
       const channels = passed(endsOf(other), self)
@@ -73,12 +70,17 @@ export function channelMarks(model: Model, selected: string | null): Map<string,
   return marks
 }
 
-// Каналы «Входа» и «Выхода» точки, которых нет среди её каналов: при выборе они встают временными плашками, и подпись
-// держит место под них заранее.
+// Каналы «Входа» и «Выхода» узла, которых нет среди его каналов: при выборе и тихими знаками без подробностей они
+// встают временными плашками, и подпись держит место под них заранее.
 export function spareChannels(node: XpmNode): string[] {
-  if (node.type !== 'point') return []
   const own = new Set(node.channels ?? [])
   return [...new Set([...channelsOf(node.in), ...channelsOf(node.out)])].filter(
     (id) => !own.has(id),
   )
+}
+
+// Тихие знаки направления без подробностей: у узла, которого не подсветил выбор, — каналы его «Входа» и «Выхода».
+export function quietMarks(node: XpmNode): ChannelMarks {
+  const { in: ins, out } = endsOf(node)
+  return { in: ins, out }
 }

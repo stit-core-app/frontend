@@ -4576,11 +4576,11 @@ src/widgets/xpm-canvas/lib/marks.ts
 -   return common.size > 0 ? common : both(both(new Set([...a.out, ...b.in]), a.own), b.own)
 +   return common.size > 0 ? common : both(both(new Set([...a.out, ...b.in]), a.own), new Set())
 
-## KM03 map-marks — каналы горят и при выборе триггера или события
+## KM03 map-marks — при выборе события или триггера каналы не горят, у соседей передачи нет
 @ unit
 src/widgets/xpm-canvas/lib/marks.ts
--     return node?.type === 'point' ? node : undefined
-+     return node
+-   const nodeAt = (id: string) => model.nodes.get(id)
++   const nodeAt = (id: string) => (model.nodes.get(id)?.type === 'point' ? model.nodes.get(id) : undefined)
 
 ## KM04 map-marks — под временные плашки места нет: при выборе точки карта прыгает
 @ unit
@@ -4593,10 +4593,12 @@ src/widgets/xpm-canvas/lib/marks.ts
 src/widgets/xpm-canvas/lib/marks.ts
 -   for (const [id, { in: ins, out }] of marks) if (ins.size + out.size === 0) marks.delete(id)
 
-## KM06 map-marks — место под временные плашки держат и триггеры с событиями
+## KM06 map-marks — у события и триггера нет места под временные плашки: при их выборе карта прыгает
 @ unit
 src/widgets/xpm-canvas/lib/marks.ts
--   if (node.type !== 'point') return []
+-   const own = new Set(node.channels ?? [])
++   if (node.type !== 'point') return []
++   const own = new Set(node.channels ?? [])
 
 ## KM07 component — горящая плашка со значком канала, а не входа или выхода
 @ unit
@@ -4615,6 +4617,72 @@ src/widgets/xpm-canvas/ui/texts.tsx
 src/widgets/xpm-canvas/ui/texts.tsx
 -     outs.length > 0
 +     outs.length < 0
+
+## QS01 map-marks — тихие знаки путают стороны: у входа знак «Выход»
+@ unit
+src/widgets/xpm-canvas/lib/marks.ts
+-   return { in: ins, out }
++   return { in: out, out: ins }
+
+## QS02 map-sheet — в режиме правки тихие знаки остаются
+@ unit
+src/widgets/xpm-canvas/ui/map-sheet.tsx
+-   const quiet = layout.level === 'overview' && !editing
++   const quiet = layout.level === 'overview'
+
+## QS03 map-sheet — тихие знаки и с подробностями
+@ unit
+src/widgets/xpm-canvas/ui/map-sheet.tsx
+-   const quiet = layout.level === 'overview' && !editing
++   const quiet = !editing
+
+## QS04 map-sheet — без подробностей у плашек нет тихих знаков направления
+@ unit
+src/widgets/xpm-canvas/ui/map-sheet.tsx
+-           marks={marks.get(place.node.id) ?? (quiet ? quietMarks(place.node) : undefined)}
++           marks={marks.get(place.node.id)}
+
+## QS05 map-sheet — выбранный узел горит тихо: каналы выбора не отличить от тихих знаков
+@ unit
+src/widgets/xpm-canvas/ui/map-sheet.tsx
+-           quiet={quiet && !marks.has(place.node.id)}
++           quiet={quiet}
+
+## QS06 component — плашка своего канала без стороны тоже тихая
+@ unit
+src/widgets/xpm-canvas/ui/texts.tsx
+-       data-quiet={(quiet && side !== '') || undefined}
++       data-quiet={quiet || undefined}
+
+## QS07 map-canvas — режим страницы (участок, правка) не гасит тихие знаки
+@ unit
+src/widgets/xpm-canvas/ui/map-canvas.tsx
+-             editing={Boolean(add.mode ?? mode)}
++             editing={Boolean(add.mode)}
+
+## EB01 route — у события блок называется «Блок под точкой»
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-   event: 'karta.blok-pod-tochkoj.title-event.section-title',
++   event: 'karta.blok-pod-tochkoj.title.section-title',
+
+## EB02 route — у триггера блок называется «Блок под точкой»
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-   trigger: 'karta.blok-pod-tochkoj.title-trigger.section-title',
++   trigger: 'karta.blok-pod-tochkoj.title.section-title',
+
+## EB03 route — таблица решений триггера дважды: в блоке и в «Свойствах»
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-           ({ key }) => element.kind !== 'trigger' || key !== 'table',
++           () => true,
+
+## EB04 route — у события без входа и выхода — пустой блок
+@ unit
+src/pages/_cabinet.projects.$project.maps.$map._canvas.elements.$element.lazy.tsx
+-         (element.kind === 'point' || block.length > 0) &&
++         (element.kind === 'point' || block.length >= 0) &&
 
 ## KM10 component — замер без места под временные плашки: при выборе точки карта прыгает
 @ unit

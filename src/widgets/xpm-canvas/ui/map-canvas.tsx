@@ -338,6 +338,7 @@ export function MapCanvas({
             model={laid.model}
             layout={laid.layout}
             selected={selected}
+            editing={Boolean(add.mode ?? mode)}
             onSelect={picking.select ?? onSelect}
             onMenu={calm ? onSignMenu : undefined}
             filter={filtered}

@@ -49,3 +49,13 @@
 .xpm-chip[data-side] .xpm-chip-icon {
   stroke: var(--map-ink);
 }
+
+/* тихая плашка без подробностей — цвета обычной, знак «Вход» или «Выход» вместо значка канала */
+.xpm-chip[data-quiet] {
+  background: var(--map-paper);
+  box-shadow: inset 0 0 0 calc(1px / var(--map-z, 1)) var(--map-rule);
+}
+
+.xpm-chip[data-quiet] .xpm-chip-icon {
+  stroke: var(--map-note);
+}

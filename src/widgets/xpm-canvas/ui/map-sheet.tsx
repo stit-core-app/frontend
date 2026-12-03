@@ -6,7 +6,7 @@ import { half, labelMargin, UNIT } from '../lib/geometry'
 import { firstSign, isMenuKey, signStep } from '../lib/keys'
 import type { MapText } from '../lib/labels'
 import type { MapLayout } from '../lib/layout'
-import { type ChannelMarks, channelMarks } from '../lib/marks'
+import { type ChannelMarks, channelMarks, quietMarks } from '../lib/marks'
 import { type Model, nodeOf } from '../lib/model'
 import { useLitLineId } from '../model/lit-line'
 import { lineId, type MapSelection, type Select } from '../model/selection'
@@ -32,6 +32,8 @@ interface MapSheetProps {
   model: Model
   layout: MapLayout
   selected: MapSelection | null
+  // Идёт режим правки: тихих знаков направления нет.
+  editing?: boolean
   onSelect: Select
   // Меню знака: правая кнопка мыши, Shift+F10 или клавиша меню на знаке. Нет — меню нет.
   onMenu?: ((id: string) => void) | undefined
@@ -46,6 +48,7 @@ export function MapSheet({
   model,
   layout,
   selected,
+  editing = false,
   onSelect,
   onMenu,
   filter,
@@ -66,6 +69,8 @@ export function MapSheet({
   }
   const chosen = selected?.kind === 'node' ? selected.id : null
   const marks = channelMarks(model, chosen)
+  // Без подробностей у плашек узлов, которых не подсветил выбор, — тихие знаки «Вход» и «Выход».
+  const quiet = layout.level === 'overview' && !editing
   const shown = new Set(layout.nodes.map(({ node }) => node.id))
   const stop = [chosen, focused].find((id) => id !== null && shown.has(id)) ?? firstSign(layout)
 
@@ -129,7 +134,8 @@ export function MapSheet({
           pressed={chosen === place.node.id}
           stop={stop === place.node.id}
           lit={ends.has(place.node.id)}
-          marks={marks.get(place.node.id)}
+          marks={marks.get(place.node.id) ?? (quiet ? quietMarks(place.node) : undefined)}
+          quiet={quiet && !marks.has(place.node.id)}
           dim={nodeMark(filter, place.node.id)}
           glow={filter?.on ? filter.lit.get(place.node.id) : undefined}
           brief={layout.level === 'overview'}
@@ -162,6 +168,7 @@ function NodeView({
   stop,
   lit,
   marks,
+  quiet,
   dim,
   glow,
   brief,
@@ -180,8 +187,9 @@ function NodeView({
   stop: boolean
   // Знак — конец линии под указателем или сам подсвечен с клавиатуры: рамка наведения.
   lit: boolean
-  // Каналы, которые горят у знака при выборе точки.
+  // Каналы, которые горят у знака при выборе узла, или тихие знаки его «Входа» и «Выхода».
   marks: ChannelMarks | undefined
+  quiet: boolean
   // Под фильтром по каналам: знак не подошёл — бледнее; у подошедшего горят плашки выбранных каналов.
   dim: 'dim' | undefined
   glow: ReadonlySet<string> | undefined
@@ -240,6 +248,7 @@ function NodeView({
           model={model}
           strip={strip}
           marks={marks}
+          quiet={quiet}
           glow={glow}
           brief={brief}
         />

@@ -72,6 +72,64 @@ describe('каналы под именем точки', () => {
   })
 })
 
+describe('тихие знаки направления', () => {
+  // Запись отправляет заявку по почте, приём принимает её по почте: у обеих точек — тихие знаки; у анализов каналов
+  // входа и выхода нет.
+  const QUIET = makeMap({
+    lanes: [lane('a', { name: 'Пациент' }), lane('b', { name: 'Сеть клиник' })],
+    nodes: [
+      point('1', 'a', {
+        name: 'Запись',
+        channels: ['mail'],
+        out: [{ text: 'заявка', channel: 'mail' }],
+      }),
+      point('2', 'a', { name: 'Приём', in: [{ text: 'заявка', channel: 'mail' }] }),
+      point('3', 'b', { name: 'Анализы', channels: ['site'] }),
+    ],
+    links: [flow('1', '2'), flow('2', '3')],
+    channels: [
+      { id: 'mail', name: 'Почта' },
+      { id: 'site', name: 'Сайт' },
+    ],
+  })
+  const quiet = () =>
+    sheet()
+      .queryAllByText(/./, { selector: '.xpm-chip[data-quiet]' })
+      .map(({ textContent }) => textContent)
+
+  it('без подробностей — знаки «Вход» и «Выход» у плашек без выбора; выбор горит ярко, с подробностями тихих нет', async () => {
+    const { user } = setup(QUIET)
+    expect(quiet()).toEqual([])
+
+    await user.click(screen.getByRole('button', { name: 'Подробности' }))
+    expect(quiet()).toEqual(['Почта', 'Почта'])
+    expect(sheet().queryAllByText('Сайт', { selector: '.xpm-chip[data-side]' })).toEqual([])
+
+    await user.click(sign(/, 1$/))
+    expect(quiet()).toEqual([])
+    expect(sheet().getAllByText('Почта', { selector: '.xpm-chip[data-side]' })).toHaveLength(2)
+  })
+
+  it('в режиме правки тихих знаков нет и без подробностей', async () => {
+    const user = userEvent.setup()
+    render(
+      <MapCanvas
+        name="Карта"
+        slug="zapis"
+        map={QUIET}
+        selected={null}
+        onSelect={vi.fn()}
+        mode={{ text: 'Выберите второй узел', onCancel: vi.fn() }}
+      />,
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Подробности' }))
+    // Своя плашка записи — обычная, временной у приёма нет.
+    expect(sheet().getAllByText('Почта', { selector: '.xpm-chip' })).toHaveLength(1)
+    expect(quiet()).toEqual([])
+  })
+})
+
 describe('выбор знака и клавиши', () => {
   // Две дорожки: 1 → 2 по первой, 3 — на второй под 2, веха С1 над точкой 1.
   const KEYS = makeMap({

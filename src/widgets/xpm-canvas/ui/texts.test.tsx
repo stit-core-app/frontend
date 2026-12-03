@@ -382,6 +382,26 @@ describe('подсветка каналов в подписи', () => {
     expect(chip('Почта')).toContainHTML('d="M14 12l-10 0')
   })
 
+  it('тихая плашка — цвета обычной, со знаком «Вход» или «Выход» и подсказкой по стороне; не свой канал — временная', () => {
+    render(
+      <NodeLabel
+        node={nodeOf(built, '1')}
+        model={built}
+        strip={null}
+        marks={{ in: new Set(), out: new Set(['tg']) }}
+        quiet
+      />,
+    )
+
+    expect(row()).toEqual(['Почта', 'Telegram'])
+    expect(chip('Почта')).not.toHaveAttribute('data-quiet')
+    expect(chip('Telegram')).toHaveAttribute('data-quiet', 'true')
+    expect(chip('Telegram')).toHaveAttribute('data-side', 'out')
+    expect(chip('Telegram')).toHaveAttribute('data-extra', 'true')
+    expect(chip('Telegram')).toHaveAttribute('data-tip', 'Выход по каналу: Чат в Telegram')
+    expect(chip('Telegram')).toContainHTML('d="M20 12l-10 0')
+  })
+
   it('без выбора не свой канал выхода плашки не получает, а в замере место под неё есть', () => {
     const node = nodeOf(built, '1')
     const { rerender } = render(<NodeLabel node={node} model={built} strip={null} />)

@@ -58,6 +58,23 @@ test('на карте номеров нет: узлы — по имени, бе�
   expect(await numbered()).toEqual([])
 })
 
+test('без подробностей у плашек — тихие знаки «Вход» и «Выход»; у выбранной точки каналы горят', async ({
+  page,
+}) => {
+  const map = page.getByRole('region', { name: 'Запись к врачу' })
+  const quiet = map.locator('.xpm-chip[data-quiet]')
+  const lit = map.locator('.xpm-chip[data-side]:not([data-quiet])')
+  await expect(quiet).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Подробности' }).click()
+  await expect(quiet.first()).toBeVisible()
+  await expect(lit).toHaveCount(0)
+  await expectAccessible(page, 'карта без подробностей с тихими знаками')
+
+  await map.getByRole('button', { name: /^Подтверждение записи, 6/ }).click()
+  await expect(lit.first()).toBeVisible()
+})
+
 test('табличка паспорта — под дорожками у левого края карты; нажатие открывает описание справа', async ({
   page,
 }) => {

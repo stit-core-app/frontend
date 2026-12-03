@@ -31,16 +31,18 @@ export function NodeLabel({
   strip,
   marks,
   glow,
+  quiet = false,
   spare = false,
   brief = false,
 }: {
   node: XpmNode
   model: Model
   strip: number | null
-  // Каналы, которые горят при выборе точки.
+  // Каналы, которые горят при выборе узла, или — при quiet — тихие знаки его «Входа» и «Выхода» без подробностей.
   marks?: ChannelMarks | undefined
   // Каналы, плашки которых горят под фильтром по каналам.
   glow?: ReadonlySet<string> | undefined
+  quiet?: boolean
   // Для замера: с местом под временные плашки, чтобы при выборе точки карта не прыгала.
   spare?: boolean
   brief?: boolean
@@ -55,7 +57,7 @@ export function NodeLabel({
   return (
     <div className={brief ? 'xpm-label xpm-brief' : 'xpm-label'}>
       {hasAnswers(node) ? <Question node={node} /> : <Name node={node} line={strip !== null} />}
-      <ChannelRow chips={chipsOf(node, model, marks, spare)} glow={glow} />
+      <ChannelRow chips={chipsOf(node, model, marks, spare)} glow={glow} quiet={quiet} />
       {keyed(notes, String).map(({ key, item }) => (
         <div key={key} className="xpm-dim" style={{ maxWidth }}>
           {item}
@@ -115,15 +117,22 @@ function chipsOf(
 function ChannelRow({
   chips,
   glow,
+  quiet,
 }: {
   chips: readonly Chip[]
   glow?: ReadonlySet<string> | undefined
+  quiet: boolean
 }) {
   if (chips.length === 0) return null
   return (
     <div className="xpm-chips" aria-hidden="true">
       {keyed(chips, ({ channel }) => channel.id).map(({ key, item }) => (
-        <ChannelChip key={key} chip={item} glow={glow?.has(item.channel.id) ?? false} />
+        <ChannelChip
+          key={key}
+          chip={item}
+          glow={glow?.has(item.channel.id) ?? false}
+          quiet={quiet}
+        />
       ))}
     </div>
   )
@@ -140,13 +149,23 @@ const TIPS: Record<Side, readonly TextKey[]> = {
   ],
 }
 
-function ChannelChip({ chip: { channel, side, extra }, glow }: { chip: Chip; glow: boolean }) {
+// Тихая плашка — цветом обычной, но со знаком «Вход» или «Выход»: направление видно и без выбора.
+function ChannelChip({
+  chip: { channel, side, extra },
+  glow,
+  quiet,
+}: {
+  chip: Chip
+  glow: boolean
+  quiet: boolean
+}) {
   const { word, icon } = channelChip(channel)
   const title = { channel: channelTitle(channel) }
   return (
     <span
       className="xpm-chip"
       data-side={side || undefined}
+      data-quiet={(quiet && side !== '') || undefined}
       data-extra={extra || undefined}
       data-flt={glow ? 'lit' : undefined}
       data-tip={TIPS[side].map((key) => t(key, title)).join('. ')}

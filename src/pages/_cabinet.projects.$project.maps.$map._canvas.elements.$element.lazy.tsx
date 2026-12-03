@@ -101,6 +101,12 @@ const ICON = {
 
 type Section = 'block' | 'lines' | 'props' | 'points' | 'links'
 
+const BLOCK_TITLE: Record<'point' | 'event' | 'trigger', TextKey> = {
+  point: 'karta.blok-pod-tochkoj.title.section-title',
+  event: 'karta.blok-pod-tochkoj.title-event.section-title',
+  trigger: 'karta.blok-pod-tochkoj.title-trigger.section-title',
+}
+
 const LINE_GROUPS = [
   ['from', 'karta.podrobnosti-elementa.lines-from.label'],
   ['to', 'karta.podrobnosti-elementa.lines-to.label'],
@@ -190,6 +196,13 @@ function ElementPanel({ address }: { address: string }) {
     })
 
   const properties = propertiesOf(element, content)
+  // Блок под узлом: у события и триггера — если в нём есть пункты; таблица решений триггера — в «Свойствах».
+  const block =
+    'node' in element
+      ? blockGroups(element.node, content).filter(
+          ({ key }) => element.kind !== 'trigger' || key !== 'table',
+        )
+      : []
   const refs = refsOf(element)
   const nameOf = (id: string) => content.nodes.find((node) => node.id === id)?.name ?? id
   // У линии своего имени нет: её называют концы — «откуда → куда».
@@ -312,10 +325,13 @@ function ElementPanel({ address }: { address: string }) {
       {element.kind === 'point' &&
         section(
           'block',
-          t('karta.blok-pod-tochkoj.title.section-title'),
+          t(BLOCK_TITLE.point),
           ICON.block,
           <PointBlock element={element} map={content} />,
         )}
+      {(element.kind === 'event' || element.kind === 'trigger') &&
+        block.length > 0 &&
+        section('block', t(BLOCK_TITLE[element.kind]), ICON.block, <Block groups={block} />)}
       {lines &&
         section(
           'lines',

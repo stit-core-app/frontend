@@ -111,6 +111,62 @@ const open = async (element: string) => {
   return view
 }
 
+describe('блок под событием и триггером', () => {
+  const NODES = mapResponse({
+    xpm: 4,
+    map: { name: 'Запись к врачу', modality: 'как есть', status: 'draft' },
+    lanes: [{ id: 'r', name: 'Регистратура', kind: 'агент' }],
+    channels: [{ id: 'mail', name: 'Почта' }],
+    nodes: [
+      {
+        id: 'С5',
+        type: 'event',
+        lane: 'r',
+        name: 'Результат готов',
+        in: [{ text: 'результат в системе', channel: 'mail' }],
+        out: ['уведомление'],
+      },
+      {
+        id: 'Т2',
+        type: 'trigger',
+        lane: 'r',
+        name: 'Готов ли?',
+        in: ['запрос'],
+        table: { columns: ['Ответ'], rows: [{ cells: ['да'] }] },
+      },
+      { id: 'С6', type: 'event', lane: 'r', name: 'Отзыв' },
+    ],
+  })
+  beforeEach(() => {
+    const clinic = db.project.findFirst({ where: { org: { equals: 'clinic' } } })
+    server.use(
+      http.get(`/api/projects/${clinic?.id ?? ''}/maps/zapis-k-vrachu`, () =>
+        HttpResponse.json(NODES),
+      ),
+    )
+  })
+
+  it('событие: блок под событием — вход с каналом и выход', async () => {
+    await open('event-С5')
+    expect(panel().getByRole('button', { name: 'Блок под событием' })).toBeVisible()
+    expect(panel().getByText('результат в системе')).toBeVisible()
+    expect(panel().getByText('уведомление')).toBeVisible()
+  })
+
+  it('триггер: блок под триггером, а таблица решений — только в своём разделе', async () => {
+    await open('trigger-Т2')
+    expect(panel().getByRole('button', { name: 'Блок под триггером' })).toBeVisible()
+    expect(panel().getByText('запрос')).toBeVisible()
+    expect(panel().getAllByText('Таблица решений')).toHaveLength(1)
+  })
+
+  it('событие без входа и выхода — без блока', async () => {
+    await open('event-С6')
+    expect(panel().getByText('Отзыв')).toBeVisible()
+    expect(panel().queryByRole('button', { name: /^Блок под/ })).not.toBeInTheDocument()
+  })
+})
+
 describe('панель элемента', () => {
   it('точка: вид, имя — номер только для чтеца, дорожка; блок под точкой, свойства, связи свёрнуты', async () => {
     // Устойчивую карту только читают: блок под точкой и свойства — текстом.
