@@ -79,10 +79,13 @@ describe('строки над холстом — доступ и файлы', ()
     const { container } = await open()
 
     expect(statuses()).toContainEqual(expect.stringContaining(STABLE))
-    expect(screen.getByRole('link', { name: 'Версия карты' })).toHaveAttribute(
-      'href',
-      `${CLINIC}/version`,
-    )
+    // Ссылка на версию — в строке над холстом и у таблички под картой.
+    const line = screen
+      .getAllByRole('status')
+      .flatMap((status) => within(status).queryAllByRole('link', { name: 'Версия карты' }))
+    expect(line).toHaveLength(1)
+    expect(line[0]).toHaveAttribute('href', `${CLINIC}/version`)
+    expect(screen.getAllByRole('link', { name: 'Версия карты' })).toHaveLength(2)
     expect(adding()).not.toBeInTheDocument()
     await expectNoA11yViolations(container)
   })

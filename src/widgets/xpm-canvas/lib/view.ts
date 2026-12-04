@@ -427,11 +427,11 @@ export class MapView {
     }
     const { target } = event
     if (!(target instanceof Element)) return
-    // Полоса нажатия линии и её подпись выбирают линию; знак и его подпись выбирают сами, пустым местом окно их не
-    // считает. После перетаскивания нажатие сюда не доходит.
+    // Полоса нажатия линии и её подпись выбирают линию; знак и его подпись выбирают сами, ссылка ведёт сама — пустым
+    // местом окно их не считает. После перетаскивания нажатие сюда не доходит.
     const line = target.closest('[data-line]')?.getAttribute('data-line')
     if (line) this.#events.onLine(line)
-    else if (!target.closest('button, [data-node]')) this.#events.onClear()
+    else if (!target.closest('a, button, [data-node]')) this.#events.onClear()
   }
 
   #key(event: KeyboardEvent) {

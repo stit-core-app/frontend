@@ -70,6 +70,7 @@ import {
 } from '@/widgets/xpm-canvas'
 import {
   type LegendChannel,
+  MapSheetFoot,
   MapSideViews,
   SEARCH_FIELD_ID,
   type SideView,
@@ -429,6 +430,19 @@ function OpenedMap({ data }: { data: XpmMapResponse }) {
           readOnly ? undefined : new Map([...signs].map(([id, { count }]) => [id, count] as const))
         }
         onTalk={openTalk}
+        foot={(width) => (
+          <MapSheetFoot
+            map={content}
+            channels={samplesOf(content)}
+            width={width}
+            view={view}
+            where={{ project, map }}
+            onOpen={(next, from) => {
+              setBack(from)
+              setView(next)
+            }}
+          />
+        )}
       />
       {signing && (
         <SignatureDialog

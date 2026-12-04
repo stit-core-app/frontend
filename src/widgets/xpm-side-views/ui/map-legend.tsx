@@ -20,7 +20,7 @@ interface MapLegendProps {
   channels?: readonly LegendChannel[] | undefined
 }
 
-type Sign = NodeSign | LineSign | AreaSign
+export type Sign = NodeSign | LineSign | AreaSign
 
 const ARROW = 'M1.4 0L0.9 -0.3V0.3Z'
 const DIAMOND = (r: number) => `M0 ${-r}L${r} 0L0 ${r}L${-r} 0Z`
@@ -209,23 +209,27 @@ export function SignSample({ sign }: { sign: Sign }) {
   )
 }
 
-const SIGN_GRID = 'grid grid-cols-[30px_minmax(0,1fr)] gap-x-2 gap-y-1 items-center m-0'
+// Смысл знака словами — тот же в легенде панели и на листе.
+export const signLabel = (sign: Sign) => t(SIGNS[sign].label)
+
+// Группа — подсетка листа легенды: колонка образцов одна на все группы, смысл у всех групп — с одной вертикали.
+const GROUP = 'col-span-full grid grid-cols-subgrid gap-y-1 items-center m-0'
 
 // Группа стандартных знаков: строка — образец и смысл, подсказка — та же, что у знака на карте.
 function SignRows({ signs }: { signs: readonly Sign[] }) {
   return (
-    <dl className={SIGN_GRID}>
+    <dl className={GROUP}>
       {signs.map((sign) => {
         const { label, tip } = SIGNS[sign]
         return (
-          <Fragment key={sign}>
+          <div key={sign} className="contents">
             <dt data-tip={t(tip)} className="m-0">
               <SignSample sign={sign} />
             </dt>
             <dd data-tip={t(tip)} className="m-0">
               {t(label)}
             </dd>
-          </Fragment>
+          </div>
         )
       })}
     </dl>
@@ -241,15 +245,29 @@ const SIDE: Record<Exclude<Side, ''>, string> = {
   both: 'M2 12h6M5 9l3 3l-3 3M10 5v14M14 5v14M14 12h7M18 9l3 3l-3 3',
 }
 
-interface ChannelRow {
+type Plate = LegendChannel & { side: Side }
+
+export interface ChannelRow {
   label: TextKey
   lit: boolean
-  plates: readonly (LegendChannel & { side: Side })[]
+  plates: readonly Plate[]
+}
+
+// Образец строки канала: плашки в ряд — значок и слово в одной рамке, на одной строке.
+export function ChannelPlates({ plates }: { plates: readonly Plate[] }) {
+  return plates.map(({ word, icon, side }) => (
+    <span key={side} className="xpm-legend-chip" data-side={side || undefined}>
+      <svg viewBox="0 0 24 24" aria-hidden="true" className="xpm-legend-chip-icon">
+        <path d={side ? SIDE[side] : icon} />
+      </svg>
+      {word}
+    </span>
+  ))
 }
 
 // Строки группы «Каналы»: плашка в покое, горящие с «Вход», «Выход» и обоими, временная — плашка строки и горящая в
 // конце.
-function channelRows(point: LegendChannel, other: LegendChannel): ChannelRow[] {
+export function channelRows(point: LegendChannel, other: LegendChannel): ChannelRow[] {
   return [
     {
       label: 'karta.karta-processa.legend-channel.label',
@@ -319,37 +337,32 @@ export function MapLegend({ legend = [], signs, channels = [] }: MapLegendProps)
       {any && (
         <section
           aria-label={t('karta.karta-processa.legend.section-title')}
-          className="flex flex-col mt-1 mx-4 mb-4 p-3 rounded-sheet bg-(--map-paper) text-(--map-ink) text-body [&>dl+dl]:mt-2 [&>dl+dl]:pt-2 [&>dl+dl]:border-t [&>dl+dl]:border-subtle"
+          className="grid grid-cols-[minmax(30px,max-content)_minmax(0,1fr)] gap-x-2 mt-1 mx-4 mb-4 p-3 rounded-sheet bg-(--map-paper) text-(--map-ink) text-body [&>dl+dl]:mt-2 [&>dl+dl]:pt-2 [&>dl+dl]:border-t [&>dl+dl]:border-subtle"
         >
           {nodes.length > 0 && <SignRows signs={nodes} />}
           {rows.length > 0 && (
-            <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-2 gap-y-1 items-center m-0">
+            <dl className={GROUP}>
               {rows.map(({ label, lit, plates }) => {
                 const tip = t(
                   lit
                     ? 'karta.karta-processa.legend-channel-lit.tooltip'
                     : 'karta.karta-processa.legend-channel.tooltip',
                 )
+                // Временная плашка колонку образцов не расширяет: её плашки и смысл идут в строку во всю ширину.
                 return (
-                  <Fragment key={label}>
+                  <div
+                    key={label}
+                    className={
+                      plates.length > 1 ? 'col-span-full flex items-center gap-x-2' : 'contents'
+                    }
+                  >
                     <dt data-tip={tip} className="xpm-legend-chips m-0">
-                      {plates.map(({ word, icon, side }) => (
-                        <span key={side} className="xpm-legend-chip" data-side={side || undefined}>
-                          <svg
-                            viewBox="0 0 24 24"
-                            aria-hidden="true"
-                            className="xpm-legend-chip-icon"
-                          >
-                            <path d={side ? SIDE[side] : icon} />
-                          </svg>
-                          {word}
-                        </span>
-                      ))}
+                      <ChannelPlates plates={plates} />
                     </dt>
                     <dd data-tip={tip} className="m-0">
                       {t(label)}
                     </dd>
-                  </Fragment>
+                  </div>
                 )
               })}
             </dl>
@@ -357,23 +370,20 @@ export function MapLegend({ legend = [], signs, channels = [] }: MapLegendProps)
           {lines.length > 0 && <SignRows signs={lines} />}
           {areas.length > 0 && <SignRows signs={areas} />}
           {own.length > 0 && (
-            <dl className="grid grid-cols-[calc(var(--size-control-sm)+var(--space-2xs)+var(--space-3xs))_minmax(0,1fr)] gap-x-2 gap-y-1 items-center m-0">
+            <dl className={GROUP}>
               {own.map(({ key, item }) => {
                 const tip = t('karta.karta-processa.sign-custom.tooltip', {
                   meaning: item.meaning,
                 })
                 return (
-                  <Fragment key={key}>
-                    <dt
-                      data-tip={tip}
-                      className="m-0 text-center [font-weight:var(--map-weight-stage)]"
-                    >
+                  <div key={key} className="contents">
+                    <dt data-tip={tip} className="m-0 [font-weight:var(--map-weight-stage)]">
                       {item.sign}
                     </dt>
                     <dd data-tip={tip} className="m-0">
                       {item.meaning}
                     </dd>
-                  </Fragment>
+                  </div>
                 )
               })}
             </dl>

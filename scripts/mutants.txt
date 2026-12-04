@@ -3134,9 +3134,9 @@ src/widgets/xpm-canvas/lib/order.ts
 @ unit
 src/widgets/xpm-canvas/lib/view.ts
 -     if (line) this.#events.onLine(line)
--     else if (!target.closest('button, [data-node]')) this.#events.onClear()
+-     else if (!target.closest('a, button, [data-node]')) this.#events.onClear()
 +     if (line) this.#events.onLine(line)
-+     if (!target.closest('button, [data-node]')) this.#events.onClear()
++     if (!target.closest('a, button, [data-node]')) this.#events.onClear()
 
 ## LG01 widget — точка вне контроля стоит в легенде ещё и ключевой точкой
 @ unit
@@ -4821,8 +4821,8 @@ src/widgets/xpm-canvas/lib/view.ts
 ## K73 map-view — нажатие на подпись знака снимает выбор, как на пустое место
 @ unit
 src/widgets/xpm-canvas/lib/view.ts
--     else if (!target.closest('button, [data-node]')) this.#events.onClear()
-+     else if (!target.closest('button')) this.#events.onClear()
+-     else if (!target.closest('a, button, [data-node]')) this.#events.onClear()
++     else if (!target.closest('a, button')) this.#events.onClear()
 
 ## K74 map-measure — ширина подписи узла берётся по коробке блока: линиям не остаётся места
 @ unit
@@ -9897,3 +9897,47 @@ src/shared/ui/side-panel/slot.tsx
 src/shared/ui/side-panel/side-panel.tsx
 -     reportTab(tab.offsetWidth)
 +     reportTab(0)
+
+# --- Табличка с легендой на листе под последней дорожкой
+
+## MF01 map-window — табличка стоит вплотную к последней дорожке, без отступа 0,9 d
+@ unit
+src/widgets/xpm-canvas/ui/map-window.tsx
+-   const footTop = height + FOOT_GAP
++   const footTop = height + 0
+
+## MF02 sheet-foot — табличка с легендой шире трети карты: колонок легенды по половине карты
+@ unit
+src/widgets/xpm-side-views/lib/foot.ts
+-   const room = width / 3 - TABLE - GAP
++   const room = width / 2 - TABLE - GAP
+
+## MF03 map-window — лист не растёт на высоту таблички: прокрутка и «Вся карта» её не берут
+@ unit
+src/widgets/xpm-canvas/ui/map-window.tsx
+-   const sheet = foot ? footTop + footHeight : height
++   const sheet = foot ? footTop + footHeight * 0 : height
+
+## MF04 sheet-foot — табличка открывает легенду, а не описание карты
+@ unit
+src/widgets/xpm-side-views/ui/map-sheet-foot.tsx
+-           {...toggle('summary')}
++           {...toggle('legend')}
+
+## MF05 sheet-foot — легенда стоит, только когда знаков на карте нет
+@ unit
+src/widgets/xpm-side-views/ui/map-sheet-foot.tsx
+-       {count === 0 ? null : (
++       {count > 0 ? null : (
+
+## MF06 map-view — нажатие на ссылку на листе снимает выбор, как пустое место
+@ unit
+src/widgets/xpm-canvas/lib/view.ts
+-     else if (!target.closest('a, button, [data-node]')) this.#events.onClear()
++     else if (!target.closest('button, [data-node]')) this.#events.onClear()
+
+## MF07 sheet-foot — колонок легенды больше, чем строк в самой длинной группе: пустые колонки
+@ unit
+src/widgets/xpm-side-views/ui/map-sheet-foot.tsx
+-   const columns = Math.min(footColumns(width), Math.max(...sizes))
++   const columns = Math.min(footColumns(width), Math.max(...sizes) + 4)

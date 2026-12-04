@@ -3,6 +3,7 @@ export { BackToList, type SideViewReturn, SideViewReturnContext } from './ui/bac
 export { ChangeCollision, type Collision, type CollisionResult } from './ui/change-collision'
 export type { LegendChannel } from './ui/map-legend'
 export type { SearchTarget } from './ui/map-search'
+export { type FootView, MapSheetFoot } from './ui/map-sheet-foot'
 export { MapSideViews } from './ui/map-side-views'
 export { type SideViewMark, sideViewTools } from './ui/side-view-tools'
 export { ZonePanel, ZoneReview, zoneTitle } from './ui/zone-review'

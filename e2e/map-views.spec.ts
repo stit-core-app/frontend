@@ -348,3 +348,126 @@ test('панель справа: окно карты ужимается до н�
   ).toBeVisible()
   await expect(page.getByRole('menu')).toHaveCount(0)
 })
+
+// Табличка с легендой — на листе под последней дорожкой: кнопки «Описание карты» и «Легенда» в окне карты.
+function sheetFoot(page: Page) {
+  const frame = page.getByRole('region', { name: 'Запись к врачу' })
+  return {
+    stage: frame.locator('.xpm-stage'),
+    lane: frame.locator('.xpm-lane').last(),
+    table: frame.getByRole('button', { name: 'Описание карты' }),
+    legend: frame.getByRole('button', { name: 'Легенда' }),
+  }
+}
+
+test('табличка и легенда под картой: под последней дорожкой у левого края, в обоих видах; «Вся карта» берёт их', async ({
+  page,
+}) => {
+  const { stage, lane, table, legend } = sheetFoot(page)
+  const under = async () => {
+    const [box, last, sheet, right] = [
+      await boxOf(table),
+      await boxOf(lane),
+      await boxOf(stage),
+      await boxOf(legend),
+    ]
+    return [
+      box.y > last.y + last.height,
+      Math.abs(box.x - sheet.x) < 1,
+      right.x > box.x + box.width,
+      Math.abs(right.y - box.y) < 1,
+    ]
+  }
+  const all = [true, true, true, true]
+
+  await tool(page, 'Вся карта').click()
+  await expect(table).toBeInViewport()
+  await expect(legend).toBeInViewport()
+  await expect.poll(under).toEqual(all)
+
+  const details = page.getByRole('button', { name: 'Подробности' })
+  await details.click()
+  await expect(details).toHaveAttribute('aria-pressed', 'true')
+  await expect.poll(under).toEqual(all)
+  await details.click()
+  await expect(details).toHaveAttribute('aria-pressed', 'false')
+  await expect.poll(under).toEqual(all)
+})
+
+test('легенда под картой: смысл у всех групп — с одной вертикали, плашки не наезжают на смысл; нажатие открывает виды', async ({
+  page,
+}) => {
+  const { table, legend } = sheetFoot(page)
+  await legend.scrollIntoViewIfNeeded()
+  const sheet = legend.locator('xpath=..')
+  // Левый край смысла первой строки каждой группы; у каждой строки — от образца до смысла и от содержимого образца.
+  const lefts = await sheet
+    .locator('dl')
+    .evaluateAll((groups) =>
+      groups.map((group) => group.querySelector('dd')?.getBoundingClientRect().left ?? Number.NaN),
+    )
+  expect(lefts.length).toBeGreaterThan(3)
+  expect(new Set(lefts.map((left) => left.toFixed(1))).size).toBe(1)
+  const rows = await sheet.locator('dl dd').evaluateAll((items) =>
+    items.map((dd) => {
+      const dt = dd.previousElementSibling
+      const left = dd.getBoundingClientRect().left
+      const ends = [...(dt?.children ?? [])].map((child) => child.getBoundingClientRect().right)
+      return {
+        text: dd.textContent,
+        gap: left - (dt?.getBoundingClientRect().right ?? Number.NaN),
+        free: left - Math.max(...ends),
+      }
+    }),
+  )
+  const [first] = rows
+  expect(first).toBeDefined()
+  for (const row of rows) {
+    expect(Math.abs(row.gap - (first?.gap ?? 0)), `${row.text}: промежуток до смысла`).toBeLessThan(
+      0.5,
+    )
+    expect(row.free, `${row.text}: образец не наезжает на смысл`).toBeGreaterThan(0)
+  }
+  expect(rows.map(({ text }) => text)).toContain('временная плашка')
+
+  // Легенда — первой: открытая панель справа закрыла бы её край; табличка у левого края видна и с панелью.
+  await legend.click()
+  const view = page.getByRole('complementary', { name: 'Легенда' })
+  await expect(view.getByRole('heading', { level: 3, name: 'Клавиши' })).toBeVisible()
+  await expect(legend).toHaveAttribute('aria-expanded', 'true')
+  await table.click()
+  await expect(
+    page
+      .getByRole('complementary', { name: 'Описание карты' })
+      .getByRole('heading', { level: 3, name: 'Запись к врачу' }),
+  ).toBeVisible()
+  await expect(table).toHaveAttribute('aria-expanded', 'true')
+  await expectAccessible(page, 'табличка и легенда под картой')
+
+  await page.getByRole('link', { name: 'Версия карты' }).click()
+  await expect(page).toHaveURL(/\/version$/)
+})
+
+test('легенда справа: колонка образцов одна на все группы — смысл с одной вертикали, временная плашка в строку', async ({
+  page,
+}) => {
+  await tool(page, 'Легенда').click()
+  const sheet = page
+    .getByRole('complementary', { name: 'Легенда' })
+    .getByRole('region', { name: 'Легенда' })
+  const lefts = await sheet
+    .locator('dl')
+    .evaluateAll((groups) =>
+      groups.map((group) => group.querySelector('dd')?.getBoundingClientRect().left ?? Number.NaN),
+    )
+  expect(lefts.length).toBeGreaterThan(2)
+  expect(new Set(lefts.map((left) => left.toFixed(1))).size).toBe(1)
+  const gap = await sheet
+    .getByText('временная плашка')
+    .evaluate(
+      (dd) =>
+        dd.getBoundingClientRect().left -
+        (dd.previousElementSibling?.getBoundingClientRect().right ?? Number.NaN),
+    )
+  expect(gap).toBeCloseTo(8, 0)
+})

@@ -78,6 +78,8 @@ interface MapCanvasProps {
   onTalk?: ((id: string) => void) | undefined
   // Картинка карты в «Файлах» открывается с подробностями, как прежде, и без подсказки у начала карты.
   withDetails?: boolean | undefined
+  // Табличка с легендой под последней дорожкой; width — ширина карты этого вида, px на 100 %.
+  foot?: ((width: number) => ReactNode) | undefined
 }
 
 const DETAILS = (
@@ -112,6 +114,7 @@ export function MapCanvas({
   talks,
   onTalk,
   withDetails = false,
+  foot,
 }: MapCanvasProps) {
   const root = useRef<HTMLDivElement>(null)
   const layer = useRef<HTMLDivElement>(null)
@@ -348,6 +351,7 @@ export function MapCanvas({
               : undefined
           }
           hint={hinted && <StartHint />}
+          foot={foot?.(laid.layout.width * UNIT)}
           edit={
             add.menu ? (
               <>

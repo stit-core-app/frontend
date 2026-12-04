@@ -239,7 +239,12 @@ describe('правка не записана — она остаётся на к
     await addCall(user)
 
     expect(await screen.findByText(text)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: link })).toBeInTheDocument()
+    // Ссылка — в сообщении у знака: «Версия карты» есть ещё и у таблички под картой.
+    expect(
+      screen
+        .getAllByRole('alert')
+        .flatMap((alert) => within(alert).queryAllByRole('link', { name: link })),
+    ).toHaveLength(1)
     expect(screen.getByRole('button', { name: 'Повторить' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Отменить правку' })).toBeInTheDocument()
     expect(canvas().getByRole('button', { name: 'Точка «Звонок»' })).toBeInTheDocument()

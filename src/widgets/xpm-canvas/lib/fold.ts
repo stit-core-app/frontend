@@ -17,8 +17,9 @@ export const viewMoves = () =>
     getComputedStyle(document.documentElement).getPropertyValue('--motion-transition-mapView'),
   ) > 0
 
-// Что из листа не идёт в тень: полосы дорожек переезжают сами, контуры и полосы нажатия линий тени не нужны.
-const UNSHADED = ['xpm-ghost', 'xpm-band', 'xpm-paths', 'xpm-hits']
+// Что из листа не идёт в тень: полосы дорожек и табличка с легендой переезжают сами, контурам и полосам нажатия линий
+// тень не нужна.
+const UNSHADED = ['xpm-ghost', 'xpm-band', 'xpm-foot', 'xpm-paths', 'xpm-hits']
 
 // Тень прежнего вида — копия листа в .xpm-ghost; узлы и дорожки в ней видны только подробностями (map-canvas.css).
 // У копий нет id и адресов: ни знак, ни узел, ни ссылку по ним не найти.

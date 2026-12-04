@@ -26,6 +26,8 @@ interface MapWindowProps {
   lanes?: LaneBands | undefined
   // Подсказка у начала карты: на листе над её левым верхним углом.
   hint?: ReactNode
+  // Табличка с легендой: на листе под последней дорожкой, масштабируется с картой.
+  foot?: ReactNode
   edit?: ReactNode
   tools?: readonly IslandTool[] | undefined
   details?: ReactNode
@@ -51,6 +53,8 @@ interface MapWindowProps {
 
 // Поле до края видимой части, когда знак или место выходит в неё.
 const MARGIN = 24
+// Табличка с легендой стоит под последней дорожкой через 0,9 d — кегль имён дорожек.
+const FOOT_GAP = 0.9 * UNIT
 
 // Окно карты: прокрутка, перетаскивание, масштаб и островок. Обработчики указателя, колеса и клавиш вешает
 // MapView: колесо с Ctrl отменяет масштаб страницы, а пассивный обработчик React этого не может.
@@ -63,6 +67,7 @@ export function MapWindow({
   height,
   lanes,
   hint,
+  foot,
   edit,
   tools,
   details,
@@ -116,11 +121,28 @@ export function MapWindow({
     return () => opened.close()
   }, [])
 
+  const footBox = useRef<HTMLDivElement>(null)
+  // Высота таблички с легендой, px листа на 100 %: масштаб карты замер не меняет.
+  const [footHeight, setFootHeight] = useState(0)
+  const footTop = height + FOOT_GAP
+  // Лист — дорожки и табличка с легендой под ними: прокрутка и «Вся карта» берут его целиком. Первый вид, полоса
+  // этапов и срез момента считаются по дорожкам.
+  const sheet = foot ? footTop + footHeight : height
+
   // полосы дорожек нужны только первому показу
   const bands = useEffectEvent(() => lanes ?? [])
   useLayoutEffect(() => {
-    need(view.current).resize(width, height, bands())
-  }, [width, height])
+    need(view.current).resize(width, sheet, bands())
+  }, [width, sheet])
+
+  const footed = Boolean(foot)
+  useLayoutEffect(() => {
+    if (!footed) return
+    const box = need(footBox.current)
+    const observer = new ResizeObserver(() => setFootHeight(box.offsetHeight))
+    observer.observe(box)
+    return () => observer.disconnect()
+  }, [footed])
 
   // после размера карты другого вида: смена вида считается от него
   useLayoutEffect(() => {
@@ -238,6 +260,11 @@ export function MapWindow({
             style={{ left: FIELD_X, top: FIELD_Y, width, height }}
           >
             <WindowCover value={covered}>{children}</WindowCover>
+            {foot && (
+              <div ref={footBox} className="xpm-foot" style={{ top: footTop }}>
+                {foot}
+              </div>
+            )}
           </div>
           {hint}
         </div>

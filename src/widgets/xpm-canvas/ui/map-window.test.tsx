@@ -148,3 +148,64 @@ describe('окно и панель справа', () => {
     expect(bring).toHaveBeenCalledOnce()
   })
 })
+
+describe('табличка с легендой на листе', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('стоит под последней дорожкой через 0,9 d; лист растёт на её высоту — прокрутка и «Вся карта» берут её', () => {
+    let measured: () => void = noop
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(update: () => void) {
+          measured = update
+        }
+        observe = noop
+        disconnect = noop
+      },
+    )
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.classList.contains('xpm-foot') ? 200 : 0
+    })
+    const resize = vi.spyOn(MapView.prototype, 'resize')
+    const { container } = render(
+      <SidePanelProvider>
+        <MapWindow
+          name="Карта"
+          width={800}
+          height={600}
+          foot={<p>Табличка</p>}
+          onClear={noop}
+          onLine={noop}
+        >
+          <div />
+        </MapWindow>
+      </SidePanelProvider>,
+    )
+
+    // 600 + 0,9 × 32: отступ от низа последней дорожки — кегль её имени.
+    expect(container.innerHTML).toContain(
+      '<div class="xpm-foot" style="top: 628.8px;"><p>Табличка</p>',
+    )
+    act(() => measured())
+    expect(resize).toHaveBeenLastCalledWith(800, 828.8, [])
+  })
+
+  it('без таблички лист — только дорожки', () => {
+    const resize = vi.spyOn(MapView.prototype, 'resize')
+    render(
+      <SidePanelProvider>
+        <MapWindow name="Карта" width={800} height={600} onClear={noop} onLine={noop}>
+          <div />
+        </MapWindow>
+      </SidePanelProvider>,
+    )
+
+    expect(resize).toHaveBeenLastCalledWith(800, 600, [])
+  })
+})

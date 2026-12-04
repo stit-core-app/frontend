@@ -561,6 +561,22 @@
     height var(--motion-transition-mapView);
 }
 
+/* Табличка с легендой — часть листа под последней дорожкой: в смене вида и в правке едет вместе с низом дорожек. */
+.xpm-foot {
+  position: absolute;
+  left: 0;
+  transition: top var(--motion-transition-mapView);
+}
+
+.xpm-map[data-instant] .xpm-foot {
+  transition: none;
+}
+
+.xpm-map[data-fold] .xpm-stage > .xpm-foot {
+  transition-duration: 280ms;
+  transition-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
 /* Смена вида без плавного переезда — сразу: на её кадр переезд выключен. */
 .xpm-map[data-instant] :is(.xpm-band, .xpm-lane, .xpm-node, .xpm-text),
 .xpm-map[data-instant] :is(.xpm-lines, .xpm-paths, .xpm-hits) :is(path, rect) {

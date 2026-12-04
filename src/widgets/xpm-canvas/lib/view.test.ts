@@ -16,7 +16,8 @@ function setup(width = 4000, height = 2000, room?: () => Room, lanes: LaneBands 
   const sizer = part()
   const stage = part()
   stage.innerHTML =
-    '<div data-node="1"><button>1</button><p>имя</p></div><i>пусто</i><b data-line="1>2"><s>подпись</s></b>'
+    '<div data-node="1"><button>1</button><p>имя</p></div><i>пусто</i><b data-line="1>2"><s>подпись</s></b>' +
+    '<a href="/version">Версия карты</a>'
   sizer.append(stage)
   frame.append(sizer)
   root.append(frame, toolbar)
@@ -533,12 +534,13 @@ describe('перетаскивание', () => {
 })
 
 describe('выбор', () => {
-  it('нажатие на пустое место снимает выбор, на знак, его подпись и линию — нет', () => {
+  it('нажатие на пустое место снимает выбор, на знак, его подпись, линию и ссылку — нет', () => {
     const { click, onClear } = setup()
 
     click('button')
     click('p')
     click('s')
+    click('a')
     expect(onClear).not.toHaveBeenCalled()
 
     click('i')
