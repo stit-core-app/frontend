@@ -49,6 +49,14 @@ export const hasFilter = (map: XpmMap) => usedChannels(map).length >= FEW
 export const canChoose = (map: XpmMap, choice: Choice) =>
   map.nodes.some((node) => hasChoice(node, choice))
 
+// Сколько узлов карты используют этот канал в любом направлении.
+export const channelCount = (map: XpmMap, id: string): number =>
+  map.nodes.filter((node) => hasChoice(node, { id, dir: 'any' })).length
+
+// Доступные направления канала на карте: направления без узлов в окне не показываем.
+export const channelDirs = (map: XpmMap, id: string): Direction[] =>
+  DIRECTIONS.filter((dir) => canChoose(map, { id, dir }))
+
 // Выбор, который действует на этой карте, — с каналом карты: канал есть у её узлов. Узла в выбранном направлении
 // после правки карты может не остаться — тогда не подходит ни один узел, и выбор снимают крестиком.
 export interface LiveChoice extends Choice {
@@ -70,6 +78,14 @@ export function toggleChoice(choices: readonly Choice[], { id, dir }: Choice): C
   const was = choices.find((choice) => choice.id === id)
   const rest = choices.filter((choice) => choice.id !== id)
   return was?.dir === dir ? rest : [...rest, { id, dir }]
+}
+
+// Нажали строку канала: уже выбран с любым направлением — снимает выбор, иначе выбирает «любое».
+export function toggleChannel(choices: readonly Choice[], id: string): Choice[] {
+  const had = choices.some((choice) => choice.id === id)
+  return had
+    ? choices.filter((choice) => choice.id !== id)
+    : [...choices, { id, dir: 'any' as const }]
 }
 
 // Карта под фильтром. on — что-то выбрано; pass — узлы ярко: подходящие и выбранный знак (выбор сильнее фильтра);

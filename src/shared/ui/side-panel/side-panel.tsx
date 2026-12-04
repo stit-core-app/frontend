@@ -26,6 +26,8 @@ interface SidePanelProps {
   title: string
   // Шапка панели; без неё — заголовок title.
   head?: ReactNode
+  // Знак выбранного элемента, дорожки или вида на язычке спрятанной панели; без него — значок панели.
+  tabIcon?: ReactNode
   // Имя прокручиваемой части для чтеца.
   bodyLabel?: string
   // Тело берёт фокус: внутри нечему его взять, а прокрутить с клавиатуры его надо.
@@ -48,6 +50,7 @@ export function SidePanel({
   label,
   title,
   head,
+  tabIcon,
   bodyLabel,
   bodyFocus,
   resize,
@@ -183,20 +186,24 @@ export function SidePanel({
             : 'right-0 rounded-l-control bg-raised border border-r-0 border-strong',
         )}
       >
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2zM15 4v16" />
-          <path d={open ? 'M9 10l2 2l-2 2' : 'M10 10l-2 2l2 2'} />
-        </svg>
+        {!open && tabIcon ? (
+          tabIcon
+        ) : (
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2zM15 4v16" />
+            <path d={open ? 'M9 10l2 2l-2 2' : 'M10 10l-2 2l2 2'} />
+          </svg>
+        )}
       </button>
     </aside>,
     slot,

@@ -1,12 +1,15 @@
 import { type XpmMap, XpmMapSchema } from '@/entities/xpm-map'
 import {
   canChoose,
+  channelCount,
+  channelDirs,
   filterView,
   hasChoice,
   hasFilter,
   lineLit,
   liveChoices,
   readChoices,
+  toggleChannel,
   toggleChoice,
   usedChannels,
   writeChoices,
@@ -79,6 +82,10 @@ describe('каналы карты', () => {
   it('направление можно выбрать, только если на карте есть узел с ним', () => {
     expect(canChoose(MAP, { id: 'mail', dir: 'in' })).toBe(true)
     expect(canChoose(MAP, { id: 'mail', dir: 'out' })).toBe(false)
+    expect(channelDirs(MAP, 'mail')).toEqual(['in', 'any'])
+    expect(channelDirs(MAP, 'site')).toEqual(['any'])
+    expect(channelCount(MAP, 'mail')).toBe(1)
+    expect(channelCount(MAP, 'sms')).toBe(0)
   })
 })
 
@@ -114,6 +121,15 @@ describe('выбор', () => {
     expect(toggleChoice(list, { id: 'phone', dir: 'any' })).toEqual([
       ...list,
       { id: 'phone', dir: 'any' },
+    ])
+  })
+
+  it('нажатие на строку канала выбирает «любое», повторное — снимает канал с любым направлением', () => {
+    expect(toggleChannel([], 'mail')).toEqual([{ id: 'mail', dir: 'any' }])
+    expect(toggleChannel([{ id: 'mail', dir: 'in' }], 'mail')).toEqual([])
+    expect(toggleChannel([{ id: 'mail', dir: 'in' }], 'site')).toEqual([
+      { id: 'mail', dir: 'in' },
+      { id: 'site', dir: 'any' },
     ])
   })
 })

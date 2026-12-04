@@ -51,6 +51,16 @@
   stroke: var(--map-ink);
 }
 
+/* тихая плашка направления: без подробностей и без выбора — значок направления в цветах обычной плашки */
+.xpm-legend-chip[data-side][data-quiet] {
+  border-color: var(--map-rule);
+  background: var(--map-paper);
+}
+
+.xpm-legend-chip[data-side][data-quiet] .xpm-legend-chip-icon {
+  stroke: var(--map-note);
+}
+
 /* Образцы знаков узлов, линий и зон — при d = 10 px в колонке 30 px; доли d — те же, что у знаков на карте. */
 .xpm-legend-sign {
   display: block;

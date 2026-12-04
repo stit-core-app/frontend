@@ -18,10 +18,18 @@ test('фильтр по каналам: выбранный канал — ярк
 
   await chip.click()
   const dialog = page.getByRole('dialog', { name: 'Каналы карты' })
-  await expect(dialog.getByRole('button', { name: 'Сайт — на вход' })).toBeFocused()
+  await expect(dialog.getByRole('button', { name: 'Сайт' })).toBeFocused()
+  await expect(dialog.getByRole('group', { name: 'Почта' })).toHaveCount(0)
   await expectAccessible(page, 'окно «Каналы карты»')
 
-  await dialog.getByRole('button', { name: 'Почта — на вход' }).click()
+  await dialog.getByRole('button', { name: 'Почта' }).click()
+  const mailDirs = dialog.getByRole('group', { name: 'Почта' })
+  await expect(mailDirs.getByRole('button', { name: 'Почта — на вход' })).toBeVisible()
+  await expect(mailDirs.getByRole('button', { name: 'Почта — любое направление' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await mailDirs.getByRole('button', { name: 'Почта — на вход' }).click()
 
   await expect(dialog.getByRole('status')).toHaveText(/^Узлов с этими каналами: 1 из \d+$/)
   // Вход по почте — у «Получения результата»; «Хочу к врачу!» бледнее, но на месте.

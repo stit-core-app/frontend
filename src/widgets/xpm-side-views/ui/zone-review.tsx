@@ -13,6 +13,7 @@ import { useEscape } from '@/shared/lib'
 import { Button } from '@/shared/ui/button'
 import { DescriptionList } from '@/shared/ui/description-list'
 import { SidePanel } from '@/shared/ui/side-panel'
+import { VIEWS } from '../config/views'
 import { BackToList } from './back-to-list'
 import { SignSample } from './map-legend'
 
@@ -148,6 +149,23 @@ export function ZonePanel({ map, zone, onOpen, onClose }: ZonePanelProps) {
     <SidePanel
       label={title}
       title={title}
+      tabIcon={
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          {VIEWS.findings.icon.map((d) => (
+            <path key={d} d={d} />
+          ))}
+        </svg>
+      }
       head={
         <div className="flex-none flex flex-col gap-3 pt-6 pb-4 px-4">
           <BackToList view="findings" />

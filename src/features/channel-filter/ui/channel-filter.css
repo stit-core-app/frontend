@@ -77,7 +77,7 @@
   position: absolute;
   top: 38px;
   right: var(--flt-right);
-  width: 324px;
+  width: 292px;
   max-height: max(160px, calc(100% - 56px));
   overflow: auto;
   padding: 12px;
@@ -207,7 +207,7 @@
 
 .xpm-flt-list {
   display: grid;
-  gap: 6px;
+  gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -215,10 +215,44 @@
 
 .xpm-flt-list li {
   display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+}
+
+.xpm-flt-row {
+  display: flex;
   gap: 8px;
   align-items: center;
   justify-content: space-between;
+  width: 100%;
   margin: 0;
+  padding: 4px 6px;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.xpm-flt-row:hover {
+  background: var(--color-bg-component-hover);
+}
+
+.xpm-flt-row[aria-pressed="true"] {
+  border-color: var(--color-border-subtle);
+  background: var(--color-bg-component);
+}
+
+.xpm-flt-nodes {
+  flex: none;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
 }
 
 /* канал — той же плашкой, что под именем узла */
@@ -243,10 +277,20 @@
   stroke: var(--map-note);
 }
 
+.xpm-flt-plate[data-lit] {
+  border-color: var(--map-control);
+  background: var(--map-press);
+}
+
+.xpm-flt-plate[data-lit] .xpm-flt-glyph {
+  stroke: var(--map-ink);
+}
+
 .xpm-flt-dirs {
-  display: inline-flex;
-  flex: none;
-  gap: 2px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 0 0 2px 10px;
 }
 
 .xpm-flt-dir {
@@ -277,13 +321,6 @@
   border-color: var(--map-control);
   background: var(--map-press);
   color: var(--map-ink);
-}
-
-.xpm-flt-dir[aria-disabled="true"],
-.xpm-flt-dir[aria-disabled="true"]:hover {
-  background: transparent;
-  color: var(--color-text-disabled);
-  cursor: default;
 }
 
 .xpm-flt-status {

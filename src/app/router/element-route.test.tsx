@@ -500,3 +500,21 @@ it('кнопка строки «Линий» под указателем и в �
   )
   expect(litOnCanvas()).toBe(0)
 })
+
+it('язычок спрятанной панели элемента показывает знак точки, человечка или машину у дорожки и знак линии', async () => {
+  const user = userEvent.setup()
+
+  const hiddenTab = async (address: string, title: string) => {
+    const view = await open(address)
+    await user.click(screen.getByRole('button', { name: 'Скрыть панель' }))
+    const tab = screen.getByRole('button', { name: `Показать панель: ${title}` })
+    const html = tab.innerHTML
+    view.unmount()
+    return html
+  }
+
+  expect(await hiddenTab('point-1', 'Выбор врача')).toContain('<circle')
+  expect(await hiddenTab('lane-p', 'Пациент')).toContain('M9 7a3 3')
+  expect(await hiddenTab('lane-r', 'Регистратура')).toContain('M12 15v5')
+  expect(await hiddenTab('link-1>0', 'Выбор врача → Оплата')).toContain('M3 12h17')
+})

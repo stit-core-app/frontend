@@ -5,12 +5,13 @@ import { invariant } from '@/shared/lib'
 import { useSidePanelEdge } from '@/shared/ui/side-panel'
 import {
   type Choice,
-  canChoose,
-  DIRECTIONS,
+  channelCount,
+  channelDirs,
   type Direction,
   type FilterView,
   type LiveChoice,
   type MapChannel,
+  toggleChannel,
   toggleChoice,
   usedChannels,
 } from '../model/filter'
@@ -37,8 +38,8 @@ const TIPS: Record<Direction, TextKey> = {
 // Между плашкой и краем видимой части карты.
 const GAP = 8
 
-// Кнопка направления, которую можно нажать: на неё встаёт фокус, когда окно открылось или выбор сняли крестиком.
-const PICKABLE = '[data-flt-dir="on"]'
+// Первая строка канала: на неё встаёт фокус, когда окно открылось или последний выбор сняли крестиком.
+const PICKABLE = '[data-flt-item]'
 
 const FUNNEL =
   'M4 4h16v2.172a2 2 0 0 1 -.586 1.414l-4.414 4.414v7l-6 2v-8.5l-4.48 -4.928a2 2 0 0 1 -.52 -1.345v-2.227z'
@@ -235,8 +236,10 @@ export function ChannelFilter({
                 key={channel.id}
                 channel={channel}
                 look={look(channel)}
+                nodes={channelCount(map, channel.id)}
+                dirs={channelDirs(map, channel.id)}
                 chosen={choices.find(({ id }) => id === channel.id)?.dir}
-                can={(dir) => canChoose(map, { id: channel.id, dir })}
+                onToggle={() => onChange(toggleChannel(choices, channel.id))}
                 onPick={(dir) => onChange(toggleChoice(choices, { id: channel.id, dir }))}
               />
             ))}
@@ -253,49 +256,64 @@ export function ChannelFilter({
 function ChannelRow({
   channel,
   look,
+  nodes,
+  dirs,
   chosen,
-  can,
+  onToggle,
   onPick,
 }: {
   channel: MapChannel
   look: ChannelPlateLook
+  nodes: number
+  dirs: readonly Direction[]
   chosen: Direction | undefined
-  can: (dir: Direction) => boolean
+  onToggle: () => void
   onPick: (dir: Direction) => void
 }) {
+  const row = useRef<HTMLButtonElement>(null)
   const title = channel.note ? `${channel.name} — ${channel.note}` : channel.name
+  const picked = chosen !== undefined
   return (
     <li>
-      <span
-        className="xpm-flt-plate"
+      <button
+        ref={row}
+        type="button"
+        className="xpm-flt-row"
+        data-flt-item=""
+        aria-pressed={picked}
+        aria-label={channel.name}
         data-tip={t('karta.karta-processa.node-channel.tooltip', { channel: title })}
+        onClick={onToggle}
       >
-        <Glyph path={look.icon} />
-        {look.word}
-      </span>
-      <fieldset className="xpm-flt-dirs" aria-label={channel.name}>
-        {DIRECTIONS.map((dir) => {
-          const off = !can(dir)
-          return (
+        <span className="xpm-flt-plate" data-lit={picked ? '' : undefined}>
+          <Glyph path={look.icon} />
+          {look.word}
+        </span>
+        <span className="xpm-flt-nodes" aria-hidden="true">
+          {nodes}
+        </span>
+      </button>
+      {picked && dirs.length > 1 && (
+        <fieldset className="xpm-flt-dirs" aria-label={channel.name}>
+          {dirs.map((dir) => (
             <button
               key={dir}
               type="button"
               className="xpm-flt-dir"
-              data-flt-dir={off ? 'off' : 'on'}
               aria-pressed={chosen === dir}
-              aria-disabled={off}
               aria-label={t(NAMES[dir], { channel: channel.name })}
-              data-tip={t(off ? `${KEY}-dir-off.tooltip` : TIPS[dir])}
+              data-tip={t(TIPS[dir])}
               onClick={() => {
-                if (!off) onPick(dir)
+                onPick(dir)
+                if (chosen === dir) queueMicrotask(() => row.current?.focus())
               }}
             >
               {dir !== 'any' && <Glyph path={DIRECTION_SIGNS[dir]} />}
               <span aria-hidden="true">{t(WORDS[dir])}</span>
             </button>
-          )
-        })}
-      </fieldset>
+          ))}
+        </fieldset>
+      )}
     </li>
   )
 }

@@ -96,16 +96,21 @@ describe('плашка «Каналы»', () => {
     await expectNoA11yViolations(container)
   })
 
-  it('открывает окно: каналы узлов плашками, фокус — на первой кнопке, которую можно нажать', async () => {
+  it('открывает окно: каналы строками с числом узлов, без кнопок направлений; фокус — на первой строке', async () => {
     const { chip, dialog, user, container } = setup()
 
     await user.click(chip())
 
     expect(chip()).toHaveAttribute('aria-expanded', 'true')
     expect(chip()).toHaveAttribute('aria-controls', dialog().id)
-    const plates = within(dialog()).getAllByText(/^[А-Я]+$/, { selector: '.xpm-flt-plate' })
-    expect(plates.map((plate) => plate.textContent)).toEqual(['САЙТ', 'ПОЧТА', 'ФАКС'])
-    expect(plates[0]).toHaveAttribute('data-tip', 'Канал: Сайт — запись онлайн')
+    const rows = [
+      within(dialog()).getByRole('button', { name: 'Сайт' }),
+      within(dialog()).getByRole('button', { name: 'Почта' }),
+      within(dialog()).getByRole('button', { name: 'Факс' }),
+    ]
+    expect(rows.map((row) => row.textContent)).toEqual(['САЙТ1', 'ПОЧТА1', 'ФАКС1'])
+    expect(rows[0]).toHaveAttribute('data-tip', 'Канал: Сайт — запись онлайн')
+    expect(within(dialog()).queryByRole('group', { name: 'Почта' })).not.toBeInTheDocument()
     expect(
       within(dialog()).getByText('Выберите канал и направление — остальные узлы станут бледнее'),
     ).toBeInTheDocument()
@@ -113,36 +118,48 @@ describe('плашка «Каналы»', () => {
       'aria-disabled',
       'true',
     )
-    expect(within(dialog()).getByRole('button', { name: 'Сайт — любое направление' })).toHaveFocus()
+    expect(rows[0]).toHaveFocus()
     await expectNoA11yViolations(container)
   })
 
-  it('направление без узлов недоступно, причина — в подсказке; нажатие ничего не выбирает', async () => {
-    const { chip, dialog, user, lit } = setup()
+  it('направления открываются только у выбранного канала и только доступные; с одним направлением их нет', async () => {
+    const { chip, dialog, user, lit, container } = setup()
     await user.click(chip())
 
-    const blocked = within(dialog()).getByRole('button', { name: 'Сайт — на вход' })
-    expect(blocked).toHaveAttribute('aria-disabled', 'true')
-    expect(blocked).toHaveAttribute(
-      'data-tip',
-      'На карте нет узлов с этим каналом в этом направлении',
-    )
-    await user.click(blocked)
+    await user.click(within(dialog()).getByRole('button', { name: 'Сайт' }))
+    expect(lit()).toBe('2')
+    expect(within(dialog()).queryByRole('group', { name: 'Сайт' })).not.toBeInTheDocument()
+    expect(
+      within(dialog()).queryByRole('button', { name: 'Сайт — на вход' }),
+    ).not.toBeInTheDocument()
 
-    expect(lit()).toBe('все')
-    expect(within(dialog()).getByRole('button', { name: 'Почта — на вход' })).toHaveAttribute(
+    await user.click(within(dialog()).getByRole('button', { name: 'Почта' }))
+    const mailDirs = within(dialog()).getByRole('group', { name: 'Почта' })
+    expect(within(mailDirs).getByRole('button', { name: 'Почта — на вход' })).toHaveAttribute(
       'data-tip',
       'Узлы, куда приходит по этому каналу',
     )
+    expect(
+      within(mailDirs).getByRole('button', { name: 'Почта — любое направление' }),
+    ).toHaveAttribute('aria-pressed', 'true')
+    expect(
+      within(mailDirs).queryByRole('button', { name: 'Почта — на выход' }),
+    ).not.toBeInTheDocument()
+    await expectNoA11yViolations(container)
   })
 
   it('выбор: узлы с каналом ярко, плашка с числом, выбранное — плашкой с крестиком, строка состояния', async () => {
     const { chip, dialog, user, lit } = setup()
     await user.click(chip())
 
+    await user.click(within(dialog()).getByRole('button', { name: 'Почта' }))
     await user.click(within(dialog()).getByRole('button', { name: 'Почта — на вход' }))
 
     expect(lit()).toBe('1')
+    expect(within(dialog()).getByRole('button', { name: 'Почта' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
     expect(within(dialog()).getByRole('button', { name: 'Почта — на вход' })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -156,18 +173,23 @@ describe('плашка «Каналы»', () => {
     expect(chip()).toHaveAccessibleName('Каналы: выбрано 1, узлов с ними: 1 из 4')
     expect(chip()).toHaveTextContent('Каналы1')
 
-    await user.click(within(dialog()).getByRole('button', { name: 'Сайт — любое направление' }))
+    await user.click(within(dialog()).getByRole('button', { name: 'Сайт' }))
     expect(lit()).toBe('1 2')
     expect(chosen).toHaveTextContent('ПОЧТАвходСАЙТ')
   })
 
-  it('нажатое направление снимает выбор, «Сбросить» снимает всё', async () => {
+  it('повторное нажатие на строку или активное направление снимает выбор, «Сбросить» снимает всё', async () => {
     const { chip, dialog, user, lit } = setup()
     await user.click(chip())
-    const mail = within(dialog()).getByRole('button', { name: 'Почта — любое направление' })
+    const mail = within(dialog()).getByRole('button', { name: 'Почта' })
 
     await user.click(mail)
     expect(lit()).toBe('1')
+    await user.click(within(dialog()).getByRole('button', { name: 'Почта — любое направление' }))
+    expect(lit()).toBe('все')
+    expect(mail).toHaveFocus()
+
+    await user.click(mail)
     await user.click(mail)
     expect(lit()).toBe('все')
 
@@ -181,11 +203,13 @@ describe('плашка «Каналы»', () => {
     expect(lit()).toBe('все')
   })
 
-  it('крестик снимает выбор: фокус — на следующий крестик, после последнего — на первую кнопку', async () => {
+  it('крестик снимает выбор: фокус — на следующий крестик, после последнего — на первую строку', async () => {
     const { chip, dialog, user, lit } = setup()
     await user.click(chip())
-    await user.click(within(dialog()).getByRole('button', { name: 'Сайт — любое направление' }))
+    await user.click(within(dialog()).getByRole('button', { name: 'Сайт' }))
+    await user.click(within(dialog()).getByRole('button', { name: 'Почта' }))
     await user.click(within(dialog()).getByRole('button', { name: 'Почта — на вход' }))
+    await user.click(within(dialog()).getByRole('button', { name: 'Факс' }))
     await user.click(within(dialog()).getByRole('button', { name: 'Факс — на выход' }))
 
     await user.click(within(dialog()).getByRole('button', { name: 'Снять: Почта — на вход' }))
@@ -201,7 +225,7 @@ describe('плашка «Каналы»', () => {
       within(dialog()).getByRole('button', { name: 'Снять: Сайт — любое направление' }),
     )
     expect(lit()).toBe('все')
-    expect(within(dialog()).getByRole('button', { name: 'Сайт — любое направление' })).toHaveFocus()
+    expect(within(dialog()).getByRole('button', { name: 'Сайт' })).toHaveFocus()
   })
 
   it('выбор, которому после правки карты не подошёл ни один узел, — «Ни один узел не подходит»', async () => {
@@ -283,6 +307,7 @@ describe('плашка «Каналы»', () => {
   it('выбор помнит вкладка: после нового показа карты он на месте', async () => {
     const { chip, dialog, user, unmount, place, lit } = setup()
     await user.click(chip())
+    await user.click(within(dialog()).getByRole('button', { name: 'Почта' }))
     await user.click(within(dialog()).getByRole('button', { name: 'Почта — на вход' }))
     unmount()
 
@@ -329,6 +354,7 @@ describe('плашка «Каналы»', () => {
   it('нажатие с клавиатуры на крестик — то же, что мышью', async () => {
     const { chip, dialog, user, lit } = setup()
     await user.click(chip())
+    await user.click(within(dialog()).getByRole('button', { name: 'Почта' }))
     await user.click(within(dialog()).getByRole('button', { name: 'Почта — на вход' }))
 
     fireEvent.click(within(dialog()).getByRole('button', { name: 'Снять: Почта — на вход' }))

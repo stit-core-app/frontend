@@ -64,10 +64,11 @@ const dimText = (text: string) =>
 const litLines = (html: string) =>
   (/class="xpm-flt-lines"[^>]*>(.*?)<\/svg>/.exec(html)?.[1] ?? '').split('<g>').length - 1
 
-async function pick(name: string) {
+async function pick(channel: string, dir?: string) {
   const user = userEvent.setup()
   if (!screen.queryByRole('dialog')) await user.click(chip())
-  await user.click(within(dialog()).getByRole('button', { name }))
+  await user.click(within(dialog()).getByRole('button', { name: channel }))
+  if (dir) await user.click(within(dialog()).getByRole('button', { name: dir }))
 }
 
 describe('фильтр по каналам на холсте', () => {
@@ -95,7 +96,7 @@ describe('фильтр по каналам на холсте', () => {
   it('выбор: не подошедшее бледнее — знак, отметка, подписи линий; линии с ярким концом — поверх', async () => {
     const { container } = render(<Harness map={MAP} />)
 
-    await pick('Почта — на вход')
+    await pick('Почта', 'Почта — на вход')
 
     const { innerHTML: html } = container
     expect(html).toContain('class="xpm-map" data-flt="quiet"')
@@ -111,7 +112,7 @@ describe('фильтр по каналам на холсте', () => {
   it('у подошедшего горит плашка выбранного канала, у остальных — нет', async () => {
     const { container } = render(<Harness map={MAP} />)
 
-    await pick('Сайт — любое направление')
+    await pick('Сайт')
 
     expect(screen.getByText('Сайт', { selector: '.xpm-chip[data-flt="lit"]' })).toBeInTheDocument()
     expect(dimNodes(container.innerHTML)).toEqual(['1', '3'])
@@ -120,7 +121,7 @@ describe('фильтр по каналам на холсте', () => {
 
   it('выбранный знак — ярко, даже если не подошёл', async () => {
     const { container } = render(<Harness map={MAP} />)
-    await pick('Почта — на вход')
+    await pick('Почта', 'Почта — на вход')
     fireEvent.keyDown(dialog(), { key: 'Escape' })
 
     fireEvent.click(screen.getByRole('button', { name: /Точка 3/ }))
@@ -130,7 +131,7 @@ describe('фильтр по каналам на холсте', () => {
 
   it('в режиме правки фильтр не действует: нужны все знаки', async () => {
     const { container, rerender } = render(<Harness map={MAP} />)
-    await pick('Почта — на вход')
+    await pick('Почта', 'Почта — на вход')
 
     rerender(<Harness map={MAP} mode={{ text: 'Выберите место', onCancel: () => undefined }} />)
 

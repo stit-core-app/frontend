@@ -122,6 +122,7 @@ const ICON = {
     'M8 9h8M8 13h6M18 4a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-5l-5 3v-3h-2a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3h12z',
   machine:
     'M3 6a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v7a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2zM12 15v5M8 20h8',
+  corridor: 'M5 4v16M19 4v16M12 8l4 4l-4 4l-4 -4z',
 } as const
 
 type Section = 'block' | 'lines' | 'props' | 'points' | 'links' | 'notes'
@@ -224,6 +225,7 @@ function CorridorPanel({ map: content, found }: { map: XpmMap; found: MapCorrido
     <SidePanel
       label={t('karta.element.panel.section-title')}
       title={title}
+      tabIcon={<Glyph d={ICON.corridor} size={16} />}
       head={
         <Head>
           <p className="m-0 text-caption text-secondary">
@@ -341,10 +343,11 @@ function ElementPanel({ address }: { address: string }) {
       />
     )
 
-  const panel = (title: string, head: ReactNode, body: ReactNode) => (
+  const panel = (title: string, head: ReactNode, body: ReactNode, tabIcon?: ReactNode) => (
     <SidePanel
       label={t('karta.element.panel.section-title')}
       title={title}
+      tabIcon={tabIcon}
       head={head}
       bodyLabel={t('karta.podrobnosti-elementa.content.aria')}
       resize={{
@@ -609,6 +612,7 @@ function ElementPanel({ address }: { address: string }) {
           notes(false),
         )}
     </>,
+    <TabSign element={element} />,
   )
 }
 
@@ -685,9 +689,34 @@ function Paper({ element, map }: { element: Exclude<MapElement, { kind: 'link' }
   return <Sign node={element.node} large />
 }
 
-function Sign({ node, large = false }: { node: XpmNode; large?: boolean }) {
+// Знак элемента на язычке спрятанной панели: знак узла или линии, у дорожки — человечек или машина.
+function TabSign({ element }: { element: MapElement }) {
+  if (element.kind === 'lane') {
+    return <Glyph d={element.lane.form === 'машина' ? ICON.machine : ICON.person} size={16} />
+  }
+  if (element.kind === 'link') return <LineMark link={element.link} />
+  return <NodeMark node={element.node} size={16} />
+}
+
+function NodeMark({ node, size }: { node: XpmNode; size: number }) {
   const hollow = node.control === 'вне контроля'
-  const size = large ? 16 : 12
+  return (
+    <svg width={size} height={size} viewBox="-1 -1 2 2" aria-hidden="true">
+      {node.type === 'point' ? (
+        <circle
+          r={hollow ? 0.8 : 0.9}
+          fill={hollow ? 'none' : 'currentColor'}
+          stroke="currentColor"
+          strokeWidth={hollow ? 0.2 : 0}
+        />
+      ) : (
+        <path d="M0 -0.9L0.9 0L0 0.9L-0.9 0Z" fill="none" stroke="currentColor" strokeWidth="0.2" />
+      )}
+    </svg>
+  )
+}
+
+function Sign({ node, large = false }: { node: XpmNode; large?: boolean }) {
   return (
     <span
       className={cn(
@@ -695,23 +724,7 @@ function Sign({ node, large = false }: { node: XpmNode; large?: boolean }) {
         large ? 'size-control rounded-control' : 'size-icon-md rounded-tag',
       )}
     >
-      <svg width={size} height={size} viewBox="-1 -1 2 2" aria-hidden="true">
-        {node.type === 'point' ? (
-          <circle
-            r={hollow ? 0.8 : 0.9}
-            fill={hollow ? 'none' : 'currentColor'}
-            stroke="currentColor"
-            strokeWidth={hollow ? 0.2 : 0}
-          />
-        ) : (
-          <path
-            d="M0 -0.9L0.9 0L0 0.9L-0.9 0Z"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="0.2"
-          />
-        )}
-      </svg>
+      <NodeMark node={node} size={large ? 16 : 12} />
     </span>
   )
 }
@@ -742,26 +755,32 @@ function Ends({ link, map, onOpen }: { link: XpmLink; map: XpmMap; onOpen: Open 
   )
 }
 
-// Линия на бумаге карты: ток — со стрелкой, штриховая — штрихом, взаимодействие — точками.
-function Line({ link }: { link: XpmLink }) {
+function LineMark({ link }: { link: XpmLink }) {
   const flow = link.type === 'ток'
   const dash = flow ? (link.style === 'штриховая' ? '4 3' : undefined) : '0.1 3.5'
   return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M3 12h17" strokeDasharray={dash} />
+      {flow && <path d="M15 7l5 5l-5 5" />}
+    </svg>
+  )
+}
+
+// Линия на бумаге карты: ток — со стрелкой, штриховая — штрихом, взаимодействие — точками.
+function Line({ link }: { link: XpmLink }) {
+  return (
     <span className="flex flex-none items-center justify-center size-control rounded-control bg-(--map-paper) text-(--map-ink)">
-      <svg
-        width="16"
-        height="16"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <path d="M3 12h17" strokeDasharray={dash} />
-        {flow && <path d="M15 7l5 5l-5 5" />}
-      </svg>
+      <LineMark link={link} />
     </span>
   )
 }

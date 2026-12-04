@@ -1756,11 +1756,11 @@ src/features/channel-filter/ui/channel-filter.tsx
 -       : view.shown === 0
 +       : view.shown < 0
 
-## CF21 channel-filter — недоступное направление выбирается
+## CF21 channel-filter — недоступное направление показывается в окне
 @ unit
-src/features/channel-filter/ui/channel-filter.tsx
--                 if (!off) onPick(dir)
-+                 onPick(dir)
+src/features/channel-filter/model/filter.ts
+-   DIRECTIONS.filter((dir) => canChoose(map, { id, dir }))
++   [...DIRECTIONS]
 
 ## CF22 map — фильтр гасит и подошедший узел
 @ unit
@@ -3223,8 +3223,8 @@ src/widgets/xpm-side-views/ui/map-legend.tsx
 ## SV10 widget — у горящих плашек легенды подсказка плашки в покое
 @ unit
 src/widgets/xpm-side-views/ui/map-legend.tsx
--                   lit
-+                   !lit
+- const LIT_TIP: TextKey = 'karta.karta-processa.legend-channel-lit.tooltip'
++ const LIT_TIP: TextKey = 'karta.karta-processa.legend-channel.tooltip'
 
 ## SV07 page — Esc на карте с открытым видом заодно снимает выбор
 @ unit
@@ -9941,3 +9941,35 @@ src/widgets/xpm-canvas/lib/view.ts
 src/widgets/xpm-side-views/ui/map-sheet-foot.tsx
 -   const columns = Math.min(footColumns(width), Math.max(...sizes))
 +   const columns = Math.min(footColumns(width), Math.max(...sizes) + 4)
+
+# --- Хвосты v0.1.6: фильтр строками, тихая строка легенды, знак на язычке панели
+
+## CF29 channel-filter — число узлов у строки канала сбито
+@ unit
+src/features/channel-filter/model/filter.ts
+-   map.nodes.filter((node) => hasChoice(node, { id, dir: 'any' })).length
++   map.nodes.filter((node) => hasChoice(node, { id, dir: 'any' })).length + 1
+
+## CF30 channel-filter — кнопки направлений видны у невыбранных каналов
+@ unit
+src/features/channel-filter/ui/channel-filter.tsx
+-       {picked && dirs.length > 1 && (
++       {dirs.length > 1 && (
+
+## CF31 channel-filter — ряд направлений открывается и при одном доступном направлении
+@ unit
+src/features/channel-filter/ui/channel-filter.tsx
+-       {picked && dirs.length > 1 && (
++       {picked && dirs.length > 0 && (
+
+## LG08 widget — строка «знак входа или выхода» рисуется горящей вместо тихой
+@ unit
+src/widgets/xpm-side-views/ui/map-legend.tsx
+-       data-quiet={quiet ? '' : undefined}
++       data-quiet={undefined}
+
+## PK03 side-panel — язычок спрятанной панели теряет знак выбранного элемента
+@ unit
+src/shared/ui/side-panel/side-panel.tsx
+-         {!open && tabIcon ? (
++         {open && tabIcon ? (

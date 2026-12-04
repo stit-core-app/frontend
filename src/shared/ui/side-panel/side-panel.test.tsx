@@ -90,6 +90,37 @@ describe('SidePanel', () => {
     expect(screen.getByLabelText('Имя')).toHaveValue('Запись')
   })
 
+  it('язычок спрятанной панели показывает переданный знак, открытая — значок панели', async () => {
+    const user = userEvent.setup()
+    function WithSign() {
+      const [open, setOpen] = useState(true)
+      return (
+        <SidePanelProvider>
+          <main>
+            <SidePanel
+              label="Элемент карты"
+              title="Пациент"
+              tabIcon={<svg data-sign="person" aria-hidden="true" />}
+              open={open}
+              onOpenChange={setOpen}
+            >
+              <p>Содержимое</p>
+            </SidePanel>
+          </main>
+          <SidePanelSlot />
+        </SidePanelProvider>
+      )
+    }
+    render(<WithSign />)
+
+    const toggle = screen.getByRole('button', { name: 'Скрыть панель' })
+    expect(toggle.innerHTML).not.toContain('data-sign="person"')
+
+    await user.click(toggle)
+    expect(toggle).toHaveAccessibleName('Показать панель: Пациент')
+    expect(toggle.innerHTML).toContain('data-sign="person"')
+  })
+
   it('открытая панель говорит, сколько закрывает справа; скрытая и закрытая — ничего', async () => {
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
       new DOMRect(0, 0, 360, 600),

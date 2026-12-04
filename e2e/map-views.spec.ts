@@ -188,7 +188,7 @@ test('легенда справа: плашка канала и свои зна�
   await tool(page, 'Легенда').click()
   const legend = page.getByRole('complementary', { name: 'Легенда' })
   await expect(legend.getByRole('heading', { level: 3, name: 'Клавиши' })).toBeVisible()
-  await expect(legend.getByRole('term').filter({ hasText: 'Сайт' })).toHaveCount(5)
+  await expect(legend.getByRole('term').filter({ hasText: 'Сайт' })).toHaveCount(6)
   await expect(legend.getByText('канал точки')).toBeVisible()
   await expect(legend.getByText('платная услуга вне полиса ОМС')).toBeVisible()
   await expect(legend.locator('kbd')).toHaveText([
@@ -399,6 +399,23 @@ test('легенда под картой: смысл у всех групп — 
 }) => {
   const { table, legend } = sheetFoot(page)
   await legend.scrollIntoViewIfNeeded()
+  const tableBox = table.locator('xpath=..')
+  const fieldOverflows = await tableBox.locator('.xpm-foot-field').evaluateAll((items) =>
+    items.map((item) => {
+      const dt = item.querySelector('dt')
+      const dd = item.querySelector('dd')
+      return {
+        text: dt?.textContent ?? '',
+        overflow: (dt?.scrollWidth ?? 0) - (dt?.clientWidth ?? 0),
+        gap: (dd?.getBoundingClientRect().left ?? 0) - (dt?.getBoundingClientRect().right ?? 0),
+      }
+    }),
+  )
+  expect(fieldOverflows.length).toBeGreaterThan(0)
+  for (const field of fieldOverflows) {
+    expect(field.overflow, `${field.text}: подпись не выходит за колонку`).toBeLessThanOrEqual(1)
+    expect(field.gap, `${field.text}: зазор до значения`).toBeGreaterThan(4)
+  }
   const sheet = legend.locator('xpath=..')
   // Левый край смысла первой строки каждой группы; у каждой строки — от образца до смысла и от содержимого образца.
   const lefts = await sheet
@@ -428,6 +445,7 @@ test('легенда под картой: смысл у всех групп — 
     )
     expect(row.free, `${row.text}: образец не наезжает на смысл`).toBeGreaterThan(0)
   }
+  expect(rows.map(({ text }) => text)).toContain('знак входа или выхода')
   expect(rows.map(({ text }) => text)).toContain('временная плашка')
 
   // Легенда — первой: открытая панель справа закрыла бы её край; табличка у левого края видна и с панелью.
@@ -470,4 +488,5 @@ test('легенда справа: колонка образцов одна на
         (dd.previousElementSibling?.getBoundingClientRect().right ?? Number.NaN),
     )
   expect(gap).toBeCloseTo(8, 0)
+  await expect(sheet.getByText('знак входа или выхода')).toBeVisible()
 })

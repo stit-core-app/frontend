@@ -245,18 +245,23 @@ const SIDE: Record<Exclude<Side, ''>, string> = {
   both: 'M2 12h6M5 9l3 3l-3 3M10 5v14M14 5v14M14 12h7M18 9l3 3l-3 3',
 }
 
-type Plate = LegendChannel & { side: Side }
+type Plate = LegendChannel & { side: Side; quiet?: boolean }
 
 export interface ChannelRow {
   label: TextKey
-  lit: boolean
+  tip: TextKey
   plates: readonly Plate[]
 }
 
 // Образец строки канала: плашки в ряд — значок и слово в одной рамке, на одной строке.
 export function ChannelPlates({ plates }: { plates: readonly Plate[] }) {
-  return plates.map(({ word, icon, side }) => (
-    <span key={side} className="xpm-legend-chip" data-side={side || undefined}>
+  return plates.map(({ word, icon, side, quiet }) => (
+    <span
+      key={`${side}-${quiet ? 'q' : 'l'}`}
+      className="xpm-legend-chip"
+      data-side={side || undefined}
+      data-quiet={quiet ? '' : undefined}
+    >
       <svg viewBox="0 0 24 24" aria-hidden="true" className="xpm-legend-chip-icon">
         <path d={side ? SIDE[side] : icon} />
       </svg>
@@ -265,33 +270,43 @@ export function ChannelPlates({ plates }: { plates: readonly Plate[] }) {
   ))
 }
 
-// Строки группы «Каналы»: плашка в покое, горящие с «Вход», «Выход» и обоими, временная — плашка строки и горящая в
-// конце.
+const LIT_TIP: TextKey = 'karta.karta-processa.legend-channel-lit.tooltip'
+
+// Строки группы «Каналы»: плашка в покое, тихий знак входа или выхода без подробностей, горящие с «Вход», «Выход» и
+// обоими, временная — плашка строки и горящая в конце.
 export function channelRows(point: LegendChannel, other: LegendChannel): ChannelRow[] {
   return [
     {
       label: 'karta.karta-processa.legend-channel.label',
-      lit: false,
+      tip: 'karta.karta-processa.legend-channel.tooltip',
       plates: [{ ...point, side: '' }],
     },
     {
+      label: 'karta.karta-processa.legend-channel-dir.label',
+      tip: 'karta.karta-processa.legend-channel-dir.tooltip',
+      plates: [
+        { ...point, side: 'in', quiet: true },
+        { ...point, side: 'out', quiet: true },
+      ],
+    },
+    {
       label: 'karta.karta-processa.legend-channel-in.label',
-      lit: true,
+      tip: LIT_TIP,
       plates: [{ ...point, side: 'in' }],
     },
     {
       label: 'karta.karta-processa.legend-channel-out.label',
-      lit: true,
+      tip: LIT_TIP,
       plates: [{ ...point, side: 'out' }],
     },
     {
       label: 'karta.karta-processa.legend-channel-both.label',
-      lit: true,
+      tip: LIT_TIP,
       plates: [{ ...point, side: 'both' }],
     },
     {
       label: 'karta.karta-processa.legend-channel-tmp.label',
-      lit: true,
+      tip: LIT_TIP,
       plates: [
         { ...other, side: '' },
         { ...point, side: 'out' },
@@ -342,13 +357,9 @@ export function MapLegend({ legend = [], signs, channels = [] }: MapLegendProps)
           {nodes.length > 0 && <SignRows signs={nodes} />}
           {rows.length > 0 && (
             <dl className={GROUP}>
-              {rows.map(({ label, lit, plates }) => {
-                const tip = t(
-                  lit
-                    ? 'karta.karta-processa.legend-channel-lit.tooltip'
-                    : 'karta.karta-processa.legend-channel.tooltip',
-                )
-                // Временная плашка колонку образцов не расширяет: её плашки и смысл идут в строку во всю ширину.
+              {rows.map(({ label, tip, plates }) => {
+                const hint = t(tip)
+                // Строка с двумя плашками колонку образцов не расширяет: её плашки и смысл идут в строку во всю ширину.
                 return (
                   <div
                     key={label}
@@ -356,10 +367,17 @@ export function MapLegend({ legend = [], signs, channels = [] }: MapLegendProps)
                       plates.length > 1 ? 'col-span-full flex items-center gap-x-2' : 'contents'
                     }
                   >
-                    <dt data-tip={tip} className="xpm-legend-chips m-0">
+                    <dt
+                      data-tip={hint}
+                      className={
+                        plates.length > 1
+                          ? 'xpm-legend-chips flex-none m-0'
+                          : 'xpm-legend-chips m-0'
+                      }
+                    >
                       <ChannelPlates plates={plates} />
                     </dt>
-                    <dd data-tip={tip} className="m-0">
+                    <dd data-tip={hint} className="m-0 min-w-0">
                       {t(label)}
                     </dd>
                   </div>
