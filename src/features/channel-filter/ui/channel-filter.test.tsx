@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { type XpmMap, XpmMapSchema } from '@/entities/xpm-map'
 import { expectNoA11yViolations } from '@/shared/lib/testing'
+import { SidePanel, SidePanelProvider, SidePanelSlot } from '@/shared/ui/side-panel'
 import { filterView, writeChoices } from '../model/filter'
 import { useChannelFilter } from '../model/use-channel-filter'
 import { ChannelFilter } from './channel-filter'
@@ -302,6 +303,21 @@ describe('плашка «Каналы»', () => {
     expect(html).toContain('--flt-cover: 0px;')
     unmount()
     expect(onRoom).toHaveBeenLastCalledWith(0)
+  })
+
+  it('панель спрятана — плашка встаёт левее её язычка, с тем же просветом, что от открытой', () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(32)
+    const { container } = render(
+      <SidePanelProvider>
+        <Harness place="язычок" />
+        <SidePanel label="Элемент карты" title="Точка" open={false} onOpenChange={() => undefined}>
+          <p>Тело панели</p>
+        </SidePanel>
+        <SidePanelSlot />
+      </SidePanelProvider>,
+    )
+
+    expect(container.innerHTML).toContain('--flt-cover: 32px;')
   })
 
   it('без окна карты плашка стоит у края', () => {

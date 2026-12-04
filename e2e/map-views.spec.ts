@@ -311,6 +311,13 @@ test('панель справа: окно карты ужимается до н�
     expect(Math.abs(frame.x + frame.width - side.x)).toBeLessThanOrEqual(1)
     expect(moved.x + moved.width).toBeLessThanOrEqual(side.x - 24 + 1)
   }).toPass()
+  // Плашка «Каналы» — левее того, что занимает правый край, с просветом 8: открытой панели, потом язычка.
+  const chip = page.getByRole('button', { name: 'Выделить узлы по каналам' })
+  const before = async (left: number) => {
+    const plate = await boxOf(chip)
+    expect(Math.abs(left - (plate.x + plate.width) - 8)).toBeLessThanOrEqual(1)
+  }
+  await expect(async () => before((await boxOf(body)).x)).toPass()
 
   const height = (await boxOf(hide)).y
   await hide.click()
@@ -323,6 +330,7 @@ test('панель справа: окно карты ужимается до н�
   expect(Math.abs(tab.x + tab.width - (main.x + main.width))).toBeLessThanOrEqual(1)
   expect(Math.abs(tab.y - height)).toBeLessThanOrEqual(1)
   await expect(show).toHaveCSS('box-shadow', 'none')
+  await expect(() => before(tab.x)).toPass()
 
   // Узко: окно 1024, панель разделов развёрнута, панель справа — во всю ширину 560.
   await show.click()

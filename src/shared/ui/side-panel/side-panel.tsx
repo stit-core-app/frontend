@@ -14,6 +14,7 @@ import {
   useSidePanelCoverReport,
   useSidePanelLatest,
   useSidePanelNode,
+  useSidePanelTabReport,
 } from './slot'
 import { panelWidth, usePanelWidth, widthByKey } from './width'
 
@@ -59,11 +60,13 @@ export function SidePanel({
   const cover = useSidePanelCover()
   const report = useSidePanelCoverReport()
   const latest = useSidePanelLatest()
+  const reportTab = useSidePanelTabReport()
   // Слота ещё нет — экран открылся сразу с панелью; справа уже открыта другая — эта встаёт на её место.
   const [still, setStill] = useState(() => open && (slot === null || cover > 0))
   // Спрятали — следующий показ выезжает.
   if (still && !open) setStill(false)
   const body = useRef<HTMLDivElement>(null)
+  const toggle = useRef<HTMLButtonElement>(null)
   // Прокрутка тела: у спрятанного её уже нет, а уходящая копия показывает то, что было на экране.
   const scrolled = useRef(0)
   const drag = useRef<{ x: number; width: number } | null>(null)
@@ -88,6 +91,14 @@ export function SidePanel({
       leave(shown, slot, scrolled.current, latest)
     }
   }, [open, report, slot, still, latest])
+
+  // Спрятанная панель говорит оболочке ширину язычка: плашки у правого края встают левее него.
+  useLayoutEffect(() => {
+    const tab = toggle.current
+    if (open || !slot || !tab || !reportTab) return
+    reportTab(tab.offsetWidth)
+    return () => reportTab(0)
+  }, [open, reportTab, slot])
 
   useEscape('panel', () => onEscape?.(), open && onEscape !== undefined && slot !== null)
 
@@ -158,6 +169,7 @@ export function SidePanel({
         </section>
       </div>
       <button
+        ref={toggle}
         type="button"
         aria-label={toggleLabel}
         data-tip={toggleLabel}

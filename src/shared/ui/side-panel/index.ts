@@ -4,5 +4,6 @@ export {
   type SidePanelShow,
   SidePanelSlot,
   useSidePanelCover,
+  useSidePanelEdge,
   useSidePanelShow,
 } from './slot'

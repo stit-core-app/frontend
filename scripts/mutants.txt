@@ -8315,8 +8315,10 @@ src/shared/ui/side-panel/side-panel.tsx
 ## SP16 shared-ui — слот не замечает, что панель встала без движения при той же ширине
 @ unit
 src/shared/ui/side-panel/slot.tsx
--         setShow((now) => (now.cover === cover && now.still === still ? now : { cover, still }))
-+         setShow((now) => (now.cover === cover ? now : { cover, still }))
+-         setShow((now) =>
+-           now.cover === cover && now.still === still ? now : { ...now, cover, still },
+-         )
++         setShow((now) => (now.cover === cover ? now : { ...now, cover, still }))
 
 ## MW10 map — экран открылся с панелью, а окно ужимается с задержкой
 @ unit
@@ -9881,3 +9883,17 @@ src/features/element-edit/ui/block-edit.tsx
 src/features/element-edit/ui/block-edit.tsx
 -               {steps && <Step n={entries.length + 1} />}
 +               {steps && <Step n={entries.length} />}
+
+# --- Плашка «Каналы» у правого края: левее открытой панели или язычка спрятанной, с тем же просветом
+
+## PK01 side-panel — у правого края спрятанной панели ничего нет: плашка уходит под язычок
+@ unit
+src/shared/ui/side-panel/slot.tsx
+-   return cover > 0 ? cover : tab
++   return cover > 0 ? cover : tab * 0
+
+## PK02 side-panel — спрятанная панель не говорит ширину язычка
+@ unit
+src/shared/ui/side-panel/side-panel.tsx
+-     reportTab(tab.offsetWidth)
++     reportTab(0)

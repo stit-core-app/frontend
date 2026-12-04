@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } f
 import { DIRECTION_SIGNS, type XpmMap } from '@/entities/xpm-map'
 import { type TextKey, t } from '@/shared/i18n'
 import { invariant } from '@/shared/lib'
-import { useSidePanelCover } from '@/shared/ui/side-panel'
+import { useSidePanelEdge } from '@/shared/ui/side-panel'
 import {
   type Choice,
   canChoose,
@@ -83,7 +83,8 @@ export function ChannelFilter({
   const chip = useRef<HTMLButtonElement>(null)
   const boxId = useId()
   const titleId = useId()
-  const cover = useSidePanelCover()
+  // Плашка встаёт левее того, что занимает правый край: открытой панели или язычка спрятанной.
+  const cover = useSidePanelEdge()
   const report = useEffectEvent(onRoom)
   const findFrame = useEffectEvent(frameOf)
 

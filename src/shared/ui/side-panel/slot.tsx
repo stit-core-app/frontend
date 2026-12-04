@@ -5,6 +5,8 @@ export interface SidePanelShow {
   cover: number
   // Без движения: экран открылся сразу с панелью или одна панель сменила другую.
   still: boolean
+  // Спрятанная панель: ширина её язычка у правого края; открытой панели или никакой — 0.
+  tab: number
 }
 
 interface Slot {
@@ -14,11 +16,12 @@ interface Slot {
 
 interface CoverReport {
   report: (cover: number, still?: boolean) => void
+  tab: (width: number) => void
   // Что панель сообщила последним — сразу, без перерисовки: уходящая панель так узнаёт, что её сменила другая.
   latest: () => number
 }
 
-const NONE: SidePanelShow = { cover: 0, still: false }
+const NONE: SidePanelShow = { cover: 0, still: false, tab: 0 }
 
 const SlotContext = createContext<Slot | null>(null)
 // Ширина под панелью — своими контекстами и ниже слота: она меняется, пока панель тянут за ручку, а слоту и самой
@@ -46,8 +49,11 @@ function CoverScope({ children }: { children: ReactNode }) {
     return {
       report: (cover, still = false) => {
         last = cover
-        setShow((now) => (now.cover === cover && now.still === still ? now : { cover, still }))
+        setShow((now) =>
+          now.cover === cover && now.still === still ? now : { ...now, cover, still },
+        )
       },
+      tab: (width) => setShow((now) => (now.tab === width ? now : { ...now, tab: width })),
       latest: () => last,
     }
   })
@@ -71,6 +77,13 @@ export function useSidePanelCover(): number {
   return useContext(CoverContext).cover
 }
 
+// Сколько пикселей у правого края занимает панель: открытая — своей шириной, спрятанная — язычком. Плашки у края
+// встают левее этого.
+export function useSidePanelEdge(): number {
+  const { cover, tab } = useContext(CoverContext)
+  return cover > 0 ? cover : tab
+}
+
 // Ширина открытой панели и как она встала: окно карты ужимается сразу или после её движения.
 export function useSidePanelShow(): SidePanelShow {
   return useContext(CoverContext)
@@ -78,6 +91,10 @@ export function useSidePanelShow(): SidePanelShow {
 
 export function useSidePanelCoverReport(): CoverReport['report'] | null {
   return useContext(CoverReportContext)?.report ?? null
+}
+
+export function useSidePanelTabReport(): CoverReport['tab'] | null {
+  return useContext(CoverReportContext)?.tab ?? null
 }
 
 export function useSidePanelLatest(): CoverReport['latest'] | null {

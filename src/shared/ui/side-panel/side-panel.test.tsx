@@ -7,6 +7,7 @@ import {
   SidePanelProvider,
   SidePanelSlot,
   useSidePanelCover,
+  useSidePanelEdge,
   useSidePanelShow,
 } from './index'
 import { useSidePanelCoverReport } from './slot'
@@ -30,6 +31,22 @@ function Screen() {
 
 function Cover() {
   return <output>{useSidePanelCover()}</output>
+}
+
+function EdgeShown() {
+  return <output aria-label="Край">{useSidePanelEdge()}</output>
+}
+
+function Edge({ panel = true }: { panel?: boolean }) {
+  return (
+    <SidePanelProvider>
+      <main>
+        {panel && <Screen />}
+        <EdgeShown />
+      </main>
+      <SidePanelSlot />
+    </SidePanelProvider>
+  )
 }
 
 function Layout({ slot = true, panel = true }: { slot?: boolean; panel?: boolean }) {
@@ -88,6 +105,26 @@ describe('SidePanel', () => {
 
     rerender(<Layout panel={false} />)
     expect(screen.getByRole('status')).toHaveTextContent('0')
+  })
+
+  it('у правого края — открытая панель своей шириной, спрятанная — язычком, закрытая — ничем', async () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, 360, 600),
+    )
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(32)
+    const user = userEvent.setup()
+    const { rerender } = render(<Edge />)
+    const edge = () => screen.getByRole('status', { name: 'Край' })
+    expect(edge()).toHaveTextContent('360')
+
+    await user.click(screen.getByRole('button', { name: 'Скрыть панель' }))
+    expect(edge()).toHaveTextContent('32')
+    await user.click(screen.getByRole('button', { name: 'Показать панель: Точка 3' }))
+    expect(edge()).toHaveTextContent('360')
+
+    await user.click(screen.getByRole('button', { name: 'Скрыть панель' }))
+    rerender(<Edge panel={false} />)
+    expect(edge()).toHaveTextContent(/^0$/)
   })
 
   it('ширину тянут за левый край и клавишами: 320–560, двойное нажатие и Enter — обычная', async () => {
