@@ -1,0 +1,71 @@
+# Пути обвязки шаблона: pnpm template:update переносит в форк их изменения между тегами шаблона
+# трёхсторонним слиянием (git apply -3, скилл /upgrade).
+# Проектные слайсы (src/, e2e/), спецификация мутаций (scripts/mutants.txt), активные планы
+# (.claude/plans/), рабочая память (.claude/skills/stack-deep-dive/state/), одноразовые скиллы
+# онбординга (init-service, de-template), README.md, CLAUDE.md, заполненные docs/stack/*.md,
+# package.json и pnpm-lock.yaml сюда не входят и переносом по умолчанию не перетираются и не
+# воскрешаются: важные правки шаблона в них тег объявляет в разделах «Безопасность:» и «Платформа:»
+# для переноса через PATHS='<пути>'.
+.template
+AGENTS.md
+.claude/hooks
+.claude/rules
+.claude/settings.json
+.claude/skills/infra-handoff
+.claude/skills/plan
+.claude/skills/release
+.claude/skills/scaffold
+.claude/skills/smartdev
+.claude/skills/stack-deep-dive/SKILL.md
+.claude/skills/stack-deep-dive/references
+.claude/skills/triage-failure
+.claude/skills/upgrade
+.agents/rules
+.agents/skills/infra-handoff
+.agents/skills/plan
+.agents/skills/release
+.agents/skills/scaffold
+.agents/skills/smartdev
+.agents/skills/stack-deep-dive
+.agents/skills/triage-failure
+.agents/skills/upgrade
+scripts/accept-image.sh
+scripts/check-gate.mjs
+scripts/gen-check.mjs
+scripts/mutate.mjs
+scripts/pre-push.sh
+scripts/release.sh
+scripts/template-update.sh
+scripts/validate-plan.sh
+.gate-fixtures
+biome-plugins
+docker
+.dockerignore
+.env.example
+.env.local.example
+.gitignore
+.gitleaks.toml
+.lefthook
+.npmrc
+.nvmrc
+.commitlintrc.cjs
+.size-limit.cjs
+biome.jsonc
+eslint.config.js
+lefthook.yml
+steiger.config.ts
+tsconfig.app.json
+tsconfig.json
+tsconfig.node.json
+tsconfig.test.json
+tsr.config.json
+vite.config.ts
+vitest.config.ts
+vitest.environment.ts
+vitest.setup.ts
+docs/README.md
+docs/contributing.md
+docs/reference
+docs/stack/README.md
+docs/stack/_templates
+SECURITY.md

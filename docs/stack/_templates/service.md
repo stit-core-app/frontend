@@ -20,10 +20,10 @@ status: draft
 
 ## Связь с экосистемой
 
-Sibling-checkout'ы форков одной org (`~/git/<org>/…`):
+Вложенные папки репо в корне проекта (`~/git/<org>/…`):
 
-- strategy: `git.stit.tech/<org>/strategy` — design SoT; поля резолва ниже
-- infra: `git.stit.tech/<org>/infra` — хаб: программы сквозных задач и выкатка (`make bump SVC=frontend TAG=` там)
+- strategy: `git.stit.tech/<org>/strategy` — design-time источник истины; поля резолва ниже
+- infra: `git.stit.tech/<org>/infra` — хаб: программы сквозных задач и выкатка через хаб (`make bump SVC=frontend TAG=`)
 - backend: `git.stit.tech/<org>/backend` (если есть)
 - site: `git.stit.tech/<org>/site` — индексируемый сайт (если есть)
 

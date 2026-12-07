@@ -1,0 +1,11 @@
+# Лицо шаблона — маркеры пакета и учебные reference-слайсы канона (todos, profile и связанные
+# mock-обработчики), которые срезаются при развороте форка скиллом /de-template (references/prune.md).
+# Слайсы auth, session, user, theme и app-shell снимаются или заменяются по решению проекта в Phase C.
+text @stit/spa-frontend-template
+text spa-frontend-template
+path docs/getting-started.md
+path src/entities/todo
+path src/features/create-todo
+path src/pages/todos.tsx
+path src/pages/profile.tsx
+path src/shared/api/mock/handlers/todos.ts

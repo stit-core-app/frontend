@@ -1,0 +1,9 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Артефакты сборки/тестов вне git (.gitignore) и синтетическая негативная фикстура Biome security/noSecrets"
+paths = [
+  '''(^|/)(dist|dist-ssr|coverage|node_modules|test-results|playwright-report|\.playwright|\.vite|\.tanstack)/''',
+  '''^\.gate-fixtures/src/shared/lib/secret\.ts$''',
+]

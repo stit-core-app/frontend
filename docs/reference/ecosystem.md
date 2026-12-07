@@ -1,99 +1,116 @@
 # Экосистема
 
+Краткая карта роли этого репозитория. Полный канон экосистемы, корня проекта и операционного флоу —
+`docs/reference/{ecosystem,project-root}.md` в `<org>/infra` (форк `project-infra-template-compose`;
+в корне проекта — `../infra/docs/reference/ecosystem.md`).
+
 ## Где этот шаблон
 
-`spa-frontend-template` → форк `<org>/frontend`: React SPA — кабинет, дашборд, всё
-за логином. Код пишется по FSD-карте поверхности из `<org>/strategy`; результат
-репо — nginx-образ в registry.
+`spa-frontend-template` → форк `<org>/frontend`: шаблон **веб-приложения за логином** (поверхность
+`web` рода `app`, а также `admin`, `desktop`, `embed`) — личный кабинет, рабочее место, админка,
+дашборд. Код строится по артефактам поверхности из `<org>/strategy`, общается с бэкендом по
+same-origin `/api` и упаковывается в непривилегированный nginx-образ для реестра.
 
-Индексируемый сайт — другой шаблон, `seo-frontend-template`. Проект может держать
-оба: сайт на корне домена, приложение на `app.${DOMAIN}`.
+Индексируемый контент под поисковики и ИИ-ответы (`web` рода `site` или `landing`) закрывает
+соседний шаблон `seo-frontend-template`. В одном проекте могут работать оба: сайт на корневом
+домене `${DOMAIN}`, кабинет на `app.${DOMAIN}`.
 
-| нужно | берут |
+| Задача | Шаблон → форк |
 |---|---|
-| кабинет, дашборд, что угодно за логином | **этот шаблон** → форк `<org>/frontend` |
-| страницы, которые ищут в Google и Яндексе; блог, услуги, кейсы, лендинг | `seo-frontend-template` → форк `<org>/site` |
+| личный кабинет, рабочее место, админка, дашборд за логином | **этот шаблон** → `<org>/frontend` |
+| страницы для поиска в Google и Яндексе, услуги, кейсы, блог, лендинг | `seo-frontend-template` → `<org>/site` |
 
-## Шаблоны и соседи
+## Шаблоны и корень проекта
 
-Шаблоны `stit-core/*` форкаются в репо клиентской орги `<org>/*`. Проект — папка
-`~/git/<org>/` из шаблона корня `harness-template`: в её корне — карта проекта
-`CLAUDE.md` и общие настройки сессии, в папках корня — форки орги sibling-checkout'ами
-(`../<name>`). Из корня ведётся вся работа ([`project-root.md`](https://github.com/stit-core/project-infra-template-compose/blob/main/docs/reference/project-root.md)):
+Шаблоны `stit-core/*` форкаются в репозитории организации проекта `<org>/*`. Рабочая папка проекта
+`~/git/<org>/` заводится из шаблона корня `harness-template` (`<org>/harness`): в самом корне лежат
+карта проекта `CLAUDE.md` (с симлинком `AGENTS.md -> CLAUDE.md`) и общая обвязка сессии (`.claude/`
+и `.agents/`), а форки репозиториев клонируются внутрь вложенными папками репо (`../<name>`). Корень
+одинаково работает в `Claude Code, Codex, Antigravity`
+([`project-root.md`](https://github.com/stit-core/project-infra-template-compose/blob/main/docs/reference/project-root.md)):
 
-```
-~/git/<org>/   ← harness-template (<org>/harness): CLAUDE.md, .claude/, local/
+```text
+~/git/<org>/   ← harness-template (<org>/harness): CLAUDE.md, AGENTS.md, .claude/, .agents/, local/
 ├─ strategy/   ← business-strategy-template
 ├─ infra/      ← project-infra-template-compose (хаб)
 ├─ frontend/   ← spa-frontend-template (этот репо)
-├─ site/       ← seo-frontend-template (если есть)
-├─ backend/    ← go-backend-template (если есть)
-├─ <bot>/      ← telegram-bot-template (если есть)
-└─ mobile/     ← mobile-template (если есть)
+├─ backend/    ← go-backend-template
+├─ site/       ← seo-frontend-template
+├─ <bot>/      ← telegram-bot-template
+└─ mobile/     ← mobile-template
 ```
 
-| шаблон → форк | роль |
+| Шаблон → форк | Роль |
 |---|---|
-| `harness-template` → `<org>/harness` | корень проекта: карта проекта `CLAUDE.md`, общие настройки сессии, скиллы корня |
-| `business-strategy-template` → `<org>/strategy` | design-time source of truth: бизнес, AJTBD, SWOT, карта гипотез, карта процесса-опыта, продукты (vision/surface, interface — карта реализации историй, screens, fsd, слой страницы сайта, дизайн, telegram-bot-flow, mobile, services + domains), ИТ-периметр |
-| `project-infra-template-compose` → `<org>/infra` | runtime проекта (docker-compose на VPS) и **хаб**: программы сквозных задач, выкатка тегов (`make bump`) |
-| `go-backend-template` → `<org>/backend` | Go-сервис |
-| `spa-frontend-template` → `<org>/frontend` | React SPA (кабинет, всё за логином) — этот репо |
-| `seo-frontend-template` → `<org>/site` | Astro SEO-сайт (индексируемый контент) |
+| `harness-template` → `<org>/harness` | корень проекта: карта `CLAUDE.md` (`AGENTS.md`), запреты сессии и скиллы корня (`/init-root`, `/root-status`, `/plan-fact`) |
+| `business-strategy-template` → `<org>/strategy` | design-time источник истины: бизнес, AJTBD, SWOT, Карта гипотез, Карта процесса-опыта, продукты (`vision`/`surface`, у кабинета — `interface`, `screens`, `design` с `ready.yaml` и `fsd/<surface>/`; у сайта — `site/<surface>/`; у бота и мобильного — `telegram-bot-flow`, `mobile`; `services` + `domains`), ИТ-периметр |
+| `project-infra-template-compose` → `<org>/infra` | рантайм проекта (Docker Compose на VPS) и **хаб**: программы сквозных задач, выкатка через хаб (`make bump`) и приёмка (`make accept`) |
+| `go-backend-template` → `<org>/backend` | Go-сервис: HTTP API за `/api` того же origin, миграции и контракт `openapi.json` на теге релиза |
+| `spa-frontend-template` → `<org>/frontend` | **этот репо**: React SPA (кабинет за логином), непривилегированный nginx-образ в реестре |
+| `seo-frontend-template` → `<org>/site` | Astro SEO-сайт (индексируемый контент на `${DOMAIN}`) |
 | `telegram-bot-template` → `<org>/<bot>` | Telegram-бот (Python, aiogram) |
-| `mobile-template` → `<org>/mobile` | KMP-приложение Android + iOS; релиз — в магазины |
+| `mobile-template` → `<org>/mobile` | KMP-приложение Android и iOS; выпуск — в магазины приложений |
 
-Библиотеки: `golibinfra` (Go-киты для Go-сервисов) и `pylibinfra` (Python-киты;
-потребитель — `telegram-bot-template`). Итого 8 шаблонов и 2 библиотеки; этот репо
-библиотеки экосистемы не потребляет.
+Библиотеки подключаются зависимостью и не форкаются: `golibinfra` (Go-киты для Go-сервисов) и
+`pylibinfra` (Python-киты для `telegram-bot-template`). Итого 8 шаблонов и 2 библиотеки (этот
+репозиторий библиотеки не потребляет). Живой эталон единого веб-приложения четырёх методов на базе
+этого шаблона развивается в организации `stit-core-app` (`harness`, `strategy`, `frontend`,
+`backend`, `infra`).
 
-## Как сюда приходят
+## Операционный флоу и точки входа
 
-1. **Корень проекта — первым.** Папка `~/git/<org>/` с картой проекта `CLAUDE.md`
-   заводится из шаблона корня `harness-template`; в неё клонируются все репо проекта
-   (этот — в `frontend/`), и из неё ведётся вся работа — одной сессией Claude Code.
-2. **Сначала проектирование — `<org>/strategy`.** До кода там проектируется всё, что
-   можно, по порядку: материалы заказчика и верхние слои по желанию → продукт и,
-   примерно параллельно, набросок дизайн-системы → Карта реализации историй → экраны,
-   тексты интерфейса, компоненты дизайн-системы → макет → FSD-карта → домены, сервисы,
-   ИТ-периметр. FSD-карта поверхности, которую реализует этот репо, — после принятого
-   макета. Порядок — рекомендация: пропуск пишется долгом и работу не держит. Код
-   начинается, когда проект продуман.
-3. **Реализация — из корня.** Сессия корня (или её фоновый агент) приходит сюда, в
-   `frontend/`, с задачей или фазой программы и работает **обвязкой этого репо**:
-   сначала `CLAUDE.md` (с ним подхватываются правила и скиллы репо), дальше —
-   скиллы и гейт `pnpm check`. Сквозная задача — программа в `.claude/plans/` хаба
-   `<org>/infra`; её фаза ведётся планом здесь (`/plan`, `parent: infra:<slug>`).
-   Репо останавливается на образе в registry (`/release`); выкатка тега — только
-   через хаб (`make bump`). Изменение дизайна по ходу — в `strategy/`, скиллами
-   strategy.
-4. **Прямой заход сюда** (сессия в папке репо) — нормальный режим: репо работает
-   своей обвязкой, а последствия для соседей уходят handoff-блоком — для хаба
-   `<org>/infra` это INFRA-HANDOFF, который печатает `/release` (новый образ, новые
-   runtime-ключи env).
+1. **Корень проекта — первым.** Папка `~/git/<org>/` заводится из `harness-template`; внутрь
+   вложенными папками клонируются репозитории проекта (этот — в `frontend/`), и отсюда ведётся
+   работа одной сессией агента (`Claude Code, Codex, Antigravity`).
+2. **До кода — проектирование в `<org>/strategy`.** Материалы заказчика и верхние слои (по задаче) →
+   продукт (`vision.md`, `surface.md` с родом `app`) и параллельно набросок дизайн-системы → Карта
+   реализации историй `interface/<surface>/` → экраны и ключи текстов `screens/<surface>/`
+   (`map.md`, `texts.md`), компоненты дизайн-системы и пакет дизайна `design/` +
+   `design/<surface>/ready.yaml` → принятый макет → **FSD-карта `fsd/<surface>/` строго после
+   принятого макета** (чтобы не переписывать слайсы на каждой правке экранов) → домены, сервисы и
+   ИТ-периметр. Осознанный пропуск фиксируется долгом и движение не блокирует.
+3. **Реализация — из корня.** Сессия корня (или её фоновый субагент) приходит в `frontend/` с
+   задачей или фазой сквозной программы хаба `<org>/infra` (`parent: infra:<slug>`) и работает
+   **обвязкой этого репо**: читает `CLAUDE.md` (`AGENTS.md`), подгружает правила `.claude/rules/`
+   (`.agents/rules/`), действует скиллами и подтверждает результат гейтом `pnpm check`. Изменения
+   макета, экранов и FSD-карты вносятся в `../strategy` её скиллами.
+4. **Прямая сессия в `frontend/`** — штатный режим для локальных задач кабинета: действует та же
+   обвязка, а требования к окружению, CSP, edge и порядку выкатки с API передаются блоком
+   `=== INFRA HANDOFF ===` (`/infra-handoff` по ходу работы и `/release` при выпуске образа).
 
-Деплой-команды чужих репо (`make ship`, `make bump`, ssh) отсюда не запускаются.
+## Что репо читает и отдаёт
 
-## Что репо берёт и отдаёт
-
-| источник | потребитель | что |
+| Источник | Потребитель | Контракт |
 |---|---|---|
-| `strategy`: `docs/projects/<slug>/fsd/<surface>/` | этот репо | **stable-карта слайсов** — вход `/scaffold` и `/de-template`; `src/`-пути выводятся из kind + slug |
-| `strategy`: `docs/projects/<slug>/{interface,screens}/<surface>/` + продуктовые файлы | этот репо | контекст: истории и формы реализации, экраны, блоки, объекты оперирования |
-| `strategy`: `docs/projects/<slug>/services/<svc>/domains/` | этот репо | DDD-сущности — источник entities и mock-слоя |
-| `backend`: OpenAPI (`/openapi.json`) | этот репо | контракт HTTP API — референс для рукописных zod-схем |
-| этот репо: образ `<registry>/<org>/frontend:vX.Y.Z` | `infra` | `/release` пушит; выкатка — `make bump SVC=frontend TAG=<v>` в `<org>/infra` (правит `FRONTEND_TAG` в `.env` VPS) |
+| `../strategy/docs/projects/<slug>/` (`fsd/<surface>/`, `screens/<surface>/`, `design/`, `design/<surface>/ready.yaml`, `voice*.yaml`) | `frontend/` | **`stable`-записи FSD-карты** `fsd/<surface>/`, карта экранов `screens/<surface>/map.md` (маршруты, доступ, состояние в адресе) и реестр текстов `texts.md`, пакет дизайна (`system.tokens.json`, `ready.yaml`) и голос продукта — вход `/init-service`, `/de-template` и `/scaffold` |
+| `../strategy/docs/projects/<slug>/` (`interface/<surface>/`, `services/<svc>/domains/`, глоссарий) | `frontend/` | контекст историй, форм реализации, объектов оперирования и доменных сущностей (для `entities/*` и сидов MSW) |
+| `../backend` (`openapi.json` на теге релиза) | `frontend/` | контракт HTTP API по same-origin `/api` (`https://app.<DOMAIN>/api` → `backend`): синхронизируется с тега релиза бэкенда для Zod-схем и mock-обработчиков |
+| `docs/stack/*.md` (здесь) | `/de-template`, `/scaffold` | платформенные решения форка (8 артефактов стека) |
+| `docs/reference/deployment.md` (здесь) | `infra/` | контракт образа: runtime env (`SENTRY_DSN`, `SENTRY_ENVIRONMENT`, `RELEASE`), порт `8080`, `/healthz`, CSP, профиль без root |
+| образ `<registry>/<org>/frontend:vX.Y.Z` + `=== INFRA HANDOFF ===` | `infra/` | публикует `/release` (по умолчанию `git.stit.tech`); выкатка через хаб — `make bump SVC=frontend TAG=vX.Y.Z`, приёмка — `make accept SVC=frontend` в `<org>/infra` |
 
-Registry — Gitea `git.stit.tech` (путь образа `pnpm release` берёт из `origin` репо).
-Резолв strategy — поля `project-slug` / `strategy-path` (дефолт `../strategy`) /
-`surface` в `docs/stack/service.md`. Чтение strategy — read-only и одностороннее:
-этот репо в него не пишет.
+Путь к соседней рабочей копии `strategy` задают поля `project-slug`, `strategy-path` (по умолчанию
+`../strategy`) и `surface` в `docs/stack/service.md`. Чтение `strategy` и `backend` — строго
+одностороннее (только на чтение). Одна кабинетная поверхность `strategy` соответствует одному форку
+`<org>/frontend` и отдельному сервису в хабе.
 
-## Шаблон vs проект
+Этот репозиторий **останавливается на образе в реестре**: команды чужих репо (`make ship`,
+`make bump`, `make accept`, `ssh`) отсюда не запускаются, а ручные хотфиксы мимо Git и `strategy/`
+запрещены. В стеке хаба контейнер работает под явным потолком `mem_limit` на VPS со стандартом
+памяти `zram` (`zstd`), а после выкатки проверяются приёмка `make accept SVC=frontend` и чистота
+логов `make logs SVC=frontend` без тихих `WARN` и `ERROR`.
 
-Шаблоны живут под оргом `stit-core`; этот форкается через Gitea «Use this
-template», проходит `/init-service` → `/de-template` и после этого становится
-независимым проектом.
+## Обновление обвязки из шаблона
 
-Канон карты экосистемы и флоу — `docs/reference/ecosystem.md` инфра-репо
-(`../infra/docs/reference/ecosystem.md`, шаблон `project-infra-template-compose`).
+Форк создаётся через Gitea «Use this template», подключает канонический шаблон как remote `template`
+без тегов и сразу закрывает в него push:
+
+```bash
+git remote add --no-tags template git@git.stit.tech:stit-core/spa-frontend-template.git
+git remote set-url --push template no_push
+```
+
+После прохождения `/init-service` → `/stack-deep-dive` → `/de-template` форк становится
+самостоятельным проектом, а улучшения правил, скиллов, скриптов и конфигов гейта подтягивает через
+`pnpm template:update` (скилл `/upgrade`): трёхсторонним слиянием путей `.template/paths` от версии
+`.template/version` до нового тега шаблона в изолированном пространстве `refs/template/v*`.

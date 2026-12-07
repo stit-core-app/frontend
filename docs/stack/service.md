@@ -2,7 +2,7 @@
 id: stack.service
 kind: service
 name: service
-status: draft
+status: stable
 ---
 
 # service
@@ -11,32 +11,28 @@ status: draft
 
 | поле | значение |
 |---|---|
-| name | `frontend` — кабинет stit-core-app: общая оболочка и карты методов, пилот — Карта процесса-опыта |
+| name | `frontend` — веб-кабинет `stit-core-app`: единая тёмная оболочка для ПК и карты четырёх авторских методов stit (выпущена Карта процесса-опыта) |
 | scope | `@stit-core-app/frontend` |
-| repository | `git@git.stit.tech:stit-core-app/frontend.git` |
-| image registry | `git.stit.tech/stit-core-app/frontend` — путь из `origin`, его берёт `pnpm release` |
-| version scheme | semver `vX.Y.Z` — тег кода этого репо; у корня и стратегии — `app-vX.Y.Z` |
-| owners | владелец stit-core-app |
+| repository | `git@git.stit.tech:stit-core-app/frontend.git` (публичное зеркало — `https://github.com/stit-core-app/frontend`) |
+| image registry | `ghcr.io/stit-core-app/frontend` (публичная поставка для `make up`) и `git.stit.tech/stit-core-app/frontend` (`pnpm release`) |
+| version scheme | semver `vX.Y.Z` — тег кода и образа кабинета; у корня `harness` и `strategy` — `app-vX.Y.Z` |
+| owners | команда `stit-core-app` |
 
-## Связь с экосистемой
+## Связь с проектом
 
-Sibling-checkout'ы форков одной org — соседние папки корня проекта `stit-core-app`:
+Все репозитории проекта живут вложенными папками в корне проекта `~/git/stit-core-app/` (`stit-core-app/harness`):
 
-- strategy: `git.stit.tech/stit-core-app/strategy` — design SoT; поля резолва ниже
-- infra: `git.stit.tech/stit-core-app/infra` — хаб: сквозные задачи и выкатка (`make bump SVC=frontend TAG=`)
-- backend: `git.stit.tech/stit-core-app/backend` — API кабинета, контракт — его `openapi.json`
+- `../strategy` (`stit-core-app/strategy`) — design-time источник истины (`docs/projects/app/`);
+- `../backend` (`stit-core-app/backend`) — HTTP API кабинета по same-origin `/api`, cookie-сессия с проверкой `Origin`, ошибки `application/problem+json`, контракт `openapi.json`;
+- `../infra` (`stit-core-app/infra`) — локальный запуск стека в Docker из образов в GHCR (`make up`), вход внешнего агента (`make agent-login`) и выкатка через хаб на VPS (`make bump SVC=frontend TAG=vX.Y.Z`).
 
 | поле | значение |
 |---|---|
-| project-slug | `app` — проект приложения в strategy (`docs/projects/app/`) |
+| project-slug | `app` — проект приложения в соседней рабочей копии `../strategy/docs/projects/app/` |
 | strategy-path | `../strategy` |
-| surface | `web` — FSD-карта кабинета: `../strategy/docs/projects/app/fsd/web/` |
+| surface | `web` — экраны `screens/web/`, дизайн `design/` + `design/web/`, FSD-карта `fsd/web/` |
 
 ## Generates
 
-- `package.json` — `name`, `version`
-- `README.md` — шапка проекта
-
-## Открытые вопросы
-
-- Имя пакета и шапка README — ещё шаблона: их переносит `/de-template`, когда остальные записи стека станут stable.
+- `package.json` — `"name": "@stit-core-app/frontend"`
+- `README.md` и `CLAUDE.md` — паспорт сервиса, архитектура и навигация кабинета `stit-core-app/frontend`

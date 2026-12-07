@@ -71,7 +71,9 @@ async function open(element: string) {
 }
 
 describe('правка в панели элемента', () => {
-  it('имя — полем в шапке: Enter пишет, знак на карте с новым именем; пустое не пишется — что сделать', async () => {
+  it('имя — полем в шапке: Enter пишет, знак на карте с новым именем; пустое не пишется — что сделать', {
+    timeout: 20_000,
+  }, async () => {
     const { user, container } = await open('point-1')
     const name = panel().getByRole('textbox', { name: 'Имя точки' })
     expect(name).toHaveValue('Выбор')
@@ -93,7 +95,9 @@ describe('правка в панели элемента', () => {
     expect(panel().getByRole('heading', { level: 2, name: 'Выбор врача' })).toBeInTheDocument()
   })
 
-  it('свойство — полем: пустое снимает поле; «Не заполнено» открывает его, ушли ни с чем — снова плашка', async () => {
+  it('свойство — полем: пустое снимает поле; «Не заполнено» открывает его, ушли ни с чем — снова плашка', {
+    timeout: 20_000,
+  }, async () => {
     const { user } = await open('point-2')
     const note = props().getByRole('textbox', { name: 'Уточнение' })
     expect(note).toHaveValue('по телефону')

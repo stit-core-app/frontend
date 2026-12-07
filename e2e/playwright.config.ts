@@ -1,3 +1,4 @@
+import { availableParallelism } from 'node:os'
 import { defineConfig, devices } from '@playwright/test'
 
 // Дым идёт по prod-сборке из pnpm build: dist/ и API-заглушку отдаёт сервер теста (fixtures.ts) на порту, который
@@ -11,7 +12,7 @@ export default defineConfig({
   retries: 1,
   // Тест дыма идёт секунды: зависшая страница стоит гейту 15 с на попытку, а не 30 по умолчанию.
   timeout: 15_000,
-  workers: 4,
+  workers: Math.min(4, Math.max(1, Math.floor(availableParallelism() / 2))),
   reporter: 'list',
   use: {
     // Трасса — у каждой упавшей попытки: флак, который прошёл повтором, разбирается по ней.

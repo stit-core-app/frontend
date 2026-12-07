@@ -1,5 +1,5 @@
 {
-  "name": "@stit/spa-frontend-template",
+  "name": "@stit-core-app/frontend",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -32,6 +32,7 @@
     "analyze": "vite build --mode analyze",
     "accept:image": "sh scripts/accept-image.sh",
     "release": "sh scripts/release.sh",
+    "template:update": "bash scripts/template-update.sh",
     "prepare": "lefthook install"
   },
   "dependencies": {
